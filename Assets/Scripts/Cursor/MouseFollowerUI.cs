@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class MouseFollowerUI : MonoBehaviour{
 	private RectTransform rectTransform;
@@ -10,22 +11,21 @@ public class MouseFollowerUI : MonoBehaviour{
 	}
 
 	void OnEnable(){
-		Vector2 localPoint;
-		RectTransformUtility.ScreenPointToLocalPointInRectangle(
-			this.canvas.transform as RectTransform,
-			Input.mousePosition,
-			this.canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera,
-			out localPoint
-		);
-
-		this.rectTransform.localPosition = localPoint;
+		FollowMouse();
 	}
 
 	void Update(){
+		FollowMouse();
+	}
+
+	private void FollowMouse(){
+		if(Mouse.current == null)
+			return;
+
 		Vector2 localPoint;
 		RectTransformUtility.ScreenPointToLocalPointInRectangle(
 			this.canvas.transform as RectTransform,
-			Input.mousePosition,
+			Mouse.current.position.ReadValue(),
 			this.canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera,
 			out localPoint
 		);

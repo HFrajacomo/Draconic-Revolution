@@ -233,22 +233,55 @@ public class PlayerInventoryManager : MonoBehaviour {
 		}
 
 		// Creates connection for all Actions
+		bool removedBrokenAction = false;
+
 		for(ushort i=0; i < this.inventory[0].GetLimit(); i++){
 			aux = (EntityAction)this.inventory[0].GetPos(i);
 
-			if(aux == null)
+			if(aux == null || !aux.connectedToStack)
 				continue;
 
-			if(aux.connectedToStack){
-				actionIts = this.inventory[aux.GetConnectedStackInventory()].GetSlot(aux.GetConnectedStackSlot());
-				actionItem = actionIts.GetItem();
-				aux.SetItemStack(this.inventory[aux.GetConnectedStackInventory()].GetSlot(aux.GetConnectedStackSlot()));
-				AddConnection((byte)i, aux.GetConnectedStackInventory(), aux.GetConnectedStackSlot());
-				this.inventory[0].AddStack(actionItem.OnCreateAction(this.cl, actionIts), i);
-			} 
+			connectedStackInventory = aux.GetConnectedStackInventory();
+			connectedStackSlot = aux.GetConnectedStackSlot();
+			actionIts = GetConnectableStack(connectedStackInventory, connectedStackSlot);
+
+			// Saves made before connections were kept on load can point to the action hotbar or to empty slots
+			if(actionIts == null){
+				Debug.LogWarning($"[PlayerInventoryManager] Removed action {aux.GetID()} in action slot {i}: its item connection ({connectedStackInventory}, {connectedStackSlot}) doesn't hold an item");
+				this.inventory[0].SetNull(i);
+				removedBrokenAction = true;
+				continue;
+			}
+
+			actionItem = actionIts.GetItem();
+			ea = actionItem.OnCreateAction(this.cl, actionIts);
+
+			// The action created by the item replaces the loaded one, so it receives the loaded connection and cooldowns
+			if(ea == null)
+				ea = aux;
+			else
+				ea.CopyMemoryDataFrom(aux);
+
+			ea.SetItemStack(actionIts);
+			this.inventory[0].AddStack(ea, i);
+			AddConnection((byte)i, connectedStackInventory, connectedStackSlot);
 		}
 
 		ReloadInventory();
+
+		// The Server keeps the broken connection until it receives the repaired inventory
+		if(removedBrokenAction)
+			SendInventoryDataToServer();
+	}
+
+	// The stack an action can be connected to, or null if the slot isn't an item slot with an item
+	private ItemStack GetConnectableStack(byte inventoryCode, byte slot){
+		if(inventoryCode >= this.inventory.Count || !this.inventory[inventoryCode].itemInventory)
+			return null;
+		if(slot >= this.inventory[inventoryCode].GetLimit())
+			return null;
+
+		return this.inventory[inventoryCode].GetSlot(slot);
 	}
 
 	public void PrintConnections(){
