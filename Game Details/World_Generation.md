@@ -56,9 +56,9 @@ Basic Perlin noise makes terrain out of round blobs. To get wild, Tectonic-like 
 	- **Mountains** are ridged crests whose height is a spline of Erosion. They only grow inland, on peak bands.
 	- A little **detail** noise, stronger on rugged land.
 
-Erosion goes from flat (-1) to rugged (1). Sea level is 60 (`Constants.WORLD_WATER_LEVEL`). Heights above 210 are smoothly compressed towards 240, so mountain tops never become flat plateaus and trees still fit in the chunk.
+Erosion goes from flat (-1) to rugged (1). Sea level is 60 (`seaLevel` in the Surface profile). Heights above 210 are smoothly compressed towards 240, so mountain tops never become flat plateaus and trees still fit in the chunk.
 
-All the frequencies, amplitudes and spline knots live in `GenerationSeed`, so the terrain can be tuned without touching the generation code.
+All the frequencies, amplitudes and spline knots live in the layer's generation profile (see *Data-Driven Generation*), so the terrain can be tuned without touching the generation code.
 
 ### The Hell and the Core
 Hell and Core use the same noise tools, with their own warps:
@@ -67,24 +67,14 @@ Hell and Core use the same noise tools, with their own warps:
 - **Core** keeps its original top and bottom splines and the erosion pits. Its shapes are warped and ridges hang from its bottom.
 
 ### The Biomes
-To figure out what biome should be placed in what given chunk, the **Base, Erosion, Temperature** and **Humidity** maps are used. Surface, Hell and Core biomes read the exact same Base, Erosion and Peaks and Valleys values (from `TerrainShape`) that their terrain is built with, at the chunk center, so biomes always match the terrain. Temperature and Humidity are sampled at the warped position, so climate regions bend along with the land.
+To figure out what biome should be placed in what given chunk, 5 values are sampled at the chunk center: **Base, Erosion, Peaks and Valleys, Temperature** and **Humidity**, all from -1 to 1. Surface, Hell and Core biomes read the exact same Base, Erosion and Peaks and Valleys values (from `TerrainShape`) that their terrain is built with, so biomes always match the terrain. Temperature and Humidity are sampled at the warped position (when the profile's `climate.followTerrainWarp` is on), so climate regions bend along with the land. The Underground has no terrain shape, so its 3 terrain values come from 2-octave Perlin noise (`biomeValues` in its profile).
 
-The biomes are categorized in height types first, like **Ocean-like, Low, Mid, Peak** and put up against a value table comparing Base and Erosion maps. This is the Surface one:
+The biome is picked with **multi-noise climate boxes**: every biome profile lists one or more boxes, each a `[min, max)` range on each of the 5 values plus a `priority` (a range ending at 1 includes 1).
 
-|Base vs Erosion|0.0| 0.2| 0.4 |0.6|0.8|1|
-|--|--|--|--|--|--|--|
-|0.0|Ocean|Ocean|Ocean|Ocean|Ocean|Ocean|
-|0.2|Ocean|Ocean|Ocean|Ocean|Ocean|Ocean|
-|0.4|Low|Low|Low|Low|Low|Low|
-|0.6|Low|Low|Mid|Mid|Peak|Peak|
-|0.8|Low|Mid|Mid|Peak|Peak|Peak|
-|1|Low|Mid|Peak|Peak|Peak|Peak|
+ 1. Among the boxes of the chunk's layer that contain the 5 values, the one with the highest priority wins. On ties, the biome that comes first in `BIOME_LIST` wins.
+ 2. If no box contains them, the biome with the nearest box wins.
 
-On the Surface, the Peaks and Valleys value refines it: rugged Mid land on a peak band becomes Peak, and Peak land on a valley floor becomes Mid.
-
-Once the type of biome is resolved, every biome type has a Temperature vs Humidity table similar to the above to define what biome it is.
-
-The Underground keeps its original 2-octave Perlin values.
+Priorities make it easy to lay biomes over each other. On the Surface, for example, Plains, Snowy Plains and Desert cover all the land at priority 0, Forests take the rugged inland at priority 1 and the Highlands take the mountain bands at priority 2. The shipped boxes reproduce the old Base/Erosion and Temperature/Humidity tables exactly.
 
 ### The Underground
 To dig out caves, lots of techniques were planned: **simple 3D perlin subtraction, Topology Analysis State Machine Cluster™** (TASMC, which was discarded, but deserved a Game Detail document of its own!) **and Conditional Noise Slices**. None of them achieved the desired result.
@@ -114,7 +104,7 @@ In order to make the terrain more interesting and have more variation and more *
 Sampling multiple Noise Maps that apply different traits to a terrain can generate interesting terrain. But having multiple different samplings from the same map can add even more detail. These additional samplings are called ***Octaves***.
 The Surface, Hell and Core terrain use fBm (see *The Surface*): 3 to 5 rotated octaves, each with half the weight of the previous one. The Underground and the climate maps still use the base sampling and one octave.
 
-Since we use the weighted mean of the samples, the Random() function's distribution goes from Uniform to Normal. To transform the octave sum result back to a Uniform distribution, we use Sigmoid Approximation, which is the computationally fastest and closest we can get to a Normal transformation. More octaves give a narrower bell, so every fBm map has its own sigmoid gain in `GenerationSeed`.
+Since we use the weighted mean of the samples, the Random() function's distribution goes from Uniform to Normal. To transform the octave sum result back to a Uniform distribution, we use Sigmoid Approximation, which is the computationally fastest and closest we can get to a Normal transformation. More octaves give a narrower bell, so every fBm map has its own sigmoid gain (`spread`) in its generation profile.
 
 ## Bilinear Interpolation
 
@@ -137,13 +127,47 @@ Now that we have a very smooth terrain, you probably wanna know how we managed t
 
 When we are generating a chunk, every biome has a set of layers that it needs. A Plains biome has a low altitude grass layer, that is immediately followed by a Dirt layer 1 block below it. After that, there's a Stone Layer 5 blocks below the Grass layer.... and so on.
 
-So the first step is to generate the terrain using only stone and air blocks.
+So the first step is to generate the terrain using only the layer's `fill` block (stone), its `fluid` and air.
 
-After it has been done, we add Surface Decoration to it. Surface decoration is any base surface block that populates a biome. Every column is decorated by its own blended biome (see *Biome Borders*), so the whole layer stack changes together: when a desert reaches into a plains chunk, both its sand and the sandstone below it come along. That's what smooths out the biome transitions on the Surface and in Hell. In Hell, only the rock decoration blends: lava is still decided per chunk, so lava lakes don't get walls where a column without lava meets them.
+After it has been done, the `DecorateChunkJob` runs the biome's **decoration rules**, in the order they are written in the biome profile:
+
+|Rule|What it does|
+|--|--|
+|`LAYERS`|Replaces the top voxels of a column with a stack of blocks (like Grass 1 + Dirt 4). Only the first matching `LAYERS` rule applies|
+|`CEILING_LAYERS`|Same as `LAYERS`, from the bottom of the ceiling up (Hell only)|
+|`SEA_SURFACE`|Places a block at sea level over submerged columns (like ice over cold oceans)|
+|`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins|
+|`FLUID_FILL`|Fills the chunk with a fluid up to a level, from the floor or in all air (lava lakes, submerged caves)|
+
+Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` can also be limited to columns above or below the sea (`where`).
+
+Column rules use each column's own blended biome (see *Biome Borders*), so the whole layer stack changes together: when a desert reaches into a plains chunk, both its sand and the sandstone below it come along. That's what smooths out the biome transitions on the Surface and in Hell. `FLUID_FILL` is still decided by the chunk's own biome, so lava lakes don't get walls where a column without lava meets them.
+
+Then, the floor under the fluid is covered with the profile's `fluidFloor` (sand and clay patches on the Surface).
 
 Structures that sit on the surface (like trees) only spawn in columns that have their chunk's biome, so a forest's trees don't grow on sand that a desert pushed into it.
 
-After that, water is applied at sea level and caves are dug out.
+After that, caves are dug out.
+
+## Data-Driven Generation
+
+Every number, block and biome of the world generation lives in commented JSON files, under `Resources/World Generation/`:
+
+|Folder|Loader|Contents|
+|--|--|--|
+|`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, caves, tunnels, the fluid floor and the climate noises|
+|`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, structure groups, ambience, rain and compression palette|
+|`Ambience/`|`AmbientLoader` (Client)|One ambient profile per ambience, registered in `AMBIENT_LIST.txt`: sky, fog, clouds, color grading, lighting, sun, moon and rain look. Several biomes can share one|
+
+The loaders are `BaseLoader`s run by `GameLoader` after the `StructureLoader`, in the order Ambient → World Generation → Biome. The JSONs use `//` and `/* */` comments, which are removed before parsing, and every parameter has a comment describing what it does. Voxels, structure groups and ambiences are referenced by name and checked at load time: any unknown name or broken spline is logged with its file and stops the game.
+
+A biome's code is its position in `BIOME_LIST`, and chunks save and send that code, so new biomes must go at the end of the list. The first biome is the default one.
+
+Burst jobs can't read managed objects, so the loaders convert the profiles into blittable structs (`SurfaceTerrainData`, `CaveData`, ...) and `NativeArray`s: all spline knots go into one `splines` buffer (`TerrainSpline` evaluates them), the referenced blocks into a `blockBuffer`, and the decoration rules into `BiomeLoader.rules`, indexed per biome code.
+
+Spline modes:
+- `MONOTONE`: smooth curve through the knots that never overshoots them. Used by the Surface.
+- `LEGACY_POWER`: the old curve of Hell and Core, eased with a power of 2 going down and 0.8 going up.
 
 ## Generating Structures
 

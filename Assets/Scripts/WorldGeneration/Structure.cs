@@ -336,7 +336,7 @@ public class Structure
                         }
                         else{
                             c = new Chunk(newPos, server:true);
-                            c.biome = (byte)BiomeCode.PLAINS;
+                            c.biome = BiomeLoader.DEFAULT_BIOME;
                             c.needsGeneration = 1;
                             ApplyToChunk(newPos, false, false, false, cl, c.data.GetData(), c.metadata.GetHPData(), c.metadata.GetStateData(), posX, posY, posZ, xRemainder, zRemainder, yRemainder, sPosX, sPosZ, sPosY, actualSizeX, actualSizeZ, actualOffsetX, actualOffsetZ, rotation, isPivoted:true);              
                             AddChunk(c);
@@ -540,7 +540,7 @@ public class Structure
                         }
                         else{
                             c = new Chunk(newPos, server:true);
-                            c.biome = (byte)BiomeCode.PLAINS;
+                            c.biome = BiomeLoader.DEFAULT_BIOME;
                             c.needsGeneration = 1;
                             ApplyToChunk(newPos, false, false, false, cl, c.data.GetData(), c.metadata.GetHPData(), c.metadata.GetStateData(), posX, posY, posZ, xRemainder, zRemainder, yRemainder, sPosX, sPosZ, sPosY, actualSizeX, actualSizeZ, actualOffsetX, actualOffsetZ, rotation);              
                             AddChunk(c);

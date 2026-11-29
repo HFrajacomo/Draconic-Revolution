@@ -1,0 +1,342 @@
+using System.Collections.Generic;
+using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine;
+
+/*
+Loads the biome profiles registered in BIOME_LIST from "Resources/World Generation/Biomes/". A biome's code is its position in the list,
+and chunks save and send it, so reordering the list changes the biome of existing chunks.
+The server also builds the decoration rules of every biome for the decoration job and registers the biome's structure groups
+*/
+public class BiomeLoader : BaseLoader{
+	private static readonly string BIOME_RESPATH = "World Generation/Biomes/";
+	private static readonly string BIOME_LIST_RESPATH = "World Generation/Biomes/BIOME_LIST";
+
+	// Biome of chunks that weren't generated yet. It's the first biome of BIOME_LIST
+	public static readonly byte DEFAULT_BIOME = 0;
+
+	private static bool isClient;
+	private static bool hasNativeData = false;
+	private static List<Biome> biomes = new List<Biome>();
+	private static List<Biome>[] biomesByLayer = new List<Biome>[4];
+
+	// Decoration rules of every biome (see DecorationRule). biomeRules[code] is the (offset, count) of a biome's rules
+	public static NativeArray<DecorationRule> rules;
+	public static NativeArray<int2> biomeRules;
+	public static NativeArray<ushort> ruleBlocks;
+
+	public BiomeLoader(bool client){
+		isClient = client;
+	}
+
+	public override bool Load(){
+		bool failed = false;
+		List<string> names = LoaderList.Parse(BIOME_LIST_RESPATH, "BIOME_LIST");
+		List<DecorationRule> ruleList = new List<DecorationRule>();
+		int2[] ranges = new int2[names.Count];
+		GenerationBuilder builder = new GenerationBuilder();
+		TextAsset textAsset;
+		BiomeProfile profile;
+		Biome biome;
+
+		for(int i=0; i < biomesByLayer.Length; i++)
+			biomesByLayer[i] = new List<Biome>();
+
+		if(names.Count > byte.MaxValue+1){
+			Debug.LogError($"BIOME_LIST has {names.Count} biomes, but chunks only store up to {byte.MaxValue+1}");
+			Application.Quit();
+			return false;
+		}
+
+		for(int i=0; i < names.Count; i++){
+			builder.file = $"Biome {names[i]}";
+			textAsset = Resources.Load<TextAsset>($"{BIOME_RESPATH}{names[i]}");
+
+			if(textAsset == null){
+				builder.Error($"has no JSON in Resources/{BIOME_RESPATH} and wasn't loaded");
+				continue;
+			}
+
+			profile = JsonUtility.FromJson<BiomeProfile>(JsonFormatter.RemoveComments(textAsset.text));
+
+			try{
+				biome = BuildBiome(names[i], (byte)i, profile, builder);
+				biomes.Add(biome);
+				biomesByLayer[(int)biome.layer].Add(biome);
+
+				if(!isClient){
+					ranges[i] = new int2(ruleList.Count, 0);
+					BuildRules(biome, profile.decoration, ruleList, builder);
+					ranges[i].y = ruleList.Count - ranges[i].x;
+				}
+			}
+			catch(System.Exception e){
+				builder.Error($"is missing a section or value: {e.Message}");
+			}
+		}
+
+		for(int i=0; i < biomesByLayer.Length; i++){
+			if(biomesByLayer[i].Count == 0){
+				Debug.LogError($"BIOME_LIST has no biome for the {(ChunkDepthID)i} layer");
+				failed = true;
+			}
+		}
+
+		if(failed || builder.failed){
+			Application.Quit();
+			return false;
+		}
+
+		if(!isClient){
+			// Jobs can't take empty buffers, so there is always at least one rule
+			if(ruleList.Count == 0)
+				ruleList.Add(new DecorationRule());
+
+			rules = new NativeArray<DecorationRule>(ruleList.ToArray(), Allocator.Persistent);
+			biomeRules = new NativeArray<int2>(ranges, Allocator.Persistent);
+			ruleBlocks = builder.BuildBlocks();
+			hasNativeData = true;
+		}
+
+		return true;
+	}
+
+	public static int Count(){return biomes.Count;}
+	public static Biome GetBiome(byte code){return biomes[code];}
+	public static string GetName(byte code){return code < biomes.Count ? biomes[code].name : "Unknown";}
+	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}
+	public static Pallete GetPalette(byte code){return code < biomes.Count ? biomes[code].palette : Pallete.BASIC;}
+
+	public static AmbientPreset GetAmbience(byte code){
+		if(code < biomes.Count)
+			return biomes[code].ambience;
+		return biomes[DEFAULT_BIOME].ambience;
+	}
+
+	/*
+	Picks the biome of a layer for the given values (Base, Erosion, Peaks and Valleys, Temperature and Humidity).
+	Among the biomes with a climate box containing them, the box with the highest priority wins. If none contains them, the nearest box wins.
+	Ties go to the lowest biome code
+	*/
+	public static byte SelectBiome(ChunkDepthID layer, float[] values){
+		List<Biome> candidates = biomesByLayer[(int)layer];
+		Biome best = null;
+		int bestPriority = int.MinValue;
+		float bestDistance = float.MaxValue;
+		float distance;
+
+		foreach(Biome b in candidates){
+			foreach(ClimateBox box in b.climate){
+				if(box.priority > bestPriority && box.Contains(values)){
+					best = b;
+					bestPriority = box.priority;
+				}
+			}
+		}
+
+		if(best != null)
+			return best.code;
+
+		foreach(Biome b in candidates){
+			foreach(ClimateBox box in b.climate){
+				distance = box.SquaredDistance(values);
+
+				if(distance < bestDistance){
+					best = b;
+					bestDistance = distance;
+				}
+			}
+		}
+
+		return best.code;
+	}
+
+	public static void Destroy(){
+		if(!hasNativeData)
+			return;
+
+		rules.Dispose();
+		biomeRules.Dispose();
+		ruleBlocks.Dispose();
+		hasNativeData = false;
+	}
+
+	private static Biome BuildBiome(string codename, byte code, BiomeProfile profile, GenerationBuilder builder){
+		Biome biome = new Biome();
+		ChunkDepthID layer;
+		Pallete palette;
+
+		biome.codename = codename;
+		biome.code = code;
+		biome.name = string.IsNullOrEmpty(profile.name) ? codename : profile.name;
+		biome.naturalDampness = profile.naturalDampness;
+		biome.ambienceName = profile.ambience;
+
+		if(builder.ParseEnum(profile.layer, "layer", out layer))
+			biome.layer = layer;
+
+		if(builder.ParseEnum(profile.compressionPalette, "compressionPalette", out palette)){
+			if(palette == Pallete.STRUCTUREBLOCKS || palette == Pallete.METADATA)
+				builder.Error($"compressionPalette: {palette} is reserved for structures and metadata");
+			biome.palette = palette;
+		}
+
+		biome.climate = BuildClimate(profile.climate, builder);
+
+		if(isClient){
+			if(string.IsNullOrEmpty(profile.ambience) || !AmbientLoader.Has(profile.ambience))
+				builder.Error($"ambience: '{profile.ambience}' isn't registered in AMBIENT_LIST");
+			else
+				biome.ambience = AmbientLoader.Get(profile.ambience);
+		}
+		else if(profile.structureGroups != null){
+			foreach(string group in profile.structureGroups){
+				if(!StructureLoader.HasStructureGroup(group))
+					builder.Error($"structureGroups: '{group}' isn't a group of STRUCTUREGROUPS");
+				else
+					StructureLoader.GetStructureGroup(group).AddStructureGroup(biome);
+			}
+		}
+
+		return biome;
+	}
+
+	private static ClimateBox[] BuildClimate(ClimateBoxProfile[] boxes, GenerationBuilder builder){
+		if(boxes == null || boxes.Length == 0){
+			builder.Error("climate: needs at least one box");
+			return new ClimateBox[0];
+		}
+
+		ClimateBox[] climate = new ClimateBox[boxes.Length];
+
+		for(int i=0; i < boxes.Length; i++){
+			climate[i] = new ClimateBox{
+				min = new float[ClimateBox.DIMENSIONS],
+				max = new float[ClimateBox.DIMENSIONS],
+				priority = boxes[i].priority
+			};
+
+			ReadRange(boxes[i].baseNoise, 0, ref climate[i], $"climate[{i}].baseNoise", builder);
+			ReadRange(boxes[i].erosion, 1, ref climate[i], $"climate[{i}].erosion", builder);
+			ReadRange(boxes[i].peaksValleys, 2, ref climate[i], $"climate[{i}].peaksValleys", builder);
+			ReadRange(boxes[i].temperature, 3, ref climate[i], $"climate[{i}].temperature", builder);
+			ReadRange(boxes[i].humidity, 4, ref climate[i], $"climate[{i}].humidity", builder);
+		}
+
+		return climate;
+	}
+
+	// Missing ranges cover the whole [-1, 1]
+	private static void ReadRange(float[] range, int dimension, ref ClimateBox box, string field, GenerationBuilder builder){
+		if(range == null || range.Length == 0){
+			box.min[dimension] = -1f;
+			box.max[dimension] = 1f;
+			return;
+		}
+
+		if(range.Length != 2 || range[0] >= range[1]){
+			builder.Error($"{field}: needs [min, max] with min below max");
+			return;
+		}
+
+		box.min[dimension] = range[0];
+		box.max[dimension] = range[1];
+	}
+
+	private static void BuildRules(Biome biome, DecorationRuleProfile[] profiles, List<DecorationRule> ruleList, GenerationBuilder builder){
+		if(profiles == null)
+			return;
+
+		DecorationRule rule;
+		DecorationRuleProfile p;
+		string field;
+
+		for(int i=0; i < profiles.Length; i++){
+			p = profiles[i];
+			field = $"decoration[{i}]";
+			rule = new DecorationRule();
+
+			if(!builder.ParseEnum(p.type, $"{field}.type", out rule.type))
+				continue;
+
+			// Patch condition
+			if(p.patch == null || p.patch.Length == 0){
+				rule.patchMin = float.MinValue;
+				rule.patchMax = float.MaxValue;
+			}
+			else if(p.patch.Length != 2 || p.patch[0] > p.patch[1] || p.patchStep <= 0f){
+				builder.Error($"{field}.patch: needs [min, max] with min not above max, and a positive 'patchStep'");
+			}
+			else{
+				rule.patchMin = p.patch[0];
+				rule.patchMax = p.patch[1];
+				rule.patchStep = p.patchStep;
+				rule.patchYStep = p.patchYStep;
+			}
+
+			if(string.IsNullOrEmpty(p.where))
+				rule.where = DecorationWhere.ANY;
+			else
+				builder.ParseEnum(p.where, $"{field}.where", out rule.where);
+
+			if(rule.where != DecorationWhere.ANY && biome.layer != ChunkDepthID.SURFACE)
+				builder.Error($"{field}.where: only Surface biomes have a sea level");
+
+			switch(rule.type){
+				case DecorationRuleType.LAYERS:
+				case DecorationRuleType.CEILING_LAYERS:
+					if(rule.type == DecorationRuleType.CEILING_LAYERS && biome.layer != ChunkDepthID.HELL)
+						builder.Error($"{field}.type: only Hell biomes have a ceiling");
+
+					if(p.layers == null || p.layers.Length == 0){
+						builder.Error($"{field}.layers: needs at least one layer");
+						break;
+					}
+
+					rule.blockOffset = builder.BlockCount();
+					rule.skipFluid = p.skipFluid;
+
+					for(int l=0; l < p.layers.Length; l++){
+						ushort block = builder.Block(p.layers[l].block, $"{field}.layers[{l}].block");
+
+						if(p.layers[l].depth <= 0)
+							builder.Error($"{field}.layers[{l}].depth: must be at least 1");
+
+						for(int d=0; d < p.layers[l].depth; d++)
+							builder.AddBlock(block);
+					}
+
+					rule.blockCount = builder.BlockCount() - rule.blockOffset;
+					break;
+
+				case DecorationRuleType.SEA_SURFACE:
+					if(biome.layer != ChunkDepthID.SURFACE)
+						builder.Error($"{field}.type: only Surface biomes have a sea level");
+					rule.block = builder.Block(p.block, $"{field}.block");
+					break;
+
+				case DecorationRuleType.REPLACE:
+					if(p.replace == null || p.replace.Length == 0)
+						builder.Error($"{field}.replace: needs at least one voxel to replace");
+
+					rule.blockOffset = builder.AddBlocks(p.replace, $"{field}.replace");
+					rule.blockCount = p.replace == null ? 0 : p.replace.Length;
+					rule.block = builder.Block(p.block, $"{field}.block");
+					rule.exposedOnly = p.exposedOnly;
+					break;
+
+				case DecorationRuleType.FLUID_FILL:
+					rule.block = builder.Block(p.block, $"{field}.block");
+					builder.ParseEnum(p.fillMode, $"{field}.fillMode", out rule.fillMode);
+					rule.level = p.level;
+					rule.onlyAtBorders = p.onlyAtBorders;
+
+					if(p.level < 0 || p.level >= Chunk.chunkDepth)
+						builder.Error($"{field}.level: must be within the chunk (0 to {Chunk.chunkDepth-1})");
+					break;
+			}
+
+			ruleList.Add(rule);
+		}
+	}
+}

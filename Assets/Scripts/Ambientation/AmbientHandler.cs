@@ -71,17 +71,15 @@ public class AmbientHandler : MonoBehaviour
     private byte ROTATE_SUN_FLAG;
     private byte ROTATE_FLAG_MAX = 3;
 
-    // Ambient Groups
-    private AmbientGroup currentAmbient;
-    private AmbientGroup lastAmbient;
-    private BaseAmbientPreset currentPreset;
-    private BaseAmbientPreset lastPreset;
+    // Ambient Presets
+    private AmbientPreset currentPreset;
+    private AmbientPreset lastPreset;
 
     // Moon look (see CelestialBodyLook). The scene's look is used by presets that don't define one
     private CelestialBodyLook defaultMoonLook;
     // The sun's disc is drawn with diameterOverride, so presets with a sun diameter of 0 hide it through it
     private float defaultSunDiscDiameter;
-    private BaseAmbientPreset moonLookPreset;
+    private AmbientPreset moonLookPreset;
 
     // Wind
     private GlobalWindHandler windHandler;
@@ -134,7 +132,7 @@ public class AmbientHandler : MonoBehaviour
         this.volume.TryGet<Exposure>(out this.exposure);
         this.volume.TryGet<IndirectLightingController>(out this.indirectLighting);
 
-        this.exposure.compensation.value = BaseAmbientPreset.EXPOSURE_METERING_COMPENSATION;
+        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION;
         this.sunVolumetricDimmer = this.hdLight.volumetricDimmer;
         this.moonVolumetricDimmer = this.hdLightMoon.volumetricDimmer;
         this.defaultMoonLook = CelestialBodyLook.FromLight(this.hdLightMoon);
@@ -147,9 +145,7 @@ public class AmbientHandler : MonoBehaviour
         CreatePrecipitationAnchor();
         SetParticleSystem();
 
-        currentAmbient = BiomeHandler.GetAmbientGroup(playerPositionHandler.GetCurrentBiomeCode());
-        lastAmbient = currentAmbient;
-        currentPreset = BaseAmbientPreset.GetPreset(currentAmbient);
+        currentPreset = BiomeLoader.GetAmbience(playerPositionHandler.GetCurrentBiomeCode());
         lastPreset = currentPreset;
 
         ROTATE_SUN_FLAG = 0;
@@ -177,11 +173,11 @@ public class AmbientHandler : MonoBehaviour
         UpdateMoonLook();
 
         if(!isTransitioning){
-            currentAmbient = BiomeHandler.GetAmbientGroup(playerPositionHandler.GetCurrentBiomeCode());
+            AmbientPreset target = BiomeLoader.GetAmbience(playerPositionHandler.GetCurrentBiomeCode());
             
-            if(currentAmbient != lastAmbient){
+            if(target != currentPreset){
                 isTransitioning = true;
-                currentPreset = BaseAmbientPreset.GetPreset(currentAmbient);
+                currentPreset = target;
                 return;
             }
 
@@ -196,7 +192,6 @@ public class AmbientHandler : MonoBehaviour
                 ApplyWeatherChanges((float)this.updateTimer/FRAMES_TO_CHANGE, time, currentTick, this.timer.days, currentPreset.IsSurface(), isTransitioning);
             }
 
-            lastAmbient = currentAmbient;
             lastTick = currentTick;
             lastTime = time;
 
@@ -213,7 +208,6 @@ public class AmbientHandler : MonoBehaviour
             if(this.updateTimer == FRAMES_TO_CHANGE){
                 isTransitioning = false;
                 this.updateTimer = 0;
-                lastAmbient = currentAmbient;
                 lastPreset = currentPreset;
             }
 
@@ -428,8 +422,8 @@ public class AmbientHandler : MonoBehaviour
     // Limits auto-exposure to a small window around the preset's base EV, so dark scenes are not normalized to mid-gray
     // Inside caves the camera can't brighten at all, so they stay dark until lit
     private void SetExposureLimits(float baseEV){
-        this.exposure.limitMin.value = baseEV - BaseAmbientPreset.EXPOSURE_ADAPT_BRIGHTEN * (1f - this.caveFactor);
-        this.exposure.limitMax.value = baseEV + BaseAmbientPreset.EXPOSURE_ADAPT_DARKEN;
+        this.exposure.limitMin.value = baseEV - AmbientPreset.EXPOSURE_ADAPT_BRIGHTEN * (1f - this.caveFactor);
+        this.exposure.limitMax.value = baseEV + AmbientPreset.EXPOSURE_ADAPT_DARKEN;
     }
 
     private void SetIndirectDiffuse(float multiplier){
@@ -447,7 +441,7 @@ public class AmbientHandler : MonoBehaviour
     Shaft Light of the voxel shaders (see VoxelLightShade). The illuminance (lux) becomes the brightness of a white diffuse surface
     facing the light (lux / PI = nits). The direction comes from the preset that has the light, so it doesn't jump in transitions
     */
-    private void SetShaftLight(BaseAmbientPreset from, BaseAmbientPreset to, float step, float time){
+    private void SetShaftLight(AmbientPreset from, AmbientPreset to, float step, float time){
         Color target = to.GetShaftLight(time);
         Color light = Color.Lerp(from.GetShaftLight(time), target, step);
         Vector3 direction = target.maxColorComponent > 0f ? to.GetShaftLightDirection(time) : from.GetShaftLightDirection(time);

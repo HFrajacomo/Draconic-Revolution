@@ -15,7 +15,6 @@ public class WorldGenerator
 {
 	// World Gen Settings
 	public int worldSeed;
-	public BiomeHandler biomeHandler;
 	public ChunkLoader_Server cl;
 
     // RNG elements
@@ -24,7 +23,7 @@ public class WorldGenerator
 
 	// Cached Data
     private float[] cacheHeightMap = new float[(Chunk.chunkWidth+1)*(Chunk.chunkWidth+1)];
-    private float[] cacheBiomeVector = new float[5];
+    private float[] cacheBiomeValues = new float[ClimateBox.DIMENSIONS];
 
     // Generation Slots. Each one generates a chunk, so chunks can be generated in parallel
     private GenerationSlot[] slots;
@@ -32,13 +31,6 @@ public class WorldGenerator
     // Biome of every chunk position that was already evaluated, keyed by (x, z, layer)
     private Dictionary<int3, byte> biomeCache = new Dictionary<int3, byte>();
     private static readonly int BIOME_CACHE_LIMIT = 16384;
-
-    // Block IDs used by generation jobs
-    private ushort waterBlockID;
-    private ushort stoneBlockID;
-    private ushort hellMarbleBlockID;
-    private ushort acasterBlockID;
-    private ushort moonstoneBlockID;
 
     // Native Noise Maps
     private NativeArray<byte> baseMap;
@@ -56,26 +48,12 @@ public class WorldGenerator
     private BiomeNeighborhood structureNeighborhood;
     private bool blendStructures = false;
 
-    // Decoration Blocks
-    private NativeArray<ushort> decorationSurfaceBlock;
-    private NativeArray<ushort> decorationUndergroundBlock;
-    private NativeArray<ushort> decorationHellBlock;
 
-    // Other Native Objects
-    private NativeParallelHashSet<ushort> caveFreeBlocks;
-    private ushort[] caveFreeBlocksArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Lava")};
-
-
-    public WorldGenerator(int worldSeed, BiomeHandler biomeReference, ChunkLoader_Server reference){
+    public WorldGenerator(int worldSeed, ChunkLoader_Server reference){
     	this.worldSeed = worldSeed;
-    	this.biomeHandler = biomeReference;
     	this.cl = reference;
 
         CreateNoiseMaps();
-        SetupDecorationBlocks();
-
-        caveFreeBlocks = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
-        FillCaveFreeBlocks();
         SetupGeneration();
     }
 
@@ -83,10 +61,6 @@ public class WorldGenerator
         this.worldSeed = seed;
 
         CreateNoiseMaps();
-        SetupDecorationBlocks();
-
-        caveFreeBlocks = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
-        FillCaveFreeBlocks();
         SetupGeneration();
     }
 
@@ -104,12 +78,6 @@ public class WorldGenerator
     }
 
     private void SetupGeneration(){
-        this.waterBlockID = VoxelLoader.GetBlockID("BASE_Water");
-        this.stoneBlockID = VoxelLoader.GetBlockID("BASE_Stone");
-        this.hellMarbleBlockID = VoxelLoader.GetBlockID("BASE_Hell_Marble");
-        this.acasterBlockID = VoxelLoader.GetBlockID("BASE_Acaster");
-        this.moonstoneBlockID = VoxelLoader.GetBlockID("BASE_Moonstone");
-
         this.slots = new GenerationSlot[Constants.SERVER_GENERATION_BATCH];
 
         for(int i=0; i < this.slots.Length; i++)
@@ -118,23 +86,6 @@ public class WorldGenerator
 
     public int GetSlotCount(){return this.slots.Length;}
     public GenerationSlot GetSlot(int index){return this.slots[index];}
-
-    private void SetupDecorationBlocks(){
-        this.decorationSurfaceBlock = new NativeArray<ushort>(new ushort[]{VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"),
-            VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Sandstone"), VoxelLoader.GetBlockID("BASE_Ice"),
-            VoxelLoader.GetBlockID("BASE_Snow"), VoxelLoader.GetBlockID("BASE_Clay")}, Allocator.Persistent);
-
-        this.decorationHellBlock = new NativeArray<ushort>(new ushort[]{VoxelLoader.GetBlockID("BASE_Basalt"), VoxelLoader.GetBlockID("BASE_Hell_Marble"), VoxelLoader.GetBlockID("BASE_Lava")}, Allocator.Persistent);
-
-        this.decorationUndergroundBlock = new NativeArray<ushort>(new ushort[]{VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Basalt"), VoxelLoader.GetBlockID("BASE_Water"),
-            VoxelLoader.GetBlockID("BASE_Ice"), VoxelLoader.GetBlockID("BASE_Snow")}, Allocator.Persistent);
-    }
-
-    public void FillCaveFreeBlocks(){
-        foreach(ushort block in this.caveFreeBlocksArray){
-            this.caveFreeBlocks.Add(block);
-        }
-    }
 
     public void DestroyNativeMemory(){
         if(this.slots != null){
@@ -154,12 +105,6 @@ public class WorldGenerator
         this.maskMap.Dispose();
         this.blendMap.Dispose();
         this.warpMap.Dispose();
-
-        this.decorationHellBlock.Dispose();
-        this.decorationSurfaceBlock.Dispose();
-        this.decorationUndergroundBlock.Dispose();
-
-        this.caveFreeBlocks.Dispose();
     }
 
 
@@ -169,15 +114,16 @@ public class WorldGenerator
     Range represents if structure always spawn at given Depth, or if it spans below as well
     HardSetDepth will be a fixed depth value for the structure to generate in case it is non-negative
     */
-    public void GenerateStructures(ChunkPos pos, BiomeCode biome, int index, ushort[] blockdata, ushort[] statedata, ushort[] hpdata){
-        string structureName = BiomeHandler.GetBiomeStructs(biome)[index];
+    public void GenerateStructures(ChunkPos pos, byte biomeCode, int index, ushort[] blockdata, ushort[] statedata, ushort[] hpdata){
+        Biome biome = BiomeLoader.GetBiome(biomeCode);
+        string structureName = biome.structNames[index];
         Structure structure = null;
-        int amount = BiomeHandler.GetBiomeAmounts(biome)[index];
-        int depth = BiomeHandler.GetBiomeDepth(biome)[index];
-        int hardSetDepth = BiomeHandler.GetBiomeHSDepth(biome)[index];
-        bool range = BiomeHandler.GetBiomeRange(biome)[index];
-        float percentage = BiomeHandler.GetBiomePercentages(biome)[index];
-        int minRelativeHeight = BiomeHandler.GetBiomeMinHeight(biome)[index];
+        int amount = biome.amountStructs[index];
+        int depth = biome.depthValues[index];
+        int hardSetDepth = biome.hardSetDepth[index];
+        bool range = biome.hasRange[index];
+        float percentage = biome.percentageStructs[index];
+        int minRelativeHeight = biome.minHeight[index];
 
         int x,y,z;
         int rotation = 0;
@@ -200,7 +146,7 @@ public class WorldGenerator
                 z = this.rng.Next(0, Chunk.chunkWidth);
 
                 // Surface structures only spawn in columns of the chunk's biome, since blended borders may give columns a neighbor's blocks
-                if(hardSetDepth < 0 && !IsColumnOfBiome(pos, x, z, biome))
+                if(hardSetDepth < 0 && !IsColumnOfBiome(pos, x, z, biomeCode))
                     continue;
 
                 if(hardSetDepth < 0)
@@ -263,12 +209,12 @@ public class WorldGenerator
         }
     }
 
-    // Whether a column of the chunk being finished has the given biome. Only Surface and Hell blend their biome borders
-    private bool IsColumnOfBiome(ChunkPos pos, int x, int z, BiomeCode biome){
+    // Whether a column of the chunk being finished has the given biome. Only layers that blend their biome borders can differ
+    private bool IsColumnOfBiome(ChunkPos pos, int x, int z, byte biome){
         if(!this.blendStructures)
             return true;
 
-        return BiomeBlend.GetColumnBiome(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, pos, in this.structureNeighborhood, this.blendMap) == (byte)biome;
+        return BiomeBlend.GetColumnBiome(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, pos, in this.structureNeighborhood, this.blendMap) == biome;
     }
 
     /*
@@ -313,8 +259,8 @@ public class WorldGenerator
 
         this.iteration = 0;
         this.structureNeighborhood = slot.neighborhood;
-        this.blendStructures = chunk.pos.y == (int)ChunkDepthID.SURFACE || chunk.pos.y == (int)ChunkDepthID.HELL;
-        GenerateBiomeStructures(chunk.pos, (BiomeCode)slot.biome, blocks, states, hps);
+        this.blendStructures = WorldGenerationLoader.BlendsBiomeBorders((ChunkDepthID)chunk.pos.y);
+        GenerateBiomeStructures(chunk.pos, slot.biome, blocks, states, hps);
         RunGenerationEvents(chunk.pos, blocks, states, hps);
 
         // The chunk keeps its arrays, only its height maps are calculated
@@ -345,8 +291,8 @@ public class WorldGenerator
         }
     }
 
-    private void GenerateBiomeStructures(ChunkPos pos, BiomeCode biomeCode, ushort[] blockdata, ushort[] state, ushort[] hps){
-        int amount = BiomeHandler.GetBiomeStructs(biomeCode).Count;
+    private void GenerateBiomeStructures(ChunkPos pos, byte biomeCode, ushort[] blockdata, ushort[] state, ushort[] hps){
+        int amount = BiomeLoader.GetBiome(biomeCode).structNames.Count;
 
         for(int i=0; i < amount; i++){
             GenerateStructures(pos, biomeCode, i, blockdata, state, hps);
@@ -364,7 +310,7 @@ public class WorldGenerator
         if(this.biomeCache.Count >= BIOME_CACHE_LIMIT)
             this.biomeCache.Clear();
 
-        biome = this.biomeHandler.AssignBiome(this.BiomeNoise(chunkX*Chunk.chunkWidth, chunkZ*Chunk.chunkWidth, layer), layer);
+        biome = BiomeLoader.SelectBiome(layer, this.BiomeValues(chunkX*Chunk.chunkWidth, chunkZ*Chunk.chunkWidth, layer));
         this.biomeCache.Add(key, biome);
 
         return biome;
@@ -389,8 +335,7 @@ public class WorldGenerator
 
     // Generates a Surface Chunk
     private void ScheduleSurfaceChunk(GenerationSlot slot, ChunkPos pos, bool isPregen){
-        slot.biome = GetBiome(pos.x, pos.z, ChunkDepthID.SURFACE);
-        slot.neighborhood = GetNeighborhood(pos, ChunkDepthID.SURFACE);
+        PrepareBiomes(slot, pos, ChunkDepthID.SURFACE);
 
         GenerateSurfaceChunkJob gcj = new GenerateSurfaceChunkJob{
             chunkX = pos.x,
@@ -399,6 +344,9 @@ public class WorldGenerator
             stateData = slot.state,
             hpData = slot.hp,
             heightMap = slot.heightMap,
+            terrain = WorldGenerationLoader.surface,
+            blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.SURFACE),
+            splines = WorldGenerationLoader.splines,
             baseNoise = baseMap,
             erosionNoise = erosionMap,
             peakNoise = peakMap,
@@ -407,34 +355,13 @@ public class WorldGenerator
         };
         JobHandle job = gcj.Schedule();
 
-        PopulateSurfaceChunkJob pcj = new PopulateSurfaceChunkJob{
-            heightMap = slot.heightMap,
-            blockData = slot.voxels,
-            patchNoise = patchMap,
-            blendNoise = blendMap,
-            pos = pos,
-            biomes = slot.neighborhood,
-            decorationBlock = this.decorationSurfaceBlock
-        };
-        job = pcj.Schedule(job);
-
-        GenerateCaveJob gcavej = new GenerateCaveJob{
-            pos = pos,
-            blockData = slot.voxels,
-            stateData = slot.state,
-            heightMap = slot.heightMap,
-            caveNoise = caveMap,
-            cavemaskNoise = maskMap,
-            caveFreeBlocks = caveFreeBlocks,
-            waterBlockID = this.waterBlockID,
-            cid = ChunkDepthID.SURFACE
-        };
-        slot.handle = gcavej.Schedule(Chunk.chunkWidth, 2, job);
+        job = NewDecorationJob(slot, pos, ChunkDepthID.SURFACE).Schedule(Chunk.chunkWidth, 4, job);
+        slot.handle = NewCaveJob(slot, pos, ChunkDepthID.SURFACE, WorldGenerationLoader.surfaceCaves).Schedule(Chunk.chunkWidth, 2, job);
     }
 
     // Generates chunks for the Underground Layer
     private void ScheduleUndergroundChunk(GenerationSlot slot, ChunkPos pos, bool isPregen){
-        slot.biome = GetBiome(pos.x, pos.z, ChunkDepthID.UNDERGROUND);
+        PrepareBiomes(slot, pos, ChunkDepthID.UNDERGROUND);
 
         GenerateUndergroundChunkJob gucj = new GenerateUndergroundChunkJob{
             pos = pos,
@@ -445,27 +372,18 @@ public class WorldGenerator
             caveNoise = caveMap,
             cavemaskNoise = maskMap,
             peakNoise = peakMap,
-            waterBlockID = this.waterBlockID,
-            stoneBlockID = this.stoneBlockID,
+            tunnels = WorldGenerationLoader.tunnels,
+            blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.UNDERGROUND),
             pregen = isPregen
         };
         JobHandle job = gucj.Schedule(Chunk.chunkWidth, 2);
 
-        PopulateUndergroundChunkJob pucj = new PopulateUndergroundChunkJob{
-            pos = pos,
-            blockData = slot.voxels,
-            heightMap = slot.heightMap,
-            patchNoise = patchMap,
-            decorationBlock = this.decorationUndergroundBlock,
-            biome = slot.biome
-        };
-        slot.handle = pucj.Schedule(Chunk.chunkWidth, 4, job);
+        slot.handle = NewDecorationJob(slot, pos, ChunkDepthID.UNDERGROUND).Schedule(Chunk.chunkWidth, 4, job);
     }
 
     // Generates chunks for the Hell Layer
     private void ScheduleHellChunk(GenerationSlot slot, ChunkPos pos, bool isPregen){
-        slot.biome = GetBiome(pos.x, pos.z, ChunkDepthID.HELL);
-        slot.neighborhood = GetNeighborhood(pos, ChunkDepthID.HELL);
+        PrepareBiomes(slot, pos, ChunkDepthID.HELL);
 
         GenerateHellChunkJob ghcj = new GenerateHellChunkJob{
             pos = pos,
@@ -481,40 +399,20 @@ public class WorldGenerator
             cavemaskNoise = maskMap,
             temperatureNoise = temperatureMap,
             warpNoise = warpMap,
-            hellMarbleBlockID = this.hellMarbleBlockID,
-            acasterBlockID = this.acasterBlockID,
+            terrain = WorldGenerationLoader.hell,
+            blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.HELL),
+            splines = WorldGenerationLoader.splines,
             pregen = isPregen
         };
         JobHandle job = ghcj.Schedule();
 
-        PopulateHellChunkJob phcj = new PopulateHellChunkJob{
-            pos = pos,
-            blockData = slot.voxels,
-            heightMap = slot.heightMap,
-            ceilingMap = slot.auxMap,
-            patchNoise = patchMap,
-            blendNoise = blendMap,
-            biomes = slot.neighborhood,
-            decorationBlock = this.decorationHellBlock
-        };
-        job = phcj.Schedule(Chunk.chunkWidth, 4, job);
-
-        GenerateCaveJob gcavej = new GenerateCaveJob{
-            pos = pos,
-            blockData = slot.voxels,
-            stateData = slot.state,
-            heightMap = slot.heightMap,
-            caveNoise = caveMap,
-            cavemaskNoise = maskMap,
-            caveFreeBlocks = caveFreeBlocks,
-            cid = ChunkDepthID.HELL
-        };
-        slot.handle = gcavej.Schedule(Chunk.chunkWidth, 2, job);
+        job = NewDecorationJob(slot, pos, ChunkDepthID.HELL).Schedule(Chunk.chunkWidth, 4, job);
+        slot.handle = NewCaveJob(slot, pos, ChunkDepthID.HELL, WorldGenerationLoader.hellCaves).Schedule(Chunk.chunkWidth, 2, job);
     }
 
     // Generates chunks for the Core Layer
     private void ScheduleCoreChunk(GenerationSlot slot, ChunkPos pos, bool isPregen){
-        slot.biome = GetBiome(pos.x, pos.z, ChunkDepthID.CORE);
+        PrepareBiomes(slot, pos, ChunkDepthID.CORE);
 
         GenerateCoreChunkJob gccj = new GenerateCoreChunkJob{
             pos = pos,
@@ -527,273 +425,116 @@ public class WorldGenerator
             erosionNoise = erosionMap,
             peakNoise = peakMap,
             warpNoise = warpMap,
-            moonstoneBlockID = this.moonstoneBlockID,
-            acasterBlockID = this.acasterBlockID,
+            terrain = WorldGenerationLoader.core,
+            blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.CORE),
+            splines = WorldGenerationLoader.splines,
             pregen = isPregen
         };
-        slot.handle = gccj.Schedule();
+        JobHandle job = gccj.Schedule();
+
+        slot.handle = NewDecorationJob(slot, pos, ChunkDepthID.CORE).Schedule(Chunk.chunkWidth, 4, job);
+    }
+
+    private void PrepareBiomes(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer){
+        slot.biome = GetBiome(pos.x, pos.z, layer);
+        slot.neighborhood = GetNeighborhood(pos, layer);
+    }
+
+    // Decorates a chunk with its biomes' decoration rules (see DecorateChunkJob)
+    private DecorateChunkJob NewDecorationJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer){
+        return new DecorateChunkJob{
+            blockData = slot.voxels,
+            heightMap = slot.heightMap,
+            ceilingMap = slot.auxMap,
+            patchNoise = patchMap,
+            blendNoise = blendMap,
+            rules = BiomeLoader.rules,
+            biomeRules = BiomeLoader.biomeRules,
+            ruleBlocks = BiomeLoader.ruleBlocks,
+            pos = pos,
+            biomes = slot.neighborhood,
+            blendBiomes = WorldGenerationLoader.BlendsBiomeBorders(layer),
+            hasCeiling = layer == ChunkDepthID.HELL,
+            seaLevel = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surface.seaLevel : 0,
+            fluid = WorldGenerationLoader.GetBlocks(layer).fluid,
+            fluidFloor = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surfaceFluidFloor : default(FluidFloorData)
+        };
+    }
+
+    private GenerateCaveJob NewCaveJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, CaveData caves){
+        return new GenerateCaveJob{
+            pos = pos,
+            blockData = slot.voxels,
+            stateData = slot.state,
+            heightMap = slot.heightMap,
+            caveNoise = caveMap,
+            cavemaskNoise = maskMap,
+            caves = caves,
+            blocks = WorldGenerationLoader.GetBlocks(layer),
+            blockBuffer = WorldGenerationLoader.blockBuffer
+        };
     }
 
     /*
     Biome Generation
     */
 
-    // The returned array is reused by every call, so it must be consumed before calling this again
-    public float[] BiomeNoise(float x, float y, ChunkDepthID cid)
-    {
-        x += 8;
-        y += 8;
-        float initialX = x;
-        float initialY = y;
-        float u,v,x2,y2,u2,v2;
-        int A,B,A2,B2,X,Y,X2,Y2;
+    /*
+    Values of the biome selection space at the center of a chunk (see BiomeLoader.SelectBiome): Base, Erosion, Peaks and Valleys, Temperature and Humidity.
+    Layers with a terrain sampler read the same values their terrain is built from, so biomes always match the terrain.
+    The returned array is reused by every call, so it must be consumed before calling this again
+    */
+    public float[] BiomeValues(float x, float z, ChunkDepthID layer){
+        GenerationProfile profile = WorldGenerationLoader.GetProfile(layer);
+        float[] values = this.cacheBiomeValues;
 
+        x += Chunk.chunkWidth/2;
+        z += Chunk.chunkWidth/2;
 
-        float[] biomeVector = this.cacheBiomeVector;
-        Array.Clear(biomeVector, 0, biomeVector.Length);
+        if(layer == ChunkDepthID.UNDERGROUND){
+            BiomeValuesProfile v = WorldGenerationLoader.undergroundBiomeValues;
 
-        // Surface, Hell and Core read the same values their terrain is built from, so biomes always match the terrain
-        if(cid != ChunkDepthID.UNDERGROUND){
-            TerrainSample sample = SampleTerrain(initialX, initialY, cid);
-
-            biomeVector[2] = sample.baseValue;
-            biomeVector[3] = sample.erosion;
-            biomeVector[4] = sample.peaksValleys;
-
-            // Climate is sampled after the base warp, so climate regions bend along with the land
-            initialX = sample.warped.x;
-            initialY = sample.warped.y;
-        }
-
-
-        // Temperature Noise
-        if(cid != ChunkDepthID.HELL){
-            x = initialX*GenerationSeed.temperatureNoiseStep1 + GenerationSeed.temperatureOffsetX[0];
-            x -= Mathf.Floor(x);
-            y = initialY*GenerationSeed.temperatureNoiseStep1 + GenerationSeed.temperatureOffsetY[0];
-            y -= Mathf.Floor(y);
-            u = Fade(x);
-            v = Fade(y);
-
-            x2 = initialX*GenerationSeed.temperatureNoiseStep2 + GenerationSeed.temperatureOffsetX[0];
-            x2 -= Mathf.Floor(x2);
-            y2 = initialY*GenerationSeed.temperatureNoiseStep2 + GenerationSeed.temperatureOffsetY[0];
-            y2 -= Mathf.Floor(y2);
-            
-            u2 = Fade(x2);
-            v2 = Fade(y2);
-
-            X = Mathf.FloorToInt(initialX*GenerationSeed.temperatureNoiseStep1 + GenerationSeed.temperatureOffsetX[0]) & 0xff;
-            Y = Mathf.FloorToInt(initialY*GenerationSeed.temperatureNoiseStep1 + GenerationSeed.temperatureOffsetY[0]) & 0xff;
-            X2 = Mathf.FloorToInt(initialX*GenerationSeed.temperatureNoiseStep2 + GenerationSeed.temperatureOffsetX[0]) & 0xff;
-            Y2 = Mathf.FloorToInt(initialY*GenerationSeed.temperatureNoiseStep2 + GenerationSeed.temperatureOffsetY[0]) & 0xff;
-            A = (GenerationSeed.temperatureNoise[X  ] + Y) & 0xff;
-            B = (GenerationSeed.temperatureNoise[X+1] + Y) & 0xff;
-            A2 = (GenerationSeed.temperatureNoise[X2  ] + Y2) & 0xff;
-            B2 = (GenerationSeed.temperatureNoise[X2+1] + Y2) & 0xff;
-            biomeVector[0] = TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.temperatureNoise[A  ], x, y  ), Grad(GenerationSeed.temperatureNoise[B  ], x-1, y  )),
-                           Lerp(u, Grad(GenerationSeed.temperatureNoise[A+1], x, y-1), Grad(GenerationSeed.temperatureNoise[B+1], x-1, y-1))), 
-                            Lerp(v2, Lerp(u2, Grad(GenerationSeed.temperatureNoise[A2  ], x2, y2  ), Grad(GenerationSeed.temperatureNoise[B2  ], x2-1, y2  )),
-                           Lerp(u2, Grad(GenerationSeed.temperatureNoise[A2+1], x2, y2-1), Grad(GenerationSeed.temperatureNoise[B2+1], x2-1, y2-1))));
+            values[0] = TwoOctaves(x, z, this.baseMap, v.baseNoise, 0f, 0f, v.spread);
+            values[1] = TwoOctaves(x, z, this.erosionMap, v.erosion, 0f, 0f, v.spread);
+            values[2] = TwoOctaves(x, z, this.peakMap, v.peaksValleys, 0f, 0f, v.spread);
         }
         else{
-            x = initialX*GenerationSeed.temperatureNoiseStep3 + GenerationSeed.temperatureOffsetX[0];
-            x -= Mathf.Floor(x);
-            y = initialY*GenerationSeed.temperatureNoiseStep3 + GenerationSeed.temperatureOffsetY[0];
-            y -= Mathf.Floor(y);
-            u = Fade(x);
-            v = Fade(y);
+            TerrainSample sample = SampleTerrain(x, z, layer);
 
-            x2 = initialX*GenerationSeed.temperatureNoiseStep4 + GenerationSeed.temperatureOffsetX[0];
-            x2 -= Mathf.Floor(x2);
-            y2 = initialY*GenerationSeed.temperatureNoiseStep4 + GenerationSeed.temperatureOffsetY[0];
-            y2 -= Mathf.Floor(y2);
-            
-            u2 = Fade(x2);
-            v2 = Fade(y2);
+            values[0] = sample.baseValue;
+            values[1] = sample.erosion;
+            values[2] = sample.peaksValleys;
 
-            X = Mathf.FloorToInt(initialX*GenerationSeed.temperatureNoiseStep3 + GenerationSeed.temperatureOffsetX[0]) & 0xff;
-            Y = Mathf.FloorToInt(initialY*GenerationSeed.temperatureNoiseStep3 + GenerationSeed.temperatureOffsetY[0]) & 0xff;
-            X2 = Mathf.FloorToInt(initialX*GenerationSeed.temperatureNoiseStep4 + GenerationSeed.temperatureOffsetX[0]) & 0xff;
-            Y2 = Mathf.FloorToInt(initialY*GenerationSeed.temperatureNoiseStep4 + GenerationSeed.temperatureOffsetY[0]) & 0xff;
-            A = (GenerationSeed.temperatureNoise[X  ] + Y) & 0xff;
-            B = (GenerationSeed.temperatureNoise[X+1] + Y) & 0xff;
-            A2 = (GenerationSeed.temperatureNoise[X2  ] + Y2) & 0xff;
-            B2 = (GenerationSeed.temperatureNoise[X2+1] + Y2) & 0xff;
-            biomeVector[0] = TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.temperatureNoise[A  ], x, y  ), Grad(GenerationSeed.temperatureNoise[B  ], x-1, y  )),
-                           Lerp(u, Grad(GenerationSeed.temperatureNoise[A+1], x, y-1), Grad(GenerationSeed.temperatureNoise[B+1], x-1, y-1))), 
-                            Lerp(v2, Lerp(u2, Grad(GenerationSeed.temperatureNoise[A2  ], x2, y2  ), Grad(GenerationSeed.temperatureNoise[B2  ], x2-1, y2  )),
-                           Lerp(u2, Grad(GenerationSeed.temperatureNoise[A2+1], x2, y2-1), Grad(GenerationSeed.temperatureNoise[B2+1], x2-1, y2-1))));            
+            // Climate is sampled after the base warp, so climate regions bend along with the land
+            if(profile.climate.followTerrainWarp){
+                x = sample.warped.x;
+                z = sample.warped.y;
+            }
         }
-        
-        // Humidity Noise
-        x = initialX*GenerationSeed.humidityNoiseStep1 + GenerationSeed.humidityOffsetX[0];
-        x -= Mathf.Floor(x);
-        y = initialY*GenerationSeed.humidityNoiseStep1 + GenerationSeed.humidityOffsetY[0];
-        y -= Mathf.Floor(y);
-        u = Fade(x);
-        v = Fade(y);
 
-        x2 = initialX*GenerationSeed.humidityNoiseStep2 + GenerationSeed.humidityOffsetX[0];
-        x2 -= Mathf.Floor(x2);
-        y2 = initialY*GenerationSeed.humidityNoiseStep2 + GenerationSeed.humidityOffsetY[0];
-        y2 -= Mathf.Floor(y2);
-        
-        u2 = Fade(x2);
-        v2 = Fade(y2);
+        values[3] = TwoOctaves(x, z, this.temperatureMap, profile.climate.temperature, GenerationSeed.temperatureOffsetX[0], GenerationSeed.temperatureOffsetY[0], profile.climate.spread);
+        values[4] = TwoOctaves(x, z, this.humidityMap, profile.climate.humidity, GenerationSeed.humidityOffsetX[0], GenerationSeed.humidityOffsetY[0], profile.climate.spread);
 
-        X = Mathf.FloorToInt(initialX*GenerationSeed.humidityNoiseStep1 + GenerationSeed.humidityOffsetX[0]) & 0xff;
-        Y = Mathf.FloorToInt(initialY*GenerationSeed.humidityNoiseStep1 + GenerationSeed.humidityOffsetY[0]) & 0xff;
-        X2 = Mathf.FloorToInt(initialX*GenerationSeed.humidityNoiseStep2 + GenerationSeed.humidityOffsetX[0]) & 0xff;
-        Y2 = Mathf.FloorToInt(initialY*GenerationSeed.humidityNoiseStep2 + GenerationSeed.humidityOffsetY[0]) & 0xff;
-        A = (GenerationSeed.humidityNoise[X  ] + Y) & 0xff;
-        B = (GenerationSeed.humidityNoise[X+1] + Y) & 0xff;
-        A2 = (GenerationSeed.humidityNoise[X2  ] + Y2) & 0xff;
-        B2 = (GenerationSeed.humidityNoise[X2+1] + Y2) & 0xff;
-        biomeVector[1] = TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.humidityNoise[A  ], x, y  ), Grad(GenerationSeed.humidityNoise[B  ], x-1, y  )),
-                       Lerp(u, Grad(GenerationSeed.humidityNoise[A+1], x, y-1), Grad(GenerationSeed.humidityNoise[B+1], x-1, y-1))), 
-                        Lerp(v2, Lerp(u, Grad(GenerationSeed.humidityNoise[A2  ], x2, y2  ), Grad(GenerationSeed.humidityNoise[B2  ], x2-1, y2  )),
-                       Lerp(u2, Grad(GenerationSeed.humidityNoise[A2+1], x2, y2-1), Grad(GenerationSeed.humidityNoise[B2+1], x2-1, y2-1))));
-
-        if(cid != ChunkDepthID.UNDERGROUND)
-            return biomeVector;
-
-        // Underground keeps its original terrain values
-        // Base Noise
-        x = initialX*GenerationSeed.baseNoiseStep1;
-        x -= Mathf.Floor(x);
-        y = initialY*GenerationSeed.baseNoiseStep1;
-        y -= Mathf.Floor(y);
-        u = Fade(x);
-        v = Fade(y);
-
-        x2 = initialX*GenerationSeed.baseNoiseStep2;
-        x2 -= Mathf.Floor(x2);
-        y2 = initialY*GenerationSeed.baseNoiseStep2;
-        y2 -= Mathf.Floor(y2);
-
-        u2 = Fade(x2);
-        v2 = Fade(y2);
-
-        X = Mathf.FloorToInt(initialX*GenerationSeed.baseNoiseStep1) & 0xff;
-        Y = Mathf.FloorToInt(initialY*GenerationSeed.baseNoiseStep1) & 0xff;
-        X2 = Mathf.FloorToInt(initialX*GenerationSeed.baseNoiseStep2) & 0xff;
-        Y2 = Mathf.FloorToInt(initialY*GenerationSeed.baseNoiseStep2) & 0xff;
-        A = (GenerationSeed.baseNoise[X  ] + Y) & 0xff;
-        B = (GenerationSeed.baseNoise[X+1] + Y) & 0xff;
-        A2 = (GenerationSeed.baseNoise[X2  ] + Y2) & 0xff;
-        B2 = (GenerationSeed.baseNoise[X2+1] + Y2) & 0xff;
-
-        biomeVector[2] = TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.baseNoise[A  ], x, y  ), Grad(GenerationSeed.baseNoise[B  ], x-1, y  )),
-                       Lerp(u, Grad(GenerationSeed.baseNoise[A+1], x, y-1), Grad(GenerationSeed.baseNoise[B+1], x-1, y-1))), 
-                        Lerp(v2, Lerp(u2, Grad(GenerationSeed.baseNoise[A2  ], x2, y2  ), Grad(GenerationSeed.baseNoise[B2  ], x2-1, y2  )),
-                       Lerp(u2, Grad(GenerationSeed.baseNoise[A2+1], x2, y2-1), Grad(GenerationSeed.baseNoise[B2+1], x2-1, y2-1))));
-
-        // Erosion Noise
-        x = initialX*GenerationSeed.erosionNoiseStep1;
-        x -= Mathf.Floor(x);
-        y = initialY*GenerationSeed.erosionNoiseStep1;
-        y -= Mathf.Floor(y);
-        u = Fade(x);
-        v = Fade(y);
-
-        x2 = initialX*GenerationSeed.erosionNoiseStep2;
-        x2 -= Mathf.Floor(x2);
-        y2 = initialY*GenerationSeed.erosionNoiseStep2;
-        y2 -= Mathf.Floor(y2);
-        
-        u2 = Fade(x2);
-        v2 = Fade(y2);
-
-        X = Mathf.FloorToInt(initialX*GenerationSeed.erosionNoiseStep1) & 0xff;
-        Y = Mathf.FloorToInt(initialY*GenerationSeed.erosionNoiseStep1) & 0xff;
-        X2 = Mathf.FloorToInt(initialX*GenerationSeed.erosionNoiseStep2) & 0xff;
-        Y2 = Mathf.FloorToInt(initialY*GenerationSeed.erosionNoiseStep2) & 0xff;
-        A = (GenerationSeed.erosionNoise[X  ] + Y) & 0xff;
-        B = (GenerationSeed.erosionNoise[X+1] + Y) & 0xff;
-        A2 = (GenerationSeed.erosionNoise[X2  ] + Y2) & 0xff;
-        B2 = (GenerationSeed.erosionNoise[X2+1] + Y2) & 0xff;
-
-        biomeVector[3] = TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.erosionNoise[A  ], x, y  ), Grad(GenerationSeed.erosionNoise[B  ], x-1, y  )),
-                       Lerp(u, Grad(GenerationSeed.erosionNoise[A+1], x, y-1), Grad(GenerationSeed.erosionNoise[B+1], x-1, y-1))), 
-                        Lerp(v2, Lerp(u2, Grad(GenerationSeed.erosionNoise[A2  ], x2, y2  ), Grad(GenerationSeed.erosionNoise[B2  ], x2-1, y2  )),
-                       Lerp(u2, Grad(GenerationSeed.erosionNoise[A2+1], x2, y2-1), Grad(GenerationSeed.erosionNoise[B2+1], x2-1, y2-1))));
-
-        // Peak Noise
-        x = initialX*GenerationSeed.peakNoiseStep1;
-        x -= Mathf.Floor(x);
-        y = initialY*GenerationSeed.peakNoiseStep1;
-        y -= Mathf.Floor(y);
-        u = Fade(x);
-        v = Fade(y);
-
-        x2 = initialX*GenerationSeed.peakNoiseStep2;
-        x2 -= Mathf.Floor(x2);
-        y2 = initialY*GenerationSeed.peakNoiseStep2;
-        y2 -= Mathf.Floor(y2);
-        
-        u2 = Fade(x2);
-        v2 = Fade(y2);
-
-        X = Mathf.FloorToInt(initialX*GenerationSeed.peakNoiseStep1) & 0xff;
-        Y = Mathf.FloorToInt(initialY*GenerationSeed.peakNoiseStep1) & 0xff;
-        X2 = Mathf.FloorToInt(initialX*GenerationSeed.peakNoiseStep2) & 0xff;
-        Y2 = Mathf.FloorToInt(initialY*GenerationSeed.peakNoiseStep2) & 0xff;
-        A = (GenerationSeed.peakNoise[X  ] + Y) & 0xff;
-        B = (GenerationSeed.peakNoise[X+1] + Y) & 0xff;
-        A2 = (GenerationSeed.peakNoise[X2  ] + Y2) & 0xff;
-        B2 = (GenerationSeed.peakNoise[X2+1] + Y2) & 0xff;
-        biomeVector[4] =  TransformOctaves(Lerp(v, Lerp(u, Grad(GenerationSeed.peakNoise[A  ], x, y  ), Grad(GenerationSeed.peakNoise[B  ], x-1, y  )),
-                       Lerp(u, Grad(GenerationSeed.peakNoise[A+1], x, y-1), Grad(GenerationSeed.peakNoise[B+1], x-1, y-1))), 
-                        Lerp(v2, Lerp(u2, Grad(GenerationSeed.peakNoise[A2  ], x2, y2  ), Grad(GenerationSeed.peakNoise[B2  ], x2-1, y2  )),
-                       Lerp(u2, Grad(GenerationSeed.peakNoise[A2+1], x2, y2-1), Grad(GenerationSeed.peakNoise[B2+1], x2-1, y2-1))));
-
-        return biomeVector;
+        return values;
     }
 
     // Terrain values of a layer at a block column, the same ones its generation job uses
-    private TerrainSample SampleTerrain(float x, float z, ChunkDepthID cid){
-        switch(cid){
+    private TerrainSample SampleTerrain(float x, float z, ChunkDepthID layer){
+        switch(layer){
             case ChunkDepthID.HELL:
-                return TerrainShape.SampleHell(x, z, this.baseMap, this.erosionMap, this.peakMap, this.temperatureMap, this.warpMap);
+                return TerrainShape.SampleHell(x, z, in WorldGenerationLoader.hell, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.temperatureMap, this.warpMap);
             case ChunkDepthID.CORE:
-                return TerrainShape.SampleCore(x, z, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
+                return TerrainShape.SampleCore(x, z, in WorldGenerationLoader.core, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
             default:
-                return TerrainShape.SampleSurface(x, z, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
+                return TerrainShape.SampleSurface(x, z, in WorldGenerationLoader.surface, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
         }
     }
 
-    private float Fade(float t)
-    {
-        return t * t * t * (t * (t * 6 - 15) + 10);
-    }
+    // Two equally weighted octaves of Perlin noise, spread back to a roughly uniform [-1, 1]
+    private float TwoOctaves(float x, float z, NativeArray<byte> perm, TwoOctaveProfile noise, float offsetX, float offsetZ, float spread){
+        float a = NoiseMaker.Noise2D(x*noise.step1 + offsetX, z*noise.step1 + offsetZ, perm);
+        float b = NoiseMaker.Noise2D(x*noise.step2 + offsetX, z*noise.step2 + offsetZ, perm);
 
-    private float Lerp(float t, float a, float b)
-    {
-        return a + t * (b - a);
-    }
-
-    private float Grad(int hash, float x)
-    {
-        return (hash & 1) == 0 ? x : -x;
-    }
-
-    private float Grad(int hash, float x, float y)
-    {
-        return ((hash & 1) == 0 ? x : -x) + ((hash & 2) == 0 ? y : -y);
-    }
-
-    private float Grad(int hash, float x, float y, float z)
-    {
-        int h = hash & 15;
-        float u = h < 8 ? x : y;
-        float v = h < 4 ? y : (h == 12 || h == 14 ? x : z);
-        return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
-    }
-    // Calculates the cumulative distribution function of a Normal Distribution
-    private float TransformOctaves(float a, float b){
-        float c = (a+b)/2f;
-
-        return (2f/(1f + Mathf.Exp(-c*4.1f)))-1;
+        return TerrainNoise.Spread((a+b)/2f, spread);
     }
 }

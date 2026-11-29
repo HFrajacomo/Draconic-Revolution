@@ -15,7 +15,7 @@ public class Chunk
 	public static readonly int chunkMaxY = 3;
 	public static float chunkWidthMult = 15.99f; 
 	public ChunkPos pos;
-	public byte biome; // BiomeCode
+	public byte biome; // Biome code: position in BIOME_LIST (see BiomeLoader)
 	public byte needsGeneration;
 	public float4 features;
 	public string lastVisitedTime;
@@ -150,7 +150,7 @@ public class Chunk
 	// Dummy Chunk Generation
 	// CANNOT BE USED TO DRAW, ONLY TO ADD ELEMENTS AND SAVE
 	public Chunk(ChunkPos pos, bool server=false){
-		this.biome = (byte)BiomeCode.PLAINS;
+		this.biome = BiomeLoader.DEFAULT_BIOME;
 		this.pos = pos;
 		this.needsGeneration = 1;
 

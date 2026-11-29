@@ -1,0 +1,65 @@
+/*
+Bone Valley biome: cooler Hell floors where great bone formations grow.
+Its biome code is 17, its position in BIOME_LIST. Chunks save and send that code, so reordering BIOME_LIST changes the biome of existing chunks.
+*/
+{
+    "name": "Bone Valley",                                  // Name shown to the player
+    "layer": "HELL",                                        // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "ambience": "BASE_Hell",                                // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
+    "naturalDampness": false,                               // Whether rain falls in this biome
+    "compressionPalette": "BASIC",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
+    "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Greater_Bone_Formation",
+        "BASE_Hell_Ores"
+    ],
+
+    /*
+    Climate boxes: where the biome is picked. Every range is [min, max) from -1 to 1.
+    Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
+    */
+    "climate": [
+        {
+            "baseNoise": [-0.4, 0],                         // Base: oceans (-1) to inland (1)
+            "erosion": [0.6, 1],                            // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-1, -0.2],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 1                                   // Higher wins where boxes of different biomes overlap
+        },
+        {
+            "baseNoise": [-0.2, 0],                         // Base: oceans (-1) to inland (1)
+            "erosion": [0.2, 1],                            // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-1, -0.2],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 1                                   // Higher wins where boxes of different biomes overlap
+        },
+        {
+            "baseNoise": [0, 1],                            // Base: oceans (-1) to inland (1)
+            "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-1, -0.2],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 1                                   // Higher wins where boxes of different biomes overlap
+        }
+    ],
+
+    /*
+    Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS rule applies
+        CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
+        SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
+        REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
+    */
+    "decoration": [
+        {
+            "type": "FLUID_FILL",                           // Fills the chunk with the fluid block up to the level
+            "block": "BASE_Lava",                           // Fluid voxel
+            "level": 136,                                   // Height the fluid fills up to
+            "fillMode": "FROM_FLOOR",                       // FROM_FLOOR fills everything from the ground up, ALL_AIR only fills air voxels
+            "onlyAtBorders": false                          // Whether only chunks next to another biome are filled
+        }
+    ]
+}

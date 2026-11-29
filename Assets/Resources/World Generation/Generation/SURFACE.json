@@ -1,0 +1,194 @@
+/*
+SURFACE generation profile: builds the terrain, caves and sea floors of the Surface layer.
+Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger, smoother features.
+Splines turn a noise value (x, from -1 to 1) into a result (y). "mode" is MONOTONE (smooth curve that never overshoots its knots:
+two equal knots make a plateau, two close knots with different values make a cliff) or LEGACY_POWER (the original generation curve).
+"roundUp" rounds the result up to a whole block.
+*/
+{
+    "blendBiomeBorders": true,                  // Whether biome borders are warped into curves instead of following the chunk grid (see BiomeBlend)
+
+    "blocks": {
+        "fill": "BASE_Stone",                   // Solid voxel the terrain is made of, before biomes decorate it
+        "fluid": "BASE_Water"                   // Fluid that fills everything below the sea level. Height maps ignore it
+    },
+
+    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles)
+    "climate": {
+        "temperature": {
+            "step1": 0.000093,                  // Frequency of the first temperature octave
+            "step2": 0.000127                   // Frequency of the second temperature octave
+        },
+        "humidity": {
+            "step1": 0.000121,                  // Frequency of the first humidity octave
+            "step2": 0.000057                   // Frequency of the second humidity octave
+        },
+        "spread": 4.1,                          // Spreads the climate values back to a roughly uniform -1 to 1. Higher pushes more of the world to the extremes
+        "followTerrainWarp": true               // Whether the climate bends along with the warped terrain
+    },
+
+    "seaLevel": 60,                             // Height of the sea surface. Columns whose ground is below it are flooded with the fluid
+
+    "terrain": {
+        // Domain warps: move positions before sampling the terrain, so features bend instead of being round blobs.
+        // Keep amplitude * step below ~0.15, or the terrain folds into slivers
+        "baseWarp": {
+            "step": 0.000667,                   // Frequency of the large warp (~1500 blocks). Bends coastlines, erosion regions and the climate
+            "amplitude": 220,                   // How far the large warp moves positions, in blocks
+            "octaves": 3                        // Detail layers of the large warp
+        },
+        "localWarp": {
+            "step": 0.00385,                    // Frequency of the small warp (~260 blocks). Bends ridges and valleys
+            "amplitude": 36,                    // How far the small warp moves positions, in blocks
+            "octaves": 2                        // Detail layers of the small warp
+        },
+
+        // Noise fields. "octaves" are detail layers (each one has double the frequency and half the weight of the previous one),
+        // "spread" turns their bell shaped values back to a roughly uniform -1 to 1 (more octaves need a higher spread)
+        "baseNoise": {
+            "step": 0.000417,                   // Frequency of the Base noise (~2400 blocks). Lower makes bigger continents and oceans
+            "octaves": 5,                       // Detail layers of the Base noise
+            "spread": 4.0                       // Higher pushes more of the world into deep oceans or high inland
+        },
+        "erosion": {
+            "step": 0.000909,                   // Frequency of the Erosion noise (~1600 blocks). Lower makes bigger flat and rugged regions
+            "octaves": 4,                       // Detail layers of the Erosion noise
+            "spread": 4.7                       // Higher makes more land very flat or very rugged
+        },
+        "weirdness": {
+            "step": 0.00095,                    // Frequency of the Peaks and Valleys bands (~1050 blocks). Lower makes wider bands
+            "octaves": 3,                       // Detail layers of the Peaks and Valleys noise
+            "spread": 5                         // Higher puts more of the land in the peak range
+        },
+        "ridge": {
+            "step": 0.00435,                    // Frequency of the narrow mountain crests (~230 blocks). Higher makes more, narrower crests
+            "octaves": 5,                       // Detail layers of the narrow mountain crests
+            "spread": 0                         // Not used by ridged noise
+        },
+        "wideRidge": {
+            "step": 0.0022,                     // Frequency of the wide mountain crests (~450 blocks), half as steep as the narrow ones
+            "octaves": 4,                       // Detail layers of the wide mountain crests
+            "spread": 0                         // Not used by ridged noise
+        },
+        "ridgeFloor": 0.2,                      // Ridged values below this become flat valley floors between crests. Higher makes sharper, more isolated crests
+        "detail": {
+            "step": 0.0278,                     // Frequency of the small bumps on every hill (~36 blocks)
+            "octaves": 3,                       // Detail layers of the small bumps
+            "spread": 0                         // Not used: the bumps keep their raw value
+        },
+        "detailAmplitudeMin": 1.5,              // Height of the small bumps on flat land (Erosion -1), in blocks
+        "detailAmplitudeMax": 6,                // Height of the small bumps on rugged land (Erosion 1), in blocks
+
+        "inlandStart": -0.25,                   // Base value where hills and valleys start to appear, coming from the sea
+        "inlandEnd": 0.05,                      // Base value where hills and valleys reach their full size
+        "mountainInlandStart": -0.05,           // Base value where mountains start to appear. Lower lets mountains reach the coast
+        "mountainInlandEnd": 0.45,              // Base value where mountains reach their full height
+        "mountainBandStart": -0.2,              // Peaks and Valleys value where mountain ranges start to appear. Lower makes the ranges wider
+        "mountainBandEnd": 0.6,                 // Peaks and Valleys value where mountain ranges reach their full height
+        "softCap": 225,                         // Heights above this are smoothly compressed, so peaks never become flat plateaus
+        "maxHeight": 250,                       // Highest possible ground. Leaves room for trees in the chunk
+
+        /*
+        Base -> base height of the ground, in blocks. The coast (sea level 60) is around -0.14. Flat segments make plateaus and steep ones make cliff bands:
+            -1 to -0.6:     deep trenches rising to a flat abyssal plain
+            -0.42 to -0.3:  an undersea ridge running parallel to the coast
+            -0.24 to -0.16: continental slope and a shallow shelf
+            -0.13 to -0.08: wide, flat beaches and coastal lowlands just above the sea
+            0.08 to 0.18:   flat inland plains, ending in an escarpment (0.18 to 0.26)
+            0.34 to 0.46:   upland plateau
+            0.75 to 0.88:   high plateau before the highest inland terrain
+        */
+        "baseHeight": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up to a whole block
+            "x": [-1, -0.85, -0.7, -0.6, -0.5, -0.42, -0.36, -0.3, -0.24, -0.19, -0.16, -0.13, -0.08, -0.02, 0.08, 0.18, 0.26, 0.34, 0.46, 0.75, 0.88, 1],   // Base values
+            "y": [8,  10,    16,   22,   23,   32,    28,    34,   44,    54,    57,    61,    62,    66,    70,   72,   82,   88,   90,   106,  110,  116]    // Ground heights, in blocks
+        },
+
+        /*
+        Nested spline: Peaks and Valleys -> height added to the ground, in blocks. Every Erosion key has its own row, and the result blends
+        the two rows around the Erosion value. Valleys deeper than the land around them flood into long lakes and inlets. Landforms per Erosion:
+            -1 to -0.5:   gentle rolling plains
+            -0.3 to -0.1: low hills with a bench halfway down the valleys
+            0.1:          terraced hills, with flat steps on both slopes
+            0.3:          mesas: a cliff band (0 to 0.2) up to a flat top
+            0.5:          deep valleys and tall rounded hills
+            0.75:         canyons: narrow, flat floors with steep walls
+            1:            alpine: deepest valleys and the tallest peaks
+        */
+        "peaksValleys": {
+            "keys": [-1, -0.75, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.75, 1],                     // Erosion value of each row
+            "x": [-1, -0.9, -0.75, -0.6, -0.4, -0.2, 0, 0.2, 0.45, 0.7, 0.88, 1],             // Peaks and Valleys values, from valley floors (-1) to peaks (1)
+            "rows": [
+                {"y": [-3,  -3,  -2,  -1,   0,  0,  1,  2,  3,  4,  5,  5]},                    // Erosion -1
+                {"y": [-5,  -4,  -3,  -2,  -1,  0,  1,  3,  5,  7,  8,  9]},                    // Erosion -0.75
+                {"y": [-8,  -7,  -5,  -3,  -1,  0,  2,  5,  9, 12, 14, 15]},                    // Erosion -0.5
+                {"y": [-12, -11, -7,  -5,  -4, -3,  2,  7, 13, 18, 21, 22]},                    // Erosion -0.3
+                {"y": [-15, -14, -9,  -6,  -5, -4,  3, 10, 18, 25, 29, 31]},                    // Erosion -0.1
+                {"y": [-18, -17, -11, -10, -10, -4,  5, 14, 15, 30, 36, 38]},                   // Erosion 0.1
+                {"y": [-21, -20, -13, -12, -12, -3, 12, 30, 32, 34, 41, 46]},                   // Erosion 0.3
+                {"y": [-25, -24, -17, -11,  -6, -2,  6, 18, 32, 45, 53, 56]},                   // Erosion 0.5
+                {"y": [-30, -29, -14, -10,  -8, -3,  6, 20, 36, 52, 62, 64]},                   // Erosion 0.75
+                {"y": [-32, -30, -20, -12,  -6, -1,  8, 24, 42, 58, 68, 72]}                    // Erosion 1
+            ]
+        },
+
+        // Erosion -> height of the mountain ranges, in blocks. The flat segment (0.25 to 0.45) makes many medium foothill ranges before the alpine ones
+        "mountainAmplitude": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up to a whole block
+            "x": [-1, -0.6, -0.35, -0.15, 0.05, 0.25, 0.45, 0.65, 0.85, 1],                    // Erosion values
+            "y": [0,  0,    6,     20,    42,   60,   66,   118,  150,  172]                    // Mountain heights, in blocks
+        },
+
+        // Erosion -> how steep hillsides are. Widens the flat peaks and valley floors, and the slope between them is at most this many times
+        // the plain slope. Lower makes gentler hillsides. Keep it at 1.6 or more, or peaks and valleys become less common
+        "peaksValleysSharpness": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1,  -0.4, 0.1, 0.4, 0.65, 0.85, 1],                                          // Erosion values
+            "y": [1.6, 1.6,  1.6, 1.7, 2,    2.6,  3]                                           // Hillside sharpness
+        },
+
+        // Erosion -> blend between wide mountains (0, gentle slopes) and narrow ones (1, steep slopes)
+        "mountainSharpness": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1, 0.2, 0.45, 0.7,  0.9, 1],                                                 // Erosion values
+            "y": [0,  0,   0.25, 0.65, 1,   1]                                                  // Mountain sharpness
+        }
+    },
+
+    // Caves dug through the decorated terrain
+    "caves": {
+        "noise": {
+            "step1": 0.00247,                   // Horizontal frequency of the first cave octave (the second octave swaps X and Z frequencies)
+            "yStep1": 0.0079,                   // Vertical frequency of the first cave octave
+            "step2": 0.00283,                   // Horizontal frequency of the second cave octave
+            "yStep2": 0.0071,                   // Vertical frequency of the second cave octave
+            "spread": 4.1                       // Spreads the cave values back to a roughly uniform -1 to 1
+        },
+        "maskStep": 0.0363,                     // Horizontal frequency of the cave mask, which decides where caves may be dug
+        "maskYStep": 0.01721,                   // Vertical frequency of the cave mask
+        "maskThreshold": 0.2,                   // Caves are only dug where the mask is above this. Higher makes fewer cave regions
+        "lowerLimit": 0.3,                      // Voxels whose cave value is between lowerLimit and upperLimit are dug. A wider range makes bigger caves
+        "upperLimit": 0.37,                     // Upper end of the dug cave values
+        "bottomLimit": 1,                       // Caves never dig at or below this height
+        "topOffset": -1,                        // Caves start this many blocks from the top of the ground (negative is below it)
+        "updateHeightMap": true,                // Whether the height map is recalculated after digging, so structures spawn on the real ground
+        "keepAwayFrom": ["BASE_Water", "BASE_Lava"]     // Caves never dig into these voxels or right below them, so seas don't drain into caves
+    },
+
+    // Floor of every column covered by the fluid (seas and lakes)
+    "fluidFloor": {
+        "floorBlock": "BASE_Sand",              // Voxel of the floor under the fluid
+        "depth": 5,                             // How many voxels of the floor are replaced
+        "clayBlock": "BASE_Clay",               // Voxel of the clay patches on the floor. Leave empty for no clay
+        "clayMinHeight": 30,                    // Lowest height clay can appear at
+        "clayMaxHeight": 59,                    // Highest height clay can appear at
+        "clayPatchStep": 0.1121,                // Frequency of the clay patches
+        "clayPatchThreshold": 0.42,             // Clay patches appear where their noise is above this. Higher makes fewer patches
+        "clayVoxelStep": 0.1427,                // Frequency of the noise that picks the clay voxels inside a patch
+        "clayVoxelThreshold": -0.2              // Voxels of a patch become clay where their noise is above this. Higher makes patchier clay
+    }
+}

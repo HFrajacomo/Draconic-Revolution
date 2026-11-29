@@ -1,0 +1,266 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+/*
+Decorates a chunk with the decoration rules of its biomes (see DecorationRule and BiomeLoader). Runs one column per index:
+	1. Column rules use the column's own biome, which blends the biome borders on layers that blend them (see BiomeBlend).
+	   The first matching LAYERS rule and the first matching CEILING_LAYERS rule apply, every matching SEA_SURFACE rule applies,
+	   and REPLACE rules run last, where the first matching rule replaces a voxel
+	2. The fluid floor of the layer (sand and clay under seas and lakes)
+	3. FLUID_FILL rules use the chunk's own biome, so fluid bodies don't get walls where a column without the fluid meets them
+*/
+[BurstCompile]
+public struct DecorateChunkJob : IJobParallelFor{
+	[NativeDisableParallelForRestriction]
+	public NativeArray<ushort> blockData;
+	[ReadOnly]
+	public NativeArray<float> heightMap;
+	[ReadOnly]
+	public NativeArray<float> ceilingMap;
+	[ReadOnly]
+	public NativeArray<byte> patchNoise;
+	[ReadOnly]
+	public NativeArray<byte> blendNoise;
+
+	// Decoration rules of every biome (see BiomeLoader)
+	[ReadOnly]
+	public NativeArray<DecorationRule> rules;
+	[ReadOnly]
+	public NativeArray<int2> biomeRules;
+	[ReadOnly]
+	public NativeArray<ushort> ruleBlocks;
+
+	public ChunkPos pos;
+	public BiomeNeighborhood biomes;
+
+	// Generation profile of the layer (see WorldGenerationLoader)
+	public bool blendBiomes;
+	public bool hasCeiling;
+	public int seaLevel;
+	public ushort fluid;
+	public FluidFloorData fluidFloor;
+
+	public void Execute(int x){
+		int2 chunkRules = biomeRules[biomes.xz];
+		byte columnBiome;
+
+		for(int z=0; z < Chunk.chunkWidth; z++){
+			if(this.blendBiomes)
+				columnBiome = BiomeBlend.GetColumnBiome(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, pos, in biomes, blendNoise);
+			else
+				columnBiome = biomes.xz;
+
+			DecorateColumn(x, z, biomeRules[columnBiome]);
+
+			if(this.fluidFloor.enabled)
+				ApplyFluidFloor(x, z);
+
+			FillFluids(x, z, chunkRules);
+		}
+	}
+
+	private void DecorateColumn(int x, int z, int2 range){
+		int height = (int)heightMap[x*(Chunk.chunkWidth+1)+z];
+		bool submerged = height-1 < this.seaLevel;
+		bool layersDone = false;
+		bool ceilingDone = false;
+		bool hasReplace = false;
+		DecorationRule rule;
+
+		for(int i=range.x; i < range.x+range.y; i++){
+			rule = rules[i];
+
+			switch(rule.type){
+				case DecorationRuleType.LAYERS:
+					if(layersDone || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+						break;
+
+					ApplyLayers(x, z, in rule, height);
+					layersDone = true;
+					break;
+
+				case DecorationRuleType.CEILING_LAYERS:
+					if(ceilingDone || !this.hasCeiling || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+						break;
+
+					ApplyCeilingLayers(x, z, in rule);
+					ceilingDone = true;
+					break;
+
+				case DecorationRuleType.SEA_SURFACE:
+					if(submerged && InColumnPatch(in rule, x, z))
+						blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+this.seaLevel*Chunk.chunkWidth+z] = rule.block;
+					break;
+
+				case DecorationRuleType.REPLACE:
+					hasReplace = true;
+					break;
+			}
+		}
+
+		if(hasReplace)
+			ApplyReplace(x, z, range, height, submerged);
+	}
+
+	// Stack from the top voxel of the column down. Fluid voxels may count as stack voxels without being replaced
+	private void ApplyLayers(int x, int z, in DecorationRule rule, int height){
+		int depth = 0;
+		int index;
+
+		for(int y=height-1; y > 0; y--){
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+			if(!(rule.skipFluid && blockData[index] == this.fluid))
+				blockData[index] = ruleBlocks[rule.blockOffset + depth];
+
+			depth++;
+
+			if(depth >= rule.blockCount)
+				break;
+		}
+	}
+
+	// Stack from the bottom voxel of the ceiling up
+	private void ApplyCeilingLayers(int x, int z, in DecorationRule rule){
+		int depth = 0;
+		int index;
+
+		for(int y=(int)ceilingMap[x*(Chunk.chunkWidth+1)+z]; y < Chunk.chunkDepth; y++){
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+			if(!(rule.skipFluid && blockData[index] == this.fluid))
+				blockData[index] = ruleBlocks[rule.blockOffset + depth];
+
+			depth++;
+
+			if(depth >= rule.blockCount)
+				break;
+		}
+	}
+
+	private void ApplyReplace(int x, int z, int2 range, int height, bool submerged){
+		int index;
+		ushort block;
+		DecorationRule rule;
+
+		for(int y=height-1; y > 0; y--){
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+			block = blockData[index];
+
+			for(int i=range.x; i < range.x+range.y; i++){
+				rule = rules[i];
+
+				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged) || !Replaces(in rule, block))
+					continue;
+				if(rule.exposedOnly && !IsExposed(index, y))
+					continue;
+				if(!InVoxelPatch(in rule, x, y, z))
+					continue;
+
+				blockData[index] = rule.block;
+				break;
+			}
+		}
+	}
+
+	// Sand and clay under the fluid bodies of the layer
+	private void ApplyFluidFloor(int x, int z){
+		int height = (int)heightMap[x*(Chunk.chunkWidth+1)+z];
+		int depth = 0;
+		int index;
+		bool hasClay;
+
+		if(height >= Chunk.chunkDepth)
+			return;
+		if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+height*Chunk.chunkWidth+z] != this.fluid)
+			return;
+
+		hasClay = this.fluidFloor.hasClay && NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*fluidFloor.clayPatchStep, (pos.z*Chunk.chunkWidth+z)*fluidFloor.clayPatchStep, patchNoise) >= fluidFloor.clayPatchThreshold;
+
+		for(int y=height-1; y > 0; y--){
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+			if(blockData[index] != this.fluid){
+				depth++;
+				blockData[index] = fluidFloor.floorBlock;
+
+				if(hasClay && y >= fluidFloor.clayMinHeight && y <= fluidFloor.clayMaxHeight){
+					if(NoiseMaker.PatchNoise1D((x ^ z)*y*fluidFloor.clayVoxelStep, patchNoise) >= fluidFloor.clayVoxelThreshold)
+						blockData[index] = fluidFloor.clayBlock;
+				}
+			}
+
+			if(depth == fluidFloor.depth)
+				break;
+		}
+	}
+
+	private void FillFluids(int x, int z, int2 range){
+		DecorationRule rule;
+		int height;
+
+		for(int i=range.x; i < range.x+range.y; i++){
+			rule = rules[i];
+
+			if(rule.type != DecorationRuleType.FLUID_FILL)
+				continue;
+			if(rule.onlyAtBorders && biomes.IsUniform())
+				continue;
+
+			if(rule.fillMode == FluidFillMode.FROM_FLOOR){
+				height = (int)heightMap[x*(Chunk.chunkWidth+1)+z];
+
+				for(int y=height; y <= rule.level; y++)
+					blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = rule.block;
+			}
+			else{
+				for(int y=rule.level; y > 0; y--){
+					if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0)
+						blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = rule.block;
+				}
+			}
+		}
+	}
+
+	private bool IsWhere(in DecorationRule rule, bool submerged){
+		if(rule.where == DecorationWhere.ABOVE_SEA)
+			return !submerged;
+		if(rule.where == DecorationWhere.BELOW_SEA)
+			return submerged;
+		return true;
+	}
+
+	private bool InColumnPatch(in DecorationRule rule, int x, int z){
+		if(rule.patchStep <= 0f)
+			return true;
+
+		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
+		return value >= rule.patchMin && value <= rule.patchMax;
+	}
+
+	// The Y position shifts the patch noise along X, so patches change with depth too
+	private bool InVoxelPatch(in DecorationRule rule, int x, int y, int z){
+		if(rule.patchStep <= 0f)
+			return true;
+
+		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
+		return value >= rule.patchMin && value <= rule.patchMax;
+	}
+
+	private bool Replaces(in DecorationRule rule, ushort block){
+		for(int i=0; i < rule.blockCount; i++){
+			if(ruleBlocks[rule.blockOffset + i] == block)
+				return true;
+		}
+		return false;
+	}
+
+	// Whether the voxel touches air right above or below it
+	private bool IsExposed(int index, int y){
+		if(y < Chunk.chunkDepth-1 && blockData[index + Chunk.chunkWidth] == 0)
+			return true;
+		return blockData[index - Chunk.chunkWidth] == 0;
+	}
+}

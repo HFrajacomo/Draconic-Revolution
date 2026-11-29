@@ -1,0 +1,70 @@
+/*
+UNDERGROUND generation profile: carves the noise tunnels of the Underground layer.
+Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger, smoother features.
+*/
+{
+    "blendBiomeBorders": false,                 // Whether biome borders are warped into curves instead of following the chunk grid (see BiomeBlend)
+
+    "blocks": {
+        "fill": "BASE_Stone",                   // Solid voxel the layer is made of, before biomes decorate it
+        "fluid": "BASE_Water"                   // Fluid of the layer. Height maps ignore it
+    },
+
+    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles)
+    "climate": {
+        "temperature": {
+            "step1": 0.000093,                  // Frequency of the first temperature octave
+            "step2": 0.000127                   // Frequency of the second temperature octave
+        },
+        "humidity": {
+            "step1": 0.000121,                  // Frequency of the first humidity octave
+            "step2": 0.000057                   // Frequency of the second humidity octave
+        },
+        "spread": 4.1,                          // Spreads the climate values back to a roughly uniform -1 to 1. Higher pushes more of the layer to the extremes
+        "followTerrainWarp": false              // The Underground has no warped terrain to follow
+    },
+
+    // Base, Erosion and Peaks and Valleys of the biome selection. The Underground has no terrain sampler, so each one is two octaves of Perlin noise
+    "biomeValues": {
+        "baseNoise": {
+            "step1": 0.00019,                   // Frequency of the first Base octave
+            "step2": 0.0013                     // Frequency of the second Base octave
+        },
+        "erosion": {
+            "step1": 0.0047,                    // Frequency of the first Erosion octave
+            "step2": 0.00063                    // Frequency of the second Erosion octave
+        },
+        "peaksValleys": {
+            "step1": 0.00471,                   // Frequency of the first Peaks and Valleys octave
+            "step2": 0.00617                    // Frequency of the second Peaks and Valleys octave
+        },
+        "spread": 4.1                           // Spreads the values back to a roughly uniform -1 to 1
+    },
+
+    /*
+    Noise tunnels: a voxel is dug where its cave value is within bandCenter +- peak * bandWidth and the cave mask allows it.
+    The peak noise widens the band, making the tunnels bigger
+    */
+    "tunnels": {
+        "cave": {
+            "step1": 0.00247,                   // Horizontal frequency of the first cave octave
+            "yStep1": 0.0079,                   // Vertical frequency of the first cave octave
+            "step2": 0.00283,                   // Horizontal frequency of the second cave octave
+            "yStep2": 0.0071,                   // Vertical frequency of the second cave octave
+            "spread": 4.1                       // Spreads the cave values back to a roughly uniform -1 to 1
+        },
+        "maskStep": 0.0363,                     // Horizontal frequency of the cave mask, which decides where tunnels may be dug
+        "maskYStep": 0.01721,                   // Vertical frequency of the cave mask
+        "maskThreshold": 0.64,                  // Tunnels are only dug where the mask (0 to 1) is at least this. Higher makes fewer tunnels
+        "peak": {
+            "step1": 0.00471,                   // Horizontal frequency of the first peak octave
+            "yStep1": 0.00561,                  // Vertical frequency of the first peak octave
+            "step2": 0.00617,                   // Horizontal frequency of the second peak octave
+            "yStep2": 0.00617,                  // Vertical frequency of the second peak octave
+            "spread": 4.1                       // Spreads the peak values back to a roughly uniform -1 to 1
+        },
+        "peakLogBase": 1.5,                     // Logarithm base that shapes the peak noise into 0 to 1. Lower makes wide tunnels more common
+        "bandCenter": 0.34,                     // Cave value at the middle of the dug band
+        "bandWidth": 0.22                       // Half width of the dug band where the peak noise is 1. Higher makes bigger tunnels
+    }
+}

@@ -1,0 +1,50 @@
+public enum DecorationRuleType : byte{
+	LAYERS,			// Replaces the top voxels of a column with a stack of blocks
+	CEILING_LAYERS,	// Replaces the bottom voxels of the ceiling (Hell) with a stack of blocks
+	SEA_SURFACE,	// Places a block at sea level over columns whose ground is below it
+	REPLACE,		// Swaps some blocks of a column for another one where the patch noise allows
+	FLUID_FILL		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome
+}
+
+public enum DecorationWhere : byte{
+	ANY,
+	ABOVE_SEA,		// Only columns whose ground is at or above sea level
+	BELOW_SEA		// Only columns whose ground is below sea level
+}
+
+public enum FluidFillMode : byte{
+	FROM_FLOOR,		// Every voxel from the ground up to the level, like lava lakes
+	ALL_AIR			// Every air voxel up to the level, flooding caves
+}
+
+/*
+A decoration rule of a biome, flattened from its JSON for the Burst decoration job (see DecorateChunkJob).
+Block lists (layer stacks and replaced blocks) live in a shared block buffer, one entry per voxel of a stack
+*/
+public struct DecorationRule{
+	public DecorationRuleType type;
+
+	// Patch condition: the rule only applies where the patch noise is within [patchMin, patchMax]
+	public float patchMin;
+	public float patchMax;
+	public float patchStep;
+	public float patchYStep;
+
+	public DecorationWhere where;
+
+	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE: blocks that are replaced
+	public int blockOffset;
+	public int blockCount;
+	public bool skipFluid;
+
+	// SEA_SURFACE block, REPLACE result and FLUID_FILL fluid
+	public ushort block;
+
+	// REPLACE
+	public bool exposedOnly;
+
+	// FLUID_FILL
+	public int level;
+	public FluidFillMode fillMode;
+	public bool onlyAtBorders;
+}

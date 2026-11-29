@@ -44,8 +44,6 @@ public class ChunkLoader_Server : MonoBehaviour
 
 	// World Generation
 	public int worldSeed = -1; // 6 number integer
-    [System.NonSerialized]
-    public BiomeHandler biomeHandler;
 
 	// Persistence
     [System.NonSerialized]
@@ -149,9 +147,7 @@ public class ChunkLoader_Server : MonoBehaviour
         this.chunkReader = new ChunkReader();
 
         worldSeed = regionHandler.GetRealSeed();
-        biomeHandler = new BiomeHandler(false);
-        this.worldGen = new WorldGenerator(worldSeed, biomeHandler, this);
-        biomeHandler.SetWorldGenerator(this.worldGen);
+        this.worldGen = new WorldGenerator(worldSeed, this);
 
 
         print("Initializing World");

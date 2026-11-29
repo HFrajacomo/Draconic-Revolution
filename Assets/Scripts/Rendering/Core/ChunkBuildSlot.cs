@@ -179,7 +179,7 @@ public class ChunkBuildSlot{
 		ChunkPos pos = target.pos;
 		bool hasTop = HasVerticalLayer(loader, pos, 1);
 		bool hasBottom = HasVerticalLayer(loader, pos, -1);
-		bool canRain = BiomeHandler.BiomeToDampness(target.biome);
+		bool canRain = BiomeLoader.IsDamp(target.biome);
 
 		this.chunk = target;
 		this.isLoadBuild = load;

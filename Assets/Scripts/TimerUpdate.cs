@@ -29,7 +29,7 @@ public class TimerUpdate : MonoBehaviour
 
     	if(cl.Contains(this.currentPos.GetChunkPos())){
             // Biome
-            sb.Append(BiomeHandler.ByteToBiome(cl.Get(this.currentPos.GetChunkPos()).biome));
+            sb.Append(BiomeLoader.GetName(cl.Get(this.currentPos.GetChunkPos()).biome));
             sb.Append(" | ");
             // ChunkPos
             sb.Append(this.currentPos.GetChunkPos().ToString());

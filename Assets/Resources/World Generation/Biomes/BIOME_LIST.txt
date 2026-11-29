@@ -1,0 +1,22 @@
+# Biome profiles of this folder. A biome's code is its position in this list (the first one is 0), and chunks save it.
+# Reordering or removing entries changes the biome of existing chunks, so new biomes go at the end. The first biome is the default one
+BASE_Plains
+BASE_Grassy_Highlands
+BASE_Ocean
+BASE_Forest
+BASE_Desert
+BASE_Snowy_Plains
+BASE_Snowy_Highlands
+BASE_Ice_Ocean
+BASE_Snowy_Forest
+BASE_Caverns
+BASE_Basalt_Caves
+BASE_Submerged_Caves
+BASE_Ice_Caves
+BASE_Hell_Plains
+BASE_Lava_Ocean
+BASE_Hell_Highlands
+BASE_Volcanic_Highlands
+BASE_Bone_Valley
+BASE_Deep_Cliff
+BASE_Core

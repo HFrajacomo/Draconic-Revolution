@@ -92,6 +92,7 @@ public class VoxelLoader : BaseLoader {
 		return GetObject(code).name;
 	}
 	public static ushort GetBlockID(string name){return codenameToBlockID[name];}
+	public static bool HasVoxel(string name){return codenameToBlockID.ContainsKey(name);}
 	public static int GetTextureID(string name){return codenameToTexID[name];}
 
 	// Codes outside of the books (like the ushort.MaxValue/2 error code) have no events

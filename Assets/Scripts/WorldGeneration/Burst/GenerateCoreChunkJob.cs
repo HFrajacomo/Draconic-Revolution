@@ -26,16 +26,17 @@ public struct GenerateCoreChunkJob: IJob{
     public NativeArray<byte> peakNoise;
     [ReadOnly]
     public NativeArray<byte> warpNoise;
+    // Generation profile (see WorldGenerationLoader)
+    public CoreTerrainData terrain;
+    public LayerBlockData blocks;
     [ReadOnly]
-    public ushort moonstoneBlockID;
-    [ReadOnly]
-    public ushort acasterBlockID;
+    public NativeArray<float> splines;
 
     public void Execute(){
         GenerateHeightPivots();
         BilinearIntepolateMaps();
         ApplyMap();
-        AddAcasterLayer();
+        AddBedrockLayer();
     }
 
     public void GenerateHeightPivots(){
@@ -43,7 +44,7 @@ public struct GenerateCoreChunkJob: IJob{
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                sample = TerrainShape.SampleCore(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, baseNoise, erosionNoise, peakNoise, warpNoise);
+                sample = TerrainShape.SampleCore(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
             
                 heightMap[x*(Chunk.chunkWidth+1)+z] = sample.height;
                 bottomMap[x*(Chunk.chunkWidth+1)+z] = sample.secondary;
@@ -76,7 +77,7 @@ public struct GenerateCoreChunkJob: IJob{
                     for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y <= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y >= bottomMap[x*(Chunk.chunkWidth+1)+z]){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = moonstoneBlockID;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                             }
                             else{
                                 blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
@@ -98,7 +99,7 @@ public struct GenerateCoreChunkJob: IJob{
                     for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y <= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y >= bottomMap[x*(Chunk.chunkWidth+1)+z]){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = moonstoneBlockID;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                                 stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                                 hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;                                
                             }
@@ -119,14 +120,17 @@ public struct GenerateCoreChunkJob: IJob{
         }
     }
 
-    public void AddAcasterLayer(){
+    public void AddBedrockLayer(){
         int index;
+
+        if(!this.blocks.hasBedrock)
+            return;
 
         for(int x=0; x < Chunk.chunkWidth; x++){
             for(int z=0; z < Chunk.chunkWidth; z++){
-                index = x*Chunk.chunkWidth*Chunk.chunkDepth+(Chunk.chunkDepth-1)*Chunk.chunkWidth+z;
+                index = x*Chunk.chunkWidth*Chunk.chunkDepth+this.blocks.bedrockHeight*Chunk.chunkWidth+z;
 
-                blockData[index] = this.acasterBlockID;
+                blockData[index] = this.blocks.bedrock;
                 stateData[index] = 0;
                 hpData[index] = ushort.MaxValue;
             }

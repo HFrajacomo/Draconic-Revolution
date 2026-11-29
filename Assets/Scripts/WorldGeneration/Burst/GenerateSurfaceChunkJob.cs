@@ -16,6 +16,12 @@ public struct GenerateSurfaceChunkJob: IJob{
     public NativeArray<float> heightMap;
     public bool pregen;
 
+    // Generation profile (see WorldGenerationLoader)
+    public SurfaceTerrainData terrain;
+    public LayerBlockData blocks;
+    [ReadOnly]
+    public NativeArray<float> splines;
+
     // Noises
     [ReadOnly]
     public NativeArray<byte> baseNoise;
@@ -27,10 +33,9 @@ public struct GenerateSurfaceChunkJob: IJob{
     public NativeArray<byte> warpNoise;
 
     public void Execute(){
-        int waterLevel = Constants.WORLD_WATER_LEVEL;
         GeneratePivots();
         BilinearIntepolateMap();
-        ApplyMap(waterLevel);
+        ApplyMap(this.terrain.seaLevel);
     }
 
     public void GeneratePivots(){
@@ -38,7 +43,7 @@ public struct GenerateSurfaceChunkJob: IJob{
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, baseNoise, erosionNoise, peakNoise, warpNoise);
+                sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
 
                 heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt(sample.height));
             }
@@ -70,13 +75,13 @@ public struct GenerateSurfaceChunkJob: IJob{
                     for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y <= waterLevel){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 6;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
                             }
                             else
                                 blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                         } 
                         else
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 3;
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
 
                         stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                         hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;       
@@ -90,13 +95,13 @@ public struct GenerateSurfaceChunkJob: IJob{
                     for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y <= waterLevel && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 6;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
                                 stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                                 hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
                             }
                         } 
                         else if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 3;     
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;     
                             stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                             hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
                         }

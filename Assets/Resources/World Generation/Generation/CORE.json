@@ -1,0 +1,109 @@
+/*
+CORE generation profile: builds the top and the hanging bottom of the Core layer.
+Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger, smoother features.
+Splines turn a noise value (x, from -1 to 1) into a result (y). "mode" is MONOTONE (smooth curve that never overshoots its knots)
+or LEGACY_POWER (the original generation curve, which the top, bottom and erosion multiplier keep). "roundUp" rounds the result up to a whole block.
+*/
+{
+    "blendBiomeBorders": false,                 // Whether biome borders are warped into curves instead of following the chunk grid (see BiomeBlend)
+
+    "blocks": {
+        "fill": "BASE_Moonstone",               // Solid voxel the Core is made of
+        "fluid": ""                             // The Core has no fluid
+    },
+
+    "bedrock": {
+        "block": "BASE_Acaster",                // Unbreakable voxel that seals the top of the Core
+        "height": 255                           // Height of the bedrock voxel layer
+    },
+
+    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles)
+    "climate": {
+        "temperature": {
+            "step1": 0.000093,                  // Frequency of the first temperature octave
+            "step2": 0.000127                   // Frequency of the second temperature octave
+        },
+        "humidity": {
+            "step1": 0.000121,                  // Frequency of the first humidity octave
+            "step2": 0.000057                   // Frequency of the second humidity octave
+        },
+        "spread": 4.1,                          // Spreads the climate values back to a roughly uniform -1 to 1
+        "followTerrainWarp": true               // Whether the climate bends along with the warped terrain
+    },
+
+    "terrain": {
+        // Domain warps: move positions before sampling the terrain. Keep amplitude * step below ~0.15, or the terrain folds into slivers
+        "warp": {
+            "step": 0.00143,                    // Frequency of the large warp (~700 blocks)
+            "amplitude": 80,                    // How far the large warp moves positions, in blocks
+            "octaves": 3                        // Detail layers of the large warp
+        },
+        "localWarp": {
+            "step": 0.00625,                    // Frequency of the small warp (~160 blocks). Twists the hanging ridges
+            "amplitude": 18,                    // How far the small warp moves positions, in blocks
+            "octaves": 2                        // Detail layers of the small warp
+        },
+
+        // Noise fields. "octaves" are detail layers, "spread" turns their values back to a roughly uniform -1 to 1
+        "baseNoise": {
+            "step": 0.00238,                    // Frequency of the Base noise (~420 blocks), which picks the top height
+            "octaves": 4,                       // Detail layers of the Base noise
+            "spread": 4.7                       // Higher pushes more of the Core to its lowest and highest tops
+        },
+        "erosion": {
+            "step": 0.000909,                   // Frequency of the Erosion noise (~1100 blocks), which picks the pits and the hanging ridges
+            "octaves": 4,                       // Detail layers of the Erosion noise
+            "spread": 4.7                       // Higher makes more regions very calm or very rugged
+        },
+        "ridge": {
+            "step": 0.00909,                    // Frequency of the ridges hanging from the bottom (~110 blocks)
+            "octaves": 4,                       // Detail layers of the hanging ridges
+            "spread": 0                         // Not used by ridged noise
+        },
+        "ridgeFloor": 0.2,                      // Ridged values below this hang nothing. Higher makes sharper, more isolated hanging ridges
+        "bottomShape": {
+            "step": 0.00417,                    // Frequency of the broad shape of the bottom (~240 blocks)
+            "octaves": 4,                       // Detail layers of the bottom shape
+            "spread": 4.7                       // Spreads the bottom shape values back to a roughly uniform -1 to 1
+        },
+        "detail": {
+            "step": 0.0333,                     // Frequency of the small bumps on the top (~30 blocks)
+            "octaves": 2,                       // Detail layers of the small bumps
+            "spread": 0                         // Not used: the bumps keep their raw value
+        },
+        "detailAmplitude": 3,                   // Height of the small bumps, in blocks
+        "minBottom": 1,                         // Lowest height the bottom can hang down to
+
+        // Base -> top height, in blocks
+        "top": {
+            "mode": "LEGACY_POWER",             // Curve between the knots
+            "roundUp": true,                    // Whether the result is rounded up to a whole block
+            "x": [-1,  -0.6, -0.2, 0,   0.4, 0.75, 0.79, 0.8, 1],                               // Base values
+            "y": [120, 125,  130,  140, 140, 156,  130,  146, 156]                              // Top heights, in blocks
+        },
+
+        // Erosion -> multiplier of the top height. The sudden 0.4 at 0.64 digs the Core's pits
+        "erosionMultiplier": {
+            "mode": "LEGACY_POWER",             // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1,  -0.7, -0.4, -0.1, 0,   0.3, 0.6, 0.64, 0.67, 0.8, 1],                    // Erosion values
+            "y": [0.5, 0.62, 0.75, 0.8,  0.9, 1,   1,   0.4,  1,    1,   1]                     // Multipliers
+        },
+
+        // Bottom shape -> bottom height, in blocks
+        "bottom": {
+            "mode": "LEGACY_POWER",             // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1,  -0.7, -0.5, -0.2, 0,  0.2, 0.5, 0.8, 1],                                 // Bottom shape values
+            "y": [140, 125,  105,  100,  80, 80,  70,  50,  40]                                 // Bottom heights, in blocks
+        },
+
+        // Erosion -> length of the ridges hanging from the bottom, in blocks
+        "hang": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1, -0.6, -0.2, 0.2, 0.6, 1],                                                 // Erosion values
+            "y": [3,  5,    9,    11,  17,  22]                                                 // Hanging ridge lengths, in blocks
+        }
+    }
+}

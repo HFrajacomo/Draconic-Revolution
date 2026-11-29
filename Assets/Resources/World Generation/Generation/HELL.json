@@ -1,0 +1,153 @@
+/*
+HELL generation profile: builds the floor, ceiling and caves of the Hell layer.
+Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger, smoother features.
+Splines turn a noise value (x, from -1 to 1) into a result (y). "mode" is MONOTONE (smooth curve that never overshoots its knots)
+or LEGACY_POWER (the original generation curve, which the floor and erosion multiplier keep). "roundUp" rounds the result up to a whole block.
+*/
+{
+    "blendBiomeBorders": true,                  // Whether biome borders are warped into curves instead of following the chunk grid (see BiomeBlend)
+
+    "blocks": {
+        "fill": "BASE_Hell_Marble",             // Solid voxel of the floor and ceiling, before biomes decorate it
+        "fluid": "BASE_Lava"                    // Fluid of the layer. Height maps ignore it
+    },
+
+    "bedrock": {
+        "block": "BASE_Acaster",                // Unbreakable voxel that seals the bottom of Hell
+        "height": 0                             // Height of the bedrock voxel layer
+    },
+
+    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles)
+    "climate": {
+        "temperature": {
+            "step1": 0.000623,                  // Frequency of the first temperature octave
+            "step2": 0.000773                   // Frequency of the second temperature octave
+        },
+        "humidity": {
+            "step1": 0.000121,                  // Frequency of the first humidity octave
+            "step2": 0.000057                   // Frequency of the second humidity octave
+        },
+        "spread": 4.1,                          // Spreads the climate values back to a roughly uniform -1 to 1. Higher pushes more of Hell to the extremes
+        "followTerrainWarp": true               // Whether the climate bends along with the warped terrain
+    },
+
+    "terrain": {
+        // Domain warps: move positions before sampling the terrain. Keep amplitude * step below ~0.15, or the terrain folds into slivers
+        "warp": {
+            "step": 0.00111,                    // Frequency of the large warp (~900 blocks). Bends the floor regions and the climate
+            "amplitude": 110,                   // How far the large warp moves positions, in blocks
+            "octaves": 3                        // Detail layers of the large warp
+        },
+        "localWarp": {
+            "step": 0.005,                      // Frequency of the small warp (~200 blocks). Twists the ridges
+            "amplitude": 30,                    // How far the small warp moves positions, in blocks
+            "octaves": 2                        // Detail layers of the small warp
+        },
+
+        // Noise fields. "octaves" are detail layers, "spread" turns their values back to a roughly uniform -1 to 1
+        "baseNoise": {
+            "step": 0.000588,                   // Frequency of the Base noise (~1700 blocks), which picks the floor height
+            "octaves": 5,                       // Detail layers of the Base noise
+            "spread": 4.9                       // Higher pushes more of Hell into Deep Cliffs or high floors
+        },
+        "erosion": {
+            "step": 0.000909,                   // Frequency of the Erosion noise (~1100 blocks), which picks how jagged the floor and ceiling are
+            "octaves": 4,                       // Detail layers of the Erosion noise
+            "spread": 4.7                       // Higher makes more regions very calm or very jagged
+        },
+        "ridge": {
+            "step": 0.009,                      // Frequency of the floor ridges (~110 blocks). Higher makes more, narrower ridges
+            "octaves": 5,                       // Detail layers of the floor ridges
+            "spread": 0                         // Not used by ridged noise
+        },
+        "ridgeFloor": 0.2,                      // Ridged values below this become flat ground between ridges. Higher makes sharper, more isolated ridges
+        "valleySink": 0.4,                      // How deep the ground between ridges sinks, as a fraction of the ridge height
+        "ceilingRidge": {
+            "step": 0.0123,                     // Frequency of the ridges hanging from the ceiling (~80 blocks)
+            "octaves": 4,                       // Detail layers of the ceiling ridges
+            "spread": 0                         // Not used by ridged noise
+        },
+        "ceilingShape": {
+            "step": 0.0111,                     // Frequency of the broad shape of the ceiling (~90 blocks)
+            "octaves": 3,                       // Detail layers of the ceiling shape
+            "spread": 4.4                       // Spreads the ceiling shape values back to a roughly uniform -1 to 1
+        },
+        "detail": {
+            "step": 0.045,                      // Frequency of the fine jagged noise on the floor ridges (~22 blocks)
+            "octaves": 2,                       // Detail layers of the jagged noise
+            "spread": 0                         // Not used: the jagged noise keeps its raw value
+        },
+        "detailAmplitude": 5,                   // Height of the fine jagged noise, in blocks
+
+        // Spikiness scales the relief of large regions. The noise goes from min (calm regions) to 1, with different frequencies on X and Z
+        "groundSpikiness": {
+            "stepX": 0.000623,                  // Frequency of the floor spikiness along X
+            "stepZ": 0.000773,                  // Frequency of the floor spikiness along Z
+            "min": 0.35                         // Spikiness of the calmest floor regions
+        },
+        "ceilingSpikiness": {
+            "stepX": 0.0323,                    // Frequency of the ceiling spikiness along X
+            "stepZ": 0.0927,                    // Frequency of the ceiling spikiness along Z
+            "min": 0.7                          // Spikiness of the calmest ceiling regions
+        },
+
+        "bedrockFloorHeight": 30,               // Floors at or below this height drop to 0, opening Deep Cliffs down to the bedrock
+        "reliefFade": 130,                      // Floor height where the ridges reach their full size. Lower floors get smaller ridges
+        "ceilingMargin": 8,                     // Ceiling height below the top of the chunk, before it drops
+        "ceilingBoost": 8,                      // Extra drop of the ceiling, in blocks
+        "ceilingDivisor": 15,                   // The floor spline of the ceiling shape is divided by this and added to the ceiling drop
+        "ceilingLift": 6,                       // Lifts the ceiling ridges, so only their tips hang low
+
+        // Base -> floor height, in blocks. Values that reach 0 are Deep Cliffs
+        "floor": {
+            "mode": "LEGACY_POWER",             // Curve between the knots
+            "roundUp": true,                    // Whether the result is rounded up to a whole block
+            "x": [-1, -0.65, -0.6, -0.1, 0,   0.2, 0.25, 0.4, 0.67, 1],                         // Base values
+            "y": [0,  0,     130,  150,  170, 180, 190,  200, 210,  220]                        // Floor heights, in blocks
+        },
+
+        // Erosion -> multiplier of the floor height and the ceiling drop. Lower values flatten Hell
+        "erosionMultiplier": {
+            "mode": "LEGACY_POWER",             // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1,  -0.6, -0.56, -0.1, 0,    0.4, 1],                                        // Erosion values
+            "y": [0.7, 0.77, 0.8,   0.85, 0.95, 1,   1]                                         // Multipliers
+        },
+
+        // Erosion -> height of the floor ridges, in blocks. Flat segments make regions of similar ridges, steps make sudden changes between them
+        "relief": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1, -0.7, -0.45, -0.2, 0.1, 0.4, 0.7, 1],                                    // Erosion values
+            "y": [8,  11,   18,    21,   29,  39,  42,  50]                                     // Ridge heights, in blocks
+        },
+
+        // Erosion -> length of the ridges hanging from the ceiling, in blocks
+        "ceilingHang": {
+            "mode": "MONOTONE",                 // Curve between the knots
+            "roundUp": false,                   // Whether the result is rounded up
+            "x": [-1, -0.6, -0.2, 0.2, 0.6, 1],                                                 // Erosion values
+            "y": [11, 16,   27,   31,  40,  48]                                                 // Hanging ridge lengths, in blocks
+        }
+    },
+
+    // Caves dug through the decorated floor
+    "caves": {
+        "noise": {
+            "step1": 0.00247,                   // Horizontal frequency of the first cave octave (the second octave swaps X and Z frequencies)
+            "yStep1": 0.0079,                   // Vertical frequency of the first cave octave
+            "step2": 0.00283,                   // Horizontal frequency of the second cave octave
+            "yStep2": 0.0071,                   // Vertical frequency of the second cave octave
+            "spread": 4.1                       // Spreads the cave values back to a roughly uniform -1 to 1
+        },
+        "maskStep": 0.0363,                     // Horizontal frequency of the cave mask, which decides where caves may be dug
+        "maskYStep": 0.01721,                   // Vertical frequency of the cave mask
+        "maskThreshold": 0,                     // Caves are only dug where the mask is above this. Higher makes fewer cave regions
+        "lowerLimit": 0,                        // Voxels whose cave value is between lowerLimit and upperLimit are dug. A wider range makes bigger caves
+        "upperLimit": 0.1,                      // Upper end of the dug cave values
+        "bottomLimit": 1,                       // Caves never dig at or below this height
+        "topOffset": -1,                        // Caves start this many blocks from the top of the floor (negative is below it)
+        "updateHeightMap": false,               // Whether the height map is recalculated after digging
+        "keepAwayFrom": ["BASE_Water", "BASE_Lava"]     // Caves never dig into these voxels or right below them, so lava lakes don't drain into caves
+    }
+}

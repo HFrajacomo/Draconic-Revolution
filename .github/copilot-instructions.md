@@ -26,7 +26,7 @@ Team values: favor the *best* solution over the fastest one. There are no hard d
 
 All gameplay code is in [Assets/Scripts/](../Assets/Scripts/), organized by domain folder (AI, Animation, Audio, Blocks, Character, Inventory, Items, Networking, Persist, Player, Rendering, UI, VFX, WorldGeneration, etc.). There are **no asmdefs** and **no namespaces**: everything is in the global namespace.
 
-- **Boot flow**: the `Loader` scene runs [GameLoader.cs](../Assets/Scripts/Loading/GameLoader.cs). It instantiates every `*Loader` ([BaseLoader](../Assets/Scripts/Loading/BaseLoader.cs) subclasses: Shader, Item, Voxel, Audio, Structure, Animation, Inventory, Action) and runs `Load()` and then `RunPostDeserializationRoutine()`. After that it opens `Menu` (client) or `Server` (when build index 1 is the Server scene). The scenes are `Loader`, `Menu`, `Game`, `Client`, `Server` and `Testing`.
+- **Boot flow**: the `Loader` scene runs [GameLoader.cs](../Assets/Scripts/Loading/GameLoader.cs). It instantiates every `*Loader` ([BaseLoader](../Assets/Scripts/Loading/BaseLoader.cs) subclasses: Shader, Item, Voxel, Audio, Structure, Ambient, WorldGeneration, Biome, Animation, Inventory, Action) and runs `Load()` and then `RunPostDeserializationRoutine()`. After that it opens `Menu` (client) or `Server` (when build index 1 is the Server scene). The scenes are `Loader`, `Menu`, `Game`, `Client`, `Server` and `Testing`.
 - **Client/Server split**: `World.isClient` and the `isClient` flags passed to loaders gate client-only work such as rendering and audio. [Server.cs](../Assets/Scripts/Networking/Server.cs) owns authoritative state. [Client.cs](../Assets/Scripts/Networking/Client.cs) talks to it with [NetMessage](../Assets/Scripts/Networking/NetMessage.cs) packets (a `NetCode` byte header, framed by a 4-byte length prefix) over a [NetConnection](../Assets/Scripts/Networking/NetConnection.cs), and [NetDecoder.cs](../Assets/Scripts/Networking/NetDecoder.cs). Sends are queued and written once per frame (`LateUpdate`), and received frames are pooled arrays that can be bigger than the message, so handlers must use the message size and not `data.Length`. Client and Server are always built together, so message layouts can change freely, but `NetDecoder` methods used by `Persist/` must keep their byte layout. Any new gameplay state change usually needs a `NetCode`, server handling and client handling. Server CLI args are `-Local` and `-World <name>`, and dedicated servers read `server.cfg`. See [Game Details/Networking.md](../Game%20Details/Networking.md).
 - **Chunks**: [ChunkLoader.cs](../Assets/Scripts/ChunkLoader.cs) (client) and `ChunkLoader_Server.cs` (server), plus `Rendering/Core/Chunk.cs`, `ChunkRenderer.cs` and Burst jobs in `Rendering/Burst/`. Block updates go through `BUDScheduler`/`BUDSignal`.
 - **Persistence**: region files, defragmentation and character/inventory/entity files are in `Assets/Scripts/Persist/`.
@@ -47,12 +47,16 @@ Deep-dive technical docs (read them before changing these systems):
 
 ## Adding Content
 
-Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories and animated objects. Content is **only imported if registered** in its list file:
+Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes and ambient profiles. Content is **only imported if registered** in its list file:
 - `Assets/Resources/Voxels/Blocks/BLOCK_LIST.txt`, plus `NORMAL_INTENSITY.txt`
 - `Assets/Resources/Voxels/Objects/OBJECT_LIST.txt`
 - `Assets/Resources/Items/ITEM_LIST.txt`
 - `Assets/Resources/Actions/ACTION_LIST.txt`
 - `Assets/Resources/Structures/Standalone/STRUCTURE_LIST.txt`
+- `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
+- `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`
+
+All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves), one profile per biome in `Biomes/` and one ambient profile per ambience in `Ambience/`. Voxels are referenced by name. Tune terrain there, not in code.
 
 Some SOPs reference older `Resources/Textures/...` paths. The list files above are the current locations.
 

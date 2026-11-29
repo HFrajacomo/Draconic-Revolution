@@ -14,4 +14,10 @@ public class StaticUnloader : MonoBehaviour{
 		Compression.Destroy();
 		VoxelLoader.Destroy();
 	}
+
+	// Generation jobs are completed by the ChunkLoader_Server when the application quits, and every OnApplicationQuit runs before any OnDestroy
+	void OnDestroy(){
+		WorldGenerationLoader.Destroy();
+		BiomeLoader.Destroy();
+	}
 }

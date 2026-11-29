@@ -460,34 +460,9 @@ public static class Compression{
 	}
 
 
-	// Converts Chunk Biome to Pallete
+	// Converts Chunk Biome to Pallete (set by each biome's profile)
 	private static Pallete BiomeToPallete(byte biome){
-		switch((BiomeCode)biome){
-			case BiomeCode.PLAINS:
-				return Pallete.GRASSLANDS;
-			case BiomeCode.GRASSY_HIGHLANDS:
-				return Pallete.GRASSLANDS;
-			case BiomeCode.OCEAN:
-				return Pallete.OCEAN;
-			case BiomeCode.FOREST:
-				return Pallete.FOREST;
-			case BiomeCode.SNOWY_PLAINS:
-				return Pallete.ICELANDS;
-			case BiomeCode.SNOWY_HIGHLANDS:
-				return Pallete.ICELANDS;
-			case BiomeCode.ICE_OCEAN:
-				return Pallete.ICELANDS;
-			case BiomeCode.SNOWY_FOREST:
-				return Pallete.ICELANDS;
-			case BiomeCode.DESERT:
-				return Pallete.SANDLANDS;
-			case BiomeCode.HELL_PLAINS:
-				return Pallete.HELL;
-			case BiomeCode.CORE:
-				return Pallete.CORE;
-			default:
-				return Pallete.BASIC;
-		}
+		return BiomeLoader.GetPalette(biome);
 	}
 
 	public static bool PalleteContains(Pallete p, ushort x){

@@ -59,8 +59,6 @@ public class ChunkLoader : MonoBehaviour
     public GameObject gameUI;
     [System.NonSerialized]
     public Client client;
-    [System.NonSerialized]
-    public BiomeHandler biomeHandler = new BiomeHandler(true);
     public PlayerMovement playerMovement;
     public PlayerSheetController playerSheetController;
     public PlayerRaycast playerRaycast;
@@ -204,8 +202,6 @@ public class ChunkLoader : MonoBehaviour
         Cursor.visible = true;
 
         Redirector.SetServerClosure();
-        this.biomeHandler.Clear();
-        this.biomeHandler = null;
         this.mainControllerManager = null;
         this.volume = null;
         this.rend = null;

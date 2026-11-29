@@ -32,16 +32,17 @@ public struct GenerateHellChunkJob: IJob{
     [ReadOnly]
     public NativeArray<byte> warpNoise;
 
+    // Generation profile (see WorldGenerationLoader)
+    public HellTerrainData terrain;
+    public LayerBlockData blocks;
     [ReadOnly]
-    public ushort hellMarbleBlockID;
-    [ReadOnly]
-    public ushort acasterBlockID;
+    public NativeArray<float> splines;
 
     public void Execute(){
         GenerateHeightPivots();
         BilinearIntepolateMaps(heightMap, ceilingMap);
         ApplyMap();
-        AddAcasterLayer();
+        AddBedrockLayer();
     }
 
     public void GenerateHeightPivots(){
@@ -49,7 +50,7 @@ public struct GenerateHellChunkJob: IJob{
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                sample = TerrainShape.SampleHell(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, baseNoise, erosionNoise, peakNoise, temperatureNoise, warpNoise);
+                sample = TerrainShape.SampleHell(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, temperatureNoise, warpNoise);
 
                 heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)sample.height;
                 ceilingMap[x*(Chunk.chunkWidth+1)+z] = (ushort)sample.secondary;
@@ -79,17 +80,17 @@ public struct GenerateHellChunkJob: IJob{
         if(!pregen){
             for(int x=0; x < Chunk.chunkWidth; x++){
                 for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=1; y < Chunk.chunkDepth; y++){ 
+                    for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y < ceilingMap[x*(Chunk.chunkWidth+1)+z]){
                                 blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                             }
                             else{
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.hellMarbleBlockID;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                             }
                         } 
                         else{
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.hellMarbleBlockID;
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                         }
 
                         stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
@@ -101,16 +102,16 @@ public struct GenerateHellChunkJob: IJob{
         else{
             for(int x=0; x < Chunk.chunkWidth; x++){
                 for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=1; y < Chunk.chunkDepth; y++){ 
+                    for(int y=0; y < Chunk.chunkDepth; y++){ 
                         if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
                             if(y >= ceilingMap[x*(Chunk.chunkWidth+1)+z]){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.hellMarbleBlockID;
+                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                                 stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                                 hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;                                
                             }
                         } 
                         else if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.hellMarbleBlockID;     
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;     
                             stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                             hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
                         }
@@ -120,14 +121,17 @@ public struct GenerateHellChunkJob: IJob{
         }
     }
 
-    public void AddAcasterLayer(){
+    public void AddBedrockLayer(){
         int index;
+
+        if(!this.blocks.hasBedrock)
+            return;
 
         for(int x=0; x < Chunk.chunkWidth; x++){
             for(int z=0; z < Chunk.chunkWidth; z++){
-                index = x*Chunk.chunkWidth*Chunk.chunkDepth+z;
+                index = x*Chunk.chunkWidth*Chunk.chunkDepth+this.blocks.bedrockHeight*Chunk.chunkWidth+z;
 
-                blockData[index] = this.acasterBlockID;
+                blockData[index] = this.blocks.bedrock;
                 stateData[index] = 0;
                 hpData[index] = ushort.MaxValue;
             }

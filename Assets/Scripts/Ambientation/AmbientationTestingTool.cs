@@ -4,8 +4,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 public class AmbientationTestingTool: MonoBehaviour{
-	// What Biome is being tested?
-	private BaseAmbientPreset preset = new DesertAmbientPreset();
+	// What ambience is being tested? A name from AMBIENT_LIST
+	public string ambienceName = "BASE_Desert";
+	private AmbientPreset preset;
 
 	// Unity Reference
 	public TimeOfDay timer;
@@ -80,13 +81,21 @@ public class AmbientationTestingTool: MonoBehaviour{
         this.volume.TryGet<Exposure>(out this.exposure);
         this.volume.TryGet<IndirectLightingController>(out this.indirectLighting);
 
-        this.exposure.compensation.value = BaseAmbientPreset.EXPOSURE_METERING_COMPENSATION;
-
-        SetValues(preset);
+        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION;
 	}
 
 	void Update(){
 		int time = this.timer.ToSeconds();
+
+		// Ambiences are loaded by the scene's GameLoader, which may start after this tool
+		if(this.preset == null){
+			if(!AmbientLoader.Has(this.ambienceName))
+				return;
+
+			this.preset = AmbientLoader.Get(this.ambienceName);
+			SetValues(this.preset);
+		}
+
 		preset.SetValues(this);
 
 		if(stopTimeAt >= 0){
@@ -99,7 +108,8 @@ public class AmbientationTestingTool: MonoBehaviour{
 	}
 
 	void OnDestroy(){
-		Print();
+		if(this.preset != null)
+			Print();
 	}
 
 	private void SimulateNormally(int time){
@@ -119,63 +129,43 @@ public class AmbientationTestingTool: MonoBehaviour{
 		this.hdLight.angularDiameter = preset.GetSunDiameter(time);
 
 		float exposureBase = preset.GetExposureBase();
-		this.exposure.limitMin.value = exposureBase - BaseAmbientPreset.EXPOSURE_ADAPT_BRIGHTEN;
-		this.exposure.limitMax.value = exposureBase + BaseAmbientPreset.EXPOSURE_ADAPT_DARKEN;
+		this.exposure.limitMin.value = exposureBase - AmbientPreset.EXPOSURE_ADAPT_BRIGHTEN;
+		this.exposure.limitMax.value = exposureBase + AmbientPreset.EXPOSURE_ADAPT_DARKEN;
 
 		if(this.indirectLighting != null)
 			this.indirectLighting.indirectDiffuseLightingMultiplier.value = preset.GetIndirectDiffuse(time);
 	}
 
+	// Logs the edited values as JSON fields of the ambient profile, so they can be pasted into its file in "Resources/World Generation/Ambience/"
 	private void Print(){
-		string o = "";
+		string o = $"Ambience {this.ambienceName}\n";
 
-		o += "this.horizonTintSunrise = " + PrintColor(this.horizonTint_sunrise) + ";\n";
-		o += "this.horizonTintDay = " + PrintColor(this.horizonTint_day) + ";\n";
-		o += "this.horizonTintSunset = " + PrintColor(this.horizonTint_sunset) + ";\n";
-		o += "this.horizonTintNight = " + PrintColor(this.horizonTint_night) + ";\n\n";
-
-		o += "this.zenithTintSunrise = " + PrintColor(this.zenithTint_sunrise) + ";\n";
-		o += "this.zenithTintDay = " + PrintColor(this.zenithTint_day) + ";\n";
-		o += "this.zenithTintSunset = " + PrintColor(this.zenithTint_sunset) + ";\n";
-		o += "this.zenithTintNight = " + PrintColor(this.zenithTint_night) + ";\n\n";
-
-		o += "this.fogAttenuation = " + Q(this.fogAttenuation) + "f;\n";
-		o += "this.fogBaseHeight = " + Q(this.fogBaseHeight) + "f;\n";
-		o += "this.fogMaxHeight = " + Q(this.fogMaximumHeight) + "f;\n";
-		o += "this.fogAlbedo = Color.white;\n";
-		o += "this.fogAmbientLight = .25f;\n\n";
-
-		o += "this.cloudTintSunrise = " + PrintColor(this.cloudTint_sunrise) + ";\n";
-		o += "this.cloudTintDay = " + PrintColor(this.cloudTint_day) + ";\n";
-		o += "this.cloudTintSunset = " + PrintColor(this.cloudTint_sunset) + ";\n";
-		o += "this.cloudTintNight = " + PrintColor(this.cloudTint_night) + ";\n\n";
-
-		o += "this.wbTemperature = " + Q(this.wbTemperature) + "f;\n";
-		o += "this.wbTint = " + Q(this.wbTint) + "f;\n";
-
-		o += "this.gainSunrise = " + PrintFloat4(this.gain_sunrise) + ";\n";
-		o += "this.gainDay = " + PrintFloat4(this.gain_day) + ";\n";
-		o += "this.gainSunset = " + PrintFloat4(this.gain_sunset) + ";\n";
-		o += "this.gainNight = " + PrintFloat4(this.gain_night) + ";\n\n";
-
-		o += "this.expOffset = " + Q(this.expOffset) + "f;\n";
+		o += "\"horizonTint\": " + PrintPhases(this.horizonTint_sunrise, this.horizonTint_day, this.horizonTint_sunset, this.horizonTint_night, false) + "\n";
+		o += "\"zenithTint\": " + PrintPhases(this.zenithTint_sunrise, this.zenithTint_day, this.zenithTint_sunset, this.zenithTint_night, false) + "\n";
+		o += "\"fog\" (day values): \"attenuation\".day = " + Q(this.fogAttenuation) + ", \"baseHeight\": " + Q(this.fogBaseHeight) + ", \"maximumHeight\": " + Q(this.fogMaximumHeight) + ", \"albedo\": " + PrintColor(this.fogAlbedo, false) + ", \"ambientLight\".day = " + Q(this.fogAmbientLight) + "\n";
+		o += "\"clouds\": {\"tint\": " + PrintPhases(this.cloudTint_sunrise, this.cloudTint_day, this.cloudTint_sunset, this.cloudTint_night, false) + "}\n";
+		o += "\"whiteBalanceTemperature\": " + Q(this.wbTemperature) + ", \"whiteBalanceTint\": " + Q(this.wbTint) + "\n";
+		o += "\"gain\": " + PrintPhases(this.gain_sunrise, this.gain_day, this.gain_sunset, this.gain_night, true) + "\n";
+		o += "\"exposure\": {\"offset\": " + Q(this.expOffset) + "}\n";
 
 		Debug.Log(o);
 	}
 
-	private string PrintColor(Color c){
-		return "new Color(" + Q(c.r) + "f, " + Q(c.g) + "f, " + Q(c.b) + "f)";
+	private string PrintPhases(Color sunrise, Color day, Color sunset, Color night, bool withAlpha){
+		return "{\"sunrise\": " + PrintColor(sunrise, withAlpha) + ", \"day\": " + PrintColor(day, withAlpha) + ", \"sunset\": " + PrintColor(sunset, withAlpha) + ", \"night\": " + PrintColor(night, withAlpha) + "}";
 	}
 
-	private string PrintFloat4(Color c){
-		return "new float4(" + Q(c.r) + "f, " + Q(c.g) + "f, " + Q(c.b) + "f, " + Q(c.a) + "f)";
+	private string PrintColor(Color c, bool withAlpha){
+		if(withAlpha)
+			return "[" + Q(c.r) + ", " + Q(c.g) + ", " + Q(c.b) + ", " + Q(c.a) + "]";
+		return "[" + Q(c.r) + ", " + Q(c.g) + ", " + Q(c.b) + "]";
 	}
 
 	private string Q(float a){
-		return a.ToString().Replace(',', '.');
+		return a.ToString(System.Globalization.CultureInfo.InvariantCulture);
 	}
 
-	private void SetValues(BaseAmbientPreset p){
+	private void SetValues(AmbientPreset p){
     	horizonTint_day = p._ht_d();
     	horizonTint_sunrise = p._ht_sr();
     	horizonTint_sunset = p._ht_ss();

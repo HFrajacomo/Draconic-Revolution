@@ -29,40 +29,37 @@ public struct GenerateUndergroundChunkJob: IJobParallelFor{
     [ReadOnly]
     public NativeArray<byte> peakNoise;
 
-    [ReadOnly]
-    public ushort waterBlockID;
-    [ReadOnly]
-    public ushort stoneBlockID;
+    // Generation profile (see WorldGenerationLoader)
+    public TunnelData tunnels;
+    public LayerBlockData blocks;
 
     public void Execute(int index){
         GenerateUnderground(index);
     }
 
-    // Creates a Noise Tunnels in the Chunk
+    // Carves noise tunnels: voxels whose cave noise falls in a band around bandCenter are dug. The band widens where the peak noise is high
     public void GenerateUnderground(int x){
         float base_;
         float mask, peak;
-
-        float baseRange = 0.34f;
-        float logBase = 1.5f;
         float minMask, maxMask;
-        float rangeMultiplier = 0.22f;
-        float maskThreshold = 0.64f;
-
+        int wx = pos.x*Chunk.chunkWidth+x;
+        int wz;
 
         for(int z=0; z < Chunk.chunkWidth; z++){ 
-            for(int y=Chunk.chunkDepth-1; y >= 0; y--){
-                base_ = TransformOctaves(NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.caveNoiseStep1, y*GenerationSeed.caveYStep1, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.caveNoiseStep1, caveNoise), NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.caveNoiseStep2, y*GenerationSeed.caveYStep2, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.caveNoiseStep2, caveNoise));
-                mask = Normalize(NoiseMaker.NoiseMask((pos.x*Chunk.chunkWidth+x)*GenerationSeed.cavemaskNoiseStep1, y*GenerationSeed.cavemaskYStep1, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.cavemaskNoiseStep1, cavemaskNoise));
-                peak = NormalizePeak(TransformOctaves(NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep1, y*GenerationSeed.peakYStep, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep1, peakNoise), NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep2, y*GenerationSeed.peakYStep2, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep2, peakNoise)), logBase);
-            
-                minMask = baseRange - peak*rangeMultiplier;
-                maxMask = baseRange + peak*rangeMultiplier;
+            wz = pos.z*Chunk.chunkWidth+z;
 
-                if(base_ <= maxMask && base_ >= minMask && mask >= maskThreshold)
+            for(int y=Chunk.chunkDepth-1; y >= 0; y--){
+                base_ = TransformOctaves(NoiseMaker.Noise3D(wx*tunnels.cave.step1, y*tunnels.cave.yStep1, wz*tunnels.cave.step1, caveNoise), NoiseMaker.Noise3D(wx*tunnels.cave.step2, y*tunnels.cave.yStep2, wz*tunnels.cave.step2, caveNoise), tunnels.cave.spread);
+                mask = Normalize(NoiseMaker.NoiseMask(wx*tunnels.maskStep, y*tunnels.maskYStep, wz*tunnels.maskStep, cavemaskNoise));
+                peak = NormalizePeak(TransformOctaves(NoiseMaker.Noise3D(wx*tunnels.peak.step1, y*tunnels.peak.yStep1, wz*tunnels.peak.step1, peakNoise), NoiseMaker.Noise3D(wx*tunnels.peak.step2, y*tunnels.peak.yStep2, wz*tunnels.peak.step2, peakNoise), tunnels.peak.spread), tunnels.peakLogBase);
+            
+                minMask = tunnels.bandCenter - peak*tunnels.bandWidth;
+                maxMask = tunnels.bandCenter + peak*tunnels.bandWidth;
+
+                if(base_ <= maxMask && base_ >= minMask && mask >= tunnels.maskThreshold)
                     blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                 else
-                    blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.stoneBlockID;
+                    blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
             }
             SetHeightMapData(x, z);
         }
@@ -70,7 +67,7 @@ public struct GenerateUndergroundChunkJob: IJobParallelFor{
 
     private void SetHeightMapData(int x, int z){
         for(int y = Chunk.chunkDepth-1; y > 0; y--){
-            if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != 0 && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != this.waterBlockID){
+            if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != 0 && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != this.blocks.fluid){
                 heightMap[x*(Chunk.chunkWidth+1)+z] = y+1;
                 return;
             }
@@ -78,14 +75,10 @@ public struct GenerateUndergroundChunkJob: IJobParallelFor{
     }
 
     // Calculates the cumulative distribution function of a Normal Distribution
-    private float TransformOctaves(float a, float b){
+    private float TransformOctaves(float a, float b, float spread){
         float c = (a+b)/2f;
 
-        return (2f/(1f + Mathf.Exp(-c*4.1f)))-1;
-    }
-
-    private float NormalizeErosion(float x){
-        return (x+1)/10f;
+        return (2f/(1f + Mathf.Exp(-c*spread)))-1;
     }
 
     private float Normalize(float x){
@@ -94,9 +87,5 @@ public struct GenerateUndergroundChunkJob: IJobParallelFor{
 
     private float NormalizePeak(float x, float logBase){
         return Mathf.Clamp(Mathf.Log(((x+1)/2f) + 1, logBase), 0f, 1f);
-    }
-
-    private float ApplyPeakTransformation(float base_, float peak, float baseRange){
-        return base_*(1-peak) + baseRange*peak;
     }
 }

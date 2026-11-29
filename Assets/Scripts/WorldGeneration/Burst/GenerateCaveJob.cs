@@ -11,8 +11,6 @@ using Unity.Collections;
 public struct GenerateCaveJob : IJobParallelFor{
     [ReadOnly]
     public ChunkPos pos;
-    [ReadOnly]
-    public ChunkDepthID cid;
 
     [NativeDisableParallelForRestriction]
     public NativeArray<ushort> blockData;
@@ -25,92 +23,76 @@ public struct GenerateCaveJob : IJobParallelFor{
     public NativeArray<byte> caveNoise;
     [ReadOnly]
     public NativeArray<byte> cavemaskNoise;
-    [ReadOnly]
-    public ushort waterBlockID;
 
+    // Generation profile (see WorldGenerationLoader)
+    public CaveData caves;
+    public LayerBlockData blocks;
     [ReadOnly]
-    public NativeParallelHashSet<ushort> caveFreeBlocks;
+    public NativeArray<ushort> blockBuffer;
 
     public void Execute(int index){
         GenerateNoiseTunnel(index);
     }
 
-    // Creates a Noise Tunnels in the Chunk
+    // Digs the voxels whose cave noise falls between the cave limits, where the cave mask allows
     public void GenerateNoiseTunnel(int x){
-        // Dig Caves and destroy underground rocks variables
         float val;
-        float lowerCaveLimit;
-        float upperCaveLimit;
-        int bottomLimit;
-        int upperCompensation;
-        float maskThreshold;
-
-        if(cid == ChunkDepthID.HELL){
-            lowerCaveLimit = 0.0f;
-            upperCaveLimit = 0.1f;
-            bottomLimit = 1;
-            upperCompensation = -1;
-            maskThreshold = 0f;    
-        }
-        else{
-            lowerCaveLimit = 0.3f;
-            upperCaveLimit = 0.37f;
-            bottomLimit = 1;
-            upperCompensation = -1;
-            maskThreshold = 0.2f;            
-        }
+        int wx = pos.x*Chunk.chunkWidth+x;
+        int wz;
 
         for(int z=0; z < Chunk.chunkWidth; z++){ 
-            for(int y=(int)heightMap[x*(Chunk.chunkWidth+1)+z]+upperCompensation; y > bottomLimit; y--){
-                if(caveFreeBlocks.Contains(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z])){
+            wz = pos.z*Chunk.chunkWidth+z;
+
+            for(int y=(int)heightMap[x*(Chunk.chunkWidth+1)+z]+caves.topOffset; y > caves.bottomLimit; y--){
+                if(IsKeptAway(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z])){
                     continue;
                 }
 
                 if(y < Chunk.chunkDepth-1){
-                    if(caveFreeBlocks.Contains(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+(y+1)*Chunk.chunkWidth+z])){
+                    if(IsKeptAway(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+(y+1)*Chunk.chunkWidth+z])){
                         continue;
                     }
                 }
 
-                if(NoiseMaker.NoiseMask((pos.x*Chunk.chunkWidth+x)*GenerationSeed.cavemaskNoiseStep1, y*GenerationSeed.cavemaskYStep1, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.cavemaskNoiseStep1, cavemaskNoise) < maskThreshold)
+                if(NoiseMaker.NoiseMask(wx*caves.maskStep, y*caves.maskYStep, wz*caves.maskStep, cavemaskNoise) < caves.maskThreshold)
                     continue;
 
-                val = TransformOctaves(NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.caveNoiseStep1, y*GenerationSeed.caveYStep1, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.caveNoiseStep2, caveNoise), NoiseMaker.Noise3D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.caveNoiseStep2, y*GenerationSeed.caveYStep2, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.caveNoiseStep1, caveNoise));
+                val = TransformOctaves(NoiseMaker.Noise3D(wx*caves.cave.step1, y*caves.cave.yStep1, wz*caves.cave.step2, caveNoise), NoiseMaker.Noise3D(wx*caves.cave.step2, y*caves.cave.yStep2, wz*caves.cave.step1, caveNoise), caves.cave.spread);
             
 
-                if(lowerCaveLimit <= val && val <= upperCaveLimit){
+                if(caves.lowerLimit <= val && val <= caves.upperLimit){
                     blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                     stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                 }
             }
             
-            // Updates heightdata
-            if(cid == ChunkDepthID.SURFACE)
+            if(caves.updateHeightMap)
                 SetHeightMapData(x, z);
         }
     }
 
+    // Caves never dig into or right below these voxels, so seas and lava lakes don't drain into them
+    private bool IsKeptAway(ushort block){
+        for(int i=0; i < caves.keepAwayCount; i++){
+            if(blockBuffer[caves.keepAwayOffset + i] == block)
+                return true;
+        }
+        return false;
+    }
+
     private void SetHeightMapData(int x, int z){
         for(int y = Chunk.chunkDepth-1; y > 0; y--){
-            if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != 0 && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != this.waterBlockID){
+            if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != 0 && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] != this.blocks.fluid){
                 heightMap[x*(Chunk.chunkWidth+1)+z] = y+1;
                 return;
             }
         }            
     }
 
-
-    private int Abs(int x){
-        if(x > 0)
-            return x;
-        else
-            return -x;
-    }
-
     // Calculates the cumulative distribution function of a Normal Distribution
-    private float TransformOctaves(float a, float b){
+    private float TransformOctaves(float a, float b, float spread){
         float c = (a+b)/2f;
 
-        return (2f/(1f + Mathf.Exp(-c*4.1f)))-1;
+        return (2f/(1f + Mathf.Exp(-c*spread)))-1;
     }
 }

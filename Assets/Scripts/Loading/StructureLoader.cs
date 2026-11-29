@@ -33,6 +33,7 @@ public class StructureLoader : BaseLoader{
 	public static ushort GetStructureID(string name){return codeBimap.Get(name);}
 	public static string GetStructureName(ushort id){return codeBimap.Get(id);}
 	public static StructureGroup GetStructureGroup(string name){return structureGroups[name];}
+	public static bool HasStructureGroup(string name){return structureGroups.ContainsKey(name);}
 
 	public override void RunPostDeserializationRoutine(){
 		if(isClient)
