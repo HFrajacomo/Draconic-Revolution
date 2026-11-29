@@ -3,7 +3,8 @@ public enum DecorationRuleType : byte{
 	CEILING_LAYERS,	// Replaces the bottom voxels of the ceiling (Hell) with a stack of blocks
 	SEA_SURFACE,	// Places a block at sea level over columns whose ground is below it
 	REPLACE,		// Swaps some blocks of a column for another one where the patch noise allows
-	FLUID_FILL		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome
+	FLUID_FILL,		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome
+	LAYERS_RANDOM	// Same as LAYERS, but each voxel of a layer picks its block from a weighted list with the patch noise
 }
 
 public enum DecorationWhere : byte{
@@ -24,7 +25,9 @@ Block lists (layer stacks and replaced blocks) live in a shared block buffer, on
 public struct DecorationRule{
 	public DecorationRuleType type;
 
-	// Patch condition: the rule only applies where the patch noise is within [patchMin, patchMax]
+	// Patch condition: when hasPatch, the rule only applies where the patch noise is within [patchMin, patchMax].
+	// LAYERS_RANDOM also uses patchStep and patchYStep as the frequencies of the noise that picks the block of each voxel
+	public bool hasPatch;
 	public float patchMin;
 	public float patchMax;
 	public float patchStep;
@@ -32,7 +35,8 @@ public struct DecorationRule{
 
 	public DecorationWhere where;
 
-	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE: blocks that are replaced
+	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE: blocks that are replaced.
+	// LAYERS_RANDOM: layers in the random layer buffer, from the surface down
 	public int blockOffset;
 	public int blockCount;
 	public bool skipFluid;
@@ -47,4 +51,17 @@ public struct DecorationRule{
 	public int level;
 	public FluidFillMode fillMode;
 	public bool onlyAtBorders;
+}
+
+// A layer of a LAYERS_RANDOM rule: depth voxels, each picking one of its entries in the random entry buffer
+public struct RandomLayer{
+	public int depth;
+	public int entryOffset;
+	public int entryCount;
+}
+
+// A block a random layer can pick. Thresholds are cumulative chances: an entry is picked when the roll is below its threshold and above the previous one
+public struct RandomLayerEntry{
+	public ushort block;
+	public float threshold;
 }

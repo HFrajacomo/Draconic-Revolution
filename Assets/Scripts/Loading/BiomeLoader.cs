@@ -25,6 +25,11 @@ public class BiomeLoader : BaseLoader{
 	public static NativeArray<int2> biomeRules;
 	public static NativeArray<ushort> ruleBlocks;
 
+	// Layers and entries of the LAYERS_RANDOM rules, and the patch noise distribution that turns their noise into uniform rolls
+	public static NativeArray<RandomLayer> randomLayers;
+	public static NativeArray<RandomLayerEntry> randomEntries;
+	public static NativeArray<float> patchDistribution;
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -33,6 +38,8 @@ public class BiomeLoader : BaseLoader{
 		bool failed = false;
 		List<string> names = LoaderList.Parse(BIOME_LIST_RESPATH, "BIOME_LIST");
 		List<DecorationRule> ruleList = new List<DecorationRule>();
+		List<RandomLayer> layerList = new List<RandomLayer>();
+		List<RandomLayerEntry> entryList = new List<RandomLayerEntry>();
 		int2[] ranges = new int2[names.Count];
 		GenerationBuilder builder = new GenerationBuilder();
 		TextAsset textAsset;
@@ -66,7 +73,7 @@ public class BiomeLoader : BaseLoader{
 
 				if(!isClient){
 					ranges[i] = new int2(ruleList.Count, 0);
-					BuildRules(biome, profile.decoration, ruleList, builder);
+					BuildRules(biome, profile.decoration, ruleList, layerList, entryList, builder);
 					ranges[i].y = ruleList.Count - ranges[i].x;
 				}
 			}
@@ -88,13 +95,20 @@ public class BiomeLoader : BaseLoader{
 		}
 
 		if(!isClient){
-			// Jobs can't take empty buffers, so there is always at least one rule
+			// Jobs can't take empty buffers, so there is always at least one rule, layer and entry
 			if(ruleList.Count == 0)
 				ruleList.Add(new DecorationRule());
+			if(layerList.Count == 0)
+				layerList.Add(new RandomLayer());
+			if(entryList.Count == 0)
+				entryList.Add(new RandomLayerEntry());
 
 			rules = new NativeArray<DecorationRule>(ruleList.ToArray(), Allocator.Persistent);
 			biomeRules = new NativeArray<int2>(ranges, Allocator.Persistent);
 			ruleBlocks = builder.BuildBlocks();
+			randomLayers = new NativeArray<RandomLayer>(layerList.ToArray(), Allocator.Persistent);
+			randomEntries = new NativeArray<RandomLayerEntry>(entryList.ToArray(), Allocator.Persistent);
+			patchDistribution = PatchNoiseDistribution.Build();
 			hasNativeData = true;
 		}
 
@@ -158,6 +172,9 @@ public class BiomeLoader : BaseLoader{
 		rules.Dispose();
 		biomeRules.Dispose();
 		ruleBlocks.Dispose();
+		randomLayers.Dispose();
+		randomEntries.Dispose();
+		patchDistribution.Dispose();
 		hasNativeData = false;
 	}
 
@@ -243,7 +260,7 @@ public class BiomeLoader : BaseLoader{
 		box.max[dimension] = range[1];
 	}
 
-	private static void BuildRules(Biome biome, DecorationRuleProfile[] profiles, List<DecorationRule> ruleList, GenerationBuilder builder){
+	private static void BuildRules(Biome biome, DecorationRuleProfile[] profiles, List<DecorationRule> ruleList, List<RandomLayer> layerList, List<RandomLayerEntry> entryList, GenerationBuilder builder){
 		if(profiles == null)
 			return;
 
@@ -268,6 +285,7 @@ public class BiomeLoader : BaseLoader{
 				builder.Error($"{field}.patch: needs [min, max] with min not above max, and a positive 'patchStep'");
 			}
 			else{
+				rule.hasPatch = true;
 				rule.patchMin = p.patch[0];
 				rule.patchMax = p.patch[1];
 				rule.patchStep = p.patchStep;
@@ -297,6 +315,9 @@ public class BiomeLoader : BaseLoader{
 					rule.skipFluid = p.skipFluid;
 
 					for(int l=0; l < p.layers.Length; l++){
+						if(p.layers[l].blocks != null && p.layers[l].blocks.Length > 0)
+							builder.Error($"{field}.layers[{l}].blocks: only LAYERS_RANDOM layers have a list of blocks. Use 'block'");
+
 						ushort block = builder.Block(p.layers[l].block, $"{field}.layers[{l}].block");
 
 						if(p.layers[l].depth <= 0)
@@ -334,9 +355,100 @@ public class BiomeLoader : BaseLoader{
 					if(p.level < 0 || p.level >= Chunk.chunkDepth)
 						builder.Error($"{field}.level: must be within the chunk (0 to {Chunk.chunkDepth-1})");
 					break;
+
+				case DecorationRuleType.LAYERS_RANDOM:
+					BuildRandomLayers(p, ref rule, field, layerList, entryList, builder);
+					break;
 			}
 
 			ruleList.Add(rule);
 		}
+	}
+
+	// Each layer becomes a RandomLayer, and its blocks become entries with cumulative thresholds normalized to 1
+	private static void BuildRandomLayers(DecorationRuleProfile p, ref DecorationRule rule, string field, List<RandomLayer> layerList, List<RandomLayerEntry> entryList, GenerationBuilder builder){
+		if(p.layers == null || p.layers.Length == 0){
+			builder.Error($"{field}.layers: needs at least one layer");
+			return;
+		}
+		if(p.patchStep <= 0f){
+			builder.Error($"{field}.patchStep: needs a positive frequency for the patch noise that picks the blocks");
+			return;
+		}
+		if(p.patchYStep < 0f)
+			builder.Error($"{field}.patchYStep: can't be negative (0 picks the same way at every depth)");
+
+		WarnIfOnLattice(p.patchStep, $"{field}.patchStep", builder);
+		WarnIfOnLattice(p.patchYStep, $"{field}.patchYStep", builder);
+
+		rule.blockOffset = layerList.Count;
+		rule.blockCount = p.layers.Length;
+		rule.skipFluid = p.skipFluid;
+		rule.patchStep = p.patchStep;
+		rule.patchYStep = p.patchYStep;
+
+		for(int l=0; l < p.layers.Length; l++){
+			DecorationLayerProfile layer = p.layers[l];
+			string layerField = $"{field}.layers[{l}]";
+			RandomLayer randomLayer = new RandomLayer{depth = layer.depth, entryOffset = entryList.Count, entryCount = 0};
+			float total = 0f;
+
+			if(layer.depth <= 0)
+				builder.Error($"{layerField}.depth: must be at least 1");
+			if(!string.IsNullOrEmpty(layer.block))
+				builder.Error($"{layerField}.block: LAYERS_RANDOM layers list their voxels in 'blocks'. A fixed layer is one block with chance 1");
+			if(layer.blocks == null || layer.blocks.Length == 0){
+				builder.Error($"{layerField}.blocks: needs at least one block");
+				layerList.Add(randomLayer);
+				continue;
+			}
+
+			for(int b=0; b < layer.blocks.Length; b++){
+				if(layer.blocks[b].chance <= 0f)
+					builder.Error($"{layerField}.blocks[{b}].chance: must be above 0");
+				else
+					total += layer.blocks[b].chance;
+			}
+
+			float cumulative = 0f;
+
+			for(int b=0; b < layer.blocks.Length; b++){
+				if(layer.blocks[b].chance > 0f)
+					cumulative += layer.blocks[b].chance;
+
+				entryList.Add(new RandomLayerEntry{
+					block = builder.Block(layer.blocks[b].block, $"{layerField}.blocks[{b}].block"),
+					threshold = total > 0f ? cumulative / total : 0f
+				});
+			}
+
+			// Rounding must never leave a roll of 1 without a block
+			RandomLayerEntry last = entryList[entryList.Count-1];
+			last.threshold = 1f;
+			entryList[entryList.Count-1] = last;
+
+			randomLayer.entryCount = layer.blocks.Length;
+			layerList.Add(randomLayer);
+		}
+	}
+
+	// A step that lands most coordinates on the same few spots of the noise lattice (like 1 or 0.5) samples the same few values, so the picks don't follow the chances
+	private static void WarnIfOnLattice(float step, string field, GenerationBuilder builder){
+		if(step <= 0f)
+			return;
+
+		int onLattice = 0;
+		float position, distance;
+
+		for(int i=1; i <= 1024; i++){
+			position = i * step;
+			distance = position - (float)System.Math.Round(position);
+
+			if(distance > -0.02f && distance < 0.02f)
+				onLattice++;
+		}
+
+		if(onLattice > 1024 * 0.15f)
+			builder.Warning($"{field}: {step} makes {onLattice*100/1024}% of the voxels sample the same few spots of the noise lattice, so the picks won't follow the chances. Use an uneven value like 0.213");
 	}
 }

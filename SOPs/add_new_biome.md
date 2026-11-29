@@ -80,19 +80,46 @@ The rules run in order, after the terrain is built out of the layer's fill block
 
 | Type | Fields | What it does |
 |--|--|--|
-| `LAYERS` | `layers`, `where`, `skipFluid` | Replaces the top voxels of a column with a stack of blocks. Only the first matching `LAYERS` rule applies |
+| `LAYERS` | `layers`, `where`, `skipFluid` | Replaces the top voxels of a column with a stack of blocks. Only the first matching `LAYERS` or `LAYERS_RANDOM` rule applies |
+| `LAYERS_RANDOM` | `layers` (with `blocks`), `patchStep`, `patchYStep`, `where`, `skipFluid` | Same as `LAYERS`, but every voxel of a layer picks its block from a weighted list (see below) |
 | `CEILING_LAYERS` | `layers`, `skipFluid` | Same as `LAYERS`, from the bottom of the ceiling up. Hell only |
 | `SEA_SURFACE` | `block` | Places a block at sea level over submerged columns. Surface only |
 | `REPLACE` | `replace`, `block`, `exposedOnly` | Swaps the listed voxels for `block`. Runs after the other column rules, and the first matching rule wins |
 | `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel |
 
-- Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone.
+- Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
 - `where` (Surface only) is `ANY`, `ABOVE_SEA` or `BELOW_SEA`.
 - `skipFluid` makes fluid voxels count as part of the layers without being replaced.
 - `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
 - `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome.
 
-Column rules (`LAYERS`, `CEILING_LAYERS`, `SEA_SURFACE` and `REPLACE`) use each column's own blended biome when the layer's generation profile has `blendBiomeBorders` on, so they follow the curved biome borders. `FLUID_FILL` always uses the chunk's biome.
+### Random layers
+
+`LAYERS_RANDOM` builds the same stack as `LAYERS`, but each layer lists its voxels in `blocks`, each with a `chance`. Every voxel of the layer picks one of them with the patch noise:
+
+```json
+{
+    "type": "LAYERS_RANDOM",
+    "where": "ABOVE_SEA",
+    "skipFluid": true,
+    "patchStep": 0.213,
+    "patchYStep": 0.371,
+    "layers": [
+        {"depth": 1, "blocks": [{"block": "BASE_Grass", "chance": 1}]},
+        {"depth": 4, "blocks": [{"block": "BASE_Dirt", "chance": 7}, {"block": "BASE_Gravel", "chance": 3}]}
+    ]
+}
+```
+
+- A layer that always places the same block lists only that block, with chance 1.
+- Chances are relative weights: 7 and 3 give 70% Dirt and 30% Gravel. They don't need to add up to anything, but they must be above 0.
+- The chances are the real shares of the voxels: the patch noise is turned into an even roll first (see `PatchNoiseDistribution`).
+- `patchStep` (required) is the horizontal frequency of the patch noise that picks the blocks. Low values make big clusters of the same block, high values make a fine speckle. `patchYStep` does the same along the depth (0 picks the same block at every depth of a column, inside a layer).
+- Use uneven steps like the examples. Steps like 1, 0.5 or 0.25 make most voxels sample the same few spots of the noise, so the shares stop matching the chances (the loader warns about it).
+- `patch` still works as on any rule: it decides whether the rule applies to a column, using the same `patchStep`. The picks sample the noise at an offset, so they don't line up with the `patch` range.
+- Layers of `LAYERS_RANDOM` must use `blocks`, and layers of `LAYERS` and `CEILING_LAYERS` must use `block`. Mixing them up is a load error.
+
+Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `REPLACE`) use each column's own blended biome when the layer's generation profile has `blendBiomeBorders` on, so they follow the curved biome borders. `FLUID_FILL` always uses the chunk's biome.
 
 ## Checklist
 

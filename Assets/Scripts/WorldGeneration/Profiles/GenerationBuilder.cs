@@ -19,6 +19,10 @@ public class GenerationBuilder{
 		this.failed = true;
 	}
 
+	public void Warning(string message){
+		Debug.LogWarning($"[{this.file}] {message}");
+	}
+
 	public ushort Block(string name, string field){
 		if(string.IsNullOrEmpty(name)){
 			Error($"{field}: a voxel name is required");

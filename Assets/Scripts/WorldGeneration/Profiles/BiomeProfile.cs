@@ -27,10 +27,19 @@ public class ClimateBoxProfile{
 	public int priority;
 }
 
+// LAYERS and CEILING_LAYERS use block. LAYERS_RANDOM uses blocks
 [Serializable]
 public class DecorationLayerProfile{
 	public string block;
+	public RandomBlockProfile[] blocks;
 	public int depth;
+}
+
+// A block of a LAYERS_RANDOM layer. Chances are relative weights: 3 and 1 pick the blocks 75% and 25% of the time
+[Serializable]
+public class RandomBlockProfile{
+	public string block;
+	public float chance;
 }
 
 [Serializable]

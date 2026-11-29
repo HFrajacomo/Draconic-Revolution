@@ -30,7 +30,9 @@ Its biome code is 7, its position in BIOME_LIST. Chunks save and send that code,
 
     /*
     Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
-        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS rule applies
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS or LAYERS_RANDOM rule applies
+        LAYERS_RANDOM:  same as LAYERS, but each layer lists "blocks" with a "chance" (relative weight), and every voxel picks one of them with the patch noise.
+                        "patchStep" and "patchYStep" set how big the clusters of the same block are. A layer that always places one block lists it with chance 1
         CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins

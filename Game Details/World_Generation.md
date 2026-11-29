@@ -133,13 +133,14 @@ After it has been done, the `DecorateChunkJob` runs the biome's **decoration rul
 
 |Rule|What it does|
 |--|--|
-|`LAYERS`|Replaces the top voxels of a column with a stack of blocks (like Grass 1 + Dirt 4). Only the first matching `LAYERS` rule applies|
+|`LAYERS`|Replaces the top voxels of a column with a stack of blocks (like Grass 1 + Dirt 4). Only the first matching `LAYERS` or `LAYERS_RANDOM` rule applies|
+|`LAYERS_RANDOM`|Same as `LAYERS`, but every voxel of a layer picks its block from a weighted list (like Dirt 70% / Gravel 30%) with the **Patch** noise. The noise is first turned into an even roll through its measured distribution (`PatchNoiseDistribution`), so the chances are the real shares of the voxels|
 |`CEILING_LAYERS`|Same as `LAYERS`, from the bottom of the ceiling up (Hell only)|
 |`SEA_SURFACE`|Places a block at sea level over submerged columns (like ice over cold oceans)|
 |`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins|
 |`FLUID_FILL`|Fills the chunk with a fluid up to a level, from the floor or in all air (lava lakes, submerged caves)|
 
-Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` can also be limited to columns above or below the sea (`where`).
+Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` and `LAYERS_RANDOM` can also be limited to columns above or below the sea (`where`).
 
 Column rules use each column's own blended biome (see *Biome Borders*), so the whole layer stack changes together: when a desert reaches into a plains chunk, both its sand and the sandstone below it come along. That's what smooths out the biome transitions on the Surface and in Hell. `FLUID_FILL` is still decided by the chunk's own biome, so lava lakes don't get walls where a column without lava meets them.
 
@@ -163,7 +164,7 @@ The loaders are `BaseLoader`s run by `GameLoader` after the `StructureLoader`, i
 
 A biome's code is its position in `BIOME_LIST`, and chunks save and send that code, so new biomes must go at the end of the list. The first biome is the default one.
 
-Burst jobs can't read managed objects, so the loaders convert the profiles into blittable structs (`SurfaceTerrainData`, `CaveData`, ...) and `NativeArray`s: all spline knots go into one `splines` buffer (`TerrainSpline` evaluates them), the referenced blocks into a `blockBuffer`, and the decoration rules into `BiomeLoader.rules`, indexed per biome code.
+Burst jobs can't read managed objects, so the loaders convert the profiles into blittable structs (`SurfaceTerrainData`, `CaveData`, ...) and `NativeArray`s: all spline knots go into one `splines` buffer (`TerrainSpline` evaluates them), the referenced blocks into a `blockBuffer`, and the decoration rules into `BiomeLoader.rules`, indexed per biome code (the layers and weighted blocks of `LAYERS_RANDOM` rules go into `randomLayers` and `randomEntries`).
 
 Spline modes:
 - `MONOTONE`: smooth curve through the knots that never overshoots them. Used by the Surface.

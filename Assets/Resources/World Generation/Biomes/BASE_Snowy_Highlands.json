@@ -56,6 +56,14 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
         },
         {
+            "baseNoise": [0.8, 1],                          // Base: oceans (-1) to inland (1)
+            "erosion": [-0.2, 1],                           // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [0.3, 1],                       // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 2                                   // Higher wins where boxes of different biomes overlap
+        },
+        {
             "baseNoise": [0, 1],                            // Base: oceans (-1) to inland (1)
             "erosion": [0, 1],                              // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [0.4, 1],                       // Peaks and Valleys: valleys (-1) to peaks (1)
@@ -67,7 +75,9 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
 
     /*
     Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
-        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS rule applies
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS or LAYERS_RANDOM rule applies
+        LAYERS_RANDOM:  same as LAYERS, but each layer lists "blocks" with a "chance" (relative weight), and every voxel picks one of them with the patch noise.
+                        "patchStep" and "patchYStep" set how big the clusters of the same block are. A layer that always places one block lists it with chance 1
         CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
@@ -78,13 +88,13 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
         {
             "type": "SEA_SURFACE",                          // Places the block at sea level over submerged columns
             "patch": [-0.2, 1],                             // Only where the patch noise is within [min, max]
-            "patchStep": 0.0799,                            // Frequency of the patch noise. Higher makes smaller patches
+            "patchStep": 0.0571,                            // Frequency of the patch noise. Higher makes smaller patches
             "block": "BASE_Ice"                             // Voxel placed at sea level
         },
         {
             "type": "LAYERS",                               // Replaces the top voxels of the column with the layers
-            "patch": [0.1, 1],                              // Only where the patch noise is within [min, max]
-            "patchStep": 0.0799,                            // Frequency of the patch noise. Higher makes smaller patches
+            "patch": [0.0, 1],                              // Only where the patch noise is within [min, max]
+            "patchStep": 0.0427,                            // Frequency of the patch noise. Higher makes smaller patches
             "where": "ABOVE_SEA",                           // ANY, ABOVE_SEA (ground at or above sea level) or BELOW_SEA (submerged ground)
             "skipFluid": true,                              // Whether fluid voxels count as layer voxels without being replaced
             "layers": [                                     // Stack of voxels from the top down

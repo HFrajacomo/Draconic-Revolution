@@ -6,7 +6,7 @@ using Unity.Mathematics;
 /*
 Decorates a chunk with the decoration rules of its biomes (see DecorationRule and BiomeLoader). Runs one column per index:
 	1. Column rules use the column's own biome, which blends the biome borders on layers that blend them (see BiomeBlend).
-	   The first matching LAYERS rule and the first matching CEILING_LAYERS rule apply, every matching SEA_SURFACE rule applies,
+	   The first matching LAYERS or LAYERS_RANDOM rule and the first matching CEILING_LAYERS rule apply, every matching SEA_SURFACE rule applies,
 	   and REPLACE rules run last, where the first matching rule replaces a voxel
 	2. The fluid floor of the layer (sand and clay under seas and lakes)
 	3. FLUID_FILL rules use the chunk's own biome, so fluid bodies don't get walls where a column without the fluid meets them
@@ -31,6 +31,12 @@ public struct DecorateChunkJob : IJobParallelFor{
 	public NativeArray<int2> biomeRules;
 	[ReadOnly]
 	public NativeArray<ushort> ruleBlocks;
+	[ReadOnly]
+	public NativeArray<RandomLayer> randomLayers;
+	[ReadOnly]
+	public NativeArray<RandomLayerEntry> randomEntries;
+	[ReadOnly]
+	public NativeArray<float> patchDistribution;
 
 	public ChunkPos pos;
 	public BiomeNeighborhood biomes;
@@ -41,6 +47,10 @@ public struct DecorateChunkJob : IJobParallelFor{
 	public int seaLevel;
 	public ushort fluid;
 	public FluidFloorData fluidFloor;
+
+	// Shifts the patch noise of LAYERS_RANDOM picks away from the patch noise of the rule's own patch condition, which uses the same steps
+	private const float PICK_OFFSET_X = 101.37f;
+	private const float PICK_OFFSET_Z = 57.71f;
 
 	public void Execute(int x){
 		int2 chunkRules = biomeRules[biomes.xz];
@@ -78,6 +88,14 @@ public struct DecorateChunkJob : IJobParallelFor{
 						break;
 
 					ApplyLayers(x, z, in rule, height);
+					layersDone = true;
+					break;
+
+				case DecorationRuleType.LAYERS_RANDOM:
+					if(layersDone || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+						break;
+
+					ApplyRandomLayers(x, z, in rule, height);
 					layersDone = true;
 					break;
 
@@ -120,6 +138,48 @@ public struct DecorateChunkJob : IJobParallelFor{
 			if(depth >= rule.blockCount)
 				break;
 		}
+	}
+
+	// Same stack as ApplyLayers, but every voxel picks the block of its layer with a uniform roll made from the patch noise
+	private void ApplyRandomLayers(int x, int z, in DecorationRule rule, int height){
+		int layer = 0;
+		int depth = 0;
+		int index;
+		RandomLayer current = randomLayers[rule.blockOffset];
+
+		for(int y=height-1; y > 0; y--){
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+			if(!(rule.skipFluid && blockData[index] == this.fluid))
+				blockData[index] = PickRandomBlock(in rule, in current, x, y, z);
+
+			depth++;
+
+			if(depth >= current.depth){
+				layer++;
+				depth = 0;
+
+				if(layer >= rule.blockCount)
+					break;
+
+				current = randomLayers[rule.blockOffset + layer];
+			}
+		}
+	}
+
+	private ushort PickRandomBlock(in DecorationRule rule, in RandomLayer layer, int x, int y, int z){
+		if(layer.entryCount == 1)
+			return randomEntries[layer.entryOffset].block;
+
+		float noise = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep + PICK_OFFSET_X, (pos.z*Chunk.chunkWidth+z)*rule.patchStep + PICK_OFFSET_Z, patchNoise);
+		float roll = PatchNoiseDistribution.ToUniform(noise, in patchDistribution);
+
+		for(int i=0; i < layer.entryCount-1; i++){
+			if(roll < randomEntries[layer.entryOffset + i].threshold)
+				return randomEntries[layer.entryOffset + i].block;
+		}
+
+		return randomEntries[layer.entryOffset + layer.entryCount-1].block;
 	}
 
 	// Stack from the bottom voxel of the ceiling up
@@ -233,7 +293,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 	}
 
 	private bool InColumnPatch(in DecorationRule rule, int x, int z){
-		if(rule.patchStep <= 0f)
+		if(!rule.hasPatch)
 			return true;
 
 		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
@@ -242,7 +302,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 	// The Y position shifts the patch noise along X, so patches change with depth too
 	private bool InVoxelPatch(in DecorationRule rule, int x, int y, int z){
-		if(rule.patchStep <= 0f)
+		if(!rule.hasPatch)
 			return true;
 
 		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
