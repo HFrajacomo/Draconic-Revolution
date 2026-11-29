@@ -83,6 +83,10 @@ public class Chunk
 	// Build currently running for this chunk
 	private ChunkBuildSlot buildSlot;
 
+	// If the upper and lower chunks were part of the snapshot of the latest build (see ChunkBuildSlot)
+	private bool builtWithTop = false;
+	private bool builtWithBottom = false;
+
 
 	public Chunk(ChunkPos pos, ChunkRenderer r, ChunkLoader loader){
 		this.pos = pos;
@@ -185,6 +189,16 @@ public class Chunk
 	public void SetColliderSnapshot(int id){this.colliderSnapshot = id;}
 	public int GetColliderSnapshot(){return this.colliderSnapshot;}
 	public void SetBuildSlot(ChunkBuildSlot slot){this.buildSlot = slot;}
+
+	public void SetVerticalSnapshot(bool hasTop, bool hasBottom){
+		this.builtWithTop = hasTop;
+		this.builtWithBottom = hasBottom;
+	}
+
+	// direction > 0 is the upper chunk, otherwise the lower chunk
+	public bool HasVerticalSnapshot(int direction){
+		return direction > 0 ? this.builtWithTop : this.builtWithBottom;
+	}
 
 	// Meshes a build writes into, in the order of WriteChunkMeshJob
 	public Mesh[] GetBuildTargets(){

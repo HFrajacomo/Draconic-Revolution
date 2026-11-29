@@ -186,6 +186,7 @@ public class ChunkBuildSlot{
 		this.loadVersion = requestedLoadVersion;
 		this.snapshotID = ++snapshotCounter;
 
+		target.SetVerticalSnapshot(hasTop, hasBottom);
 		GatherSnapshot(loader, pos, hasTop, hasBottom);
 		ClearOutputs();
 

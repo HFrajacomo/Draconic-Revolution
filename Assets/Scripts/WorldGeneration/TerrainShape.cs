@@ -30,6 +30,7 @@ public static class TerrainShape{
 	private static readonly float2 OFFSET_HELL_WARP = new float2(151.9f, 233.1f);
 	private static readonly float2 OFFSET_HELL_LOCAL_WARP = new float2(61.83f, 181.4f);
 	private static readonly float2 OFFSET_HELL_CEILING = new float2(117.3f, 29.41f);
+	private static readonly float2 OFFSET_HELL_DETAIL = new float2(83.17f, 163.9f);
 	private static readonly float2 OFFSET_CORE_WARP = new float2(211.7f, 97.31f);
 	private static readonly float2 OFFSET_CORE_LOCAL_WARP = new float2(33.33f, 251.9f);
 	private static readonly float2 OFFSET_CORE_RIDGE = new float2(173.1f, 141.4f);
@@ -92,8 +93,9 @@ public static class TerrainShape{
 		float erosionMultiplier = NoiseMaker.FindSplineHeight(sample.erosion, NoiseMap.EROSION, ChunkDepthID.HELL);
 		float floor = NoiseMaker.FindSplineHeight(sample.baseValue, NoiseMap.BASE, ChunkDepthID.HELL);
 
-		// Ridges rise above the floor and the ground between them sinks a little. Deep Cliffs (floor 0) get no relief, so they stay open
-		float relief = TerrainNoise.Spline(TerrainSpline.HELL_RELIEF, sample.erosion) * groundSpikiness * (Crest(sample.ridge)*1.4f - 0.4f) * math.saturate(floor/HELL_FLOOR_RELIEF_FADE);
+		// Ridges rise above the floor and the ground between them sinks a little, with fine jagged noise on top. Deep Cliffs (floor 0) get no relief, so they stay open
+		float jag = GenerationSeed.hellDetailAmplitude * TerrainNoise.Fbm(r.x*GenerationSeed.hellDetailStep + OFFSET_HELL_DETAIL.x, r.y*GenerationSeed.hellDetailStep + OFFSET_HELL_DETAIL.y, erosionNoise, 2);
+		float relief = (TerrainNoise.Spline(TerrainSpline.HELL_RELIEF, sample.erosion) * (Crest(sample.ridge)*1.4f - 0.4f) + jag) * groundSpikiness * math.saturate(floor/HELL_FLOOR_RELIEF_FADE);
 		float hang = TerrainNoise.Spline(TerrainSpline.HELL_CEILING, sample.erosion) * ceilingSpikiness * Crest(ceilingRidge) - HELL_CEILING_LIFT;
 
 		sample.height = math.ceil(math.clamp((floor + relief) * erosionMultiplier, 0f, Chunk.chunkDepth));

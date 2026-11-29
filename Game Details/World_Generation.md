@@ -63,7 +63,7 @@ All the frequencies, amplitudes and spline knots live in `GenerationSeed`, so th
 ### The Hell and the Core
 Hell and Core use the same noise tools, with their own warps:
 
-- **Hell** keeps its original floor and ceiling splines, erosion multiplier and Deep Cliffs (open floors). Its floor relief now comes from ridged noise instead of round bumps, so it has jagged ridges, and the ceiling has ridges hanging from it.
+- **Hell** keeps its original floor and ceiling splines, erosion multiplier and Deep Cliffs (open floors). Its floor relief now comes from tightly packed, strongly warped ridged noise with a fine jagged layer on top, instead of round bumps, and the ceiling has long ridges hanging from it.
 - **Core** keeps its original top and bottom splines and the erosion pits. Its shapes are warped and ridges hang from its bottom.
 
 ### The Biomes

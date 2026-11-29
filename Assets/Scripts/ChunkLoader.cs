@@ -1016,6 +1016,7 @@ public class ChunkLoader : MonoBehaviour
 
             chunk = slot.GetChunk();
             slot.ApplyMeshes();
+            RebuildStaleVerticalNeighbors(chunk.pos);
 
             if(slot.IsLoadBuild())
                 chunk.SendLoadEvents(slot.GetLoadCoords(), slot.GetLoadVersion());
@@ -1025,6 +1026,35 @@ public class ChunkLoader : MonoBehaviour
 
             appliedAny = true;
         }
+    }
+
+    /*
+    Vertical neighbors built before this chunk could be part of their snapshot have no faces on their shared border.
+    They are rebuilt once this chunk is built, since by then it's lit and drawable, so their new snapshot includes it
+    */
+    private void RebuildStaleVerticalNeighbors(ChunkPos pos){
+        RebuildIfStale(new ChunkPos(pos.x, pos.z, pos.y+1), -1);
+        RebuildIfStale(new ChunkPos(pos.x, pos.z, pos.y-1), 1);
+    }
+
+    // direction is the side of the neighbor that faces the chunk that was built
+    private void RebuildIfStale(ChunkPos neighbor, int direction){
+        Chunk chunk;
+
+        if(!this.chunks.TryGetValue(neighbor, out chunk))
+            return;
+
+        // Chunks never built will include it in their first snapshot
+        if(!chunk.drawMain && !chunk.IsBuilding())
+            return;
+        if(chunk.HasVerticalSnapshot(direction))
+            return;
+
+        // Queued updates take their snapshot later
+        if(this.updatePriorityQueue.Contains(neighbor) || this.updateNoLightPriorityQueue.Contains(neighbor))
+            return;
+
+        AddToUpdate(neighbor, noLight:true);
     }
 
     private long GetBudgetTicks(float milliseconds){

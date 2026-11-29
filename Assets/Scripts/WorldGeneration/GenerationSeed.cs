@@ -215,18 +215,21 @@ public static class GenerationSeed
     public static readonly float hellWarpStep = 0.00111f;           // ~900 blocks
     public static readonly float hellWarpAmplitude = 110f;
     public static readonly float hellLocalWarpStep = 0.005f;        // ~200 blocks
-    public static readonly float hellLocalWarpAmplitude = 22f;
+    public static readonly float hellLocalWarpAmplitude = 30f;      // amplitude*step at the 0.15 fold limit, for the most twisted ridges
     public static readonly float hellBaseStep = 0.000588f;          // ~1700 blocks
-    public static readonly float hellRidgeStep = 0.00667f;          // ~150 blocks
+    public static readonly float hellRidgeStep = 0.009f;            // ~110 blocks
     public static readonly float hellCeilingStep = 0.0111f;         // ~90 blocks
-    public static readonly float hellCeilingRidgeStep = 0.00909f;   // ~110 blocks
+    public static readonly float hellCeilingRidgeStep = 0.0123f;    // ~80 blocks
     public static readonly float hellCeilingSpread = 4.4f;
+    // Fine jagged noise on top of the Hell floor ridges
+    public static readonly float hellDetailStep = 0.045f;           // ~22 blocks
+    public static readonly float hellDetailAmplitude = 5f;
     // Erosion -> height of the ridged relief on the Hell floor. Flat segments make regions of similar ridges, steps make sudden changes between them
     public static readonly float[] hellReliefSplineX = new float[]{-1f, -0.7f, -0.45f, -0.2f, 0.1f, 0.4f, 0.7f, 1f};
-    public static readonly float[] hellReliefSplineY = new float[]{6f,  8f,    13f,    15f,   21f,  28f,  30f,  36f};
+    public static readonly float[] hellReliefSplineY = new float[]{8f,  11f,   18f,    21f,   29f,  39f,  42f,  50f};
     // Erosion -> length of the ridges hanging from the Hell ceiling
     public static readonly float[] hellCeilingSplineX = new float[]{-1f, -0.6f, -0.2f, 0.2f, 0.6f, 1f};
-    public static readonly float[] hellCeilingSplineY = new float[]{8f,  12f,   20f,   23f,  30f,  36f};
+    public static readonly float[] hellCeilingSplineY = new float[]{11f, 16f,   27f,   31f,  40f,  48f};
 
     // ---- Core
     public static readonly float coreWarpStep = 0.00143f;           // ~700 blocks
