@@ -79,8 +79,9 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
     "decoration": [
         {
             "type": "LAYERS",                               // Replaces the top voxels of the column with the layers
-            "patch": [0.3, 1],                              // Only where the patch noise is within [min, max]
-            "patchStep": 0.0372,                            // Frequency of the patch noise. Higher makes smaller patches
+            "where": "ABOVE_SEA",
+            "patch": [0.42, 1.0],                              // Only where the patch noise is within [min, max]
+            "patchStep": 0.0772,                            // Frequency of the patch noise. Higher makes smaller patches
             "skipFluid": true,                              // Whether fluid voxels count as layer voxels without being replaced
             "layers": [                                     // Stack of voxels from the top down
                 {"block": "BASE_Stone", "depth": 5}         // 5 voxels of BASE_Stone
@@ -94,7 +95,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
             "patchYStep": 0.371,
             "layers": [
                 {"depth": 1, "blocks": [{"block": "BASE_Grass", "chance": 1}]},
-                {"depth": 1, "blocks": [{"block": "BASE_Dirt", "chance": 2}, {"block": "BASE_Stone", "chance": 8}]}
+                {"depth": 1, "blocks": [{"block": "BASE_Dirt", "chance": 3}, {"block": "BASE_Stone", "chance": 8}, {"block": "BASE_Gravel", "chance": 2}]}
             ]
         }
     ]

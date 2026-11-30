@@ -92,6 +92,17 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
             "block": "BASE_Ice"                             // Voxel placed at sea level
         },
         {
+            "type": "LAYERS_RANDOM",
+            "where": "ABOVE_SEA",
+            "skipFluid": true,
+            "patchStep": 0.0623,
+            "patchYStep": 0.371,
+            "layers": [
+                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 10}, {"block": "BASE_Ice", "chance": 1}]},
+                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 2}, {"block": "BASE_Stone", "chance": 8}]}
+            ]
+        },
+        {
             "type": "LAYERS",                               // Replaces the top voxels of the column with the layers
             "patch": [0.0, 1],                              // Only where the patch noise is within [min, max]
             "patchStep": 0.0427,                            // Frequency of the patch noise. Higher makes smaller patches
@@ -106,7 +117,7 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
             "where": "ABOVE_SEA",                           // ANY, ABOVE_SEA (ground at or above sea level) or BELOW_SEA (submerged ground)
             "skipFluid": true,                              // Whether fluid voxels count as layer voxels without being replaced
             "layers": [                                     // Stack of voxels from the top down
-                {"block": "BASE_Snow", "depth": 5}          // 5 voxels of BASE_Snow
+                {"block": "BASE_Snow", "depth": 2}          // 5 voxels of BASE_Snow
             ]
         }
     ]
