@@ -40,6 +40,7 @@ public static class Constants
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
     public static readonly float SERVER_STRUCTURE_DRAIN_BUDGET_MS = 2f; // Time spent saving chunks changed by structures per tick
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
+    public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin in which the world spawn is searched for solid ground (SpawnFinder)
     public static readonly float CLIENT_CHUNK_LOAD_BUDGET_MS = 4f;
     public static readonly float CLIENT_CHUNK_UNLOAD_BUDGET_MS = 2f;
     public static readonly float CLIENT_DRAW_FINISH_BUDGET_MS = 4f;

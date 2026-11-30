@@ -24,6 +24,8 @@ public class ChunkLoader_Server : MonoBehaviour
     [System.NonSerialized]
     public WorldGenerator worldGen;
     [System.NonSerialized]
+    public SpawnFinder spawnFinder;
+    [System.NonSerialized]
     public Server server;
 
     // Generation Queue, fed by the ChunkStreamer
@@ -148,6 +150,7 @@ public class ChunkLoader_Server : MonoBehaviour
 
         worldSeed = regionHandler.GetRealSeed();
         this.worldGen = new WorldGenerator(worldSeed, this);
+        this.spawnFinder = new SpawnFinder(this);
 
 
         print("Initializing World");
@@ -700,27 +703,6 @@ public class ChunkLoader_Server : MonoBehaviour
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code
         }
-    }
-
-    // Returns the heightmap value of a generated chunk in block position
-    public int GetBlockHeight(ChunkPos pos, int blockX, int blockZ){
-        // Checks if chunk doesn't exist
-        if(!chunks.ContainsKey(pos)){
-            LoadSingleChunk(pos);
-            return GetBlockHeight(pos, blockX, blockZ);
-        }
-        for(int i=Chunk.chunkDepth-1; i >= 0 ; i--){
-            if(chunks[pos].data.GetCell(Mathf.Abs(blockX), i, Mathf.Abs(blockZ)) != 0){
-                return i+2;
-            }
-        }
-
-        if(blockX < 15)
-            return GetBlockHeight(pos, blockX+1, blockZ);
-        if(blockZ < 15)
-            return GetBlockHeight(pos, blockX, blockZ+1);
-
-        return GetBlockHeight(pos, 0, 0);
     }
 
     // Returns two Voxeldata-like array of blocks and states respectively

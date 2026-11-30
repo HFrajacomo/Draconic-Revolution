@@ -36,6 +36,10 @@ public class RegionFileHandler{
 	// Player Data
 	public Dictionary<ulong, PlayerData> allPlayerData = new Dictionary<ulong, PlayerData>();
 
+	// World Spawn: column where new players spawn (see SpawnFinder)
+	private bool hasWorldSpawn = false;
+	private int2 worldSpawn;
+
 	// Cache Information
 	private byte[] nullMetadata = new byte[]{255,255};
 
@@ -65,6 +69,7 @@ public class RegionFileHandler{
 	private byte[] byteArray = new byte[1];
 	private byte[] intArray = new byte[4];
 	private byte[] timeArray = new byte[7];
+	private byte[] spawnArray = new byte[9];
 	private byte[] indexArray = new byte[16];
 	private byte[] headerBuffer = new byte[21];
 	private byte[] nameBuffer = new byte[256];
@@ -155,6 +160,10 @@ public class RegionFileHandler{
 	WDAT FORMAT
 	SEED(4): int representing seed
 	TIME(7): time data day(4)/hour(1)/minute(1)/tick(1)
+	HASSPAWN(1): 1 if the world spawn was already found
+	SPAWNX(4): int, world X of the world spawn column
+	SPAWNZ(4): int, world Z of the world spawn column
+	Worlds created before the spawn existed (and by CreateWorldFile) only have SEED and TIME
 	*/
 	public void SaveWorld(){
 		intArray[0] = (byte)(this.seed >> 24);
@@ -168,6 +177,12 @@ public class RegionFileHandler{
 		globalTime.TimeHeader(timeArray);
 
 		this.worldFile.Write(timeArray, 0, 7);
+
+		spawnArray[0] = (byte)(this.hasWorldSpawn ? 1 : 0);
+		WriteInt(spawnArray, 1, this.worldSpawn.x);
+		WriteInt(spawnArray, 5, this.worldSpawn.y);
+
+		this.worldFile.Write(spawnArray, 0, 9);
 	}
 
 	// Loads data from WDAT file
@@ -194,6 +209,36 @@ public class RegionFileHandler{
 
 		globalTime.SetTime(timeArray);
 
+		if(this.worldFile.Length - this.worldFile.Position >= 9){
+			this.worldFile.Read(spawnArray, 0, 9);
+
+			this.hasWorldSpawn = spawnArray[0] == 1;
+			this.worldSpawn = new int2(ReadInt(spawnArray, 1), ReadInt(spawnArray, 5));
+		}
+	}
+
+	public bool TryGetWorldSpawn(out int2 spawn){
+		spawn = this.worldSpawn;
+		return this.hasWorldSpawn;
+	}
+
+	// Sets the world spawn column and saves it right away
+	public void SetWorldSpawn(int2 spawn){
+		this.hasWorldSpawn = true;
+		this.worldSpawn = spawn;
+
+		SaveWorld();
+	}
+
+	private void WriteInt(byte[] buffer, int pos, int value){
+		buffer[pos] = (byte)(value >> 24);
+		buffer[pos+1] = (byte)(value >> 16);
+		buffer[pos+2] = (byte)(value >> 8);
+		buffer[pos+3] = (byte)value;
+	}
+
+	private int ReadInt(byte[] buffer, int pos){
+		return (buffer[pos] << 24) | (buffer[pos+1] << 16) | (buffer[pos+2] << 8) | buffer[pos+3];
 	}
 
 	// Saved data to pdat file
@@ -215,7 +260,7 @@ public class RegionFileHandler{
 	// Loads data from PDAT file
 	public PlayerData LoadPlayer(ulong ID){
 		if(!this.allPlayerData.ContainsKey(ID)){
-			this.allPlayerData.Add(ID, new PlayerData(ID, new float3(0, this.cl.GetBlockHeight(new ChunkPos(0,0,ChunkDepthID.SURFACE),0, 0) + Chunk.chunkDepth * (int)ChunkDepthID.SURFACE, 0), new float3(0, 0, 0)));				
+			this.allPlayerData.Add(ID, new PlayerData(ID, this.cl.spawnFinder.GetNewPlayerSpawn(), new float3(0, 0, 0)));
 		}
 
 		return this.allPlayerData[ID];

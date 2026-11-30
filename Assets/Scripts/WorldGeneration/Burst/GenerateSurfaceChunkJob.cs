@@ -33,17 +33,22 @@ public struct GenerateSurfaceChunkJob: IJob{
     public NativeArray<byte> warpNoise;
 
     public void Execute(){
-        GeneratePivots();
-        BilinearIntepolateMap();
+        BuildHeightMap(this.chunkX, this.chunkZ, this.heightMap, in this.terrain, this.splines, this.baseNoise, this.erosionNoise, this.peakNoise, this.warpNoise);
         ApplyMap(this.terrain.seaLevel);
     }
 
-    public void GeneratePivots(){
+    // Height map of a Surface chunk. Also used outside of the job to predict the terrain of chunks that weren't generated (WorldGenerator.PredictSurfaceHeightMap)
+    public static void BuildHeightMap(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise){
+        GeneratePivots(chunkX, chunkZ, heightMap, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
+        BilinearIntepolateMap(heightMap);
+    }
+
+    private static void GeneratePivots(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise){
         TerrainSample sample;
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
+                sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
 
                 heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt(sample.height));
             }
@@ -51,7 +56,7 @@ public struct GenerateSurfaceChunkJob: IJob{
     }
     
 
-    public void BilinearIntepolateMap(){
+    private static void BilinearIntepolateMap(NativeArray<float> heightMap){
         int xIndex, zIndex;
         float xInterp, zInterp;
 

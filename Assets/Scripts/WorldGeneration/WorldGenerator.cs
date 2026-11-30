@@ -48,6 +48,9 @@ public class WorldGenerator
     private BiomeNeighborhood structureNeighborhood;
     private bool blendStructures = false;
 
+    // Predicted Surface height map, reused by every prediction (see PredictSurfaceHeightMap)
+    private NativeArray<float> predictedHeightMap;
+
 
     public WorldGenerator(int worldSeed, ChunkLoader_Server reference){
     	this.worldSeed = worldSeed;
@@ -105,6 +108,57 @@ public class WorldGenerator
         this.maskMap.Dispose();
         this.blendMap.Dispose();
         this.warpMap.Dispose();
+
+        if(this.predictedHeightMap.IsCreated)
+            this.predictedHeightMap.Dispose();
+    }
+
+    /*
+    Height map a Surface chunk gets when generated, without generating it: the ground of a column is its height-1 and the fluid fills
+    every voxel from its height up to the sea level. Caves, decoration and structures aren't predicted.
+    The returned array is indexed by x*(Chunk.chunkWidth+1)+z and is reused by every call, so it must be consumed before calling this again
+    */
+    public NativeArray<float> PredictSurfaceHeightMap(int chunkX, int chunkZ){
+        if(!this.predictedHeightMap.IsCreated)
+            this.predictedHeightMap = new NativeArray<float>((Chunk.chunkWidth+1)*(Chunk.chunkWidth+1), Allocator.Persistent);
+
+        GenerateSurfaceChunkJob.BuildHeightMap(chunkX, chunkZ, this.predictedHeightMap, in WorldGenerationLoader.surface, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
+
+        return this.predictedHeightMap;
+    }
+
+    // Whether the decoration of a Surface chunk may cover its submerged columns with a collidable block, like frozen seas (SEA_SURFACE rules)
+    public bool CanCoverSea(int chunkX, int chunkZ){
+        ChunkPos pos = new ChunkPos(chunkX, chunkZ, ChunkDepthID.SURFACE);
+
+        // Blended borders may give columns the biome of any neighbor
+        if(!WorldGenerationLoader.BlendsBiomeBorders(ChunkDepthID.SURFACE))
+            return BiomeCoversSea(GetBiome(chunkX, chunkZ, ChunkDepthID.SURFACE));
+
+        BiomeNeighborhood neighborhood = GetNeighborhood(pos, ChunkDepthID.SURFACE);
+
+        for(int dx=-1; dx <= 1; dx++){
+            for(int dz=-1; dz <= 1; dz++){
+                if(BiomeCoversSea(neighborhood.Get(dx, dz)))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool BiomeCoversSea(byte biome){
+        int2 range = BiomeLoader.biomeRules[biome];
+        DecorationRule rule;
+
+        for(int i=range.x; i < range.x+range.y; i++){
+            rule = BiomeLoader.rules[i];
+
+            if(rule.type == DecorationRuleType.SEA_SURFACE && VoxelLoader.CheckAddsToCollider(rule.block))
+                return true;
+        }
+
+        return false;
     }
 
 

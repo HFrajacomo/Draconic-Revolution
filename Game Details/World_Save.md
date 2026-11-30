@@ -85,6 +85,18 @@ Each container has its own entry, so it can be found with the ChunkPos and the p
 
 Index files of Regions are read and written in batches, so a Region can have any amount of entries.
 
+## World Data File
+
+Every world has a **World Data File (world.wdat)** with its seed, the in-game time and the **world spawn**:
+
+`[Seed 4][Day 4][Hour 1][Minute 1][Tick 1][HasSpawn 1][SpawnX 4][SpawnZ 4]`
+
+Worlds created by the menu (`CreateWorldFile`) and worlds saved before the world spawn existed only have the seed and the time, and get the rest the next time the file is saved.
+
+The world spawn is the Surface voxel column where players spawn the first time they join the world. It's found by the `SpawnFinder` when the first new player joins: the closest column to the world origin, within `SPAWN_SEARCH_RADIUS` blocks, whose top is solid ground. Air and voxels that don't add to the collider (grass, flowers, leaves) are skipped, a liquid rejects the column and the first voxel that adds to the collider is its ground. Chunks that weren't generated are only generated for the search if their predicted terrain (`WorldGenerator.PredictSurfaceHeightMap`) has dry land, or if their biomes can freeze the sea (`WorldGenerator.CanCoverSea`), so oceans aren't generated just to be checked.
+
+The world spawn is checked again whenever a new player is created, and searched again if it stopped being solid ground (flooded or dug out). If no column is found, players spawn over the topmost voxel of the world origin and nothing is saved.
+
 # Congratulations
 
 Now you know a little bit more about Disk Space management and what was used in order to save everything you see and do!

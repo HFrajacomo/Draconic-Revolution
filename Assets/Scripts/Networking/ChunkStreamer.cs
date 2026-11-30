@@ -298,7 +298,7 @@ public class ChunkStreamer
 	}
 
 	// Frees a loaded chunk that was never sent and no client wants anymore
-	private void ReleaseIfOrphan(ChunkPos pos){
+	public void ReleaseIfOrphan(ChunkPos pos){
 		if(!this.cl.Contains(pos))
 			return;
 		if(this.cl.loadedChunks.ContainsKey(pos))
