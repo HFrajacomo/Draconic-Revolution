@@ -38,7 +38,7 @@ Values with "sunrise", "day", "sunset" and "night" change along the day and blen
 
     "fog": {
         "attenuation": {                                    // Fog mean free path, in blocks. Lower is denser
-            "sunrise": 3.5,                                 // From 4h to 6h
+            "sunrise": 4.5,                                 // From 4h to 6h
             "day": 6.5,                                     // From 9h to 18h
             "sunset": 5,                                    // At 19h
             "night": 4.75                                   // From 20h to 3h

@@ -85,7 +85,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
             "skipFluid": true,
             "layers": [
                 {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 10}, {"block": "BASE_Ice", "chance": 1}]},
-                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 2}, {"block": "BASE_Stone", "chance": 8}]},
+                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 2}, {"block": "BASE_Stone", "chance": 7}, {"block": "BASE_Dirt", "chance": 1}]},
                 {"depth": 3, "blocks": [{"block": "BASE_Stone", "chance": 1}]}
             ]
         },

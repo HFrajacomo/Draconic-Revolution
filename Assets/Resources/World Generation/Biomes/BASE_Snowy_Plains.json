@@ -46,8 +46,8 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     "decoration": [
         {
             "type": "SEA_SURFACE",                          // Places the block at sea level over submerged columns
-            "patch": [-0.2, 1],                             // Only where the patch noise is within [min, max]
-            "patchStep": 0.0799,                            // Frequency of the patch noise. Higher makes smaller patches
+            "patch": [-0.35, 1],                             // Only where the patch noise is within [min, max]
+            "patchStep": 0.0273,                            // Frequency of the patch noise. Higher makes smaller patches
             "block": "BASE_Ice"                             // Voxel placed at sea level
         },
         {
