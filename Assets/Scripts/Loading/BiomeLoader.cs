@@ -298,7 +298,15 @@ public class BiomeLoader : BaseLoader{
 				builder.ParseEnum(p.where, $"{field}.where", out rule.where);
 
 			if(rule.where != DecorationWhere.ANY && biome.layer != ChunkDepthID.SURFACE)
-				builder.Error($"{field}.where: only Surface biomes have a sea level");
+				builder.Error($"{field}.where: only Surface biomes can limit rules by the sea or by height");
+
+			if(rule.where == DecorationWhere.ABOVE_HEIGHT){
+				if(p.height <= 0 || p.height >= Chunk.chunkDepth)
+					builder.Error($"{field}.height: ABOVE_HEIGHT needs a height within the chunk (1 to {Chunk.chunkDepth-1})");
+				rule.whereHeight = p.height;
+			}
+			else if(p.height != 0)
+				builder.Error($"{field}.height: only used with \"where\": \"ABOVE_HEIGHT\"");
 
 			switch(rule.type){
 				case DecorationRuleType.LAYERS:

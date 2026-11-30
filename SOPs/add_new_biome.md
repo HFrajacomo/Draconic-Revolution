@@ -88,10 +88,40 @@ The rules run in order, after the terrain is built out of the layer's fill block
 | `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel |
 
 - Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
-- `where` (Surface only) is `ANY`, `ABOVE_SEA` or `BELOW_SEA`.
+- `where` (Surface only) is `ANY`, `ABOVE_SEA`, `BELOW_SEA` or `ABOVE_HEIGHT`. `ABOVE_HEIGHT` limits the rule to columns whose ground (top voxel) is at or above its `height` field (1 to 255), like mountain tops. It works on `LAYERS`, `LAYERS_RANDOM` and `REPLACE`. Surface ground reaches up to 240, and heights above 210 are compressed, so values like 220 only reach the highest peaks.
 - `skipFluid` makes fluid voxels count as part of the layers without being replaced.
 - `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
 - `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome.
+
+### Rule order
+
+Only the first matching `LAYERS` or `LAYERS_RANDOM` rule of a column applies, so put the narrower rules (with `patch` or a `where` like `ABOVE_HEIGHT`) **before** the general one. A rule without any condition matches every column, and the rules after it never run. Snow on mountain tops, stone patches, then grass everywhere else:
+
+```json
+"decoration": [
+    {
+        "type": "LAYERS",
+        "where": "ABOVE_HEIGHT",
+        "height": 220,
+        "skipFluid": true,
+        "layers": [{"block": "BASE_Snow", "depth": 3}, {"block": "BASE_Stone", "depth": 2}]
+    },
+    {
+        "type": "LAYERS",
+        "patch": [0.35, 1],
+        "patchStep": 0.0372,
+        "where": "ABOVE_SEA",
+        "skipFluid": true,
+        "layers": [{"block": "BASE_Stone", "depth": 5}]
+    },
+    {
+        "type": "LAYERS",
+        "where": "ABOVE_SEA",
+        "skipFluid": true,
+        "layers": [{"block": "BASE_Grass", "depth": 1}, {"block": "BASE_Dirt", "depth": 4}]
+    }
+]
+```
 
 ### Random layers
 

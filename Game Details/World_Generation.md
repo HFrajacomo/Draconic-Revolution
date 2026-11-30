@@ -140,7 +140,7 @@ After it has been done, the `DecorateChunkJob` runs the biome's **decoration rul
 |`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins|
 |`FLUID_FILL`|Fills the chunk with a fluid up to a level, from the floor or in all air (lava lakes, submerged caves)|
 
-Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` and `LAYERS_RANDOM` can also be limited to columns above or below the sea (`where`).
+Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` and `LAYERS_RANDOM` can also be limited to columns above or below the sea, or to high ground at or above a height (`where`).
 
 Column rules use each column's own blended biome (see *Biome Borders*), so the whole layer stack changes together: when a desert reaches into a plains chunk, both its sand and the sandstone below it come along. That's what smooths out the biome transitions on the Surface and in Hell. `FLUID_FILL` is still decided by the chunk's own biome, so lava lakes don't get walls where a column without lava meets them.
 

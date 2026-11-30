@@ -10,7 +10,8 @@ public enum DecorationRuleType : byte{
 public enum DecorationWhere : byte{
 	ANY,
 	ABOVE_SEA,		// Only columns whose ground is at or above sea level
-	BELOW_SEA		// Only columns whose ground is below sea level
+	BELOW_SEA,		// Only columns whose ground is below sea level
+	ABOVE_HEIGHT	// Only columns whose ground is at or above the rule's height
 }
 
 public enum FluidFillMode : byte{
@@ -34,6 +35,7 @@ public struct DecorationRule{
 	public float patchYStep;
 
 	public DecorationWhere where;
+	public int whereHeight;
 
 	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE: blocks that are replaced.
 	// LAYERS_RANDOM: layers in the random layer buffer, from the surface down

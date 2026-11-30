@@ -84,7 +84,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 			switch(rule.type){
 				case DecorationRuleType.LAYERS:
-					if(layersDone || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+					if(layersDone || !IsWhere(in rule, submerged, height) || !InColumnPatch(in rule, x, z))
 						break;
 
 					ApplyLayers(x, z, in rule, height);
@@ -92,7 +92,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 					break;
 
 				case DecorationRuleType.LAYERS_RANDOM:
-					if(layersDone || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+					if(layersDone || !IsWhere(in rule, submerged, height) || !InColumnPatch(in rule, x, z))
 						break;
 
 					ApplyRandomLayers(x, z, in rule, height);
@@ -100,7 +100,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 					break;
 
 				case DecorationRuleType.CEILING_LAYERS:
-					if(ceilingDone || !this.hasCeiling || !IsWhere(in rule, submerged) || !InColumnPatch(in rule, x, z))
+					if(ceilingDone || !this.hasCeiling || !IsWhere(in rule, submerged, height) || !InColumnPatch(in rule, x, z))
 						break;
 
 					ApplyCeilingLayers(x, z, in rule);
@@ -212,7 +212,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 			for(int i=range.x; i < range.x+range.y; i++){
 				rule = rules[i];
 
-				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged) || !Replaces(in rule, block))
+				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged, height) || !Replaces(in rule, block))
 					continue;
 				if(rule.exposedOnly && !IsExposed(index, y))
 					continue;
@@ -284,11 +284,14 @@ public struct DecorateChunkJob : IJobParallelFor{
 		}
 	}
 
-	private bool IsWhere(in DecorationRule rule, bool submerged){
+	// height is the column's height map value: its top ground voxel is at height-1
+	private bool IsWhere(in DecorationRule rule, bool submerged, int height){
 		if(rule.where == DecorationWhere.ABOVE_SEA)
 			return !submerged;
 		if(rule.where == DecorationWhere.BELOW_SEA)
 			return submerged;
+		if(rule.where == DecorationWhere.ABOVE_HEIGHT)
+			return height-1 >= rule.whereHeight;
 		return true;
 	}
 

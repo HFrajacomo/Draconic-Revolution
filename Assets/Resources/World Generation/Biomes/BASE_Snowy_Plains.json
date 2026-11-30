@@ -52,7 +52,7 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
         },
         {
             "type": "LAYERS",                               // Replaces the top voxels of the column with the layers
-            "where": "ABOVE_SEA",                           // ANY, ABOVE_SEA (ground at or above sea level) or BELOW_SEA (submerged ground)
+            "where": "ABOVE_SEA",                           // ANY, ABOVE_SEA (ground at or above sea level), BELOW_SEA (submerged ground) or ABOVE_HEIGHT (ground at or above "height")
             "skipFluid": true,                              // Whether fluid voxels count as layer voxels without being replaced
             "layers": [                                     // Stack of voxels from the top down
                 {"block": "BASE_Snow", "depth": 5}          // 5 voxels of BASE_Snow

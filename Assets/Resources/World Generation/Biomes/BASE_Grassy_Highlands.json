@@ -26,7 +26,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         {
             "baseNoise": [0.2, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [0.4, 1],                            // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-0.4, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "peaksValleys": [0, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [-0.2, 1],                       // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
@@ -34,7 +34,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         {
             "baseNoise": [0.4, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [0.2, 1],                            // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-0.4, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "peaksValleys": [0, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [-0.2, 1],                       // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
@@ -42,7 +42,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         {
             "baseNoise": [0.6, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [0, 1],                              // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-0.4, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "peaksValleys": [0, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [-0.2, 1],                       // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
@@ -50,7 +50,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         {
             "baseNoise": [0.8, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [-0.2, 1],                           // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-0.4, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "peaksValleys": [0, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [-0.2, 1],                       // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
@@ -77,6 +77,18 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
     "decoration": [
+        {
+            "type": "LAYERS_RANDOM",
+            "where": "ABOVE_HEIGHT",
+            "height": 197,
+            "patchStep": 0.183,
+            "skipFluid": true,
+            "layers": [
+                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 10}, {"block": "BASE_Ice", "chance": 1}]},
+                {"depth": 1, "blocks": [{"block": "BASE_Snow", "chance": 2}, {"block": "BASE_Stone", "chance": 8}]},
+                {"depth": 3, "blocks": [{"block": "BASE_Stone", "chance": 1}]}
+            ]
+        },
         {
             "type": "LAYERS",                               // Replaces the top voxels of the column with the layers
             "where": "ABOVE_SEA",

@@ -49,6 +49,7 @@ public class DecorationRuleProfile{
 	public float patchStep;
 	public float patchYStep;
 	public string where = "ANY";
+	public int height;
 	public DecorationLayerProfile[] layers;
 	public bool skipFluid;
 	public string block;
