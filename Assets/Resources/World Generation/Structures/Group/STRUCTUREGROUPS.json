@@ -4,18 +4,36 @@
 			"name": "BASE_Plains_Trees",
 			"structData": [
 				{
-					"structName": "BASE_TreeSmallA",
+					"structName": "BASE_SmallOakA",
 					"quantity": 1,
-					"chance": 0.2,
+					"chance": 0.1,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
 					"minHeight": 0
 				},
 				{
-					"structName": "BASE_TreeMediumA",
+					"structName": "BASE_SmallOakB",
 					"quantity": 1,
 					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleA",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleB",
+					"quantity": 1,
+					"chance": 0.05,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -27,8 +45,85 @@
 			"name": "BASE_Grass_Highlands_Trees",
 			"structData": [
 				{
-					"structName": "BASE_TreeSmallA",
+					"structName": "BASE_SmallOakA",
 					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallOakB",
+					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleA",
+					"quantity": 1,
+					"chance": 0.03,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleB",
+					"quantity": 1,
+					"chance": 0.03,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Forest_Trees",
+			"structData": [
+				{
+					"structName": "BASE_SmallOakA",
+					"quantity": 2,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallOakB",
+					"quantity": 2,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakVariationA",
+					"quantity": 2,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -36,9 +131,45 @@
 					"minHeight": 0
 				},
 				{
-					"structName": "BASE_TreeMediumA",
-					"quantity": 1,
-					"chance": 0.2,
+					"structName": "BASE_MediumOakVariationB",
+					"quantity": 2,
+					"chance": 0.3,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakLongA",
+					"quantity": 2,
+					"chance": 0.3,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakLongB",
+					"quantity": 2,
+					"chance": 0.3,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BigOakA",
+					"quantity": 2,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BigOakB",
+					"quantity": 2,
+					"chance": 0.08,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -61,112 +192,125 @@
 			]
 		},
 		{
-			"name": "BASE_Ice_Plains_Trees",
+			"name": "BASE_Pine_Trees",
 			"structData": [
 				{
-					"structName": "BASE_TreeSmallA",
-					"quantity": 1,
-					"chance": 0.2,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeMediumA",
-					"quantity": 1,
-					"chance": 0.1,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				}
-			]
-		},
-		{
-			"name": "BASE_Ice_Highlands_Trees",
-			"structData": [
-				{
-					"structName": "BASE_TreeSmallA",
-					"quantity": 1,
-					"chance": 0.2,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeMediumA",
-					"quantity": 1,
-					"chance": 0.1,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				}
-			]
-		},
-		{
-			"name": "BASE_Forest_Trees",
-			"structData": [
-				{
-					"structName": "BASE_TreeSmallA",
-					"quantity": 3,
-					"chance": 1.0,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeMediumA",
-					"quantity": 2,
-					"chance": 0.5,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeBigA",
-					"quantity": 1,
-					"chance": 0.1,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0				
-				}
-			]
-		},
-		{
-			"name": "BASE_Ice_Forest_Trees",
-			"structData": [
-				{
-					"structName": "BASE_TreeSmallA",
-					"quantity": 3,
-					"chance": 1.0,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeMediumA",
-					"quantity": 3,
-					"chance": 0.5,
-					"depth": 0,
-					"hardSetDepth": -1,
-					"hasRange": false,
-					"minHeight": 0
-				},
-				{
-					"structName": "BASE_TreeSmallB",
+					"structName": "BASE_PineSmallA",
 					"quantity": 1,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
-					"minHeight": 0				
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumA",
+					"quantity": 1,
+					"chance": 0.12,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumB",
+					"quantity": 1,
+					"chance": 0.12,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBigA",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Pine_Highlands_Trees",
+			"structData": [
+				{
+					"structName": "BASE_PineSmallA",
+					"quantity": 1,
+					"chance": 0.2,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumA",
+					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumB",
+					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBigA",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Pine_Forest_Trees",
+			"structData": [
+				{
+					"structName": "BASE_PineMediumA",
+					"quantity": 2,
+					"chance": 0.72,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumB",
+					"quantity": 2,
+					"chance": 0.72,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineSmallA",
+					"quantity": 2,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBigA",
+					"quantity": 1,
+					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
 				}
 			]
 		},

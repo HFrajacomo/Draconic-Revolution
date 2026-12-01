@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class StructureLoader : BaseLoader{
-	private static readonly string STRUCTURE_RESPATH = "Structures/Standalone/";
-	private static readonly string STRUCTURE_LIST_RESPATH = "Structures/Standalone/STRUCTURE_LIST";
-	private static readonly string STRUCTUREGROUP_LIST_RESPATH = "Structures/Group/STRUCTUREGROUPS";
+	private static readonly string STRUCTURE_RESPATH = "World Generation/Structures/Standalone/";
+	private static readonly string STRUCTURE_LIST_RESPATH = "World Generation/Structures/Standalone/STRUCTURE_LIST";
+	private static readonly string STRUCTUREGROUP_LIST_RESPATH = "World Generation/Structures/Group/STRUCTUREGROUPS";
 
 	private static bool isClient;
 	private static Dictionary<string, Structure> structures = new Dictionary<string, Structure>();

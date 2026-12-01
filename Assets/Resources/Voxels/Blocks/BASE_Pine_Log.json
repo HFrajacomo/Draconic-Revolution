@@ -28,7 +28,7 @@
 }
 --->VX_PlaceSetStateBehaviour
 {
-    "stateToChange": 1
+    "changeToState": 1
 }
 --->VX_TreeBehaviour
 {

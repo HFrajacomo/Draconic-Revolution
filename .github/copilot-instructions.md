@@ -52,11 +52,11 @@ Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, batt
 - `Assets/Resources/Voxels/Objects/OBJECT_LIST.txt`
 - `Assets/Resources/Items/ITEM_LIST.txt`
 - `Assets/Resources/Actions/ACTION_LIST.txt`
-- `Assets/Resources/Structures/Standalone/STRUCTURE_LIST.txt`
+- `Assets/Resources/World Generation/Structures/Standalone/STRUCTURE_LIST.txt`, plus the structure groups in `Assets/Resources/World Generation/Structures/Group/STRUCTUREGROUPS.json`
 - `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
 - `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`
 
-All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves), one profile per biome in `Biomes/` and one ambient profile per ambience in `Ambience/`. Voxels are referenced by name. Tune terrain there, not in code.
+All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves), one profile per biome in `Biomes/`, one ambient profile per ambience in `Ambience/`, and structures and structure groups in `Structures/`. Voxels are referenced by name. Tune terrain there, not in code.
 
 Some SOPs reference older `Resources/Textures/...` paths. The list files above are the current locations.
 

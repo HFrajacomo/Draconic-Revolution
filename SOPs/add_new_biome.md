@@ -155,7 +155,7 @@ Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `RE
 
 1. The codename is at the end of *BIOME_LIST.txt*, and the JSON has the same name.
 2. Every voxel is registered in *BLOCK_LIST.txt* or *OBJECT_LIST.txt*.
-3. Every structure group exists in *Structures/Group/STRUCTUREGROUPS.json*.
+3. Every structure group exists in *World Generation/Structures/Group/STRUCTUREGROUPS.json*.
 4. The ambience is registered in *Ambience/AMBIENT_LIST.txt* (see [add_new_ambient_profile.md](add_new_ambient_profile.md)).
 5. If the biome has music, add its `name` to *Audio/BIOME_MUSIC_LIST*.
 6. Rebuild the Server: singleplayer runs the prebuilt Server, which keeps the old biomes otherwise. Biomes only appear in newly generated chunks.

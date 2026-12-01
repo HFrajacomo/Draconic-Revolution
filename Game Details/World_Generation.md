@@ -159,6 +159,7 @@ Every number, block and biome of the world generation lives in commented JSON fi
 |`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, caves, tunnels, the fluid floor and the climate noises|
 |`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, structure groups, ambience, rain and compression palette|
 |`Ambience/`|`AmbientLoader` (Client)|One ambient profile per ambience, registered in `AMBIENT_LIST.txt`: sky, fog, clouds, color grading, lighting, sun, moon and rain look. Several biomes can share one|
+|`Structures/`|`StructureLoader` (Server)|`Standalone/`: one JSON per structure (voxels, pivot, write condition), registered in `STRUCTURE_LIST.txt`. `Group/STRUCTUREGROUPS.json`: the structure groups that biomes spawn, with the amount, chance and height of each structure|
 
 The loaders are `BaseLoader`s run by `GameLoader` after the `StructureLoader`, in the order Ambient → World Generation → Biome. The JSONs use `//` and `/* */` comments, which are removed before parsing, and every parameter has a comment describing what it does. Voxels, structure groups and ambiences are referenced by name and checked at load time: any unknown name or broken spline is logged with its file and stops the game.
 

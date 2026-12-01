@@ -9,7 +9,7 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     "naturalDampness": true,                                // Whether rain falls in this biome
     "compressionPalette": "ICELANDS",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
-        "BASE_Ice_Plains_Trees",
+        "BASE_Pine_Trees",
         "BASE_Dirt_Patches",
         "BASE_Surface_Ores",
         "BASE_Boulders_LowDensity",
