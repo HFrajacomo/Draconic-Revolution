@@ -13,5 +13,6 @@
 	"overwriteBlocks": [],
 	"needsBase": true,
 	"randomStates": false,
+	"crossLayer": false,
 	"acceptableBaseBlocks": ["BASE_Grass", "BASE_Dirt"]
 }

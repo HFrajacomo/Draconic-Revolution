@@ -14,13 +14,23 @@ public class StructSpawn
     public bool hasRange;
     public int minHeight;
 
-    public void AddToSpawn(List<string> nameList, List<int> quantityList, List<float> percentageList, List<int> depthList, List<int> hsDepthList, List<bool> rangeList, List<int> minHeightList){
-        nameList.Add(this.structName);
-        quantityList.Add(this.quantity);
-        percentageList.Add(this.chance);
-        depthList.Add(this.depth);
-        hsDepthList.Add(this.hardSetDepth);
-        rangeList.Add(this.hasRange);
-        minHeightList.Add(this.minHeight);
+    public void AddToSpawn(Biome biome, GenerationBuilder builder){
+        if(!StructureLoader.HasStructure(this.structName)){
+            builder.Error($"structureGroups: structure '{this.structName}' isn't registered in STRUCTURE_LIST");
+            return;
+        }
+
+        StructureSpawnEntry entry = new StructureSpawnEntry();
+
+        entry.structure = StructureLoader.GetStructureID(this.structName);
+        entry.quantity = this.quantity;
+        entry.chance = this.chance;
+        entry.depth = this.depth;
+        entry.hardSetDepth = this.hardSetDepth;
+        entry.hasRange = this.hasRange;
+        entry.minHeight = this.minHeight;
+        entry.salt = StructureHash.EntrySalt(this.structName, biome.structures.Count);
+
+        biome.structures.Add(entry);
     }
 }

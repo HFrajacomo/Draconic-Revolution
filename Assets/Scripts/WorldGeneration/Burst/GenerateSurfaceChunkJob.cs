@@ -11,10 +11,7 @@ public struct GenerateSurfaceChunkJob: IJob{
     public int chunkX;
     public int chunkZ;
     public NativeArray<ushort> blockData;
-    public NativeArray<ushort> stateData;
-    public NativeArray<ushort> hpData;
     public NativeArray<float> heightMap;
-    public bool pregen;
 
     // Generation profile (see WorldGenerationLoader)
     public SurfaceTerrainData terrain;
@@ -74,45 +71,20 @@ public struct GenerateSurfaceChunkJob: IJob{
     }
 
     public void ApplyMap(int waterLevel){
-        if(!pregen){
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y <= waterLevel){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
-                            }
-                            else
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        } 
-                        else
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
-
-                        stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;       
-                    }
-                }
-            } 
-        }
-        else{
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y <= waterLevel && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
-                                stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                                hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
-                            }
-                        } 
-                        else if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;     
-                            stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                            hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
+        for(int x=0; x < Chunk.chunkWidth; x++){
+            for(int z=0; z < Chunk.chunkWidth; z++){
+                for(int y=0; y < Chunk.chunkDepth; y++){ 
+                    if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
+                        if(y <= waterLevel){
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
                         }
-                    }
+                        else
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
+                    } 
+                    else
+                        blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                 }
-            }             
-        }
+            }
+        } 
     }
 }

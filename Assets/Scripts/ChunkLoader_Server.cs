@@ -35,10 +35,9 @@ public class ChunkLoader_Server : MonoBehaviour
     // Chunks being read from disk by the ChunkReader thread
     private ChunkReader chunkReader;
     private HashSet<ChunkPos> readsInFlight = new HashSet<ChunkPos>();
-    private System.Diagnostics.Stopwatch drainStopwatch = new System.Diagnostics.Stopwatch();
 
-    // Chunks being generated in the current batch, in request order
-    private List<GenerationSlot> pendingGeneration = new List<GenerationSlot>();
+    // Chunks waiting to be generated in the current batch, in request order
+    private List<Chunk> pendingGeneration = new List<Chunk>();
     private HashSet<ChunkPos> pendingGenerationSet = new HashSet<ChunkPos>();
     private System.Diagnostics.Stopwatch loadStopwatch = new System.Diagnostics.Stopwatch();
     [System.NonSerialized]
@@ -75,10 +74,8 @@ public class ChunkLoader_Server : MonoBehaviour
             this.chunkReader = null;
         }
 
-        if(regionHandler != null){
-            FlushPendingStructures();
+        if(regionHandler != null)
             regionHandler.CloseAll();
-        }
 
         ForceUnloadAll();
 
@@ -127,7 +124,6 @@ public class ChunkLoader_Server : MonoBehaviour
             if(this.loadQueue.Count > 0 || this.readsInFlight.Count > 0)
                 LoadChunk();
 
-            DrainPendingStructures();
             this.regionHandler.ProcessSaves(Constants.SERVER_CHUNK_SAVE_BUDGET_MS);
             this.server.chunkStreamer.Tick();
         }
@@ -149,7 +145,7 @@ public class ChunkLoader_Server : MonoBehaviour
         this.chunkReader = new ChunkReader();
 
         worldSeed = regionHandler.GetRealSeed();
-        this.worldGen = new WorldGenerator(worldSeed, this);
+        this.worldGen = new WorldGenerator(worldSeed);
         this.spawnFinder = new SpawnFinder(this);
 
 
@@ -200,61 +196,6 @@ public class ChunkLoader_Server : MonoBehaviour
     }
 
 
-    // Saves and sends chunks changed by structures until the time budget is spent (at least one per call)
-    // Pending chunks that are being read or generated are consumed by those instead
-    private void DrainPendingStructures(){
-        if(Structure.PendingCount() == 0)
-            return;
-
-        long budget = (long)(Constants.SERVER_STRUCTURE_DRAIN_BUDGET_MS * System.Diagnostics.Stopwatch.Frequency / 1000f);
-        int attempts = Structure.PendingCount();
-        Chunk pending;
-
-        this.drainStopwatch.Restart();
-
-        while(attempts > 0 && Structure.TryDequeuePending(out pending)){
-            attempts--;
-
-            if(this.readsInFlight.Contains(pending.pos) || this.pendingGenerationSet.Contains(pending.pos)){
-                Structure.AddPending(pending);
-                continue;
-            }
-
-            SavePendingStructure(pending, sendToClients:true);
-
-            if(this.drainStopwatch.ElapsedTicks >= budget)
-                break;
-        }
-    }
-
-    // Saves every chunk changed by structures
-    private void FlushPendingStructures(){
-        Chunk pending;
-
-        while(Structure.TryDequeuePending(out pending))
-            SavePendingStructure(pending, sendToClients:false);
-    }
-
-    private void SavePendingStructure(Chunk pending, bool sendToClients){
-        Chunk loaded;
-
-        // Loaded chunks were changed directly
-        if(this.chunks.TryGetValue(pending.pos, out loaded)){
-            if(loaded != pending)
-                Structure.Overlay(loaded, pending);
-
-            loaded.needsGeneration = 0;
-            this.regionHandler.SaveChunk(loaded);
-
-            if(sendToClients)
-                SendToClients(loaded.pos);
-        }
-        // Unloaded chunks are saved as they are. Ungenerated ones are kept as pre-generated
-        else{
-            this.regionHandler.SaveChunk(pending);
-        }
-    }
-
     // Asks for a chunk to be loaded or generated. Duplicates are ignored
     public void RequestLoad(ChunkPos pos){
         if(this.loadQueueSet.Add(pos))
@@ -270,7 +211,6 @@ public class ChunkLoader_Server : MonoBehaviour
         long budget = (long)(Constants.SERVER_CHUNK_LOAD_BUDGET_MS * System.Diagnostics.Stopwatch.Frequency / 1000f);
         bool processedAny = false;
         ChunkPos pos;
-        Chunk pending;
 
         this.loadStopwatch.Restart();
 
@@ -307,20 +247,6 @@ public class ChunkLoader_Server : MonoBehaviour
 
             processedAny = true;
 
-            // Chunks changed by structures are newer than their disk data
-            pending = Structure.TakePending(pos);
-
-            if(pending != null){
-                DequeueLoad();
-
-                if(pending.needsGeneration == 0)
-                    InstallChunk(pending, null, save:true);
-                else
-                    QueueGeneration(pending, isPregen:true);
-
-                continue;
-            }
-
             regionHandler.GetCorrectRegion(pos);
 
             if(regionHandler.IsIndexed(pos)){
@@ -334,7 +260,7 @@ public class ChunkLoader_Server : MonoBehaviour
             }
 
             DequeueLoad();
-            QueueGeneration(new Chunk(pos, server:true), isPregen:false);
+            QueueGeneration(new Chunk(pos, server:true));
         }
 
         FinishGenerationBatch();
@@ -342,7 +268,7 @@ public class ChunkLoader_Server : MonoBehaviour
         // Reads requested this tick usually finish within it, so their chunks are loaded right away
         WaitForReads(budget);
 
-        // Reads of pre-generated chunks schedule their generation
+        // Reads that failed to lock their chunk queue its generation
         FinishGenerationBatch();
     }
 
@@ -371,7 +297,6 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Loads a chunk right away, waiting for its read if it's being read, along with its entities
     private void LoadSingleChunk(ChunkPos pos){
-        Chunk pending;
         Chunk chunk;
 
         FinishGenerationBatch();
@@ -387,36 +312,16 @@ public class ChunkLoader_Server : MonoBehaviour
         if(this.chunks.ContainsKey(pos))
             return;
 
-        pending = Structure.TakePending(pos);
-
-        if(pending != null){
-            if(pending.needsGeneration == 0)
-                InstallChunk(pending, null, save:true);
-            else{
-                QueueGeneration(pending, isPregen:true);
-                FinishGenerationBatch();
-            }
-
-            return;
-        }
-
         regionHandler.GetCorrectRegion(pos);
 
         if(regionHandler.IsIndexed(pos)){
             chunk = new Chunk(pos, server:true);
             regionHandler.LoadChunk(chunk);
-
-            if(chunk.needsGeneration == 0){
-                InstallChunk(chunk, null, save:false);
-                return;
-            }
-
-            QueueGeneration(chunk, isPregen:true);
-        }
-        else{
-            QueueGeneration(new Chunk(pos, server:true), isPregen:false);
+            InstallChunk(chunk, null);
+            return;
         }
 
+        QueueGeneration(new Chunk(pos, server:true));
         FinishGenerationBatch();
     }
 
@@ -425,7 +330,7 @@ public class ChunkLoader_Server : MonoBehaviour
         ChunkReader.Request request = this.chunkReader.GetRequest();
 
         if(!this.regionHandler.TryLockForRead(pos, out request.chunkPath, out request.chunkOffset)){
-            QueueGeneration(new Chunk(pos, server:true), isPregen:false);
+            QueueGeneration(new Chunk(pos, server:true));
             return;
         }
 
@@ -467,56 +372,29 @@ public class ChunkLoader_Server : MonoBehaviour
             return;
         }
 
-        // A structure changed the chunk while it was being read
-        chunk = Structure.TakePending(pos);
-
-        if(chunk != null){
-            if(chunk.needsGeneration == 0)
-                InstallChunk(chunk, result, save:true);
-            else
-                QueueGeneration(chunk, isPregen:true);
-
-            return;
-        }
+        chunk = new Chunk(pos, server:true);
 
         // Falls back to reading it in the main thread
         if(result.failed){
-            chunk = new Chunk(pos, server:true);
             regionHandler.LoadChunk(chunk);
-            result = null;
-        }
-        else{
-            chunk = new Chunk(pos, server:true);
-            this.regionHandler.ApplyHeader(chunk, result.header, out blockSize, out hpSize, out stateSize);
-            Compression.DecompressChunk(chunk, result.chunkData, 0, blockSize, blockSize+hpSize, true);
-
-            if(chunk.needsGeneration == 0){
-                InstallChunk(chunk, result, save:false);
-
-                // The data read from disk is already compressed the way clients receive it
-                this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize);
-                return;
-            }
-        }
-
-        if(chunk.needsGeneration != 0){
-            QueueGeneration(chunk, isPregen:true);
+            InstallChunk(chunk, null);
             return;
         }
 
-        InstallChunk(chunk, result, save:false);
+        this.regionHandler.ApplyHeader(chunk, result.header, out blockSize, out hpSize, out stateSize);
+        Compression.DecompressChunk(chunk, result.chunkData, 0, blockSize, blockSize+hpSize, true);
+        InstallChunk(chunk, result);
+
+        // The data read from disk is already compressed the way clients receive it
+        this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize);
     }
 
-    // Adds a ready chunk to the loaded chunks, recreating its entities from a read result or from disk
-    private void InstallChunk(Chunk chunk, ChunkReader.Result result, bool save){
+    // Adds a chunk read from disk to the loaded chunks, recreating its entities from a read result or from disk
+    private void InstallChunk(Chunk chunk, ChunkReader.Result result){
         ChunkPos pos = chunk.pos;
 
         AddChunk(pos, chunk);
         vfx.NewChunk(pos, isServer:true);
-        chunk.needsGeneration = 0;
-
-        if(save)
-            this.regionHandler.SaveChunk(chunk);
 
         if(result == null)
             this.entityFileHandler.LoadChunkEntities(pos);
@@ -526,47 +404,31 @@ public class ChunkLoader_Server : MonoBehaviour
         this.server.chunkStreamer.OnChunkLoaded(pos, true);
     }
 
-    // Schedules the generation of a chunk into the next free generation slot. Pre-generated chunks must have their data loaded
-    private void QueueGeneration(Chunk chunk, bool isPregen){
-        if(this.pendingGeneration.Count == this.worldGen.GetSlotCount())
-            FinishGenerationBatch();
-
-        GenerationSlot slot = this.worldGen.GetSlot(this.pendingGeneration.Count);
-        this.worldGen.ScheduleGeneration(slot, chunk, isPregen);
-
-        this.pendingGeneration.Add(slot);
+    // Adds a chunk to the generation batch, generating the batch once it's full
+    private void QueueGeneration(Chunk chunk){
+        this.pendingGeneration.Add(chunk);
         this.pendingGenerationSet.Add(chunk.pos);
+
+        if(this.pendingGeneration.Count >= Constants.SERVER_GENERATION_BATCH)
+            FinishGenerationBatch();
     }
 
-    // Finishes every scheduled generation in the order it was scheduled
+    // Generates every chunk of the batch and adds them to the loaded chunks, in the order they were queued
     private void FinishGenerationBatch(){
         if(this.pendingGeneration.Count == 0)
             return;
 
-        GenerationSlot slot;
         Chunk chunk;
-        Chunk late;
         ChunkPos pos;
 
-        JobHandle.ScheduleBatchedJobs();
+        this.worldGen.GenerateChunks(this.pendingGeneration);
 
         for(int i=0; i < this.pendingGeneration.Count; i++){
-            slot = this.pendingGeneration[i];
-            chunk = slot.chunk;
+            chunk = this.pendingGeneration[i];
             pos = chunk.pos;
 
             AddChunk(pos, chunk);
             vfx.NewChunk(pos, isServer:true);
-
-            this.worldGen.FinishGeneration(slot);
-
-            // Structures applied to this chunk while it was being generated
-            late = Structure.TakePending(pos);
-
-            if(late != null && late != chunk)
-                Structure.Overlay(chunk, late);
-
-            chunk.needsGeneration = 0;
             regionHandler.SaveChunk(chunk);
 
             this.entityFileHandler.LoadChunkEntities(pos);
@@ -668,11 +530,6 @@ public class ChunkLoader_Server : MonoBehaviour
         foreach(ChunkPos pos in this.chunks.Keys){
             this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
         }
-    }
-
-    // Sends the whole chunk to clients that have it, since it was changed in ways that can't be tracked per voxel
-    private void SendToClients(ChunkPos pos){
-        this.server.SendWholeChunk(pos);
     }
 
     // Returns block code of a castcoord

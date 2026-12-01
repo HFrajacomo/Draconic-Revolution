@@ -51,11 +51,5 @@ public class Biome{
 	public ClimateBox[] climate;
 
 	// Structure spawning, filled by the biome's structure groups (see StructureGroup)
-	public List<string> structNames = new List<string>();
-	public List<int> amountStructs = new List<int>();
-	public List<float> percentageStructs = new List<float>();
-	public List<int> depthValues = new List<int>();
-	public List<int> hardSetDepth = new List<int>();
-	public List<bool> hasRange = new List<bool>();
-	public List<int> minHeight = new List<int>();
+	public List<StructureSpawnEntry> structures = new List<StructureSpawnEntry>();
 }

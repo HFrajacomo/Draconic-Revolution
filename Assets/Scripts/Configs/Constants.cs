@@ -35,10 +35,12 @@ public static class Constants
     public static readonly int CHUNK_STREAM_WINDOW_STEP = 8; // Window growth whenever a client keeps up with the server
     public static readonly int CHUNK_STREAM_GENERATION_LOOKAHEAD = 32; // Maximum amount of chunks a client can have waiting for generation
     public static readonly float SERVER_CHUNK_LOAD_BUDGET_MS = 10f;
-    public static readonly int SERVER_GENERATION_BATCH = 4; // Chunks generated in parallel by the Server
+    public static readonly int SERVER_GENERATION_BATCH = 4; // Chunks finished together by the Server (WorldGenerator.GenerateChunks)
+    public static readonly int SERVER_TERRAIN_SLOTS = 8; // Terrain generations run in parallel by the Server, for requested chunks and the neighbors whose structures reach them
+    public static readonly int SERVER_PROTO_CACHE_CHUNKS = 128; // Terrain of chunks that weren't requested yet, kept since they're usually requested next (128 KB each)
+    public static readonly int SERVER_PLACEMENT_CACHE_CHUNKS = 4096; // Structure placements of chunks, kept so neighbors don't need to regenerate their terrain
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
-    public static readonly float SERVER_STRUCTURE_DRAIN_BUDGET_MS = 2f; // Time spent saving chunks changed by structures per tick
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
     public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin in which the world spawn is searched for solid ground (SpawnFinder)
     public static readonly float CLIENT_CHUNK_LOAD_BUDGET_MS = 4f;

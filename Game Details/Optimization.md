@@ -56,7 +56,7 @@ Most chunks have the same HP in every voxel, and many have the same State in eve
 
 ## Parallel World Generation (CPU)
 
-The Server generates chunks in batches of `SERVER_GENERATION_BATCH`, each in its own `GenerationSlot` of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains of a batch run in parallel. Structures can reach neighboring chunks, so chunks are finished one at a time, in the order they were requested, which gives the same result as generating them one by one.
+The Server generates chunks in batches of `SERVER_GENERATION_BATCH`. The terrain of the batch and of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
 
 Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background and chunk reads happen in a background thread (see *World_Save.md*).
 

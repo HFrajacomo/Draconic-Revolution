@@ -10,7 +10,7 @@ We already defined a chunk as a 16x16 area that encompases all blocks in the Y a
 
 ![](../RepoImages/RegionFile.png)
 
-The first 21 bytes of every entry is a Header for a given chunk. The header has informations such as: chunk biome, last in-game time it was saved, flag that stores whether this chunk was pre-generated or not, and the sizes of the actual variable data inside the body.
+The first 20 bytes of every entry is a Header for a given chunk: `[Biome 1][Last Saved Time 7][BlockSize 4][HPSize 4][StateSize 4]`, which are the chunk biome, the last in-game time it was saved and the sizes of the actual variable data inside the body (`RegionFileHandler.ReadChunkDataSizes`). The image above still shows an older header, which had a pre-generation flag. Chunks are only saved once they're fully generated, so it's gone.
 
 As you can see, Chunk coordinates is not part of the data saved. So how will someone be able to load a specific chunk whenever the game needs it to? Simple, you don't. Not yet, I mean. Consider that we did add the chunk coordinates to the header of every chunk. To find the chunk you were looking for, you would have to read every header of the file, until you find the coordinates you were looking for. That's simply **way too slow!**
 
@@ -68,7 +68,7 @@ Chunks are read from disk by the `ChunkReader`, a background thread, so loading 
 
 1. The main thread finds where the chunk and its entities are stored (the Index Files are in memory) and queues a read request. Queued saves of that chunk are written first, so the read gets its latest data.
 2. The `ChunkReader` reads the chunk header, its compressed data and its entity data with its own read-only file streams. Region files are opened with `FileShare.Read` so both can be open at the same time.
-3. The main thread decompresses the chunk, recreates its entities and sends it to the clients waiting for it. Pre-generated chunks go to generation instead.
+3. The main thread decompresses the chunk, recreates its entities and sends it to the clients waiting for it.
 
 While a chunk is being read, its queued saves are held back, since saving it may move it to another position of the file. At most `SERVER_MAX_PENDING_READS` chunks are read at the same time. Reads requested in a tick are usually finished and loaded in that same tick, within the load time budget.
 

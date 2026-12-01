@@ -84,7 +84,7 @@ Chunks read from disk are already compressed the way clients receive them, so th
 An entry is valid while its chunk keeps the `ChunkChangeSet` version it was built with.
 
 **Changes:** every loaded Server chunk has a `ChunkChangeSet` (`Chunk.EnableChangeTracking`, called by `ChunkLoader_Server.AddChunk`). It's fed by `VoxelData.SetCell` and the `VoxelMetadata` setters.
-Every change increases the chunk version. Changes that replace whole arrays mark the chunk as entirely changed, and `RegionFileHandler.SaveChunk` also increases the version, so changes made directly in the arrays (like Structures) are never served from an old copy.
+Every change increases the chunk version. Changes that replace whole arrays mark the chunk as entirely changed, and `RegionFileHandler.SaveChunk` also increases the version, so changes written straight into the chunk arrays are never served from an old copy.
 
 | Server call | What clients receive |
 |---|---|

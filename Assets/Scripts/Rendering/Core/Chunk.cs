@@ -16,7 +16,6 @@ public class Chunk
 	public static float chunkWidthMult = 15.99f; 
 	public ChunkPos pos;
 	public byte biome; // Biome code: position in BIOME_LIST (see BiomeLoader)
-	public byte needsGeneration;
 	public float4 features;
 	public string lastVisitedTime;
 
@@ -90,7 +89,6 @@ public class Chunk
 
 	public Chunk(ChunkPos pos, ChunkRenderer r, ChunkLoader loader){
 		this.pos = pos;
-		this.needsGeneration = 0;
 		this.renderer = r;
 		this.loader = loader;
 
@@ -152,7 +150,6 @@ public class Chunk
 	public Chunk(ChunkPos pos, bool server=false){
 		this.biome = BiomeLoader.DEFAULT_BIOME;
 		this.pos = pos;
-		this.needsGeneration = 1;
 
 		if(!server)
 			this.data = new VoxelData(new ushort[Chunk.chunkWidth*Chunk.chunkDepth*Chunk.chunkWidth], pos);
@@ -307,22 +304,6 @@ public class Chunk
 		this.meshRaycast = null;
 		this.buildTargets = null;
 	}
-	
-	// Writes the chunk's header into a buffer, starting at offset
-	public void WriteHeader(byte[] output, int offset){
-		output[offset] = this.biome;
-
-		// CURRENTLY ONLY OUTPUTTING LAST VISITED TIME AS 0
-		for(int i=1; i < 8; i++)
-			output[offset+i] = 0;
-
-		output[offset+8] = this.needsGeneration;
-
-		// The next 12 bytes are size information and don't need to be presented
-		for(int i=9; i < RegionFileHandler.chunkHeaderSize; i++)
-			output[offset+i] = 0;
-	}
-
 
 	public void BuildOnVoxelData(VoxelData vd){
 		this.data = vd;

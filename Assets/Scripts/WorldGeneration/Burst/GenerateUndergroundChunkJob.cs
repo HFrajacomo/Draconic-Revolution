@@ -13,13 +13,7 @@ public struct GenerateUndergroundChunkJob: IJobParallelFor{
     [NativeDisableParallelForRestriction]
     public NativeArray<ushort> blockData;
     [NativeDisableParallelForRestriction]
-    public NativeArray<ushort> stateData;
-    [NativeDisableParallelForRestriction]
-    public NativeArray<ushort> hpData;
-    [NativeDisableParallelForRestriction]
     public NativeArray<float> heightMap;
-
-    public bool pregen;
 
     // Noises
     [ReadOnly]

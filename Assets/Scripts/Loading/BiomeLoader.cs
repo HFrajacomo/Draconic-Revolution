@@ -211,7 +211,7 @@ public class BiomeLoader : BaseLoader{
 				if(!StructureLoader.HasStructureGroup(group))
 					builder.Error($"structureGroups: '{group}' isn't a group of STRUCTUREGROUPS");
 				else
-					StructureLoader.GetStructureGroup(group).AddStructureGroup(biome);
+					StructureLoader.GetStructureGroup(group).AddStructureGroup(biome, builder);
 			}
 		}
 

@@ -15,8 +15,6 @@ public struct GenerateCaveJob : IJobParallelFor{
     [NativeDisableParallelForRestriction]
     public NativeArray<ushort> blockData;
     [NativeDisableParallelForRestriction]
-    public NativeArray<ushort> stateData;
-    [NativeDisableParallelForRestriction]
     public NativeArray<float> heightMap;
 
     [ReadOnly]
@@ -60,10 +58,8 @@ public struct GenerateCaveJob : IJobParallelFor{
                 val = TransformOctaves(NoiseMaker.Noise3D(wx*caves.cave.step1, y*caves.cave.yStep1, wz*caves.cave.step2, caveNoise), NoiseMaker.Noise3D(wx*caves.cave.step2, y*caves.cave.yStep2, wz*caves.cave.step1, caveNoise), caves.cave.spread);
             
 
-                if(caves.lowerLimit <= val && val <= caves.upperLimit){
+                if(caves.lowerLimit <= val && val <= caves.upperLimit)
                     blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                    stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                }
             }
             
             if(caves.updateHeightMap)

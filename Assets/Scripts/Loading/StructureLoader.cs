@@ -10,6 +10,7 @@ public class StructureLoader : BaseLoader{
 
 	private static bool isClient;
 	private static Dictionary<string, Structure> structures = new Dictionary<string, Structure>();
+	private static List<Structure> structuresByCode = new List<Structure>();
 	private static Dictionary<string, StructureGroup> structureGroups = new Dictionary<string, StructureGroup>();
 	private static BiMap<string, ushort> codeBimap = new BiMap<string, ushort>();
 	private static List<string> structureNames = new List<string>();
@@ -30,6 +31,8 @@ public class StructureLoader : BaseLoader{
 	}
 
 	public static Structure GetStructure(string name){return structures[name];}
+	public static Structure GetStructure(ushort code){return structuresByCode[code];}
+	public static bool HasStructure(string name){return structures.ContainsKey(name);}
 	public static ushort GetStructureID(string name){return codeBimap.Get(name);}
 	public static string GetStructureName(ushort id){return codeBimap.Get(id);}
 	public static StructureGroup GetStructureGroup(string name){return structureGroups[name];}
@@ -39,8 +42,8 @@ public class StructureLoader : BaseLoader{
 		if(isClient)
 			return;
 
-		foreach(Structure st in structures.Values){
-			st.SetupAfterSerialize();
+		for(int i=0; i < structuresByCode.Count; i++){
+			structuresByCode[i].SetupAfterSerialize((ushort)i);
 		}
 	}
 
@@ -65,11 +68,10 @@ public class StructureLoader : BaseLoader{
 		}
 	}
 
+	// Structure codes are their position in STRUCTURE_LIST. They only exist in memory, so they can change freely
 	private void LoadStructures(){
 		TextAsset textAsset;
 		Structure serializedStruct;
-
-		List<Structure> structureList = new List<Structure>();
 
 		foreach(string structure in structureNames){
 			textAsset = Resources.Load<TextAsset>($"{STRUCTURE_RESPATH}{structure}");
@@ -77,6 +79,8 @@ public class StructureLoader : BaseLoader{
 			if(textAsset != null){
 				serializedStruct = JsonUtility.FromJson<Structure>(JsonFormatter.RemoveComments(textAsset.text));
 				structures.Add(structure, serializedStruct);
+				codeBimap.Add(structure, (ushort)structuresByCode.Count);
+				structuresByCode.Add(serializedStruct);
 			}
 			else{
 				Debug.Log($"Structure codename: {structure} has no JSON information and wasn't loaded");
