@@ -24,6 +24,8 @@ public static class GenerationSeed
     public static byte[] blendNoise = new byte[257];
     // Domain warping of the Surface, Hell and Core terrain (see TerrainShape)
     public static byte[] warpNoise = new byte[257];
+    // Rock deposits of the Surface and Underground (see GenerateRocksJob)
+    public static byte[] rockNoise = new byte[257];
     public static byte[] weatherNoise = new byte[257];
 
     // Climate offsets, so temperature and humidity don't line up with the other noise maps
@@ -135,6 +137,13 @@ public static class GenerationSeed
             blendNoise[i] = (byte)World.NextRandom(0, 256);
         }
         blendNoise[256] = blendNoise[0];
+
+        // Rock Noise
+        World.SetRNG(seed ^ 0x3C6EF372);
+        for(int i=0; i < 256; i++){
+            rockNoise[i] = (byte)World.NextRandom(0, 256);
+        }
+        rockNoise[256] = rockNoise[0];
 
         // Warp Noise
         World.SetRNG(seed ^ 0x5BD1E995);

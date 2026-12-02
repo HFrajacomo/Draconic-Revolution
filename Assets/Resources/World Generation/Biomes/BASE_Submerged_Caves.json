@@ -88,5 +88,11 @@ Its biome code is 11, its position in BIOME_LIST. Chunks save and send that code
             "fillMode": "ALL_AIR",                          // FROM_FLOOR fills everything from the ground up, ALL_AIR only fills air voxels
             "onlyAtBorders": false                          // Whether only chunks next to another biome are filled
         }
+    ],
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.07},
+        {"block": "BASE_Limestone", "amount": 0.05}
     ]
 }

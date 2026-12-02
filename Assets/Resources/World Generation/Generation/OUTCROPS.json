@@ -1,0 +1,67 @@
+/*
+OUTCROPS: rock formations that rise above the ground of the Surface. Runs after decoration and before caves.
+How often each one spawns is set by the "outcrops" of every Surface biome profile. This file sets what they are made of and their shape.
+
+To add an outcrop of another voxel, like BASE_Stone: copy an entry to the end of the list, change its "name" and "block", tune its shape and list its name in the biomes.
+Any style works with any voxel. Moving or removing entries changes the outcrops of the chunks that weren't generated yet, which cuts the ones that are half generated.
+*/
+{
+    "cellSize": 256,                            // The Surface is split into square cells of this size, in blocks, with one outcrop each at most. Must be a multiple of 16
+
+    "outcrops": [
+        // Limestone towers: a group of layered towers, like karst formations
+        {
+            "name": "LIMESTONE_TOWERS",         // Name used by the biome profiles
+            "block": "BASE_Limestone",          // Voxel of the outcrop
+            "style": "BEDDED",                  // BEDDED: towers of horizontal beds, set by "bedded". BLOCKY: crag of big blocks with boulders, set by "blocky"
+            "radius": [12, 30],                 // Smallest and biggest radius, in blocks
+            "height": [8, 17],                 // Smallest and biggest height of the middle of the outcrop, in blocks
+            "elongation": [0.45, 0.9],          // Width of the outcrop as a share of its length. 1 is a circle
+            "bend": 0.25,                       // How far the noise bends the outline, as a share of the radius
+            "root": 4,                          // Blocks of ground under the rock that become the same voxel
+            "cover": 0.3,                       // How much of the tops gets the top voxel of the ground, like grass. Noise value, from 0 (none) to 1 (all)
+
+            "bedded": {
+                "towerSize": 10,                // Average width of the towers, in blocks
+                "edge": 0.5,                    // Share of the radius where the towers get taller, from the border to the middle. Low values make a wall
+                "heightVariation": 0.2,         // How much shorter a tower can randomly be. 0.5 is down to half
+                "jointWidth": 2.0,              // Width of the joints between towers at the top, in blocks
+                "jointStart": 0.25,             // Share of the height where the joints start to open. Below it, the towers are joined
+                "bedThickness": 3.2,            // Average thickness of the horizontal beds, in blocks
+                "bedInset": 1.3,                // How deep the lines between beds are, in blocks. Must be below a quarter of towerSize
+                "bedTilt": 0.04,                // Slope of the beds. 0.04 is 4 blocks up every 100
+                "rounding": 2.4,                // How much the tops get narrower, in blocks
+                "roughness": 2.5                // How far the noise bends the walls of the towers, in blocks
+            }
+        },
+
+        // Gabbro tor: a fractured crag on a hillside, with boulders scattered around it
+        {
+            "name": "GABBRO_TOR",
+            "block": "BASE_Gabbro",
+            "style": "BLOCKY",
+            "radius": [6, 24],
+            "height": [4, 12],
+            "elongation": [0.6, 0.95],
+            "bend": 0.2,
+            "root": 8,
+            "cover": 0.18,
+
+            "blocky": {
+                "blockSize": 5,                 // Average width of the blocks, in voxels
+                "heightVariation": 0.35,        // How much shorter a block can randomly be. 0.35 is down to 65%
+                "blockTilt": 0.45,              // Steepest slope of the top of a block
+                "crackDepth": 3,                // Deepest crack between blocks, in voxels. At least 1
+                "steepEdge": 0.12,              // Share of the radius where the steep side rises to its full height
+                "gentleEdge": 0.9,              // Share of the radius where the gentle side rises to its full height
+                "slabs": 0.25,                  // How much flat rock shows up around the crag, level with the ground. 0 turns it off
+                "boulderReach": 1.8,            // How far from the center boulders go, as a share of the radius. They are rarer far from the crag
+                "boulderSpacing": 7,            // Average distance between boulders, in blocks. At least 1.5 times the biggest boulderRadius
+                "boulderRadius": [1.2, 3.2],    // Smallest and biggest radius of the boulders, in blocks. Small ones are more common
+                "boulderChance": 0.6,           // Chance of each boulder next to the crag
+                "bigBoulderChance": 0.6,        // Chance of a single big boulder away from the crag
+                "bigBoulderRadius": [4, 6]      // Smallest and biggest radius of the big boulder, in blocks
+            }
+        }
+    ]
+}

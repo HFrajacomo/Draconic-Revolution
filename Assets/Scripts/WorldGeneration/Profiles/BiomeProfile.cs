@@ -14,6 +14,22 @@ public class BiomeProfile{
 	public string[] structureGroups;
 	public ClimateBoxProfile[] climate;
 	public DecorationRuleProfile[] decoration;
+	public BiomeRockProfile[] rocks;
+	public BiomeOutcropProfile[] outcrops;
+}
+
+// Share of the biome's stone that becomes deposits of a rock of ROCKS.json, from 0 to 1 (see GenerateRocksJob)
+[Serializable]
+public class BiomeRockProfile{
+	public string block;
+	public float amount;
+}
+
+// Chance, from 0 to 1, that a cell of OUTCROPS.json centered in the biome has an outcrop (see OutcropSite)
+[Serializable]
+public class BiomeOutcropProfile{
+	public string outcrop;
+	public float chance;
 }
 
 // A box of the biome selection space. Missing ranges cover the whole [-1, 1]

@@ -8,6 +8,8 @@ A biome profile defines:
 - Where the biome generates (its layer and climate boxes)
 - How its terrain is decorated (decoration rules)
 - Which structures spawn in it
+- How much of its stone becomes deposits of other rocks
+- Which rock outcrops rise above its ground, and how often
 - How it looks and sounds (its ambience and its name, which is used for the biome music)
 
 The shape of the terrain itself (heights, mountains, caves) is not part of the biome. It comes from the layer's generation profile in *Resources/World Generation/Generation* (see [World_Generation.md](../Game%20Details/World_Generation.md)).
@@ -57,6 +59,11 @@ Create *BASE_Mushroom_Fields.json* in the same folder. The JSON can have `//` an
                 {"block": "BASE_Dirt", "depth": 4}
             ]
         }
+    ],
+
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.02},
+        {"block": "BASE_Limestone", "amount": 0.10}
     ]
 }
 ```
@@ -150,6 +157,39 @@ Only the first matching `LAYERS` or `LAYERS_RANDOM` rule of a column applies, so
 - Layers of `LAYERS_RANDOM` must use `blocks`, and layers of `LAYERS` and `CEILING_LAYERS` must use `block`. Mixing them up is a load error.
 
 Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `REPLACE`) use each column's own blended biome when the layer's generation profile has `blendBiomeBorders` on, so they follow the curved biome borders. `FLUID_FILL` always uses the chunk's biome.
+
+## Rock deposits
+
+`rocks` (Surface and Underground only) sets how much of the biome's stone becomes deposits of each rock of *Generation/ROCKS.json*. `amount` is the real share of the stone, averaged over a big area: `0.10` is 10%. A single chunk can have much more or none, since rocks come in big deposits.
+
+- The amounts of a biome can add up to 0.15 at most. Going over it is a load error.
+- Rocks that aren't listed don't generate in the biome.
+- On the Surface, the Base noise scales the amounts down with the `baseWeight` spline of each rock. That's how beaches get more Limestone and high inland gets more Gabbro, even inside the same biome. In the Underground the amounts are used as they are.
+- The size and shape of the deposits are set in *ROCKS.json*, and are the same in every biome.
+- Structures that should spawn inside the rocks, like ore veins, need them in their `overwriteBlocks`.
+
+## Rock outcrops
+
+`outcrops` (Surface only) sets which outcrops of *Generation/OUTCROPS.json* rise above the ground of the biome:
+
+```json
+"outcrops": [
+    {"outcrop": "LIMESTONE_TOWERS", "chance": 0.25},
+    {"outcrop": "GABBRO_TOR", "chance": 0.08}
+]
+```
+
+- `chance` is the chance, from 0 to 1, that a cell of the world (256x256 blocks) has that outcrop. 0.25 is about one every 500 blocks inside the biome, and 0.05 one every 1100.
+- A cell has one outcrop at most, so the chances of a biome can't add up to more than 1.
+- Outcrops that aren't listed don't spawn in the biome.
+
+To add a new outcrop, like one made of another voxel:
+1. Copy an entry of the `outcrops` list in *OUTCROPS.json* to the **end** of the list. Give it a new `name`, its voxel in `block` and the `style` that fits it best. Every field is commented in the file.
+2. List its name in the `outcrops` of the biomes that should have it.
+3. The outcrop and its boulders must fit in a cell. The loader checks it.
+4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
+
+Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. An outcrop made of the voxel that `ROCKS` replaces (Stone) also gets rock deposits inside of it.
 
 ## Checklist
 

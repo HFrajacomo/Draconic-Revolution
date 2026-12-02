@@ -13,5 +13,5 @@
 	"randomStates": false,
 	"crossLayer": false,
 	"type": 2,
-	"overwriteBlocks": ["BASE_Stone"]
+	"overwriteBlocks": ["BASE_Stone", "BASE_Gabbro", "BASE_Limestone"]
 }

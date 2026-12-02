@@ -40,5 +40,11 @@ Its biome code is 9, its position in BIOME_LIST. Chunks save and send that code,
         FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
-    "decoration": []                                        // This biome keeps the layer's terrain as it is
+    "decoration": [],                                       // This biome keeps the layer's terrain as it is
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.08},
+        {"block": "BASE_Limestone", "amount": 0.05}
+    ]
 }

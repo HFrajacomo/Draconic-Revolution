@@ -1,0 +1,62 @@
+/*
+ROCKS: deposits of other rocks inside the stone of the Surface and Underground. Both layers share this file, so deposits continue from one into the other.
+How much of each rock generates is set by the "rocks" of every biome profile. This file sets the shape of the deposits and how the Base noise changes the amounts.
+Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger deposits, farther apart. They don't change the total amount of rock.
+*/
+{
+    "replace": "BASE_Stone",                    // Voxel that the rocks replace. Runs after decoration and caves, so only the voxels still left are replaced
+    "deepHeight": 32,                           // Below this Surface height, amounts blend into the ones of the Underground biome, reaching them at the bottom of the layer
+
+    // Where two rocks overlap, the first one of the list wins
+    "rocks": [
+        // Gabbro: big, tall bodies of magma that cooled deep underground (plutons)
+        {
+            "block": "BASE_Gabbro",             // Voxel of the rock
+            "noise": {
+                "step1": 0.0133,                // Horizontal frequency of the deposits (~75 blocks)
+                "yStep1": 0.0111,               // Vertical frequency of the deposits (~90 blocks). Lower than step1 makes them tall
+                "step2": 0.0307,                // Horizontal frequency of the detail on their outline
+                "yStep2": 0.0263,               // Vertical frequency of the detail on their outline
+                "spread": 0                     // Not used: amounts are turned into thresholds by RockNoiseDistribution
+            },
+            "fold": {
+                "step": 0.0041,                 // Frequency of the folds
+                "amplitude": 0,                 // How far the folds move the deposits up and down, in blocks. 0 turns them off
+                "octaves": 2                    // Detail layers of the folds
+            },
+
+            // Surface Base -> how much of the biome's amount is used, from 0 to 1. Base goes from oceans (-1) to the coast (-0.14) and high inland (1), where mountains are
+            "baseWeight": {
+                "mode": "MONOTONE",             // Curve between the knots
+                "roundUp": false,               // Whether the result is rounded up
+                "x": [-1,  -0.3, -0.08, 0.2, 0.45, 1],      // Base values
+                "y": [0.6, 0.2,  0.2,   0.6, 1,    1]       // Share of the biome's amount
+            }
+        },
+
+        // Limestone: wide, flat beds left by old seas, folded over time
+        {
+            "block": "BASE_Limestone",          // Voxel of the rock
+            "noise": {
+                "step1": 0.0091,                // Horizontal frequency of the beds (~110 blocks)
+                "yStep1": 0.0457,               // Vertical frequency of the beds (~22 blocks). Higher than step1 makes them flat
+                "step2": 0.0213,                // Horizontal frequency of the detail on their outline
+                "yStep2": 0.0893,               // Vertical frequency of the detail on their outline. Keep it below 0.125, or the 4 voxel sampling misses the detail
+                "spread": 0                     // Not used: amounts are turned into thresholds by RockNoiseDistribution
+            },
+            "fold": {
+                "step": 0.0061,                 // Frequency of the folds (~160 blocks)
+                "amplitude": 18,                // How far the folds move the beds up and down, in blocks
+                "octaves": 2                    // Detail layers of the folds
+            },
+
+            // Surface Base -> how much of the biome's amount is used, from 0 to 1. Highest on beaches, the shallow sea and low plains
+            "baseWeight": {
+                "mode": "MONOTONE",             // Curve between the knots
+                "roundUp": false,               // Whether the result is rounded up
+                "x": [-1,  -0.3, -0.2, 0.18, 0.45, 1],      // Base values
+                "y": [0.4, 0.9,  1,    1,    0.6,  0.4]     // Share of the biome's amount
+            }
+        }
+    ]
+}

@@ -50,6 +50,9 @@ public class Biome{
 	public AmbientPreset ambience;
 	public ClimateBox[] climate;
 
+	// Chance of every outcrop of OUTCROPS.json in the biome. Null if it has none. Only filled in the server
+	public float[] outcropChances;
+
 	// Structure spawning, filled by the biome's structure groups (see StructureGroup)
 	public List<StructureSpawnEntry> structures = new List<StructureSpawnEntry>();
 }

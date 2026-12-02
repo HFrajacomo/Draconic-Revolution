@@ -62,6 +62,13 @@ public static class TerrainShape{
 		return sample;
 	}
 
+	// Only the Base value of SampleSurface
+	public static float SampleSurfaceBase(float x, float z, in SurfaceTerrainData t, NativeArray<byte> baseNoise, NativeArray<byte> warpNoise){
+		float2 q = TerrainNoise.Warp(x, z, warpNoise, in t.baseWarp, OFFSET_BASE_WARP);
+
+		return TerrainNoise.Field(q.x, q.y, baseNoise, in t.baseNoise);
+	}
+
 	// Hell's relief comes from warped ridged noise on its floor, and ridges hang from its ceiling
 	public static TerrainSample SampleHell(float x, float z, in HellTerrainData t, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> temperatureNoise, NativeArray<byte> warpNoise){
 		TerrainSample sample = new TerrainSample();

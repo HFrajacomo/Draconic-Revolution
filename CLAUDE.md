@@ -56,7 +56,7 @@ Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, batt
 - `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
 - `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`
 
-All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves), one profile per biome in `Biomes/`, one ambient profile per ambience in `Ambience/`, and structures and structure groups in `Structures/`. Voxels are referenced by name. Tune terrain there, not in code.
+All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves) plus the rock deposits (`ROCKS.json`) and the rock outcrops above the ground (`OUTCROPS.json`), one profile per biome in `Biomes/`, one ambient profile per ambience in `Ambience/`, and structures and structure groups in `Structures/`. Voxels are referenced by name. Tune terrain there, not in code.
 
 Some SOPs reference older `Resources/Textures/...` paths. The list files above are the current locations.
 
@@ -75,3 +75,8 @@ Match the existing C# style (see [NetMessage.cs](../Assets/Scripts/Networking/Ne
 - When adding or moving assets, keep the matching `.meta` files and never regenerate or alter existing GUIDs, because this breaks scene and prefab references.
 - Helper Python scripts are in [DevScripts/](../DevScripts/) for code generation and checks.
 - Branches are named after features (for example `BasicCombatUI`), and `master` is the main branch.
+
+## Do's and Dont's
+
+- Never try to compile, build or test any code.
+- Always include if a Client and/or Server build needs to be done manually by the user after every big change

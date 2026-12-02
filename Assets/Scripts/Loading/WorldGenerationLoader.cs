@@ -2,7 +2,7 @@ using Unity.Collections;
 using UnityEngine;
 
 /*
-Loads the generation profile of every layer from "Resources/World Generation/Generation/" and builds the blittable data the Burst
+Loads the generation profile of every layer, the rock deposits (ROCKS) and the rock outcrops (OUTCROPS) from "Resources/World Generation/Generation/" and builds the blittable data the Burst
 generation jobs read. Only the server generates chunks, so the client skips it
 */
 public class WorldGenerationLoader : BaseLoader{
@@ -23,6 +23,16 @@ public class WorldGenerationLoader : BaseLoader{
 	public static CaveData hellCaves;
 	public static FluidFloorData surfaceFluidFloor;
 
+	// Rock deposits of the Surface and Underground (see GenerateRocksJob)
+	public static NativeArray<RockData> rocks;
+	public static ushort rockHost;
+	public static int rockDeepHeight;
+
+	// Rock outcrops of the Surface and their names, in the same order (see GenerateOutcropsJob). Each cell has one outcrop at most
+	public static OutcropData[] outcrops;
+	public static string[] outcropNames;
+	public static int outcropCellSize;
+
 	// Knots of every spline and the block lists of every layer (see SplineRef and CaveData)
 	public static NativeArray<float> splines;
 	public static NativeArray<ushort> blockBuffer;
@@ -41,6 +51,8 @@ public class WorldGenerationLoader : BaseLoader{
 		UndergroundGenerationProfile undergroundProfile = Read<UndergroundGenerationProfile>("UNDERGROUND", builder);
 		HellGenerationProfile hellProfile = Read<HellGenerationProfile>("HELL", builder);
 		CoreGenerationProfile coreProfile = Read<CoreGenerationProfile>("CORE", builder);
+		RocksProfile rocksProfile = Read<RocksProfile>("ROCKS", builder);
+		OutcropsProfile outcropsProfile = Read<OutcropsProfile>("OUTCROPS", builder);
 
 		if(builder.failed){
 			Application.Quit();
@@ -69,6 +81,16 @@ public class WorldGenerationLoader : BaseLoader{
 			builder.file = "CORE";
 			core = coreProfile.BuildTerrain(builder);
 			Register(ChunkDepthID.CORE, coreProfile, coreProfile.BuildBlocks(builder, coreProfile.bedrock), builder);
+
+			builder.file = "ROCKS";
+			rockHost = builder.Block(rocksProfile.replace, "replace");
+			rockDeepHeight = rocksProfile.deepHeight;
+			rocks = rocksProfile.BuildRocks(builder);
+
+			builder.file = "OUTCROPS";
+			outcropCellSize = outcropsProfile.cellSize;
+			outcropNames = outcropsProfile.BuildNames(builder);
+			outcrops = outcropsProfile.BuildOutcrops(builder);
 		}
 		catch(System.Exception e){
 			builder.Error($"is missing a section or value: {e.Message}");
@@ -96,6 +118,7 @@ public class WorldGenerationLoader : BaseLoader{
 
 		splines.Dispose();
 		blockBuffer.Dispose();
+		rocks.Dispose();
 		isLoaded = false;
 	}
 
@@ -105,7 +128,7 @@ public class WorldGenerationLoader : BaseLoader{
 		blocks[(int)layer] = layerBlocks;
 	}
 
-	private static T Read<T>(string layer, GenerationBuilder builder) where T : GenerationProfile{
+	private static T Read<T>(string layer, GenerationBuilder builder) where T : class{
 		TextAsset textAsset = Resources.Load<TextAsset>($"{GENERATION_RESPATH}{layer}");
 
 		builder.file = layer;

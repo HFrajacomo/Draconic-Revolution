@@ -30,6 +30,9 @@ public class BiomeLoader : BaseLoader{
 	public static NativeArray<RandomLayerEntry> randomEntries;
 	public static NativeArray<float> patchDistribution;
 
+	// Amount of every rock of ROCKS.json in every biome, indexed by biome*rocks + rock (see GenerateRocksJob)
+	public static NativeArray<float> biomeRocks;
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -41,6 +44,7 @@ public class BiomeLoader : BaseLoader{
 		List<RandomLayer> layerList = new List<RandomLayer>();
 		List<RandomLayerEntry> entryList = new List<RandomLayerEntry>();
 		int2[] ranges = new int2[names.Count];
+		float[] rockAmounts = isClient ? null : new float[names.Count * WorldGenerationLoader.rocks.Length];
 		GenerationBuilder builder = new GenerationBuilder();
 		TextAsset textAsset;
 		BiomeProfile profile;
@@ -75,6 +79,8 @@ public class BiomeLoader : BaseLoader{
 					ranges[i] = new int2(ruleList.Count, 0);
 					BuildRules(biome, profile.decoration, ruleList, layerList, entryList, builder);
 					ranges[i].y = ruleList.Count - ranges[i].x;
+					BuildRocks(biome, profile.rocks, rockAmounts, builder);
+					BuildOutcrops(biome, profile.outcrops, builder);
 				}
 			}
 			catch(System.Exception e){
@@ -109,6 +115,7 @@ public class BiomeLoader : BaseLoader{
 			randomLayers = new NativeArray<RandomLayer>(layerList.ToArray(), Allocator.Persistent);
 			randomEntries = new NativeArray<RandomLayerEntry>(entryList.ToArray(), Allocator.Persistent);
 			patchDistribution = PatchNoiseDistribution.Build();
+			biomeRocks = new NativeArray<float>(rockAmounts, Allocator.Persistent);
 			hasNativeData = true;
 		}
 
@@ -175,6 +182,7 @@ public class BiomeLoader : BaseLoader{
 		randomLayers.Dispose();
 		randomEntries.Dispose();
 		patchDistribution.Dispose();
+		biomeRocks.Dispose();
 		hasNativeData = false;
 	}
 
@@ -258,6 +266,81 @@ public class BiomeLoader : BaseLoader{
 
 		box.min[dimension] = range[0];
 		box.max[dimension] = range[1];
+	}
+
+	// Rocks that aren't listed keep an amount of 0
+	private static void BuildRocks(Biome biome, BiomeRockProfile[] profiles, float[] amounts, GenerationBuilder builder){
+		if(profiles == null || profiles.Length == 0)
+			return;
+
+		if(biome.layer != ChunkDepthID.SURFACE && biome.layer != ChunkDepthID.UNDERGROUND){
+			builder.Error("rocks: only Surface and Underground biomes have rock deposits");
+			return;
+		}
+
+		NativeArray<RockData> rocks = WorldGenerationLoader.rocks;
+		float total = 0f;
+		ushort block;
+		int rock;
+
+		for(int i=0; i < profiles.Length; i++){
+			block = builder.Block(profiles[i].block, $"rocks[{i}].block");
+			rock = -1;
+
+			for(int r=0; r < rocks.Length; r++){
+				if(rocks[r].block == block)
+					rock = r;
+			}
+
+			if(rock < 0){
+				builder.Error($"rocks[{i}].block: '{profiles[i].block}' isn't a rock of Generation/ROCKS");
+				continue;
+			}
+			if(profiles[i].amount < 0f)
+				builder.Error($"rocks[{i}].amount: can't be negative");
+
+			amounts[biome.code*rocks.Length + rock] = profiles[i].amount;
+			total += profiles[i].amount;
+		}
+
+		// Tolerates the rounding of amounts that add up to exactly the limit
+		if(total > RockNoiseDistribution.MAX_SHARE + 0.0001f)
+			builder.Error($"rocks: amounts add up to {total}, but rocks can only replace up to {RockNoiseDistribution.MAX_SHARE} of the stone");
+	}
+
+	// Outcrops that aren't listed keep a chance of 0
+	private static void BuildOutcrops(Biome biome, BiomeOutcropProfile[] profiles, GenerationBuilder builder){
+		if(profiles == null || profiles.Length == 0)
+			return;
+
+		if(biome.layer != ChunkDepthID.SURFACE){
+			builder.Error("outcrops: only Surface biomes have outcrops");
+			return;
+		}
+
+		float[] chances = new float[WorldGenerationLoader.outcrops.Length];
+		float total = 0f;
+		int outcrop;
+
+		for(int i=0; i < profiles.Length; i++){
+			outcrop = System.Array.IndexOf(WorldGenerationLoader.outcropNames, profiles[i].outcrop);
+
+			if(outcrop < 0){
+				builder.Error($"outcrops[{i}].outcrop: '{profiles[i].outcrop}' isn't an outcrop of Generation/OUTCROPS");
+				continue;
+			}
+			if(profiles[i].chance < 0f)
+				builder.Error($"outcrops[{i}].chance: can't be negative");
+
+			chances[outcrop] = profiles[i].chance;
+			total += profiles[i].chance;
+		}
+
+		// Tolerates the rounding of chances that add up to exactly 1
+		if(total > 1.0001f)
+			builder.Error($"outcrops: chances add up to {total}, but a cell only has one outcrop, so they can't go over 1");
+
+		biome.outcropChances = chances;
 	}
 
 	private static void BuildRules(Biome biome, DecorationRuleProfile[] profiles, List<DecorationRule> ruleList, List<RandomLayer> layerList, List<RandomLayerEntry> entryList, GenerationBuilder builder){

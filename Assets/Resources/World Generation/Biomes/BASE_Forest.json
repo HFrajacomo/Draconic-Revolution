@@ -66,5 +66,11 @@ Its biome code is 3, its position in BIOME_LIST. Chunks save and send that code,
                 {"block": "BASE_Dirt", "depth": 4}          // 4 voxels of BASE_Dirt
             ]
         }
+    ],
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.05},
+        {"block": "BASE_Limestone", "amount": 0.06}
     ]
 }

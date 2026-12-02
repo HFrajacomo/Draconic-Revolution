@@ -112,5 +112,17 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
                 {"block": "BASE_Snow", "depth": 2}          // 5 voxels of BASE_Snow
             ]
         }
+    ],
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.11},
+        {"block": "BASE_Limestone", "amount": 0.02}
+    ],
+
+    // Chance, from 0 to 1, that each 256x256 cell of the world has an outcrop of Generation/OUTCROPS, when the outcrop falls in this biome. A cell has one at most, so they can add up to 1
+    "outcrops": [
+        {"outcrop": "LIMESTONE_TOWERS", "chance": 0.1},
+        {"outcrop": "GABBRO_TOR", "chance": 0.2}
     ]
 }

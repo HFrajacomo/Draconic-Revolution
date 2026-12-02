@@ -29,7 +29,7 @@ Okay, we have procedurally generated numbers now. What is next?
 **Noise Maps**, of course!
 
 We can consistently generate noise fields to generate and mix different terrain traits!
-We have a total of 10 Noise Maps:
+We have a total of 11 Noise Maps:
 
  1. Base Map (base height)
  2. Erosion Map
@@ -41,6 +41,7 @@ We have a total of 10 Noise Maps:
  8. Cave Mask Map
  9. Blend Map
  10. Warp Map
+ 11. Rock Map
 
 ### The Surface
 Basic Perlin noise makes terrain out of round blobs. To get wild, Tectonic-like terrain, the Surface is built by `TerrainShape` out of 4 ideas:
@@ -148,7 +149,29 @@ Then, the floor under the fluid is covered with the profile's `fluidFloor` (sand
 
 Structures that sit on the surface (like trees) only spawn in columns that have their chunk's biome, so a forest's trees don't grow on sand that a desert pushed into it.
 
-After that, caves are dug out.
+After that, rock outcrops rise over the Surface, and then caves are dug out.
+
+### Rock Outcrops
+The `GenerateOutcropsJob` raises rock formations above the ground of some Surface biomes. Every outcrop is an entry of `OUTCROPS.json` with a voxel and one of two styles (`OutcropShape`), and any style works with any voxel:
+- `BEDDED` (Limestone): a group of towers made of horizontal beds. The towers are joined at the bottom and split by vertical joints towards the top.
+- `BLOCKY` (Gabbro): a crag of big angular blocks with a steep and a gentle side, with half buried boulders and flat slabs around it.
+
+**Where:** the Surface is split into cells of `cellSize` blocks, with one outcrop each at most (`OutcropSite`). Its position, size and angle are hashes of the world seed and the cell, and the whole outcrop stays inside the cell, so a chunk only looks at the site of its own cell. The chance of the biome **at the center of the outcrop** decides whether it spawns, so outcrops are never cut at biome borders. The `WorldGenerator` resolves the site on the main thread, and chunks it doesn't reach don't schedule the job.
+
+**Shape:** the footprint is an ellipse bent by the **Rock** Map and split into Voronoi cells, one per tower or block. Towers rise from a ground height interpolated from 4x4 terrain samples around the site, so their tops are flat even over bumpy ground. Every column is calculated on its own, from its ground and the site. The only overhangs are the ones of the beds, and they are only kept where a neighbor column supports them, so no voxel floats.
+
+**Ground:** the voxels right under the rock become the same rock (`root`), and some tops get the top voxel the column had (`cover`), like grass or snow. The height map is updated, so structures spawn on top of the outcrops. Caves run afterwards and may cut through them. Submerged columns are skipped.
+
+### Rock Deposits
+Finally, the `GenerateRocksJob` turns part of the stone left in the Surface and Underground into **Gabbro** and **Limestone**. It runs last, so grass, sand, snow, basalt and caves stay as they are, and the bare stone of mountains shows the deposits.
+
+**Shape:** each rock samples the **Rock** Map as a 3D noise with its own horizontal and vertical frequencies, and voxels above a threshold become that rock. Gabbro makes big, tall bodies, like magma that cooled underground. Limestone makes wide, flat beds, moved up and down by a slow 2D noise (`fold`), like folded strata. Where both overlap, the first rock of the list (Gabbro) wins. The noise is sampled every 4 voxels and interpolated, since deposits are much bigger than that.
+
+**Amount:** every biome profile has the share of its stone that becomes each rock (`rocks`), up to 15% for all of them together. `RockNoiseDistribution` turns a share into a noise threshold through the measured distribution of the noise, so the amounts are the real shares over a big area.
+- On the **Surface**, the amount is multiplied by a 0 to 1 spline of **Base** (`baseWeight`): high inland keeps all of its Gabbro, and beaches and low plains keep all of their Limestone. Beaches aren't a biome, so only Base can tell them apart.
+- In the **Underground**, the amount of the biome is used as it is, mixed but favoring Gabbro.
+- Below `deepHeight`, the Surface blends into the amounts of the Underground biome under it, and both layers sample the same world coordinates, so deposits continue from one layer into the other.
+- Amounts are interpolated between chunk centers, so deposits taper at biome borders instead of being cut.
 
 ## Data-Driven Generation
 
@@ -156,8 +179,8 @@ Every number, block and biome of the world generation lives in commented JSON fi
 
 |Folder|Loader|Contents|
 |--|--|--|
-|`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, caves, tunnels, the fluid floor and the climate noises|
-|`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, structure groups, ambience, rain and compression palette|
+|`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, caves, tunnels, the fluid floor and the climate noises. `ROCKS` has the shape of the rock deposits of the Surface and Underground, and `OUTCROPS` has the rock outcrops of the Surface|
+|`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, rock amounts, outcrop chances, structure groups, ambience, rain and compression palette|
 |`Ambience/`|`AmbientLoader` (Client)|One ambient profile per ambience, registered in `AMBIENT_LIST.txt`: sky, fog, clouds, color grading, lighting, sun, moon and rain look. Several biomes can share one|
 |`Structures/`|`StructureLoader` (Server)|`Standalone/`: one JSON per structure (voxels, pivot, write condition), registered in `STRUCTURE_LIST.txt`. `Group/STRUCTUREGROUPS.json`: the structure groups that biomes spawn, with the amount, chance and height of each structure|
 
@@ -194,7 +217,7 @@ In wide structures, it's common to see them taking more than one chunk. So how d
 
 Generating a chunk (`WorldGenerator.GenerateChunks`) has two steps:
 
-1. **Terrain**: terrain, decoration and caves are generated by the Burst jobs into a `ProtoChunk`, which has no structures yet.
+1. **Terrain**: terrain, decoration, caves and rock deposits are generated by the Burst jobs into a `ProtoChunk`, which has no structures yet.
 2. **Finish**: the chunk gets its terrain and the structures of every chunk around it whose structures may reach it, then runs its generation events.
 
 The `StructurePlanner` decides the structures of a chunk from its `ProtoChunk` alone (`Plan`), and stores them as `StructurePlacement`s: the structure, its rotation and its origin in world coordinates. Each spawn entry of the chunk's biome runs its attempts with its own `Unity.Mathematics.Random`, seeded by `StructureHash.ChunkSeed` from the world seed, the chunk position and the entry. A placement is accepted if it fits the terrain of its own chunk: its base block and, for **Free Space** structures, the free space inside its chunk. Accepted placements are written into a copy of that terrain, so later structures of the chunk see them.
