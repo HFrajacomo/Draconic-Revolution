@@ -468,11 +468,11 @@ public class PlayerRaycast : MonoBehaviour
 			StreamWriter file = new StreamWriter("SavedStruct.txt", append:true);
 
 			file.WriteLine("Blocks:\n");
-			file.WriteLine(Compression.FormatPrereadInformation(sbBlock.ToString()));
+			file.WriteLine(Compression.FormatPrereadInformation(sbBlock.ToString(), false));
 			file.WriteLine("\n\nHP:\n");
-			file.WriteLine(Compression.FormatPrereadInformation(sbHp.ToString()));
+			file.WriteLine(Compression.FormatPrereadInformation(sbHp.ToString(), true));
 			file.WriteLine("\n\nState:\n");
-			file.WriteLine(Compression.FormatPrereadInformation(sbState.ToString()));
+			file.WriteLine(Compression.FormatPrereadInformation(sbState.ToString(), true));
 			file.WriteLine("\nSizes: " + sizeX + " | " + sizeY + " | " + sizeZ + "		[" + sizeX*sizeY*sizeZ + "]\n\n\n\n");
 			file.Close();
 		}

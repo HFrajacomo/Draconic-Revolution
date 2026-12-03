@@ -7,7 +7,7 @@ Its biome code is 16, its position in BIOME_LIST. Chunks save and send that code
     "layer": "HELL",                                        // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
     "ambience": "BASE_Hell",                                // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": false,                               // Whether rain falls in this biome
-    "compressionPalette": "BASIC",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
+    "compressionPalette": "BASIC",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Small_Bone_Formation",
         "BASE_Hell_Ores"

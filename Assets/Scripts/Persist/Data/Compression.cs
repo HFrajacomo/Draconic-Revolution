@@ -32,20 +32,22 @@ public static class Compression{
 
 
 	// Pallete Initializers
-	private static ushort[] basicArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] grasslandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] oceanArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] forestArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] icelandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Snow"), VoxelLoader.GetBlockID("BASE_Ice"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] sandlandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Sandstone"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), ushort.MaxValue/2};
-	private static ushort[] hellArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Hell_Marble"), VoxelLoader.GetBlockID("BASE_Lava"), VoxelLoader.GetBlockID("BASE_Basalt"), VoxelLoader.GetBlockID("BASE_Bone"), ushort.MaxValue/2};
-	private static ushort[] coreArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Moonstone"), ushort.MaxValue/2};
+	private static ushort[] basicArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] grasslandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] oceanArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] forestArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] icelandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Snow"), VoxelLoader.GetBlockID("BASE_Ice"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] taigaArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Cold_Grass"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] sandlandsArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Sandstone"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] savannahArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Sand"), VoxelLoader.GetBlockID("BASE_Dry_Grass"), VoxelLoader.GetBlockID("BASE_Sandstone"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Gabbro"), VoxelLoader.GetBlockID("BASE_Limestone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] hellArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Hell_Marble"), VoxelLoader.GetBlockID("BASE_Lava"), VoxelLoader.GetBlockID("BASE_Basalt"), VoxelLoader.GetBlockID("BASE_Bone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
+	private static ushort[] coreArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Moonstone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
 
 	private static ushort[] structureArray =
 						 new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Iron_Ore"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"),
 										VoxelLoader.GetBlockID("BASE_Coal_Ore"), VoxelLoader.GetBlockID("BASE_Copper_Ore"), VoxelLoader.GetBlockID("BASE_Tin_Ore"), VoxelLoader.GetBlockID("BASE_Aluminium_Ore"),
 										VoxelLoader.GetBlockID("BASE_Magnetite_Ore"), VoxelLoader.GetBlockID("BASE_Emerium_Ore"), VoxelLoader.GetBlockID("BASE_Gold_Ore"), VoxelLoader.GetBlockID("BASE_Cobalt_Ore"), VoxelLoader.GetBlockID("BASE_Ardite_Ore"), VoxelLoader.GetBlockID("BASE_Grandium_Ore"),
-										VoxelLoader.GetBlockID("BASE_Steonyx_Ore"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Bone")}; 
+										VoxelLoader.GetBlockID("BASE_Steonyx_Ore"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Bone"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves")}; 
 
 	private static ushort[] metadataArray = new ushort[]{0, 1, ushort.MaxValue};
 
@@ -55,7 +57,9 @@ public static class Compression{
 	public static readonly NativeParallelHashSet<ushort> oceanPallete;
 	public static readonly NativeParallelHashSet<ushort> forestPallete;
 	public static readonly NativeParallelHashSet<ushort> icelandsPallete;
+	public static readonly NativeParallelHashSet<ushort> taigaPallete;
 	public static readonly NativeParallelHashSet<ushort> sandlandsPallete;
+	public static readonly NativeParallelHashSet<ushort> savannahPallete;
 	public static readonly NativeParallelHashSet<ushort> hellPallete;
 	public static readonly NativeParallelHashSet<ushort> corePallete;
 	public static readonly NativeParallelHashSet<ushort> structurePallete;
@@ -88,9 +92,19 @@ public static class Compression{
 			icelandsPallete.Add((ushort)icelandsArray[i]);
 		}
 
+		taigaPallete = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
+		for(int i = 0; i < taigaArray.Length; i++){
+			taigaPallete.Add((ushort)taigaArray[i]);
+		}
+
 		sandlandsPallete = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
 		for(int i = 0; i < sandlandsArray.Length; i++){
 			sandlandsPallete.Add((ushort)sandlandsArray[i]);
+		}
+
+		savannahPallete = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
+		for(int i = 0; i < savannahArray.Length; i++){
+			savannahPallete.Add((ushort)savannahArray[i]);
 		}
 
 		hellPallete = new NativeParallelHashSet<ushort>(0, Allocator.Persistent);
@@ -125,7 +139,9 @@ public static class Compression{
 		oceanPallete.Dispose();
 		forestPallete.Dispose();
 		icelandsPallete.Dispose();
+		taigaPallete.Dispose();
 		sandlandsPallete.Dispose();
+		savannahPallete.Dispose();
 		hellPallete.Dispose();
 		corePallete.Dispose();
 		structurePallete.Dispose();
@@ -434,8 +450,8 @@ public static class Compression{
 		return output;
 	}
 
-	// Formats and compresses structure input from PreRead operation
-	public static string FormatPrereadInformation(string st){
+	// Formats and compresses structure input from PreRead operation. HP and State are loaded with another palette than the blocks
+	public static string FormatPrereadInformation(string st, bool isMetadata){
 		StringBuilder sb = new StringBuilder();
 
 		List<ushort> outputList = new List<ushort>();
@@ -443,10 +459,10 @@ public static class Compression{
 
 		foreach(string s in splitted){
 			if(s != "")
-				outputList.Add((ushort)Convert.ToInt16(s));
+				outputList.Add(Convert.ToUInt16(s));
 		}
 
-		ushort[] compressedOutput = Compression.CompressStructureBlocks(outputList.ToArray());
+		ushort[] compressedOutput = isMetadata ? Compression.CompressStructureMetadata(outputList.ToArray()) : Compression.CompressStructureBlocks(outputList.ToArray());
 
 		sb.Append("{");
 		for(int i=0; i < compressedOutput.Length; i++){
@@ -487,8 +503,14 @@ public static class Compression{
 			case Pallete.ICELANDS:
 				return Compression.icelandsPallete;
 
+			case Pallete.TAIGA:
+				return Compression.taigaPallete;
+
 			case Pallete.SANDLANDS:
 				return Compression.sandlandsPallete;
+
+			case Pallete.SAVANNAH:
+				return Compression.savannahPallete;
 
 			case Pallete.HELL:
 				return Compression.hellPallete;
@@ -537,7 +559,9 @@ public enum Pallete
 	OCEAN,
 	FOREST,
 	ICELANDS,
+	TAIGA,
 	SANDLANDS,
+	SAVANNAH,
 	HELL,
 	CORE,
 	STRUCTUREBLOCKS,

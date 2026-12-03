@@ -25,7 +25,7 @@ Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger 
                 "octaves": 2                    // Detail layers of the folds
             },
 
-            // Surface Base -> how much of the biome's amount is used, from 0 to 1. Base goes from oceans (-1) to the coast (-0.14) and high inland (1), where mountains are
+            // Surface Base -> how much of the biome's amount is used, from 0 to 1. Base goes from oceans (-1) to the coast (-0.3) and high inland (1), where mountains are
             "baseWeight": {
                 "mode": "MONOTONE",             // Curve between the knots
                 "roundUp": false,               // Whether the result is rounded up

@@ -7,7 +7,7 @@ Its biome code is 2, its position in BIOME_LIST. Chunks save and send that code,
     "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
     "ambience": "BASE_Ocean",                               // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                                // Whether rain falls in this biome
-    "compressionPalette": "OCEAN",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
+    "compressionPalette": "OCEAN",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Surface_Ores",
         "BASE_AuraFew",
@@ -19,13 +19,50 @@ Its biome code is 2, its position in BIOME_LIST. Chunks save and send that code,
     Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
     */
     "climate": [
+        // Sea, up to the coast
         {
-            "baseNoise": [-1, -0.05],                        // Base: oceans (-1) to inland (1)
+            "baseNoise": [-1, -0.33],                       // Base: oceans (-1) to inland (1)
             "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 0.2],                      // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-0.4, 1],                       // Temperature: cold (-1) to hot (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-0.35, 1],                      // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 0                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Beaches: low ground along the coast
+        {
+            "baseNoise": [-0.33, -0.3],                     // Base: oceans (-1) to inland (1)
+            "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-0.35, 1],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Flooded valleys near the coast. They win over the land biomes
+        {
+            "baseNoise": [-0.15, 0.06],                     // Base: oceans (-1) to inland (1)
+            "erosion": [0, 1],                              // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, -0.35],                    // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-0.35, 1],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Deep flooded valleys, where the land is still low
+        {
+            "baseNoise": [-0.15, 0.11],                     // Base: oceans (-1) to inland (1)
+            "erosion": [-0.3, 1],                           // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, -0.6],                     // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-0.35, 1],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Deep flooded valleys of rugged land, further inland
+        {
+            "baseNoise": [-0.2, 0.16],                      // Base: oceans (-1) to inland (1)
+            "erosion": [0.1, 1],                            // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, -0.6],                     // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-0.35, 1],                      // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
         }
     ],
 

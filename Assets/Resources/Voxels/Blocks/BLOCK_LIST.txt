@@ -68,3 +68,5 @@ BASE_Quartz_Ore
 BASE_Quartz_Plain
 BASE_Basalt_Bricks
 BASE_Obsidian
+BASE_Cold_Grass
+BASE_Dry_Grass

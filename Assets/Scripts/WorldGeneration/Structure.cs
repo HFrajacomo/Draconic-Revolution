@@ -39,6 +39,7 @@ public class Structure
     private ushort[] blocks;
     private ushort[] hps;
     private ushort[] states;
+    private ushort[] turnedStates; // States when rotated by 90 or 270 degrees. Same array as states if no block changes
     private FillType fillType;
     private ushort[] overwriteCodes;
     private HashSet<ushort> baseCodes;
@@ -51,6 +52,7 @@ public class Structure
         this.blocks = Compression.DecompressStructureBlocks(blockdata_raw, this.sizeX, this.sizeY, this.sizeZ);
         this.hps = Compression.DecompressStructureMetadata(hpdata_raw, this.sizeX, this.sizeY, this.sizeZ);
         this.states = Compression.DecompressStructureMetadata(statedata_raw, this.sizeX, this.sizeY, this.sizeZ);
+        this.turnedStates = TurnStates();
 
         if(this.fillType == FillType.SpecificOverwrite){
             this.overwriteCodes = new ushort[this.overwriteBlocks.Length];
@@ -170,6 +172,7 @@ public class Structure
         int chunkY = chunk.y*Chunk.chunkDepth;
         int chunkZ = chunk.z*Chunk.chunkWidth;
         int x0, x1, y0, y1, z0, z1, minX, minY, minZ;
+        ushort[] placedStates = (p.rotation & 1) == 0 ? this.states : this.turnedStates;
         int index, structIndex;
         ushort block;
 
@@ -195,7 +198,7 @@ public class Structure
                     if(hp != null)
                         hp[index] = this.hps[structIndex];
                     if(state != null)
-                        state[index] = this.randomStates ? StructureHash.RandomState(x, y, z, worldSeed, this.states[structIndex]) : this.states[structIndex];
+                        state[index] = this.randomStates ? StructureHash.RandomState(x, y, z, worldSeed, placedStates[structIndex]) : placedStates[structIndex];
                 }
             }
         }
@@ -252,6 +255,33 @@ public class Structure
         }
 
         return sx*this.sizeZ*this.sizeY + y*this.sizeZ + sz;
+    }
+
+    // Swaps the X and Z axis of the rotatable blocks (see BlockAxis)
+    private ushort[] TurnStates(){
+        ushort[] turned = this.states;
+        ushort state;
+
+        // Random states are picked when placing, so they have no axis
+        if(this.randomStates)
+            return turned;
+
+        for(int i=0; i < this.blocks.Length; i++){
+            if(this.blocks[i] > ushort.MaxValue/2 || !VoxelLoader.GetBlock(this.blocks[i]).needsRotation)
+                continue;
+
+            state = BlockAxis.Turn(this.states[i]);
+
+            if(state == this.states[i])
+                continue;
+
+            if(turned == this.states)
+                turned = (ushort[])this.states.Clone();
+
+            turned[i] = state;
+        }
+
+        return turned;
     }
 
     private bool IsOverwritable(ushort block){

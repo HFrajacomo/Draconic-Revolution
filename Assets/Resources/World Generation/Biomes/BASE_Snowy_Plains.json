@@ -7,7 +7,7 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
     "ambience": "BASE_Snow",                                // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                                // Whether rain falls in this biome
-    "compressionPalette": "ICELANDS",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
+    "compressionPalette": "ICELANDS",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Silverwood_Trees",
         "BASE_Pine_Trees",
@@ -23,11 +23,12 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
     */
     "climate": [
+        // Low land. The other biomes take its rugged parts
         {
-            "baseNoise": [-0.2, 1],                         // Base: oceans (-1) to inland (1)
+            "baseNoise": [-0.33, 0.3],                      // Base: oceans (-1) to inland (1)
             "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, -0.4],                      // Temperature: cold (-1) to hot (1)
+            "temperature": [-1, -0.35],                     // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 0                                   // Higher wins where boxes of different biomes overlap
         }

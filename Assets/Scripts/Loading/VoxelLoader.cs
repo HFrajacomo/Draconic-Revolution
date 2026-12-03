@@ -142,6 +142,7 @@ public class VoxelLoader : BaseLoader {
             BlockEncyclopediaECS.blockInvisible[i] = blockBook[i].invisible;
             BlockEncyclopediaECS.blockMaterial[i] = blockBook[i].shaderIndex;
             BlockEncyclopediaECS.blockTiles[i] = new int3(blockBook[i].GetTextureTop(), blockBook[i].GetTextureBottom(), blockBook[i].GetTextureSide());
+            BlockEncyclopediaECS.blockNeedRotation[i] = blockBook[i].needsRotation;
             BlockEncyclopediaECS.blockWashable[i] = blockBook[i].washable;
             BlockEncyclopediaECS.blockAffectLight[i] = blockBook[i].affectLight;
             BlockEncyclopediaECS.blockLuminosity[i] = blockBook[i].luminosity;

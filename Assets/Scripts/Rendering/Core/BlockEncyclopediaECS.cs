@@ -24,6 +24,7 @@ public static class BlockEncyclopediaECS {
 	public static NativeArray<int3> blockTiles; // [tileTop, tileBottom, tileSide]
 	public static NativeArray<Vector3> objectScaling;
 	public static NativeArray<Vector3> hitboxScaling;
+	public static NativeArray<bool> blockNeedRotation;
 	public static NativeArray<bool> objectNeedRotation;
 	public static NativeArray<bool> blockWashable;
 	public static NativeArray<bool> objectWashable;
@@ -60,6 +61,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.blockTiles = new NativeArray<int3>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectScaling = new NativeArray<Vector3>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.hitboxScaling = new NativeArray<Vector3>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);		
+		BlockEncyclopediaECS.blockNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
@@ -91,6 +93,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.blockTiles.Dispose();
 		BlockEncyclopediaECS.objectScaling.Dispose();
 		BlockEncyclopediaECS.hitboxScaling.Dispose();
+		BlockEncyclopediaECS.blockNeedRotation.Dispose();
 		BlockEncyclopediaECS.objectNeedRotation.Dispose();
 		BlockEncyclopediaECS.blockWashable.Dispose();
 		BlockEncyclopediaECS.objectWashable.Dispose();

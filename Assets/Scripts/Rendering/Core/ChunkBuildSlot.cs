@@ -229,6 +229,7 @@ public class ChunkBuildSlot{
 			records = records.AsReader(),
 			state = this.state,
 			blockTiles = BlockEncyclopediaECS.blockTiles,
+			blockNeedRotation = BlockEncyclopediaECS.blockNeedRotation,
 
 			loadAssetList = this.loadAssetList,
 			assetCoordinates = this.assetCoordinates,

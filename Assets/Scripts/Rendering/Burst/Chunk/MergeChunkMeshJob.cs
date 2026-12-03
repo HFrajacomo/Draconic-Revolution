@@ -21,6 +21,8 @@ public struct MergeChunkMeshJob : IJob{
 	public NativeArray<ushort> state;
 	[ReadOnly]
 	public NativeArray<int3> blockTiles;
+	[ReadOnly]
+	public NativeArray<bool> blockNeedRotation;
 
 	// Objects
 	public NativeList<int3> loadAssetList;
@@ -112,6 +114,7 @@ public struct MergeChunkMeshJob : IJob{
 		int dir = record.dir;
 		ShaderIndex renderThread = (ShaderIndex)record.material;
 		Vector3 position = new Vector3(x, y+(pos.y*Chunk.chunkDepth), z);
+		bool turned = false;
 
 		if(renderThread == ShaderIndex.WATER || renderThread == ShaderIndex.LAVA){
 			BuildChunkJob.VertsByState(cacheCubeVert, dir, state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z], position);
@@ -119,7 +122,13 @@ public struct MergeChunkMeshJob : IJob{
 		}
 		else{
 			BuildChunkJob.faceVertices(cacheCubeVert, dir, 0.5f, position);
-			AddTexture(cacheCubeUV, dir, record.block);
+			int axis = BlockAxis.Y;
+
+			if(blockNeedRotation[record.block])
+				axis = BlockAxis.GetAxis(state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z]);
+
+			turned = IsTurned(dir, axis);
+			AddTexture(cacheCubeUV, dir, record.block, axis, turned);
 		}
 
 		if(renderThread == ShaderIndex.OPAQUE || renderThread == ShaderIndex.ICE)
@@ -144,7 +153,7 @@ public struct MergeChunkMeshJob : IJob{
 
 		normals.AddRange(cacheCubeNormal);
 
-		CalculateTangent(cacheCubeTangent, dir);
+		CalculateTangent(cacheCubeTangent, dir, turned);
 		tangents.AddRange(cacheCubeTangent);
 
 		switch(renderThread){
@@ -220,16 +229,47 @@ public struct MergeChunkMeshJob : IJob{
 		decalUVs.Add(new Vector2(xMin + xSize, 0));
 	}
 
+	// Direction a face of a rotated block would have if the block was pointing up. Only tells top, bottom and sides apart
+	private int GetTextureDirection(int dir, int axis){
+		if(axis == BlockAxis.Y)
+			return dir;
+		if(dir == (axis == BlockAxis.X ? 1 : 0))
+			return 4;
+		if(dir == (axis == BlockAxis.X ? 3 : 2))
+			return 5;
+
+		return 0;
+	}
+
+	// Side textures go up along V. Faces whose U runs along the axis of the block need their texture turned by 90 degrees
+	private bool IsTurned(int dir, int axis){
+		if(axis == BlockAxis.X)
+			return dir != 1 && dir != 3;
+		if(axis == BlockAxis.Z)
+			return dir == 1 || dir == 3;
+
+		return false;
+	}
+
 	// Sets UV mapping for a direction
-	private void AddTexture(NativeArray<Vector3> array, int dir, ushort blockCode){
+	private void AddTexture(NativeArray<Vector3> array, int dir, ushort blockCode, int axis, bool turned){
+		int textureDir = GetTextureDirection(dir, axis);
 		int textureID;
 
-		if(dir == 4)
+		if(textureDir == 4)
 			textureID = blockTiles[blockCode].x;
-		else if(dir == 5)
+		else if(textureDir == 5)
 			textureID = blockTiles[blockCode].y;
 		else
 			textureID = blockTiles[blockCode].z;
+
+		if(turned){
+			array[0] = new Vector3(1, 1, textureID);
+			array[1] = new Vector3(1, 0, textureID);
+			array[2] = new Vector3(0, 0, textureID);
+			array[3] = new Vector3(0, 1, textureID);
+			return;
+		}
 
 		array[0] = new Vector3(0, 1, textureID);
 		array[1] = new Vector3(1, 1, textureID);
@@ -270,10 +310,19 @@ public struct MergeChunkMeshJob : IJob{
 		normals[3] = normal;
 	}
 
-	private void CalculateTangent(NativeArray<Vector4> tangents, int dir){
+	// Follows the U direction of the texture. Turned textures have it where V was
+	private void CalculateTangent(NativeArray<Vector4> tangents, int dir, bool turned){
 		Vector4 tangent;
 
-		if(dir == 0)
+		if(turned){
+			if(dir == 4)
+				tangent = new Vector4(0, 0, -1, -1);
+			else if(dir == 5)
+				tangent = new Vector4(0, 0, 1, -1);
+			else
+				tangent = new Vector4(0, 1, 0, -1);
+		}
+		else if(dir == 0)
 			tangent = new Vector4(-1, 0, 0, -1);
 		else if(dir == 1)
 			tangent = new Vector4(0, 0, 1, -1);

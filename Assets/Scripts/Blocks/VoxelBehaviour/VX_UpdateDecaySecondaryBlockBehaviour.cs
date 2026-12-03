@@ -92,15 +92,12 @@ public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
 					break;
 				}
 
-				if(state != 0)
-					continue;
-
-				if(block == this.mainBlockCode){
+				if(block == this.mainBlockCode && VX_TreeBehaviour.IsNaturalLog(state)){
 					supported = true;
 					break;
 				}
 
-				if(block == this.thisBlockCode && this.visited.Add(neighbor))
+				if(block == this.thisBlockCode && state == 0 && this.visited.Add(neighbor))
 					this.queue.Add(new int4(neighbor, current.w - 1));
 			}
 		}

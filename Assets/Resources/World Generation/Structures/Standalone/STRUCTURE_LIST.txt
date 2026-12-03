@@ -79,3 +79,5 @@ BASE_IronwoodSmallA
 BASE_IronwoodMediumA
 BASE_DesertWillowSmallA
 BASE_DesertWillowMediumA
+BASE_Pine_Tree_Fallen_Small
+BASE_Pine_Tree_Fallen_Medium

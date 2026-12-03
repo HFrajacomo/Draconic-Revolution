@@ -8,3 +8,4 @@ BASE_Caverns
 BASE_Ice_Caverns
 BASE_Hell
 BASE_Core
+BASE_Taiga

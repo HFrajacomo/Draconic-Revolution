@@ -64,7 +64,7 @@ The following is a list of information every block and object has that affects h
 6. Seamless -- If should render neighbor voxel faces if they are the same block
 7. Luminosity -- the amount of light this block emanates and the state offset for it to emit light
 8. Washable -- if this block can be destroyed by flowing liquids
-9. NeedsRotation -- if this block has rotation necessities
+9. NeedsRotation -- if this block has rotation necessities. Blocks with it keep the axis their top points along (Y, X or Z) in bits 1 and 2 of their state (see `BlockAxis`)
 10. DrawRegardless -- if this block should be rendered regardless of any rule set on the Renderer
 11. ShaderIndex -- the Shader this block should be rendered in
 
@@ -88,6 +88,7 @@ A build goes through these steps:
 2. **BuildChunkJob:** finds the visible block faces, decals and Objects of the chunk, calculating the light of every face. It runs in parallel, one slice per x coordinate, each writing `MeshRecord`s to its own buffer of a `NativeStream`.
 3. **MergeChunkMeshJob:** turns the records into the vertex and triangle lists, reading the slices in order, so the mesh is the same as building it in a single pass. It also keeps only the first record of each Object and marks every collidable face (Opaque and Ice blocks).
    Two different transparent blocks that touch both draw their face on the shared plane, and their double-sided materials would z-fight. So, as a standard, every face of a **liquid** voxel that touches a non-liquid transparent block (like Ice or Leaves) is pulled `LIQUID_INSET` into the liquid. `BuildChunkJob` flags those faces in their `MeshRecord` (`inset`), using the `liquid` flag of the block, so any new liquid follows it. Only vertex positions change, nothing else sent to the GPU.
+   Blocks with `needsRotation` get their top and bottom textures on the faces along their axis. The side texture is turned by 90 degrees, along with its tangent, on the faces where it wouldn't follow the axis. Only UV and tangent values change, so nothing else is sent to the GPU.
 4. **PrepareAssetsJob:** appends the Object meshes and their hitboxes, reading them from `ObjectMeshTables`, which concatenates every Object mesh once, when the game scene loads. Animated Objects only get their hitbox here, plus their light and, if solid, their hitbox as collision (see [Animated Objects](#animated-objects)).
 5. **GreedyColliderJob:** builds the collider by merging the marked faces of each layer into the largest possible rectangles (greedy meshing), then appends the geometry of Solid Objects and the hitboxes of solid Animated Objects. A flat 16x16 floor becomes 2 triangles instead of 512, so colliders are much cheaper to cook and to query.
 6. **WriteChunkMeshJob:** writes the render (8 submeshes), collider, decal, raycast and rain meshes straight into a `Mesh.MeshDataArray`, along with their bounds. The rain mesh holds only the Leaves and Water faces. Its collider is on the `RainCollidable` layer (13), which collides with no other layer, so rain particles can splash on leaves and water while players and entities go through them. `CheckLoadEventJob` runs alongside these jobs when the build needs to send load events.

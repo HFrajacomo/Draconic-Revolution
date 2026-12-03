@@ -52,7 +52,7 @@ Basic Perlin noise makes terrain out of round blobs. To get wild, Tectonic-like 
 
 	**Slopes depend on Erosion:** the sharpness comes from a spline of Erosion, so hillsides are gradual up to medium Erosion and get steeper towards alpine terrain. Mountains blend between a wide ridge field (gentle slopes) and a narrow one (steep slopes), also by an Erosion spline: foothill ranges are broad, and alpine ranges are sharp.
  4. **Nested splines:** the final height is a sum of splines:
-	- **Base** sets the base height: ocean floor, coast (around -0.14) and inland. Past a narrow coastal shelf the ocean drops fast, so most of it is deep water. Flat and steep segments of its spline add landforms along the Base contours: an undersea ridge, wide beaches, inland plains ending in an escarpment, and upland and high plateaus.
+	- **Base** sets the base height: ocean floor, coast (around -0.3) and inland. Past a narrow coastal shelf the ocean drops fast, so most of it is deep water. Flat and steep segments of its spline add landforms along the Base contours: an undersea ridge, wide beaches, inland plains ending in an escarpment, and upland and high plateaus.
 	- **Hills and valleys** come from a Peaks and Valleys spline that is itself chosen by **Erosion**. Every Erosion key has its own spline, and the result blends the 2 around the Erosion value. Each erosion range has its own landform: gentle plains, benched hills, terraced hills, mesas, deep valleys, canyons and alpine peaks. Valleys that dig below sea level flood into long lakes and inlets.
 	- **Mountains** are ridged crests whose height is a spline of Erosion. They only grow inland, on peak bands.
 	- A little **detail** noise, stronger on rugged land.
@@ -75,7 +75,7 @@ The biome is picked with **multi-noise climate boxes**: every biome profile list
  1. Among the boxes of the chunk's layer that contain the 5 values, the one with the highest priority wins. On ties, the biome that comes first in `BIOME_LIST` wins.
  2. If no box contains them, the biome with the nearest box wins.
 
-Priorities make it easy to lay biomes over each other. On the Surface, for example, Plains, Snowy Plains and Desert cover all the land at priority 0, Forests take the rugged inland at priority 1 and the Highlands take the mountain bands at priority 2. The shipped boxes reproduce the old Base/Erosion and Temperature/Humidity tables exactly.
+Priorities make it easy to lay biomes over each other. On the Surface, the seas, Plains and Snowy Plains have priority 0, forests (hilly land) 1, Taiga and Desert (climates) 2, and the Highlands (mountains) 3. Beaches and flooded valleys belong to the oceans at priority 4, so land biomes don't spread into the water. Together the boxes cover every value, so no chunk falls back to the nearest one. The boxes of the other layers reproduce the old Base/Erosion and Temperature/Humidity tables.
 
 ### The Underground
 To dig out caves, lots of techniques were planned: **simple 3D perlin subtraction, Topology Analysis State Machine Cluster™** (TASMC, which was discarded, but deserved a Game Detail document of its own!) **and Conditional Noise Slices**. None of them achieved the desired result.

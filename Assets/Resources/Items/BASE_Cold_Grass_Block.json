@@ -1,0 +1,35 @@
+{
+    "codename": "BASE_Cold_Grass_Block",
+    "name":  "Cold Grass Block",
+    "memoryType": 1,
+    "stacksize": 50,
+    "hasDurability": false
+}
+--->Behaviours
+{
+    "onCreateAction": "IT_GetItemActionBehaviour",
+    "onUseClient": "IT_PlaceBlockBehaviour"
+}
+--->IT_GetItemActionBehaviour
+{
+    "name": "BASE_BlockPlace",
+    "actionArguments": {
+        "data": [
+            {
+                "evt": "EA_PlaceBlockBehaviour",
+                "arguments": [
+                    {
+                        "key": "blockName",
+                        "value": "BASE_Cold_Grass"
+                    }
+                ]
+            }
+        ]
+    }
+}
+--->IT_PlaceBlockBehaviour
+{
+    "blockName": "BASE_Cold_Grass"
+}
+--->Type
+Item

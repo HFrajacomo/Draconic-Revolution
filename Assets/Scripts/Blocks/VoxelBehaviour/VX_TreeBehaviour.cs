@@ -270,6 +270,11 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 	}
 
 	private bool IsTreeWood(ushort block, ushort state){
-		return block == this.thisCode && state == 0;
+		return block == this.thisCode && IsNaturalLog(state);
+	}
+
+	// The first bit of a log's state is on if it was placed by a player. The other ones are its axis (see BlockAxis)
+	public static bool IsNaturalLog(ushort state){
+		return (state & 1) == 0;
 	}
 }

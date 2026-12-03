@@ -20,3 +20,4 @@ BASE_Volcanic_Highlands
 BASE_Bone_Valley
 BASE_Deep_Cliff
 BASE_Core
+BASE_Taiga

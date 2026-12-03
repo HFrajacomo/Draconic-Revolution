@@ -37,7 +37,7 @@ Create *BASE_Mushroom_Fields.json* in the same folder. The JSON can have `//` an
     "layer": "SURFACE",                     // SURFACE, UNDERGROUND, HELL or CORE
     "ambience": "BASE_Plains",              // Ambient profile, by name (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                // Whether rain falls in this biome
-    "compressionPalette": "GRASSLANDS",     // BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
+    "compressionPalette": "GRASSLANDS",     // BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
     "structureGroups": ["BASE_Dirt_Patches", "BASE_Surface_Ores"],
 
     "climate": [
@@ -79,7 +79,7 @@ A box is a `[min, max)` range for each value (a range ending at 1 includes 1), a
 1. Among the boxes of the chunk's layer that contain its values, the one with the highest `priority` wins. On ties, the biome that comes first in *BIOME_LIST* wins.
 2. If no box contains them, the biome with the nearest box wins.
 
-So to carve a new biome out of existing ones, give it a box with a higher priority than theirs. The Surface uses priority 0 for the default land (Plains, Snowy Plains, Desert), 1 for forests, 2 for highlands, and the oceans don't overlap the land. Every layer needs at least one biome.
+So to carve a new biome out of existing ones, give it a box with a higher priority than theirs. The Surface uses priority 0 for the seas, Plains and Snowy Plains, 1 for forests, 2 for Taiga and Desert, 3 for the Highlands, and 4 for the beaches and flooded valleys of the oceans. Use baseNoise, erosion and peaksValleys to match the terrain, and temperature and humidity for the climate: a biome that ignores the first 3 also spawns on seas and mountains. `DevScripts/Analysis/biome_distribution.py` shows the result. Every layer needs at least one biome.
 
 ## Decoration rules
 

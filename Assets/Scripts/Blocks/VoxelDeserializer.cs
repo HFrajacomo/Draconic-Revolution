@@ -350,6 +350,8 @@ public static class VoxelDeserializer {
 				return JsonUtility.FromJson<VX_InteractSoundSequenceBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_PlaceSetStateBehaviour":
 				return JsonUtility.FromJson<VX_PlaceSetStateBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
+			case "VX_PlaceAxisBehaviour":
+				return JsonUtility.FromJson<VX_PlaceAxisBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_TorchBehaviour":
 				return JsonUtility.FromJson<VX_TorchBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_UpdateDecaySecondaryBlockBehaviour":

@@ -35,3 +35,21 @@ Open the *Assets\Resources\Textures\Voxels\Blocks\BLOCK_LIST.txt* file and appen
 ## Registering Normal Map (Optional)
 
 In this version of Draconic Revolution, normal maps are generated from the texture. But you can adjust the normal intensity in the *Assets\Resources\Textures\Voxels\Blocks\NORMAL_INTENSITY.txt*. In this file, you can reference the block id, followed by a tab and the normal intensity. It is recommended to keep values in-between 0 and 2. If a block has no entry in the normal intensity, that means its intensity is 1.
+
+## Making the Block Rotatable (Optional)
+
+Blocks like logs can point along the Y, X or Z axis. To do that, in the block's JSON:
+
+1. Set `"needsRotation": true`.
+2. Add `"onPlayerPlace": "VX_PlaceAxisBehaviour"` to its behaviours, with its section:
+
+```
+--->VX_PlaceAxisBehaviour
+{
+    "uprightPitch": 45
+}
+```
+
+When placed, the block points up if the player is looking at least `uprightPitch` degrees up or down. Otherwise, it lies along their view (X or Z). The clicked face doesn't matter.
+
+The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.

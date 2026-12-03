@@ -432,6 +432,65 @@
 			]
 		},
 		{
+			"name": "BASE_Taiga_Pine_Trees",
+			"structData": [
+				{
+					"structName": "BASE_PineMediumA",
+					"quantity": 3,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineMediumB",
+					"quantity": 3,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineSmallA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBigA",
+					"quantity": 1,
+					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_Small",
+					"quantity": 1,
+					"chance": 0.25,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_Medium",
+					"quantity": 1,
+					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
 			"name": "BASE_Silverwood_Trees",
 			"structData": [
 				{
