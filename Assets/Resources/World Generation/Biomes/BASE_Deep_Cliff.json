@@ -36,13 +36,5 @@ Its biome code is 18, its position in BIOME_LIST. Chunks save and send that code
         FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
-    "decoration": [
-        {
-            "type": "FLUID_FILL",                           // Fills the chunk with the fluid block up to the level
-            "block": "BASE_Lava",                           // Fluid voxel
-            "level": 136,                                   // Height the fluid fills up to
-            "fillMode": "FROM_FLOOR",                       // FROM_FLOOR fills everything from the ground up, ALL_AIR only fills air voxels
-            "onlyAtBorders": true                           // Whether only chunks next to another biome are filled
-        }
-    ]
+    "decoration": []
 }

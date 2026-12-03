@@ -16,10 +16,13 @@ public class TimeOfDay : MonoBehaviour
     public static readonly int ticksForHours = ticksForMinute*60;
     public static readonly int ticksForDays = ticksForHours*24;
 
+    // Hour of day 0 in which new worlds start
+    public static readonly byte START_HOUR = 6;
+
     private float faketicks = 0f;
 	public float ticks = 0f;
 	public byte minutes = 0;
-	public byte hours = 6;
+	public byte hours = START_HOUR;
 	public uint days = 0;
     private byte[] timeArray = new byte[7];
     public bool LOCKTIME = true;

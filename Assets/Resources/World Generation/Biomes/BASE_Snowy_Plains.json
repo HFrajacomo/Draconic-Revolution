@@ -9,6 +9,7 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     "naturalDampness": true,                                // Whether rain falls in this biome
     "compressionPalette": "ICELANDS",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Silverwood_Trees",
         "BASE_Pine_Trees",
         "BASE_Dirt_Patches",
         "BASE_Surface_Ores",
@@ -63,6 +64,6 @@ Its biome code is 5, its position in BIOME_LIST. Chunks save and send that code,
     // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.02},
-        {"block": "BASE_Limestone", "amount": 0.10}
+        {"block": "BASE_Limestone", "amount": 0.05}
     ]
 }

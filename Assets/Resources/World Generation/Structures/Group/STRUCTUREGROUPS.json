@@ -6,7 +6,7 @@
 				{
 					"structName": "BASE_SmallOakA",
 					"quantity": 1,
-					"chance": 0.1,
+					"chance": 0.035,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -15,7 +15,7 @@
 				{
 					"structName": "BASE_SmallOakB",
 					"quantity": 1,
-					"chance": 0.1,
+					"chance": 0.035,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -24,7 +24,7 @@
 				{
 					"structName": "BASE_MediumOakSimpleA",
 					"quantity": 1,
-					"chance": 0.05,
+					"chance": 0.02,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -33,7 +33,25 @@
 				{
 					"structName": "BASE_MediumOakSimpleB",
 					"quantity": 1,
-					"chance": 0.05,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallBeechA",
+					"quantity": 1,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallBeechB",
+					"quantity": 1,
+					"chance": 0.02,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -47,7 +65,7 @@
 				{
 					"structName": "BASE_SmallOakA",
 					"quantity": 1,
-					"chance": 0.08,
+					"chance": 0.06,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -56,7 +74,7 @@
 				{
 					"structName": "BASE_SmallOakB",
 					"quantity": 1,
-					"chance": 0.08,
+					"chance": 0.06,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -65,7 +83,7 @@
 				{
 					"structName": "BASE_MediumOakSimpleA",
 					"quantity": 1,
-					"chance": 0.03,
+					"chance": 0.02,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -74,7 +92,25 @@
 				{
 					"structName": "BASE_MediumOakSimpleB",
 					"quantity": 1,
-					"chance": 0.03,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallBeechA",
+					"quantity": 1,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallBeechB",
+					"quantity": 1,
+					"chance": 0.02,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -104,8 +140,26 @@
 					"minHeight": 0
 				},
 				{
-					"structName": "BASE_MediumOakSimpleA",
+					"structName": "BASE_SmallBeechA",
 					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SmallBeechB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MediumOakSimpleA",
+					"quantity": 1,
 					"chance": 0.4,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -114,7 +168,7 @@
 				},
 				{
 					"structName": "BASE_MediumOakSimpleB",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.4,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -123,7 +177,7 @@
 				},
 				{
 					"structName": "BASE_MediumOakVariationA",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -132,7 +186,7 @@
 				},
 				{
 					"structName": "BASE_MediumOakVariationB",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -141,7 +195,7 @@
 				},
 				{
 					"structName": "BASE_MediumOakLongA",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -150,7 +204,7 @@
 				},
 				{
 					"structName": "BASE_MediumOakLongB",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.3,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -159,7 +213,7 @@
 				},
 				{
 					"structName": "BASE_BigOakA",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.08,
 					"depth": 0,
 					"hardSetDepth": -1,
@@ -168,8 +222,26 @@
 				},
 				{
 					"structName": "BASE_BigOakB",
-					"quantity": 2,
+					"quantity": 1,
 					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BigBeechA",
+					"quantity": 1,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BigBeechB",
+					"quantity": 1,
+					"chance": 0.1,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -181,9 +253,54 @@
 			"name": "BASE_Desert_Trees",
 			"structData": [
 				{
-					"structName": "BASE_TreeCrookedMediumA",
+					"structName": "BASE_JoshuaTreeA",
 					"quantity": 1,
-					"chance": 0.02,
+					"chance": 0.008,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_JoshuaTreeB",
+					"quantity": 1,
+					"chance": 0.008,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_IronwoodSmallA",
+					"quantity": 1,
+					"chance": 0.006,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_IronwoodMediumA",
+					"quantity": 1,
+					"chance": 0.006,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DesertWillowSmallA",
+					"quantity": 1,
+					"chance": 0.006,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DesertWillowMediumA",
+					"quantity": 1,
+					"chance": 0.006,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -307,6 +424,88 @@
 					"structName": "BASE_PineBigA",
 					"quantity": 1,
 					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Silverwood_Trees",
+			"structData": [
+				{
+					"structName": "BASE_SilverwoodTree",
+					"quantity": 1,
+					"chance": 0.002,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Beach_Trees",
+			"structData": [
+				{
+					"structName": "BASE_CoconutPalmA",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CoconutPalmB",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CoconutPalmC",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_ButtonwoodA",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_ButtonwoodB",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_TamarixA",
+					"quantity": 1,
+					"chance": 0.03,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_TamarixB",
+					"quantity": 1,
+					"chance": 0.03,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,

@@ -10,6 +10,10 @@ using UnityEngine;
 //
 // Rain: time is split into windows of RAIN_WINDOW_MINUTES. Each window rolls once (NoiseMaker.WeatherRoll)
 // and rains in a state if the roll is below that state's rain chance, with the state's rain strength.
+//
+// Clear start: in the first CLEAR_START_MINUTES of a world, the Weather Noise is squeezed into the states that never rain (CLOUDY1 and SUNNY).
+// Then it eases into the real noise for CLEAR_START_EASE_MINUTES.
+//
 // Everything derives from the synced World Seed, Weather Noise and time, so all players see the same weather.
 */
 public class WeatherCast{
@@ -173,6 +177,10 @@ public class WeatherCast{
 	private static readonly float RAIN_STRENGTH_OVERCAST = .6f;
 	private static readonly float RAIN_STRENGTH_CLOUDY2 = .35f;
 	private static readonly float RAIN_STRENGTH_NONE = 0f;
+	// ---- Clear Start (in game minutes)
+	private static readonly int CLEAR_START_MINUTES = 240;
+	private static readonly int CLEAR_START_EASE_MINUTES = 120;
+	private static readonly float CLEAR_START_MIN_NOISE = .1f; // Must stay inside CLOUDY1, since CLOUDY2 can rain
 	
 
 	// Parameters
@@ -226,14 +234,15 @@ public class WeatherCast{
 			this.fogFromRandomness = Mathf.Lerp(MIN_FOG_RANDOM, MAX_FOG_RANDOM, this.fogNoise);
 	}
 
-	// Sets calculation for Weather Noise
-	public void SetWeatherNoise(int totalSeconds, uint days){
-		this.weatherNoise = NoiseMaker.WeatherNoise(totalSeconds*GenerationSeed.weatherNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep);
+	// Sets calculation for Weather Noise. totalMinutes are the game minutes since day 0 at 00:00
+	public void SetWeatherNoise(int totalMinutes, uint days){
+		this.weatherNoise = NoiseMaker.WeatherNoise(totalMinutes*GenerationSeed.weatherNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep);
+		this.weatherNoise = ApplyClearStart(this.weatherNoise, totalMinutes);
 
 		WeatherState state = GetCurrentWeather(this.weatherNoise);
 		this.weatherState = state;
 
-		SetRainWindow(totalSeconds);
+		SetRainWindow(totalMinutes);
 
 		if(state == WeatherState.TRANSITION){
 			this.transitionProgress = NormalizeRange(this.weatherNoise, 0.1f, this.minTransitionValue);
@@ -254,6 +263,18 @@ public class WeatherCast{
 		this.cloudsLocalOpacity = GetWeatherValue(this.stateCloudLocalOpacityMap);
 		this.cloudsGlobalOpacity = GetWeatherValue(this.stateCloudGlobalOpacityMap);
 		this.flareIntensityMultiplier = GetWeatherValue(this.stateFlareIntensityMap);
+	}
+
+	// Keeps new worlds away from rain and overcast, then eases into the real noise. The squeezed noise is never below the real one
+	private float ApplyClearStart(float noise, int totalMinutes){
+		int easeMinutes = totalMinutes - TimeOfDay.START_HOUR*60 - CLEAR_START_MINUTES;
+
+		if(easeMinutes >= CLEAR_START_EASE_MINUTES)
+			return noise;
+
+		float clearNoise = Mathf.Lerp(CLEAR_START_MIN_NOISE, 1f, (noise+1f)/2f);
+
+		return Mathf.Lerp(clearNoise, noise, Mathf.SmoothStep(0f, 1f, (float)easeMinutes/CLEAR_START_EASE_MINUTES));
 	}
 
 	// Picks the rain windows to sample and crossfades them around each window boundary

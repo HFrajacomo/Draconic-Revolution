@@ -25,7 +25,7 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
             "baseNoise": [-0.2, 1],                         // Base: oceans (-1) to inland (1)
             "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [0.6, 1],                        // Temperature: cold (-1) to hot (1)
+            "temperature": [0.55, 1],                        // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 0                                   // Higher wins where boxes of different biomes overlap
         }
@@ -56,6 +56,6 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
     // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.02},
-        {"block": "BASE_Limestone", "amount": 0.10}
+        {"block": "BASE_Limestone", "amount": 0.08}
     ]
 }

@@ -119,7 +119,7 @@ Its biome code is 12, its position in BIOME_LIST. Chunks save and send that code
 
     // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most
     "rocks": [
-        {"block": "BASE_Gabbro", "amount": 0.08},
-        {"block": "BASE_Limestone", "amount": 0.05}
+        {"block": "BASE_Gabbro", "amount": 0.04},
+        {"block": "BASE_Limestone", "amount": 0.03}
     ]
 }

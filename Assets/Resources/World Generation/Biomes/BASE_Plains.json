@@ -9,6 +9,7 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
     "naturalDampness": true,                                // Whether rain falls in this biome
     "compressionPalette": "GRASSLANDS",                     // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, SANDLANDS, HELL or CORE
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Silverwood_Trees",
         "BASE_Plains_Trees",
         "BASE_Dirt_Patches",
         "BASE_Gravel_Patches",
@@ -24,7 +25,7 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
     */
     "climate": [
         {
-            "baseNoise": [-0.2, 1],                         // Base: oceans (-1) to inland (1)
+            "baseNoise": [0.0, 1],                         // Base: oceans (-1) to inland (1)
             "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [-0.4, 0.6],                     // Temperature: cold (-1) to hot (1)
@@ -58,7 +59,7 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
     // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.02},
-        {"block": "BASE_Limestone", "amount": 0.10}
+        {"block": "BASE_Limestone", "amount": 0.05}
     ],
 
     // Chance, from 0 to 1, that each 256x256 cell of the world has an outcrop of Generation/OUTCROPS, when the outcrop falls in this biome. A cell has one at most, so they can add up to 1

@@ -351,7 +351,7 @@ public class RegionFileHandler{
 		byteArray[5] = 0;
 		byteArray[6] = 0;
 		byteArray[7] = 0;
-		byteArray[8] = 6;
+		byteArray[8] = TimeOfDay.START_HOUR;
 		byteArray[9] = 0;
 		byteArray[10] = 0;
 
