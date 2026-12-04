@@ -12,6 +12,8 @@ public struct GenerateSurfaceChunkJob: IJob{
     public int chunkZ;
     public NativeArray<ushort> blockData;
     public NativeArray<float> heightMap;
+    // Height map of the terrain alone, kept before outcrops and caves change the height map (see Structure.belowGround)
+    public NativeArray<float> groundMap;
 
     // Generation profile (see WorldGenerationLoader)
     public SurfaceTerrainData terrain;
@@ -81,7 +83,9 @@ public struct GenerateSurfaceChunkJob: IJob{
     public void ApplyMap(int waterLevel){
         for(int x=0; x < Chunk.chunkWidth; x++){
             for(int z=0; z < Chunk.chunkWidth; z++){
-                for(int y=0; y < Chunk.chunkDepth; y++){ 
+                groundMap[x*(Chunk.chunkWidth+1)+z] = heightMap[x*(Chunk.chunkWidth+1)+z];
+
+                for(int y=0; y < Chunk.chunkDepth; y++){
                     if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
                         if(y <= waterLevel){
                             blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;

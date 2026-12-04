@@ -1,8 +1,8 @@
 /*
-OUTCROPS: rock formations that rise above the ground of the Surface, and oases dug into it. Runs after decoration and before caves.
+OUTCROPS: rock formations that rise above the ground of the Surface (towers, crags and boulders), and oases dug into it. Runs after decoration and before caves.
 How often each one spawns is set by the "outcrops" of every Surface biome profile. This file sets what they are made of and their shape.
 
-To add an outcrop of another voxel, like BASE_Stone: copy an entry to the end of the list, change its "name" and "block", tune its shape and list its name in the biomes.
+To add an outcrop of another voxel, like BASE_Basalt: copy an entry to the end of the list, change its "name" and "block", tune its shape and list its name in the biomes.
 Any style works with any voxel. Moving or removing entries changes the outcrops of the chunks that weren't generated yet, which cuts the ones that are half generated.
 
 Every outcrop splits the Surface into its own grid of cells ("cellSize"), and rolls its biome chance in each cell on its own.
@@ -14,7 +14,7 @@ Outcrops never overlap: where two would, the one earlier in this list stays.
         {
             "name": "LIMESTONE_TOWERS",         // Name used by the biome profiles
             "block": "BASE_Limestone",          // Voxel of the outcrop
-            "style": "BEDDED",                  // BEDDED: towers of horizontal beds, set by "bedded". BLOCKY: crag of big blocks with boulders, set by "blocky"
+            "style": "BEDDED",                  // BEDDED: towers of horizontal beds, set by "bedded". BLOCKY: crag of big blocks with boulders, set by "blocky". BOULDER: a single boulder, set by "boulder"
             "cellSize": 256,                    // The Surface is split into square cells of this size, in blocks, with one of this outcrop each at most. Must be a multiple of 16 and fit the biggest outcrop. Smaller cells make it more common
             "radius": [6, 18],                 // Smallest and biggest radius, in blocks
             "height": [5, 12],                 // Smallest and biggest height of the middle of the outcrop, in blocks
@@ -126,6 +126,29 @@ Outcrops never overlap: where two would, the one earlier in this list stays.
                 "insetChance": 1,
                 "rimBlock": "BASE_Limestone",
                 "rimWidth": 1
+            }
+        },
+
+        // Stone boulder: a single rounded boulder resting on the ground. Mostly small, sometimes pretty big. Only on dry ground, so it is never cut by the sea
+        {
+            "name": "STONE_BOULDER",
+            "block": "BASE_Stone",
+            "style": "BOULDER",                 // BOULDER: one rounded boulder, partly buried, set by "boulder". "radius" is its radius and "height" its height above the ground, as a share of the radius
+            "cellSize": 64,                     // Small cells, so boulders are common where the biome chance is high
+            "radius": [1.2, 8],                 // 8 is about 16 blocks wide. Which radius each boulder gets is skewed towards the small ones by "sizeBias"
+            "height": [0.6, 1.1],               // Height above the ground as a share of the radius. 8 * 1.1 is about 9 blocks tall
+            "elongation": [0.6, 1],
+            "bend": 0.15,                       // Low, so the boulder stays round
+            "root": 2,
+            "cover": 0.2,                       // A little grass or snow on top of some boulders
+
+            "boulder": {
+                "sizeBias": 2.2,                // Exponent of the random radius. 1 gives every size as often, higher makes the big boulders rarer
+                "sink": [0.15, 0.4],            // Smallest and biggest share of the whole boulder that is buried
+                "roundness": 2.6,               // Shape of the profile: 2 is an ellipsoid, 3 to 4 is blockier. At least 1.5
+                "tilt": 0.15,                   // Slope of the top, as a share of the boulder's height across its radius
+                "roughness": 0.8,               // How far the noise bumps the top, in blocks. Boulders smaller than radius 3 get less, so they stay round
+                "undercut": 1                   // Biggest gap under the rim, in voxels. Bigger gaps, like on the low side of a slope, are filled down to the ground
             }
         }
     ]

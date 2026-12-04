@@ -1,0 +1,18 @@
+{
+	"name": "BASE_GravelPatchTall",
+	"blockdata_raw": [0,9,31,2,0,11,31,1,0,1,31,4,0,1,31,1,0,3,31,1,0,2,31,3,0,1,31,4,0,5,31,2,0,1,31,3,0,1,31,4,0,2,31,1,0,5,31,4,0,2,31,2,0,2,31,1,0,7,31,1,0,3,31,1,0,5],
+	"hpdata_raw": [0,96],
+	"statedata_raw": [0,96],
+	"sizeX": 4,
+	"sizeY": 6,
+	"sizeZ": 4,
+	"offsetX": 0,
+	"offsetZ": 0,
+	"considerAir": false,
+	"needsBase": false,
+	"randomStates": false,
+	"crossLayer": false,
+	"belowGround": true,
+	"type": 2,
+	"overwriteBlocks": ["BASE_Stone", "BASE_Gabbro", "BASE_Limestone", "BASE_Dirt"]
+}

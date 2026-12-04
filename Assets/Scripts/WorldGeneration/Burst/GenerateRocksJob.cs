@@ -9,7 +9,8 @@ Turns stone into deposits of other rocks (see ROCKS.json) on the Surface and Und
 	   On the Surface, the Base value of the column scales them down, and the bottom of the layer blends into the Underground amounts
 	2. Shape: voxels whose rock noise is above the threshold of their amount become that rock. The first matching rock wins
 The noise is sampled on a lattice of CELL voxels and interpolated, since deposits are much bigger than that.
-It only depends on world coordinates, the seed and chunk biomes, so deposits continue across chunks and layers
+It only depends on world coordinates, the seed and chunk biomes, so deposits continue across chunks and layers.
+On the Surface, voxels above the ground of the terrain (the ground map, before outcrops) are left as they are, so outcrops of stone stay pure
 */
 [BurstCompile]
 public struct GenerateRocksJob : IJobParallelFor{
@@ -17,6 +18,9 @@ public struct GenerateRocksJob : IJobParallelFor{
 
 	[NativeDisableParallelForRestriction]
 	public NativeArray<ushort> blockData;
+	// Surface only: height map of the terrain before outcrops and caves (see GenerateSurfaceChunkJob)
+	[ReadOnly]
+	public NativeArray<float> groundMap;
 
 	[ReadOnly]
 	public NativeArray<byte> rockNoise;
@@ -138,7 +142,9 @@ public struct GenerateRocksJob : IJobParallelFor{
 		int index;
 		float surfaceWeight;
 
-		for(int y=0; y < Chunk.chunkDepth; y++){
+		int top = this.isSurface ? math.min((int)groundMap[x*(Chunk.chunkWidth+1)+z], Chunk.chunkDepth) : Chunk.chunkDepth;
+
+		for(int y=0; y < top; y++){
 			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
 
 			if(blockData[index] != this.host)

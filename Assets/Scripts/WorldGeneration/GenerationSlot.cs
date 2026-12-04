@@ -12,7 +12,7 @@ public class GenerationSlot{
 
 	public NativeArray<ushort> voxels;
 	public NativeArray<float> heightMap;
-	public NativeArray<float> auxMap; // Ceiling Map in Hell and Bottom Map in Core
+	public NativeArray<float> auxMap; // Ceiling Map in Hell, Bottom Map in Core and Ground Map in Surface (see ProtoChunk.groundMap)
 
 	public JobHandle handle;
 	public ChunkPos pos;
@@ -43,6 +43,7 @@ public class GenerationSlot{
 
 		this.voxels.CopyTo(proto.voxels);
 		this.heightMap.CopyTo(proto.heightMap);
+		this.auxMap.CopyTo(proto.groundMap);
 		proto.pos = this.pos;
 		proto.biome = this.biome;
 		proto.neighborhood = this.neighborhood;

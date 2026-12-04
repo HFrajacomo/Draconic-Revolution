@@ -12,7 +12,6 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
         "BASE_Taiga_Pine_Trees",
         "BASE_Dirt_Patches",
         "BASE_Surface_Ores",
-        "BASE_Boulders_LowDensity",
         "BASE_Gravel_Patches",
         "BASE_AuraFew",
         "BASE_Pine_Bushes_Dense"
@@ -69,5 +68,10 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.03},
         {"block": "BASE_Limestone", "amount": 0.03}
+    ],
+
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
+    "outcrops": [
+        {"outcrop": "STONE_BOULDER", "chance": 0.5}
     ]
 }

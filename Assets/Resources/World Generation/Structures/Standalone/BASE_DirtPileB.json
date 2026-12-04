@@ -12,6 +12,7 @@
 	"needsBase": false,
 	"randomStates": false,
 	"crossLayer": false,
+	"belowGround": true,
 	"type": 2,
 	"overwriteBlocks": ["BASE_Stone", "BASE_Gabbro", "BASE_Limestone", "BASE_Grass"]
 }

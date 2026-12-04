@@ -11,7 +11,6 @@ Its biome code is 22, its position in BIOME_LIST. Chunks save and send that code
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Desert_Trees",
         "BASE_Surface_Many_Ores",
-        "BASE_Boulders_MediumDensity",
         "BASE_Gravel_Patches",
         "BASE_AuraFew"
     ],

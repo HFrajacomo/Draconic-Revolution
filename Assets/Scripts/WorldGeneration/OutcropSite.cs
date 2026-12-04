@@ -30,11 +30,17 @@ public struct OutcropSite{
 	// Site an outcrop would have in a cell, without its ground
 	public static OutcropSite Create(int2 cell, int cellSize, int index, in OutcropData outcrop, int worldSeed){
 		OutcropSite site = new OutcropSite();
-		float angle, width;
+		float angle, width, size;
 
 		site.outcrop = index;
 		site.seed = OutcropShape.Hash(cell.x, cell.y, (uint)worldSeed, OutcropShape.SALT_SITE + (uint)index);
-		site.radius = math.lerp(outcrop.radius.x, outcrop.radius.y, OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_RADIUS));
+		size = OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_RADIUS);
+
+		// Boulders are mostly small, with a big one now and then
+		if(outcrop.style == OutcropStyle.BOULDER)
+			size = math.pow(size, outcrop.boulder.sizeBias);
+
+		site.radius = math.lerp(outcrop.radius.x, outcrop.radius.y, size);
 		site.height = math.lerp(outcrop.height.x, outcrop.height.y, OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_HEIGHT));
 		site.elongation = math.lerp(outcrop.elongation.x, outcrop.elongation.y, OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_ELONGATION));
 		site.offset = OFFSET_RANGE * new float2(OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_OFFSET), OutcropShape.Random(1, 0, site.seed, OutcropShape.SALT_OFFSET));

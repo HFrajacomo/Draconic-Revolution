@@ -9,6 +9,10 @@ Placed structures are StructurePlacements, and every chunk their bounds overlap 
 
 Rotations turn the structure around its pivot (offsetX, offsetZ). Structures without a pivot are anchored by their
 lowest X and Z corner, which stays at the placement origin for every rotation
+
+Structures with belowGround never write above the ground of the Surface terrain, column by column. The ground is the terrain before
+outcrops and caves (see ProtoChunk.groundMap), so they don't show up over the ground, inside outcrops or in boulders. At most, their
+top voxel is the surface voxel of a column
 */
 [Serializable]
 public class Structure
@@ -18,6 +22,7 @@ public class Structure
     public bool needsBase;
     public bool randomStates;
     public bool crossLayer;
+    public bool belowGround;
     public int sizeX, sizeY, sizeZ;
     public int offsetX, offsetZ;
 
@@ -165,23 +170,28 @@ public class Structure
 
     /*
     Writes the part of a placement that is inside a chunk. HP and State arrays may be null when only the voxels matter.
-    Structures without crossLayer are clipped at the top of the layer they were placed in
+    Structures without crossLayer are clipped at the top of the layer they were placed in.
+    The ground map is the chunk's own (ProtoChunk.GetGroundMap), and belowGround structures are clipped at it. Null means no ground clip
     */
-    public void ApplyClipped(ChunkPos chunk, ushort[] voxels, ushort[] hp, ushort[] state, in StructurePlacement p, int worldSeed){
+    public void ApplyClipped(ChunkPos chunk, ushort[] voxels, ushort[] hp, ushort[] state, float[] groundMap, in StructurePlacement p, int worldSeed){
         int chunkX = chunk.x*Chunk.chunkWidth;
         int chunkY = chunk.y*Chunk.chunkDepth;
         int chunkZ = chunk.z*Chunk.chunkWidth;
         int x0, x1, y0, y1, z0, z1, minX, minY, minZ;
         ushort[] placedStates = (p.rotation & 1) == 0 ? this.states : this.turnedStates;
-        int index, structIndex;
+        bool clipToGround = this.belowGround && groundMap != null;
+        int index, structIndex, top;
         ushort block;
 
         if(!ClipToChunk(chunk, in p, out x0, out x1, out y0, out y1, out z0, out z1, out minX, out minY, out minZ))
             return;
 
         for(int x=x0; x < x1; x++){
-            for(int y=y0; y < y1; y++){
-                for(int z=z0; z < z1; z++){
+            for(int z=z0; z < z1; z++){
+                // The ground voxel of a column is at its height-1, and it's the highest voxel a belowGround structure writes
+                top = clipToGround ? Mathf.Min(y1, chunkY + (int)groundMap[(x-chunkX)*(Chunk.chunkWidth+1) + (z-chunkZ)]) : y1;
+
+                for(int y=y0; y < top; y++){
                     structIndex = StructIndex(x-minX, y-minY, z-minZ, p.rotation);
                     block = this.blocks[structIndex];
 

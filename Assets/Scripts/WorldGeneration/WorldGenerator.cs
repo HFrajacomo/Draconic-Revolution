@@ -237,7 +237,7 @@ public class WorldGenerator
                     states = chunk.metadata.GetStateData();
                 }
 
-                structure.ApplyClipped(chunk.pos, blocks, hps, states, in placements[j], this.worldSeed);
+                structure.ApplyClipped(chunk.pos, blocks, hps, states, proto.GetGroundMap(), in placements[j], this.worldSeed);
             }
         }
 
@@ -461,8 +461,20 @@ public class WorldGenerator
 
         if(outcrop.style == OutcropStyle.OASIS && !SetOasisLevel(ref site, in outcrop))
             return none;
+        if(outcrop.style == OutcropStyle.BOULDER && !IsDryGround(in site))
+            return none;
 
         return site;
+    }
+
+    // Whether all the ground points of a site are above the sea. Submerged columns get no rock, so boulders by the water would be cut
+    private bool IsDryGround(in OutcropSite site){
+        float low = float.MaxValue;
+
+        for(int i=0; i < OutcropSite.GROUND_POINTS; i++)
+            low = math.min(low, math.cmin(site.ground[i]));
+
+        return (int)low - 1 > WorldGenerationLoader.surface.seaLevel;
     }
 
     // Whether a site would overlap the site of an earlier outcrop of the list. Their reaches are compared, so boulders keep apart too
@@ -557,6 +569,7 @@ public class WorldGenerator
             chunkZ = pos.z,
             blockData = slot.voxels,
             heightMap = slot.heightMap,
+            groundMap = slot.auxMap,
             terrain = WorldGenerationLoader.surface,
             blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.SURFACE),
             splines = WorldGenerationLoader.splines,
@@ -721,6 +734,7 @@ public class WorldGenerator
 
         return new GenerateRocksJob{
             blockData = slot.voxels,
+            groundMap = slot.auxMap,
             rockNoise = rockMap,
             baseNoise = baseMap,
             warpNoise = warpMap,

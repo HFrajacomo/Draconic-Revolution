@@ -21,11 +21,18 @@ public struct BlockyColumn{
 	public int boulderEnd;
 }
 
+// Part of a BOULDER outcrop in a block column: rock from start up to end (not included), in heights of the chunk. Empty when end <= start
+public struct BoulderColumn{
+	public int start;
+	public int end;
+}
+
 /*
 Shapes of the rock outcrops (see GenerateOutcropsJob and OUTCROPS.json). The footprint is an ellipse bent by noise, split into Voronoi cells:
 	BEDDED: every cell is a tower of horizontal beds. Towers are joined at the bottom and separated by joints at the top
 	BLOCKY: every cell is a big block with a tilted top, and boulders and slabs are scattered around them
 	OASIS: the footprint is the water of a pond, with bands of shore and ring around it by the distance to the water (no Voronoi cells)
+	BOULDER: the footprint is a single rounded boulder, partly buried (no Voronoi cells)
 Positions are relative to the site and follow its angle (see OutcropSite.ToLocal).
 Everything is static, allocation free and only depends on the site and the position, so chunks always agree on their borders
 */
@@ -57,6 +64,9 @@ public static class OutcropShape{
 	private const uint SALT_BIG_CHANCE = 41;
 	private const uint SALT_BIG_ANGLE = 42;
 	private const uint SALT_BIG_RADIUS = 43;
+	private const uint SALT_BOULDER_SINK = 51;
+	private const uint SALT_BOULDER_TILT_ANGLE = 52;
+	private const uint SALT_BOULDER_TILT = 53;
 	public const uint SALT_SITE = 1000;
 
 	// Footprint
@@ -82,6 +92,10 @@ public static class OutcropShape{
 	private const float SLAB_STEP = 0.11f;
 	private const float SLAB_REACH = 0.9f;			// Share of the boulder reach that has slabs
 	private const float BIG_BOULDER_DISTANCE = 1.15f;
+
+	// BOULDER
+	private const float BUMP_STEP = 0.3f;			// Frequency of the bumps on top of a boulder
+	private const float BUMP_FULL_RADIUS = 3f;		// Smaller boulders get smaller bumps, so they stay round
 
 
 	public static uint Hash(int a, int b, uint seed, uint salt){
@@ -111,6 +125,8 @@ public static class OutcropShape{
 			reach = radius*(1f+bend) + 1.5f*(outcrop.bedded.towerSize + outcrop.bedded.roughness);
 		else if(outcrop.style == OutcropStyle.OASIS)
 			reach = radius*(1f+bend) + (outcrop.oasis.shoreWidth + outcrop.oasis.ringWidth)/outcrop.elongation.x + 2f;
+		else if(outcrop.style == OutcropStyle.BOULDER)
+			reach = radius*(1f+bend) + 1f;
 		else{
 			reach = radius*(1f+bend) + 1.5f*outcrop.blocky.blockSize;
 			reach = math.max(reach, radius*(outcrop.blocky.boulderReach+bend) + 1.5f*outcrop.blocky.boulderRadius.y);
@@ -428,6 +444,42 @@ public static class OutcropShape{
 		halfHeight = math.pow(1f-q, 0.4f)*radius*1.05f;
 		column.boulderStart = math.max(0, (int)math.ceil(middle - halfHeight));
 		column.boulderEnd = (int)math.floor(middle + halfHeight + d.x*1.2f) + 1;
+	}
+
+	/*
+	BOULDER
+	*/
+
+	/*
+	A rounded boulder as one rigid rock: it rests on the ground at the middle of the site, with a share of it buried (sink).
+	Its top is tilted and bumped by noise. The rim can be a little above the ground (undercut), but a bigger gap, like on the low side
+	of a slope, is filled down to the ground, so the boulder never hangs. Height is the ground of the column
+	*/
+	public static BoulderColumn GetBoulderColumn(float2 p, int height, in OutcropSite site, in OutcropData outcrop, NativeArray<byte> noise){
+		BoulderColumn column = new BoulderColumn();
+		BoulderData data = outcrop.boulder;
+		float ellipse = Ellipse(p, in site, in outcrop, noise);
+
+		if(ellipse >= 1f)
+			return column;
+
+		float profile = math.pow(1f - math.pow(ellipse, data.roundness), 1f/data.roundness);
+		float visible = site.radius*site.height;
+		float sink = math.lerp(data.sink.x, data.sink.y, Random(0, 0, site.seed, SALT_BOULDER_SINK));
+		float halfHeight = visible/(1f - sink)*0.5f;
+		float middle = site.GroundAt(float2.zero) + visible - halfHeight;
+		float angle = 2f*math.PI * Random(0, 0, site.seed, SALT_BOULDER_TILT_ANGLE);
+		float tilt = math.dot(p/site.radius, new float2(math.cos(angle), math.sin(angle))) * data.tilt * Random(0, 0, site.seed, SALT_BOULDER_TILT) * visible;
+		float2 q = p*BUMP_STEP + site.offset;
+		float bump = TerrainNoise.Fbm(q.x + 23.9f, q.y + 61.3f, noise, NOISE_OCTAVES) * data.roughness * math.saturate(site.radius/BUMP_FULL_RADIUS);
+
+		column.start = (int)math.round(middle - halfHeight*profile);
+		column.end = (int)math.round(middle + (halfHeight + tilt + bump)*profile);
+
+		if(column.start <= height || column.start - height > data.undercut)
+			column.start = height;
+
+		return column;
 	}
 
 	/*

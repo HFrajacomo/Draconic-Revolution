@@ -154,9 +154,10 @@ Structures that sit on the surface (like trees) only spawn in columns that have 
 After that, rock outcrops rise over the Surface, and then caves are dug out.
 
 ### Rock Outcrops
-The `GenerateOutcropsJob` raises rock formations above the ground of some Surface biomes. Every outcrop is an entry of `OUTCROPS.json` with a voxel and one of three styles (`OutcropShape`), and any rock style works with any voxel:
+The `GenerateOutcropsJob` raises rock formations above the ground of some Surface biomes. Every outcrop is an entry of `OUTCROPS.json` with a voxel and one of the rock styles (`OutcropShape`), and any rock style works with any voxel:
 - `BEDDED` (Limestone): a group of towers made of horizontal beds. The towers are joined at the bottom and split by vertical joints towards the top. The first row of a share of the beds (`insetChance`) can be another voxel (`insetBlock`), which stripes the towers along the lines between beds. The top bed of every tower can also get a band of another voxel around its contour, down its walls and along the border of its top (`rimBlock`, `rimWidth`).
 - `BLOCKY` (Gabbro): a crag of big angular blocks with a steep and a gentle side, with half buried boulders and flat slabs around it.
+- `BOULDER` (Stone): a single rounded boulder, partly buried (`sink`), with a tilted and bumpy top. Its radius is skewed towards small ones (`sizeBias`), so most boulders are small and a few are big (up to about 16 blocks wide and 9 tall). It is one rigid rock resting on the ground at the middle of the site: its rim can be a voxel above the ground (`undercut`), but bigger gaps, like on the low side of a slope, are filled down to the ground, so it never hangs. Boulder sites need all their ground points above the sea, so boulders are never cut by the water.
 
 **Where:** every outcrop splits the Surface into its own grid of cells, of its `cellSize` in blocks, with one of that outcrop each at most (`OutcropSite`). Its position, size and angle are hashes of the world seed, the cell and the outcrop, and the whole outcrop stays inside the cell, so a chunk only looks at the site of its own cell in each grid. Each outcrop rolls on its own, and the chance of the biome **at the center of the outcrop** decides whether it spawns, so outcrops are never cut at biome borders. A site that would overlap the site of an outcrop earlier in the list is dropped, so outcrops never overlap. A site only depends on earlier outcrops, so it doesn't depend on the order in which chunks are generated. The `WorldGenerator` resolves the sites on the main thread, and a chunk schedules one job per site that reaches it.
 
@@ -172,7 +173,7 @@ The `GenerateOutcropsJob` raises rock formations above the ground of some Surfac
 The water level is one voxel below the lowest ground point of the site, so the pond is always dug into the ground. Sites whose ground points differ too much (`maxGroundSpread`), or that would reach the sea, get no oasis. Caves don't drain it, since they keep away from fluids. Palms only grow on the oasis, because their `acceptableBaseBlocks` is plain Grass, which Desert and Savannah don't have anywhere else (`BASE_Oasis_Trees`).
 
 ### Rock Deposits
-Finally, the `GenerateRocksJob` turns part of the stone left in the Surface and Underground into **Gabbro** and **Limestone**. It runs last, so grass, sand, snow, basalt and caves stay as they are, and the bare stone of mountains shows the deposits.
+Finally, the `GenerateRocksJob` turns part of the stone left in the Surface and Underground into **Gabbro** and **Limestone**. It runs last, so grass, sand, snow, basalt and caves stay as they are, and the bare stone of mountains shows the deposits. On the Surface it skips the voxels above the ground of the terrain before outcrops (the ground map), so outcrops of Stone, like the boulders, stay pure Stone.
 
 **Shape:** each rock samples the **Rock** Map as a 3D noise with its own horizontal and vertical frequencies, and voxels above a threshold become that rock. Gabbro makes big, tall bodies, like magma that cooled underground. Limestone makes wide, flat beds, moved up and down by a slow 2D noise (`fold`), like folded strata. Where both overlap, the first rock of the list (Gabbro) wins. The noise is sampled every 4 voxels and interpolated, since deposits are much bigger than that.
 
@@ -220,13 +221,15 @@ A write condition is the answer to the question *I'm trying to generate a struct
 
 Some structures also have the possibility of disconsidering the Air Blocks in them. Metal Ore veins are an example of that. Trees should consider their Air block information, since you want free space below tree branches for players to walk.
 
+Structures that belong inside the ground, like the Dirt and Gravel patches, have `"belowGround": true`. In the Surface they are clipped column by column at the ground of the terrain, so at most their top voxel is the surface voxel of a column. That ground is the height map before outcrops and caves (the `ProtoChunk`'s ground map), so they never show up above the ground, inside outcrops or in boulders, even where the terrain under their footprint isn't flat. Other layers have no open ground to protect, so the flag does nothing there. The irregular patches are made by `DevScripts/Code Gen/patch_structure_generator.py`.
+
 ### Pulling Structures
 
 In wide structures, it's common to see them taking more than one chunk. So how does the other half of a tree end up in a chunk that wasn't generated yet? The chunk **pulls** it: every chunk decides its own structures, and every chunk writes the parts of its neighbors' structures that reach into it. A chunk never writes into another chunk, so chunks are never changed after they're generated, and player changes are never overwritten by a structure.
 
 Generating a chunk (`WorldGenerator.GenerateChunks`) has two steps:
 
-1. **Terrain**: terrain, decoration, caves and rock deposits are generated by the Burst jobs into a `ProtoChunk`, which has no structures yet.
+1. **Terrain**: terrain, decoration, caves and rock deposits are generated by the Burst jobs into a `ProtoChunk`, which has no structures yet. Surface `ProtoChunk`s also keep a ground map: the height map of the terrain before outcrops and caves, used by `belowGround` structures.
 2. **Finish**: the chunk gets its terrain and the structures of every chunk around it whose structures may reach it, then runs its generation events.
 
 The `StructurePlanner` decides the structures of a chunk from its `ProtoChunk` alone (`Plan`), and stores them as `StructurePlacement`s: the structure, its rotation and its origin in world coordinates. Each spawn entry of the chunk's biome runs its attempts with its own `Unity.Mathematics.Random`, seeded by `StructureHash.ChunkSeed` from the world seed, the chunk position and the entry. A placement is accepted if it fits the terrain of its own chunk: its base block and, for **Free Space** structures, the free space inside its chunk. Accepted placements are written into a copy of that terrain, so later structures of the chunk see them.

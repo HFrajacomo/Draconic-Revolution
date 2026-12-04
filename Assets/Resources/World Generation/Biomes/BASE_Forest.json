@@ -77,5 +77,10 @@ Its biome code is 3, its position in BIOME_LIST. Chunks save and send that code,
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.04},
         {"block": "BASE_Limestone", "amount": 0.05}
+    ],
+
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
+    "outcrops": [
+        {"outcrop": "STONE_BOULDER", "chance": 0.5}
     ]
 }

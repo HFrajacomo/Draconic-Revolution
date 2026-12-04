@@ -57,6 +57,7 @@ public class OutcropProfile{
 	public BeddedProfile bedded;
 	public BlockyProfile blocky;
 	public OasisProfile oasis;
+	public BoulderProfile boulder;
 
 	public OutcropData ToData(GenerationBuilder builder, string field){
 		OutcropData data = new OutcropData();
@@ -82,8 +83,10 @@ public class OutcropProfile{
 				data.bedded = this.bedded.ToData(builder, $"{field}.bedded", data.block);
 			else if(data.style == OutcropStyle.BLOCKY)
 				data.blocky = this.blocky.ToData(builder, $"{field}.blocky");
-			else
+			else if(data.style == OutcropStyle.OASIS)
 				data.oasis = this.oasis.ToData(builder, $"{field}.oasis");
+			else if(data.style == OutcropStyle.BOULDER)
+				data.boulder = this.boulder.ToData(builder, $"{field}.boulder");
 		}
 
 		// The reach is only right when every other value is
@@ -212,6 +215,38 @@ public class BlockyProfile{
 		// Each column only looks for boulders in the grid cells around it
 		if(this.boulderSpacing < data.boulderRadius.y*1.5f)
 			builder.Error($"{field}.boulderSpacing: must be at least 1.5 times the biggest 'boulderRadius', or boulders get cut");
+
+		return data;
+	}
+}
+
+[Serializable]
+public class BoulderProfile{
+	public float sizeBias;
+	public float[] sink;
+	public float roundness;
+	public float tilt;
+	public float roughness;
+	public int undercut;
+
+	public BoulderData ToData(GenerationBuilder builder, string field){
+		BoulderData data = new BoulderData{
+			sizeBias = this.sizeBias,
+			sink = OutcropProfile.Range(this.sink, $"{field}.sink", builder),
+			roundness = this.roundness,
+			tilt = this.tilt,
+			roughness = this.roughness,
+			undercut = this.undercut
+		};
+
+		if(this.sizeBias <= 0f)
+			builder.Error($"{field}.sizeBias: must be above 0");
+		if(data.sink.y >= 0.8f)
+			builder.Error($"{field}.sink: must be below 0.8, or the boulder is mostly buried");
+		if(this.roundness < 1.5f)
+			builder.Error($"{field}.roundness: must be at least 1.5");
+		if(this.tilt < 0f || this.roughness < 0f || this.undercut < 0)
+			builder.Error($"{field}: 'tilt', 'roughness' and 'undercut' can't be negative");
 
 		return data;
 	}

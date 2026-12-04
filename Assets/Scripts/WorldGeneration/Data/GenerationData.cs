@@ -154,7 +154,8 @@ public struct RockData{
 public enum OutcropStyle : byte{
 	BEDDED,							// Towers of horizontal beds, split by vertical joints
 	BLOCKY,							// Crag of big angular blocks, with boulders and slabs around it
-	OASIS							// Pond dug into the ground, with a shore and a ring of grass around it
+	OASIS,							// Pond dug into the ground, with a shore and a ring of grass around it
+	BOULDER							// A single rounded boulder, partly buried
 }
 
 // Shape of the BEDDED outcrops (see OutcropShape)
@@ -207,6 +208,16 @@ public struct OasisData{
 	public float clayPatchThreshold;
 }
 
+// Shape of the BOULDER outcrops (see OutcropShape.GetBoulderColumn). The site's radius is the boulder's and its height is a share of that radius
+public struct BoulderData{
+	public float sizeBias;          // Exponent of the random radius. Above 1, small boulders are more common
+	public float2 sink;             // Share of the whole boulder that is buried, (min, max)
+	public float roundness;         // Exponent of the profile: 2 is an ellipsoid, higher is blockier
+	public float tilt;              // Slope of the top, as a share of the boulder's height per radius
+	public float roughness;         // How far the noise bumps the top, in blocks, on boulders of radius 3 or more
+	public int undercut;            // Biggest gap under the rim, in voxels. Bigger gaps are filled down to the ground
+}
+
 // A rock outcrop above the ground (see GenerateOutcropsJob). Ranges are (min, max), and only the data of its style is used
 public struct OutcropData{
 	public ushort block;
@@ -222,6 +233,7 @@ public struct OutcropData{
 	public BeddedData bedded;
 	public BlockyData blocky;
 	public OasisData oasis;
+	public BoulderData boulder;
 }
 
 // Floor of submerged columns: sand with clay patches under the seas and lakes of the Surface

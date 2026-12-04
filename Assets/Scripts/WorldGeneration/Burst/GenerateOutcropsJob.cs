@@ -6,7 +6,7 @@ using Unity.Mathematics;
 /*
 Raises a rock outcrop over the ground of the Surface (see OutcropSite, OutcropShape and OUTCROPS.json). Only scheduled for chunks an outcrop reaches.
 Runs after decoration and before caves, one X per index:
-	1. Shape: the rock above the ground, by the style of the outcrop
+	1. Shape: the rock above the ground, by the style of the outcrop (BEDDED, BLOCKY or BOULDER)
 	2. Root: the ground right under the rock becomes the same rock, so it looks like exposed bedrock
 	3. Cover: some of the tops get the voxel that was on top of the column, like grass or snow
 The height map is updated, so caves and structures use the top of the outcrop as ground. Submerged columns are skipped
@@ -64,6 +64,8 @@ public struct GenerateOutcropsJob : IJobParallelFor{
 
 			if(outcrop.style == OutcropStyle.BEDDED)
 				top = PlaceBedded(x, z, height, offset);
+			else if(outcrop.style == OutcropStyle.BOULDER)
+				top = PlaceBoulder(x, z, height, offset);
 			else
 				top = PlaceBlocky(x, z, height, offset);
 
@@ -155,6 +157,23 @@ public struct GenerateOutcropsJob : IJobParallelFor{
 		}
 
 		return top;
+	}
+
+	// Returns the height of the column with the outcrop. Columns under the rim of the boulder keep their ground, without a root
+	private int PlaceBoulder(int x, int z, int height, float2 offset){
+		BoulderColumn column = OutcropShape.GetBoulderColumn(site.ToLocal(offset), height, in site, in outcrop, rockNoise);
+		int end = math.min(column.end, this.maxHeight);
+
+		if(end <= column.start)
+			return height;
+
+		if(column.start == height)
+			PlaceRoot(x, z, height);
+
+		for(int y=column.start; y < end; y++)
+			blockData[GetIndex(x, y, z)] = outcrop.block;
+
+		return end;
 	}
 
 	/*

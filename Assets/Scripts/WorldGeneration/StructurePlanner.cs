@@ -138,7 +138,7 @@ public class StructurePlanner{
 				if(!structure.CanPlace(this.scratch, pos, in placement))
 					continue;
 
-				structure.ApplyClipped(pos, this.scratch, null, null, in placement, this.worldSeed);
+				structure.ApplyClipped(pos, this.scratch, null, null, proto.GetGroundMap(), in placement, this.worldSeed);
 				this.buffer.Add(placement);
 			}
 		}

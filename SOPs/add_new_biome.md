@@ -194,6 +194,8 @@ Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `RE
 
 `OASIS` is an outcrop too: a pond dug into the ground with a shore and a ring of grass, used by the Desert and the Savannah. Biomes that list it should also list the `BASE_Oasis_Trees` structure group, whose palms only grow on the grass of the oasis. Its sites skip uneven ground, so fewer cells get one than its chance says.
 
+`STONE_BOULDER` is a single Stone boulder, mostly small and sometimes big, used by every land biome of the Surface but the Badlands. Its cells are 64 blocks wide, so its chances are per 64x64 cell: 0.35 makes boulders common, and 0.1 rare. Its sites skip ground near the sea, so boulders are never cut by the water.
+
 - `chance` is the chance, from 0 to 1, that a cell of the outcrop's own grid has that outcrop. The cell size is the outcrop's `cellSize` in *OUTCROPS.json*. With 256-block cells, 0.25 is about one every 500 blocks inside the biome, and 0.05 one every 1100.
 - Each outcrop rolls on its own grid, so the chances of a biome don't need to add up to 1 or less. To have an outcrop more often than once per cell, lower its `cellSize` (it must still fit the biggest outcrop, which the loader checks). That changes it in every biome, so lower its chances in the biomes that should keep their density.
 - Outcrops never overlap: where two would, the one earlier in *OUTCROPS.json* stays.
@@ -205,7 +207,7 @@ To add a new outcrop, like one made of another voxel:
 3. The outcrop and its boulders must fit in a cell. The loader checks it.
 4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
 
-Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. An outcrop made of the voxel that `ROCKS` replaces (Stone) also gets rock deposits inside of it.
+Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. Rock deposits of `ROCKS` don't reach above the ground of the terrain, so an outcrop made of the voxel they replace (Stone) stays pure, while the ground under it can still have deposits.
 
 ## Plateau
 

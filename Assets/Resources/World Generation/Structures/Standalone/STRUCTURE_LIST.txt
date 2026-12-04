@@ -102,3 +102,9 @@ BASE_BushHugeB
 BASE_PineBushHuge
 BASE_DryBushSmallB
 BASE_DryBushMediumB
+BASE_DirtPatchTall
+BASE_DirtPatchLarge
+BASE_DirtPatchFlat
+BASE_GravelPatchTall
+BASE_GravelPatchLarge
+BASE_GravelPatchFlat

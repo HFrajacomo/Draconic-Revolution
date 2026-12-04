@@ -1339,6 +1339,33 @@
 					"hardSetDepth": -1,
 					"hasRange": true,
 					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DirtPatchTall",
+					"quantity": 2,
+					"chance": 1.0,
+					"depth": 5,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DirtPatchLarge",
+					"quantity": 2,
+					"chance": 1.0,
+					"depth": 4,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DirtPatchFlat",
+					"quantity": 3,
+					"chance": 1.0,
+					"depth": 2,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
 				}
 			]
 		},
@@ -1349,7 +1376,16 @@
 					"structName": "BASE_GravelPile",
 					"quantity": 2,
 					"chance": 0.5,
-					"depth": -1,
+					"depth": 2,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GravelPatchFlat",
+					"quantity": 2,
+					"chance": 0.5,
+					"depth": 3,
 					"hardSetDepth": -1,
 					"hasRange": false,
 					"minHeight": 0
@@ -1364,6 +1400,33 @@
 					"quantity": 16,
 					"chance": 1.0,
 					"depth": 1,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GravelPatchTall",
+					"quantity": 6,
+					"chance": 1.0,
+					"depth": 5,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GravelPatchLarge",
+					"quantity": 4,
+					"chance": 1.0,
+					"depth": 4,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GravelPatchFlat",
+					"quantity": 8,
+					"chance": 1.0,
+					"depth": 2,
 					"hardSetDepth": -1,
 					"hasRange": true,
 					"minHeight": 0
