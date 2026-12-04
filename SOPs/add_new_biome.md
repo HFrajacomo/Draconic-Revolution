@@ -79,7 +79,7 @@ A box is a `[min, max)` range for each value (a range ending at 1 includes 1), a
 1. Among the boxes of the chunk's layer that contain its values, the one with the highest `priority` wins. On ties, the biome that comes first in *BIOME_LIST* wins.
 2. If no box contains them, the biome with the nearest box wins.
 
-So to carve a new biome out of existing ones, give it a box with a higher priority than theirs. The Surface uses priority 0 for the seas, Plains and Snowy Plains, 1 for forests, 2 for Taiga and Desert, 3 for the Highlands, and 4 for the beaches and flooded valleys of the oceans. Use baseNoise, erosion and peaksValleys to match the terrain, and temperature and humidity for the climate: a biome that ignores the first 3 also spawns on seas and mountains. `DevScripts/Analysis/biome_distribution.py` shows the result. Every layer needs at least one biome.
+So to carve a new biome out of existing ones, give it a box with a higher priority than theirs. The Surface uses priority 0 for the seas, Plains and Snowy Plains, 1 for forests, 2 for Taiga, Desert and Savannah, 3 for the Highlands, and 4 for the Badlands (the hot Highlands) and for the beaches and flooded valleys of the oceans. Use baseNoise, erosion and peaksValleys to match the terrain, and temperature and humidity for the climate: a biome that ignores the first 3 also spawns on seas and mountains. `DevScripts/Analysis/biome_distribution.py` shows the result. Every layer needs at least one biome.
 
 ## Decoration rules
 
@@ -91,13 +91,14 @@ The rules run in order, after the terrain is built out of the layer's fill block
 | `LAYERS_RANDOM` | `layers` (with `blocks`), `patchStep`, `patchYStep`, `where`, `skipFluid` | Same as `LAYERS`, but every voxel of a layer picks its block from a weighted list (see below) |
 | `CEILING_LAYERS` | `layers`, `skipFluid` | Same as `LAYERS`, from the bottom of the ceiling up. Hell only |
 | `SEA_SURFACE` | `block` | Places a block at sea level over submerged columns. Surface only |
-| `REPLACE` | `replace`, `block`, `exposedOnly` | Swaps the listed voxels for `block`. Runs after the other column rules, and the first matching rule wins |
+| `REPLACE` | `replace`, `block`, `exposedOnly`, `maxDepth` | Swaps the listed voxels for `block`. Runs after the other column rules, and the first matching rule wins |
 | `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel |
 
 - Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
 - `where` (Surface only) is `ANY`, `ABOVE_SEA`, `BELOW_SEA` or `ABOVE_HEIGHT`. `ABOVE_HEIGHT` limits the rule to columns whose ground (top voxel) is at or above its `height` field (1 to 255), like mountain tops. It works on `LAYERS`, `LAYERS_RANDOM` and `REPLACE`. Surface ground reaches up to 240, and heights above 210 are compressed, so values like 220 only reach the highest peaks.
 - `skipFluid` makes fluid voxels count as part of the layers without being replaced.
 - `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
+- `maxDepth` limits `REPLACE` to the voxels at most that many blocks below the top voxel of the column (0 is the top voxel only). Missing or -1 has no limit, so the rule reaches the bottom of the chunk. Depth follows each column, so on a cliff where one column drops more than `maxDepth` below its neighbour, the bottom of that face isn't replaced.
 - `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome.
 
 ### Rule order
@@ -129,6 +130,18 @@ Only the first matching `LAYERS` or `LAYERS_RANDOM` rule of a column applies, so
     }
 ]
 ```
+
+### Strata
+
+Horizontal bands that line up across hills and cliffs, like the Badlands, are made with `REPLACE` rules on the fill block (Stone) that share the same tiny `patchStep` and a big `patchYStep`. Their noise then changes mostly with the height, so each `patch` range becomes a band. Stone stays where no range matches. The first matching `REPLACE` wins, so the ranges shouldn't overlap. Since the noise is bell-shaped, the middle of its range gives the thick bands and its ends the thin ones (see `PatchNoiseDistribution` for the share of each range).
+
+```json
+{"type": "REPLACE", "patch": [-0.2, 0.25], "patchStep": 0.0021, "patchYStep": 0.137, "replace": ["BASE_Stone"], "block": "BASE_Sandstone", "exposedOnly": false}
+```
+
+Give strata a `maxDepth` (the Badlands use 10) so they only show near the surface, and caves and mines deeper down stay plain stone.
+
+Ore veins only overwrite Stone, Gabbro and Limestone, so they don't form in bands of other voxels.
 
 ### Random layers
 
@@ -179,8 +192,11 @@ Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `RE
 ]
 ```
 
-- `chance` is the chance, from 0 to 1, that a cell of the world (256x256 blocks) has that outcrop. 0.25 is about one every 500 blocks inside the biome, and 0.05 one every 1100.
-- A cell has one outcrop at most, so the chances of a biome can't add up to more than 1.
+`OASIS` is an outcrop too: a pond dug into the ground with a shore and a ring of grass, used by the Desert and the Savannah. Biomes that list it should also list the `BASE_Oasis_Trees` structure group, whose palms only grow on the grass of the oasis. Its sites skip uneven ground, so fewer cells get one than its chance says.
+
+- `chance` is the chance, from 0 to 1, that a cell of the outcrop's own grid has that outcrop. The cell size is the outcrop's `cellSize` in *OUTCROPS.json*. With 256-block cells, 0.25 is about one every 500 blocks inside the biome, and 0.05 one every 1100.
+- Each outcrop rolls on its own grid, so the chances of a biome don't need to add up to 1 or less. To have an outcrop more often than once per cell, lower its `cellSize` (it must still fit the biggest outcrop, which the loader checks). That changes it in every biome, so lower its chances in the biomes that should keep their density.
+- Outcrops never overlap: where two would, the one earlier in *OUTCROPS.json* stays.
 - Outcrops that aren't listed don't spawn in the biome.
 
 To add a new outcrop, like one made of another voxel:
@@ -190,6 +206,23 @@ To add a new outcrop, like one made of another voxel:
 4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
 
 Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. An outcrop made of the voxel that `ROCKS` replaces (Stone) also gets rock deposits inside of it.
+
+## Plateau
+
+A Surface biome can flatten its peaks into a flat bed, like the mesas of the Badlands:
+
+```json
+"plateau": {
+    "height": 205,
+    "ease": 10
+}
+```
+
+- The ground never rises above `height`. Ground up to `height - ease` is kept, the next `2*ease` blocks are squeezed into the last `ease` blocks, and anything higher becomes flat. `ease` 0 cuts the peaks flat.
+- It changes the terrain height itself, so the decoration (covers, strata and their `maxDepth`), outcrops, caves and structures all follow the flat tops. Don't flatten peaks with `REPLACE` rules into Air: those can't lower the height map, so everything placed later floats.
+- It ramps into the biomes around it over about a chunk, so borders with taller biomes are slopes, not walls.
+- `height` must be above the sea level + 1 and below the `maxHeight` of *SURFACE.json*, and the easing can't start below the sea level. The loader checks it.
+- Leave the section out for normal peaks.
 
 ## Checklist
 

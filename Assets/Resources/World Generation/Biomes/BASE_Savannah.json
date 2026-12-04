@@ -1,0 +1,73 @@
+/*
+Savannah biome: hot land that is more humid than the Desert. Dry grass with scattered trees.
+Its biome code is 21, its position in BIOME_LIST. Chunks save and send that code, so reordering BIOME_LIST changes the biome of existing chunks.
+*/
+{
+    "name": "Savannah",                                     // Name shown to the player
+    "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "ambience": "BASE_Desert",                              // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
+    "naturalDampness": false,                               // Whether rain falls in this biome
+    "compressionPalette": "SAVANNAH",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Savannah_Trees",
+        "BASE_Dirt_Patches",
+        "BASE_Surface_Ores",
+        "BASE_Boulders_LowDensity",
+        "BASE_Gravel_Patches",
+        "BASE_AuraFew",
+        "BASE_Oasis_Trees",
+        "BASE_Bushes"
+    ],
+
+    /*
+    Climate boxes: where the biome is picked. Every range is [min, max) from -1 to 1.
+    Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
+    */
+    "climate": [
+        // Humid part of the hot land that is not mountainous. Desert takes the dry part of it, with the same ranges except for humidity
+        {
+            "baseNoise": [-0.33, 1],                        // Base: oceans (-1) to inland (1)
+            "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [0.3, 1],                        // Temperature: cold (-1) to hot (1)
+            "humidity": [0, 0.65],                          // Humidity: dry (-1) to humid (1)
+            "priority": 2                                   // Higher wins where boxes of different biomes overlap
+        }
+    ],
+
+    /*
+    Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS or LAYERS_RANDOM rule applies
+        LAYERS_RANDOM:  same as LAYERS, but each layer lists "blocks" with a "chance" (relative weight), and every voxel picks one of them with the patch noise.
+                        "patchStep" and "patchYStep" set how big the clusters of the same block are. A layer that always places one block lists it with chance 1
+        CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
+        SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
+        REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
+    */
+    "decoration": [
+        {
+            "type": "LAYERS_RANDOM",
+            "where": "ABOVE_SEA",
+            "skipFluid": true,
+            "patchStep": 0.0311,
+            "patchYStep": 0.371,
+            "layers": [
+                {"depth": 1, "blocks": [{"block": "BASE_Dry_Grass", "chance": 199}, {"block": "BASE_Sand", "chance": 1}]},
+                {"depth": 4, "blocks": [{"block": "BASE_Dirt", "chance": 1}]}
+            ]
+        }
+    ],
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.02},
+        {"block": "BASE_Limestone", "amount": 0.05}
+    ],
+
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
+    "outcrops": [
+        {"outcrop": "OASIS", "chance": 0.4}
+    ]
+}

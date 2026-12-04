@@ -75,7 +75,9 @@ The biome is picked with **multi-noise climate boxes**: every biome profile list
  1. Among the boxes of the chunk's layer that contain the 5 values, the one with the highest priority wins. On ties, the biome that comes first in `BIOME_LIST` wins.
  2. If no box contains them, the biome with the nearest box wins.
 
-Priorities make it easy to lay biomes over each other. On the Surface, the seas, Plains and Snowy Plains have priority 0, forests (hilly land) 1, Taiga and Desert (climates) 2, and the Highlands (mountains) 3. Beaches and flooded valleys belong to the oceans at priority 4, so land biomes don't spread into the water. Together the boxes cover every value, so no chunk falls back to the nearest one. The boxes of the other layers reproduce the old Base/Erosion and Temperature/Humidity tables.
+Priorities make it easy to lay biomes over each other. On the Surface, the seas, Plains and Snowy Plains have priority 0, forests (hilly land) 1, Taiga, Desert and Savannah (climates) 2, and the Highlands (mountains) 3. Beaches and flooded valleys belong to the oceans at priority 4, so land biomes don't spread into the water. The Badlands (hot Highlands) also have priority 4, to win over the Grassy Highlands, and never overlap the boxes of the oceans. Together the boxes cover every value, so no chunk falls back to the nearest one. The boxes of the other layers reproduce the old Base/Erosion and Temperature/Humidity tables.
+
+**Plateaus:** a Surface biome can flatten its peaks into a flat bed (`plateau`, like the mesas of the Badlands), with `SurfacePlateau`. Heights up to `height - ease` are kept, the next `2*ease` blocks are squeezed into the last `ease` blocks with a slope that eases from 1 to 0, and anything higher is exactly `height`. The eased height of the 4 nearest chunk centers is blended bilinearly, so the plateau ramps into the biomes around it over about a chunk, and neighbor chunks always agree. It shapes the terrain height itself, before decoration, outcrops and caves, and the predicted height maps and the ground of the outcrops use it too, so nothing floats over the old peaks.
 
 ### The Underground
 To dig out caves, lots of techniques were planned: **simple 3D perlin subtraction, Topology Analysis State Machine Cluster™** (TASMC, which was discarded, but deserved a Game Detail document of its own!) **and Conditional Noise Slices**. None of them achieved the desired result.
@@ -138,7 +140,7 @@ After it has been done, the `DecorateChunkJob` runs the biome's **decoration rul
 |`LAYERS_RANDOM`|Same as `LAYERS`, but every voxel of a layer picks its block from a weighted list (like Dirt 70% / Gravel 30%) with the **Patch** noise. The noise is first turned into an even roll through its measured distribution (`PatchNoiseDistribution`), so the chances are the real shares of the voxels|
 |`CEILING_LAYERS`|Same as `LAYERS`, from the bottom of the ceiling up (Hell only)|
 |`SEA_SURFACE`|Places a block at sea level over submerged columns (like ice over cold oceans)|
-|`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins|
+|`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins. `maxDepth` limits it to the voxels near the top of the column|
 |`FLUID_FILL`|Fills the chunk with a fluid up to a level, from the floor or in all air (lava lakes, submerged caves)|
 
 Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` and `LAYERS_RANDOM` can also be limited to columns above or below the sea, or to high ground at or above a height (`where`).
@@ -152,15 +154,22 @@ Structures that sit on the surface (like trees) only spawn in columns that have 
 After that, rock outcrops rise over the Surface, and then caves are dug out.
 
 ### Rock Outcrops
-The `GenerateOutcropsJob` raises rock formations above the ground of some Surface biomes. Every outcrop is an entry of `OUTCROPS.json` with a voxel and one of two styles (`OutcropShape`), and any style works with any voxel:
-- `BEDDED` (Limestone): a group of towers made of horizontal beds. The towers are joined at the bottom and split by vertical joints towards the top.
+The `GenerateOutcropsJob` raises rock formations above the ground of some Surface biomes. Every outcrop is an entry of `OUTCROPS.json` with a voxel and one of three styles (`OutcropShape`), and any rock style works with any voxel:
+- `BEDDED` (Limestone): a group of towers made of horizontal beds. The towers are joined at the bottom and split by vertical joints towards the top. The first row of a share of the beds (`insetChance`) can be another voxel (`insetBlock`), which stripes the towers along the lines between beds. The top bed of every tower can also get a band of another voxel around its contour, down its walls and along the border of its top (`rimBlock`, `rimWidth`).
 - `BLOCKY` (Gabbro): a crag of big angular blocks with a steep and a gentle side, with half buried boulders and flat slabs around it.
 
-**Where:** the Surface is split into cells of `cellSize` blocks, with one outcrop each at most (`OutcropSite`). Its position, size and angle are hashes of the world seed and the cell, and the whole outcrop stays inside the cell, so a chunk only looks at the site of its own cell. The chance of the biome **at the center of the outcrop** decides whether it spawns, so outcrops are never cut at biome borders. The `WorldGenerator` resolves the site on the main thread, and chunks it doesn't reach don't schedule the job.
+**Where:** every outcrop splits the Surface into its own grid of cells, of its `cellSize` in blocks, with one of that outcrop each at most (`OutcropSite`). Its position, size and angle are hashes of the world seed, the cell and the outcrop, and the whole outcrop stays inside the cell, so a chunk only looks at the site of its own cell in each grid. Each outcrop rolls on its own, and the chance of the biome **at the center of the outcrop** decides whether it spawns, so outcrops are never cut at biome borders. A site that would overlap the site of an outcrop earlier in the list is dropped, so outcrops never overlap. A site only depends on earlier outcrops, so it doesn't depend on the order in which chunks are generated. The `WorldGenerator` resolves the sites on the main thread, and a chunk schedules one job per site that reaches it.
 
 **Shape:** the footprint is an ellipse bent by the **Rock** Map and split into Voronoi cells, one per tower or block. Towers rise from a ground height interpolated from 4x4 terrain samples around the site, so their tops are flat even over bumpy ground. Every column is calculated on its own, from its ground and the site. The only overhangs are the ones of the beds, and they are only kept where a neighbor column supports them, so no voxel floats.
 
 **Ground:** the voxels right under the rock become the same rock (`root`), and some tops get the top voxel the column had (`cover`), like grass or snow. The height map is updated, so structures spawn on top of the outcrops. Caves run afterwards and may cut through them. Submerged columns are skipped.
+
+**Oases:** the `OASIS` style digs into the ground instead (Desert and Savannah). Its footprint is the water of a pond, and every column gets a band by its distance to the water (`OutcropShape.OasisDistance`):
+- **Water:** filled with the outcrop's voxel below the water level of the site, deepest in the middle. Its floor is the Surface's `fluidFloor`, shared with the seas (`FluidFloor`), with its own clay threshold and without the height limits of the clay.
+- **Shore:** one voxel above the water. Fluids spread to all 8 columns around them, so every column touching the water is shore too, and the pond can't flow out when a block update reaches it.
+- **Ring:** grass whose ground rises from the shore back to the terrain, and frays into the ground around it with noise.
+
+The water level is one voxel below the lowest ground point of the site, so the pond is always dug into the ground. Sites whose ground points differ too much (`maxGroundSpread`), or that would reach the sea, get no oasis. Caves don't drain it, since they keep away from fluids. Palms only grow on the oasis, because their `acceptableBaseBlocks` is plain Grass, which Desert and Savannah don't have anywhere else (`BASE_Oasis_Trees`).
 
 ### Rock Deposits
 Finally, the `GenerateRocksJob` turns part of the stone left in the Surface and Underground into **Gabbro** and **Limestone**. It runs last, so grass, sand, snow, basalt and caves stay as they are, and the bare stone of mountains shows the deposits.

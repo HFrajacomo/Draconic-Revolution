@@ -21,3 +21,5 @@ BASE_Bone_Valley
 BASE_Deep_Cliff
 BASE_Core
 BASE_Taiga
+BASE_Savannah
+BASE_Badlands

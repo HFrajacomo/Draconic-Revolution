@@ -388,7 +388,15 @@ public struct BuildChunkJob : IJobParallelFor{
     	else
     		neighborSeamless = objectSeamless[ushort.MaxValue-neighborBlock];
 
-    	return thisSeamless && neighborSeamless && (thisBlock == neighborBlock) && thisState == neighborState;
+    	if(thisBlock != neighborBlock || !thisSeamless || !neighborSeamless)
+    		return false;
+
+    	// The state only splits seams between liquids, where it's the fluid level. The state of other seamless blocks (leaves, ice) isn't drawn,
+    	// like the opt-out bit of leaves, and border voxels always read state 0
+    	if(thisBlock <= ushort.MaxValue/2 && blockLiquid[thisBlock])
+    		return thisState == neighborState;
+
+    	return true;
     }
 
     private bool Boolean(byte a){
@@ -427,9 +435,57 @@ public struct BuildChunkJob : IJobParallelFor{
     		record.natural = MeshRecord.Pack(natural);
     		record.extra = MeshRecord.Pack(extra);
     		record.dampness = dampness;
+
+    		if(renderThread == ShaderIndex.LEAVES)
+    			record.pinned = PinnedCorners(x, y, z, dir);
     	}
 
     	records.Write(record);
+    }
+
+    /*
+    The leaf wind only moves vertices sideways, so a leaf face slides flat over the faces of the blocks next to it and z-fights with them.
+    Corners that touch a block other than leaves are kept still (bit i = vertex i of the face).
+    Every voxel is centered on integer coordinates, so vertex i of the face is at its position + v*0.5, and the 8 voxels around that corner are position + (a*v.x, b*v.y, c*v.z), with a, b and c being 0 or 1.
+    It only depends on the corner, so every face sharing a corner agrees, also across chunk borders, since the padded snapshot has all neighbors
+    */
+    private byte PinnedCorners(int x, int y, int z, int dir){
+    	byte pinned = 0;
+    	int3 v;
+
+    	for(int i=0; i < 4; i++){
+    		v = (int3)(float3)CubeMeshData.vertices[CubeMeshData.faceTriangles[dir*4+i]];
+
+    		if(IsCornerAnchored(x, y, z, v))
+    			pinned |= (byte)(1 << i);
+    	}
+
+    	return pinned;
+    }
+
+    private bool IsCornerAnchored(int x, int y, int z, int3 v){
+    	for(int a=0; a <= 1; a++){
+    		for(int b=0; b <= 1; b++){
+    			for(int c=0; c <= 1; c++){
+    				if(a == 0 && b == 0 && c == 0)
+    					continue;
+    				if(IsLeafAnchor(GetBlockData(x + a*v.x, y + b*v.y, z + c*v.z)))
+    					return true;
+    			}
+    		}
+    	}
+
+    	return false;
+    }
+
+    // Blocks whose faces leaves could slide over. Air, invisible blocks, other leaves and Objects (models) don't hold leaves still
+    private bool IsLeafAnchor(ushort block){
+    	if(block == 0 || block > ushort.MaxValue/2)
+    		return false;
+    	if(blockInvisible[block])
+    		return false;
+
+    	return blockMaterial[block] != ShaderIndex.LEAVES;
     }
 
     private void WriteDecal(int x, int y, int z, int dir, int decal){

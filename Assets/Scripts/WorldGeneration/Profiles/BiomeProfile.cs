@@ -16,6 +16,14 @@ public class BiomeProfile{
 	public DecorationRuleProfile[] decoration;
 	public BiomeRockProfile[] rocks;
 	public BiomeOutcropProfile[] outcrops;
+	public PlateauProfile plateau;
+}
+
+// Peaks that ease into a flat top at "height" (see SurfacePlateau). A missing section, or a height of 0, keeps the peaks
+[Serializable]
+public class PlateauProfile{
+	public float height;
+	public float ease;
 }
 
 // Share of the biome's stone that becomes deposits of a rock of ROCKS.json, from 0 to 1 (see GenerateRocksJob)
@@ -71,6 +79,7 @@ public class DecorationRuleProfile{
 	public string block;
 	public string[] replace;
 	public bool exposedOnly;
+	public int maxDepth = -1;
 	public int level;
 	public string fillMode;
 	public bool onlyAtBorders;

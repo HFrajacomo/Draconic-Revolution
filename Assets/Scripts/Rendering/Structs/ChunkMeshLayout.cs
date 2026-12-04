@@ -75,7 +75,8 @@ public static class ChunkMeshLayout{
 Stream 1 of the render mesh. Field order must follow the VertexAttribute order of ChunkMeshLayout.render
 Normal and Tangent are SNorm8x4. UV (u, v, texture layer) and Light UV (natural light, extra light, dampness, 1 + damage decal code) are Float16x4,
 which keep their integer values exact. The unused 4th component of UV is 1, the value shaders get for missing components.
-The decal code is only set on Objects (see DamageDecal), so blocks keep 1
+The decal code is only set on Objects (see DamageDecal), so blocks keep 1. Leaf faces use the w as their wind weight instead: 0 on corners that touch
+a block other than leaves, so the wind keeps them still (see BuildChunkJob.PinnedCorners)
 */
 [StructLayout(LayoutKind.Sequential)]
 public struct ChunkRenderVertex{

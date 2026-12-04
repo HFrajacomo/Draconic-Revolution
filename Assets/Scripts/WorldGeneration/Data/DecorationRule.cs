@@ -48,6 +48,7 @@ public struct DecorationRule{
 
 	// REPLACE
 	public bool exposedOnly;
+	public int maxDepth;            // Voxels at most this far below the top ground voxel of the column. -1 has no limit
 
 	// FLUID_FILL
 	public int level;

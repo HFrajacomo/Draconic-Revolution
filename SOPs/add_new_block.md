@@ -52,4 +52,4 @@ Blocks like logs can point along the Y, X or Z axis. To do that, in the block's 
 
 When placed, the block points up if the player is looking at least `uprightPitch` degrees up or down. Otherwise, it lies along their view (X or Z). The clicked face doesn't matter.
 
-The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.
+The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Leaves use the first bit the same way: on, they opt out of tree felling and leaf decay (leaves placed by a player, and the leaves of bushes). Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.

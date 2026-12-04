@@ -106,9 +106,13 @@ The render mesh uses two vertex streams and 36 bytes per vertex (see `ChunkMeshL
 | 1 | Normal | SNorm8 x4 | Face or Object normal |
 | 1 | Tangent | SNorm8 x4 | Face or Object tangent |
 | 1 | UV0 | Float16 x4 | UV and texture layer |
-| 1 | UV3 | Float16 x4 | Natural light, extra light, dampness and 1 + damage decal code (Objects only, see [Object Damage Decals](#object-damage-decals)) |
+| 1 | UV3 | Float16 x4 | Natural light, extra light, dampness and 1 + damage decal code (Objects only, see [Object Damage Decals](#object-damage-decals)), or the wind weight on leaf faces (see [Leaf Wind](#leaf-wind)) |
 
 Positions have their own stream, so depth and shadow passes only read 12 bytes per vertex. Light levels and texture layers are integers, which half floats store exactly. The GPU converts every attribute to floats, so shaders read them as usual.
+
+## Leaf Wind
+
+The Leaves shader sways leaf vertices sideways (X and Z) by an amount that only depends on their world position and time, so leaves stay sealed against each other. Faces of other blocks next to leaves don't move, so a swaying leaf face would slide flat over them and z-fight. `BuildChunkJob.PinnedCorners` marks the corners of every leaf face that touch a block other than leaves (any of the 7 other voxels around the corner, through the padded snapshot, so chunk borders agree). Air, invisible blocks, other leaves and Objects don't count. `MergeChunkMeshJob` writes 0 in the Light UV (UV3) w of those vertices and 1 in the others, and the graph multiplies the sway by it, so canopies stay attached to trunks and bushes to the ground. Leaves have no damage decals, so the w is free on their faces.
 
 ## Animated Objects
 

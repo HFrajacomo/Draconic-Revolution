@@ -14,9 +14,10 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         "BASE_Dirt_Patches",
         "BASE_Gravel_Patches",
         "BASE_Gravel_Surface_Patches",
-        "BASE_Surface_Ores",
+        "BASE_Surface_Many_Ores",
         "BASE_Boulders_MediumDensity",
-        "BASE_AuraFew"
+        "BASE_AuraFew",
+        "BASE_Bushes"
     ],
 
     /*
@@ -106,7 +107,7 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
         {"block": "BASE_Limestone", "amount": 0.01}
     ],
 
-    // Chance, from 0 to 1, that each 256x256 cell of the world has an outcrop of Generation/OUTCROPS, when the outcrop falls in this biome. A cell has one at most, so they can add up to 1
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
     "outcrops": [
         {"outcrop": "LIMESTONE_TOWERS", "chance": 0.1},
         {"outcrop": "GABBRO_TOR", "chance": 0.2}

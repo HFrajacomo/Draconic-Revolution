@@ -153,7 +153,8 @@ public struct RockData{
 
 public enum OutcropStyle : byte{
 	BEDDED,							// Towers of horizontal beds, split by vertical joints
-	BLOCKY							// Crag of big angular blocks, with boulders and slabs around it
+	BLOCKY,							// Crag of big angular blocks, with boulders and slabs around it
+	OASIS							// Pond dug into the ground, with a shore and a ring of grass around it
 }
 
 // Shape of the BEDDED outcrops (see OutcropShape)
@@ -168,6 +169,11 @@ public struct BeddedData{
 	public float bedTilt;
 	public float rounding;
 	public float roughness;
+	public bool hasInsetBlock;      // Whether the first row of some beds is made of insetBlock instead of the outcrop's block
+	public ushort insetBlock;
+	public float insetChance;       // Share of the beds whose first row is insetBlock
+	public ushort rimBlock;         // Voxel of the band around the top bed of every tower. The outcrop's block when the JSON doesn't give one
+	public float rimWidth;          // Width of that band, in blocks. 0 turns it off
 }
 
 // Shape of the BLOCKY outcrops (see OutcropShape)
@@ -187,10 +193,26 @@ public struct BlockyData{
 	public float2 bigBoulderRadius;
 }
 
+// Shape of the OASIS outcrops (see OutcropShape and GenerateOutcropsJob). Widths are in blocks
+public struct OasisData{
+	public ushort shoreBlock;
+	public float shoreWidth;
+	public int shoreDepth;
+	public ushort ringBlock;
+	public ushort soilBlock;
+	public int soilDepth;
+	public float ringWidth;
+	public float ringCover;
+	public float maxGroundSpread;
+	public float clayPatchThreshold;
+}
+
 // A rock outcrop above the ground (see GenerateOutcropsJob). Ranges are (min, max), and only the data of its style is used
 public struct OutcropData{
 	public ushort block;
 	public OutcropStyle style;
+	public int cellSize;            // Side of the square cells of this outcrop's grid, with one outcrop each at most
+	public int maxReach;            // Reach of the biggest outcrop (see OutcropShape.Reach)
 	public float2 radius;
 	public float2 height;
 	public float2 elongation;
@@ -199,6 +221,7 @@ public struct OutcropData{
 	public float cover;
 	public BeddedData bedded;
 	public BlockyData blocky;
+	public OasisData oasis;
 }
 
 // Floor of submerged columns: sand with clay patches under the seas and lakes of the Surface

@@ -1,0 +1,137 @@
+/*
+Badlands biome: hot and dry mountains, cut into horizontal bands of sandstone, limestone, stone and sand, with sandstone buttes.
+Its biome code is 22, its position in BIOME_LIST. Chunks save and send that code, so reordering BIOME_LIST changes the biome of existing chunks.
+*/
+{
+    "name": "Badlands",                                     // Name shown to the player
+    "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "ambience": "BASE_Desert",                              // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
+    "naturalDampness": false,                               // Whether rain falls in this biome
+    "compressionPalette": "SANDLANDS",                      // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Desert_Trees",
+        "BASE_Surface_Many_Ores",
+        "BASE_Boulders_MediumDensity",
+        "BASE_Gravel_Patches",
+        "BASE_AuraFew"
+    ],
+
+    /*
+    Climate boxes: where the biome is picked. Every range is [min, max) from -1 to 1.
+    Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
+
+    The boxes of the Grassy Highlands, in the climate of the Desert and the Savannah. Priority 4, since at 3 the Grassy Highlands would win the ties.
+    The beaches and flooded valleys of the oceans also have priority 4, but they need low Base or deep valleys, so they never overlap these boxes
+    */
+    "climate": [
+        // Rugged peaks
+        {
+            "baseNoise": [0.1, 1],                          // Base: oceans (-1) to inland (1)
+            "erosion": [0.25, 1],                           // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [0.35, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [0.3, 1],                        // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 0.65],                         // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Hilly peaks inland
+        {
+            "baseNoise": [0.25, 1],                         // Base: oceans (-1) to inland (1)
+            "erosion": [0.1, 1],                            // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [0.35, 1],                      // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [0.3, 1],                        // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 0.65],                         // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        },
+        // Rugged slopes inland
+        {
+            "baseNoise": [0.35, 1],                         // Base: oceans (-1) to inland (1)
+            "erosion": [0.25, 1],                           // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [0.1, 1],                       // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [0.3, 1],                        // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 0.65],                         // Humidity: dry (-1) to humid (1)
+            "priority": 4                                   // Higher wins where boxes of different biomes overlap
+        }
+    ],
+
+    /*
+    Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS or LAYERS_RANDOM rule applies
+        LAYERS_RANDOM:  same as LAYERS, but each layer lists "blocks" with a "chance" (relative weight), and every voxel picks one of them with the patch noise.
+                        "patchStep" and "patchYStep" set how big the clusters of the same block are. A layer that always places one block lists it with chance 1
+        CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
+        SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
+        REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins.
+                        "maxDepth" limits it to the voxels at most that far below the top voxel of the column
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
+
+    Strata: the REPLACE rules share the same tiny patchStep and a big patchYStep, so their noise changes mostly with the height.
+    Each patch range becomes a horizontal band that lines up across hills and cliffs, slowly drifting and slightly tilted along X.
+    Stone is left where no range matches: about 8% below -0.45 and 11% between 0.25 and 0.42.
+    The bands only reach 10 blocks below the ground (maxDepth), so caves and mines deeper than that are plain stone
+    */
+    "decoration": [
+        {
+            "type": "LAYERS_RANDOM",                        // A thin cover of sand, with patches of gravel scree
+            "skipFluid": true,
+            "patchStep": 0.0347,
+            "patchYStep": 0,
+            "layers": [
+                {"depth": 1, "blocks": [{"block": "BASE_Sandstone", "chance": 100}, {"block": "BASE_Sand", "chance": 10}, {"block": "BASE_Gravel", "chance": 1}]}
+            ]
+        },
+        {
+            "type": "REPLACE",                              // Limestone bands, about 17% of the stone
+            "patch": [-0.45, -0.2],                         // Only where the patch noise is within [min, max]
+            "patchStep": 0.0021,                            // Frequency of the patch noise. Tiny, so the bands barely change sideways
+            "patchYStep": 0.189,                            // How much the patch noise changes with height. Higher makes thinner bands
+            "replace": ["BASE_Stone"],                      // Voxels that are replaced
+            "block": "BASE_Limestone",                      // Voxel they become
+            "exposedOnly": false,                           // Whether only voxels touching air above or below are replaced
+            "maxDepth": 10                                  // Only voxels at most this far below the top voxel of the column. -1 or missing has no limit
+        },
+        {
+            "type": "REPLACE",                              // Sandstone bands, about 53% of the stone
+            "patch": [-0.2, 0.25],
+            "patchStep": 0.0021,
+            "patchYStep": 0.137,
+            "replace": ["BASE_Stone"],
+            "block": "BASE_Sandstone",
+            "exposedOnly": false,
+            "maxDepth": 10
+        },
+        {
+            "type": "REPLACE",                              // Thin sand bands, about 10% of the stone
+            "patch": [0.42, 1],
+            "patchStep": 0.0021,
+            "patchYStep": 0.137,
+            "replace": ["BASE_Stone"],
+            "block": "BASE_Sand",
+            "exposedOnly": false,
+            "maxDepth": 10
+        }
+    ],
+
+    // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most. The Base noise scales them down (see baseWeight in ROCKS)
+    // Deposits only replace the stone the strata left
+    "rocks": [
+        {"block": "BASE_Gabbro", "amount": 0.03},
+        {"block": "BASE_Limestone", "amount": 0.02}
+    ],
+
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
+    "outcrops": [
+        {"outcrop": "SANDSTONE_BUTTES", "chance": 0.7},
+        {"outcrop": "LIMESTONE_TOWERS", "chance": 0.1}
+    ],
+
+    /*
+    Plateau: the peaks ease into a flat bed at "height", like mesas. Applied to the terrain before decoration, so the sand cover and the strata follow the flat tops.
+    The ground up to height-ease is kept, the next 2*ease blocks are squeezed into the last ease blocks, and anything higher is flat. 0 cuts the peaks flat.
+    It ramps into the biomes around it over about a chunk. Remove the section for normal peaks
+    */
+    "plateau": {
+        "height": 205,
+        "ease": 8
+    }
+}

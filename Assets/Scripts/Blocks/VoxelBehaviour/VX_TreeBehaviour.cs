@@ -217,7 +217,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 				continue;
 
 			if(block == this.assignedLeafCode){
-				if(state == 0)
+				if(IsNaturalLeaf(state))
 					this.leaves.Add(neighbor);
 				continue;
 			}
@@ -233,7 +233,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 		for(int i=0; i < FACE_OFFSETS.Length; i++){
 			neighbor = origin + FACE_OFFSETS[i];
 
-			if(this.reader.TryRead(neighbor, out block, out state) && block == this.assignedLeafCode && state == 0)
+			if(this.reader.TryRead(neighbor, out block, out state) && block == this.assignedLeafCode && IsNaturalLeaf(state))
 				this.leaves.Add(neighbor);
 		}
 	}
@@ -273,8 +273,16 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 		return block == this.thisCode && IsNaturalLog(state);
 	}
 
-	// The first bit of a log's state is on if it was placed by a player. The other ones are its axis (see BlockAxis)
+	/*
+	The first bit of the state of the blocks of a tree opts them out of tree felling. Logs and leaves placed by a player have it on, and so do the leaves of bushes.
+	The other bits of a log are its axis (see BlockAxis)
+	*/
 	public static bool IsNaturalLog(ushort state){
+		return (state & 1) == 0;
+	}
+
+	// Leaves with the first bit off belong to a tree: they decay when it falls, or when no natural log is close enough (see VX_UpdateDecaySecondaryBlockBehaviour)
+	public static bool IsNaturalLeaf(ushort state){
 		return (state & 1) == 0;
 	}
 }

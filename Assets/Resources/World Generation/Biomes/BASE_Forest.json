@@ -13,7 +13,8 @@ Its biome code is 3, its position in BIOME_LIST. Chunks save and send that code,
         "BASE_Forest_Trees",
         "BASE_Surface_Ores",
         "BASE_Gravel_Patches",
-        "BASE_AuraFew"
+        "BASE_AuraFew",
+        "BASE_Bushes_Dense"
     ],
 
     /*

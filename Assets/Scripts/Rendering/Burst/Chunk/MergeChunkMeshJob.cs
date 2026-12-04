@@ -34,7 +34,7 @@ public struct MergeChunkMeshJob : IJob{
 	// Rendering Primitives
 	public NativeList<Vector3> verts;
 	public NativeList<Vector3> UVs;
-	public NativeList<Vector4> lightUV; // w = 1 + damage decal code of Objects (see DamageDecal)
+	public NativeList<Vector4> lightUV; // w = 1 + damage decal code of Objects (see DamageDecal), or the wind weight of leaf faces (1 sways, 0 still)
 	public NativeList<Vector3> normals;
 	public NativeList<Vector4> tangents;
 
@@ -147,8 +147,9 @@ public struct MergeChunkMeshJob : IJob{
 
 		UVs.AddRange(cacheCubeUV);
 
+		// w is the wind weight of leaf faces: 0 keeps corners that touch other blocks still (see BuildChunkJob.PinnedCorners)
 		for(int i=0; i < 4; i++)
-			extraUV[i] = new Vector4(MeshRecord.Unpack(record.natural, i), MeshRecord.Unpack(record.extra, i), record.dampness, 1f);
+			extraUV[i] = new Vector4(MeshRecord.Unpack(record.natural, i), MeshRecord.Unpack(record.extra, i), record.dampness, ((record.pinned >> i) & 1) != 0 ? 0f : 1f);
 		lightUV.AddRange(extraUV);
 
 		normals.AddRange(cacheCubeNormal);

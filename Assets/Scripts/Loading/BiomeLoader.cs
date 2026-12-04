@@ -33,6 +33,9 @@ public class BiomeLoader : BaseLoader{
 	// Amount of every rock of ROCKS.json in every biome, indexed by biome*rocks + rock (see GenerateRocksJob)
 	public static NativeArray<float> biomeRocks;
 
+	// Plateau of every biome, indexed by its code (see SurfacePlateau)
+	public static NativeArray<PlateauData> biomePlateaus;
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -45,6 +48,7 @@ public class BiomeLoader : BaseLoader{
 		List<RandomLayerEntry> entryList = new List<RandomLayerEntry>();
 		int2[] ranges = new int2[names.Count];
 		float[] rockAmounts = isClient ? null : new float[names.Count * WorldGenerationLoader.rocks.Length];
+		PlateauData[] plateaus = isClient ? null : new PlateauData[names.Count];
 		GenerationBuilder builder = new GenerationBuilder();
 		TextAsset textAsset;
 		BiomeProfile profile;
@@ -81,6 +85,7 @@ public class BiomeLoader : BaseLoader{
 					ranges[i].y = ruleList.Count - ranges[i].x;
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
+					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
 				}
 			}
 			catch(System.Exception e){
@@ -116,6 +121,7 @@ public class BiomeLoader : BaseLoader{
 			randomEntries = new NativeArray<RandomLayerEntry>(entryList.ToArray(), Allocator.Persistent);
 			patchDistribution = PatchNoiseDistribution.Build();
 			biomeRocks = new NativeArray<float>(rockAmounts, Allocator.Persistent);
+			biomePlateaus = new NativeArray<PlateauData>(plateaus, Allocator.Persistent);
 			hasNativeData = true;
 		}
 
@@ -183,6 +189,7 @@ public class BiomeLoader : BaseLoader{
 		randomEntries.Dispose();
 		patchDistribution.Dispose();
 		biomeRocks.Dispose();
+		biomePlateaus.Dispose();
 		hasNativeData = false;
 	}
 
@@ -269,6 +276,29 @@ public class BiomeLoader : BaseLoader{
 	}
 
 	// Rocks that aren't listed keep an amount of 0
+	// Biomes without a plateau section, or with a height of 0, keep their peaks
+	private static PlateauData BuildPlateau(Biome biome, PlateauProfile profile, GenerationBuilder builder){
+		if(profile == null || profile.height == 0f)
+			return new PlateauData();
+
+		if(biome.layer != ChunkDepthID.SURFACE){
+			builder.Error("plateau: only Surface biomes have plateaus");
+			return new PlateauData();
+		}
+
+		int seaLevel = WorldGenerationLoader.surface.seaLevel;
+		float maxHeight = WorldGenerationLoader.surface.maxHeight;
+
+		if(profile.height <= seaLevel+1 || profile.height >= maxHeight)
+			builder.Error($"plateau.height: must be above {seaLevel+1}, just over the sea level, and below {maxHeight}, the highest ground");
+		if(profile.ease < 0f)
+			builder.Error("plateau.ease: can't be negative");
+		else if(profile.height - profile.ease <= seaLevel)
+			builder.Error($"plateau.ease: the easing would start below the sea level ({seaLevel}). Lower it below {profile.height - seaLevel}");
+
+		return new PlateauData{enabled = true, height = profile.height, ease = profile.ease};
+	}
+
 	private static void BuildRocks(Biome biome, BiomeRockProfile[] profiles, float[] amounts, GenerationBuilder builder){
 		if(profiles == null || profiles.Length == 0)
 			return;
@@ -319,7 +349,6 @@ public class BiomeLoader : BaseLoader{
 		}
 
 		float[] chances = new float[WorldGenerationLoader.outcrops.Length];
-		float total = 0f;
 		int outcrop;
 
 		for(int i=0; i < profiles.Length; i++){
@@ -329,16 +358,12 @@ public class BiomeLoader : BaseLoader{
 				builder.Error($"outcrops[{i}].outcrop: '{profiles[i].outcrop}' isn't an outcrop of Generation/OUTCROPS");
 				continue;
 			}
-			if(profiles[i].chance < 0f)
-				builder.Error($"outcrops[{i}].chance: can't be negative");
+			// Each outcrop rolls on its own grid, so the chances of a biome don't share a total
+			if(profiles[i].chance < 0f || profiles[i].chance > 1f)
+				builder.Error($"outcrops[{i}].chance: must be from 0 to 1");
 
 			chances[outcrop] = profiles[i].chance;
-			total += profiles[i].chance;
 		}
-
-		// Tolerates the rounding of chances that add up to exactly 1
-		if(total > 1.0001f)
-			builder.Error($"outcrops: chances add up to {total}, but a cell only has one outcrop, so they can't go over 1");
 
 		biome.outcropChances = chances;
 	}
@@ -391,6 +416,9 @@ public class BiomeLoader : BaseLoader{
 			else if(p.height != 0)
 				builder.Error($"{field}.height: only used with \"where\": \"ABOVE_HEIGHT\"");
 
+			if(p.maxDepth != -1 && rule.type != DecorationRuleType.REPLACE)
+				builder.Error($"{field}.maxDepth: only REPLACE rules have a depth limit");
+
 			switch(rule.type){
 				case DecorationRuleType.LAYERS:
 				case DecorationRuleType.CEILING_LAYERS:
@@ -435,6 +463,10 @@ public class BiomeLoader : BaseLoader{
 					rule.blockCount = p.replace == null ? 0 : p.replace.Length;
 					rule.block = builder.Block(p.block, $"{field}.block");
 					rule.exposedOnly = p.exposedOnly;
+					rule.maxDepth = p.maxDepth;
+
+					if(p.maxDepth < -1)
+						builder.Error($"{field}.maxDepth: must be at least 0, or -1 for no limit");
 					break;
 
 				case DecorationRuleType.FLUID_FILL:

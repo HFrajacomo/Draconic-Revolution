@@ -77,6 +77,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 		bool layersDone = false;
 		bool ceilingDone = false;
 		bool hasReplace = false;
+		int replaceBottom = Chunk.chunkDepth;       // Lowest height any REPLACE rule of the column reaches
 		DecorationRule rule;
 
 		for(int i=range.x; i < range.x+range.y; i++){
@@ -114,12 +115,13 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 				case DecorationRuleType.REPLACE:
 					hasReplace = true;
+					replaceBottom = math.min(replaceBottom, rule.maxDepth < 0 ? 1 : height-1-rule.maxDepth);
 					break;
 			}
 		}
 
 		if(hasReplace)
-			ApplyReplace(x, z, range, height, submerged);
+			ApplyReplace(x, z, range, height, submerged, replaceBottom);
 	}
 
 	// Stack from the top voxel of the column down. Fluid voxels may count as stack voxels without being replaced
@@ -200,12 +202,13 @@ public struct DecorateChunkJob : IJobParallelFor{
 		}
 	}
 
-	private void ApplyReplace(int x, int z, int2 range, int height, bool submerged){
+	// Only visits the voxels down to the lowest one a rule can reach (bottom), so rules with a depth limit skip the rest of the column
+	private void ApplyReplace(int x, int z, int2 range, int height, bool submerged, int bottom){
 		int index;
 		ushort block;
 		DecorationRule rule;
 
-		for(int y=height-1; y > 0; y--){
+		for(int y=height-1; y >= math.max(bottom, 1); y--){
 			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
 			block = blockData[index];
 
@@ -213,6 +216,8 @@ public struct DecorateChunkJob : IJobParallelFor{
 				rule = rules[i];
 
 				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged, height) || !Replaces(in rule, block))
+					continue;
+				if(rule.maxDepth >= 0 && height-1-y > rule.maxDepth)
 					continue;
 				if(rule.exposedOnly && !IsExposed(index, y))
 					continue;
@@ -237,7 +242,7 @@ public struct DecorateChunkJob : IJobParallelFor{
 		if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+height*Chunk.chunkWidth+z] != this.fluid)
 			return;
 
-		hasClay = this.fluidFloor.hasClay && NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*fluidFloor.clayPatchStep, (pos.z*Chunk.chunkWidth+z)*fluidFloor.clayPatchStep, patchNoise) >= fluidFloor.clayPatchThreshold;
+		hasClay = FluidFloor.HasClayPatch(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, fluidFloor.clayPatchThreshold, in fluidFloor, patchNoise);
 
 		for(int y=height-1; y > 0; y--){
 			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
@@ -246,10 +251,8 @@ public struct DecorateChunkJob : IJobParallelFor{
 				depth++;
 				blockData[index] = fluidFloor.floorBlock;
 
-				if(hasClay && y >= fluidFloor.clayMinHeight && y <= fluidFloor.clayMaxHeight){
-					if(NoiseMaker.PatchNoise1D((x ^ z)*y*fluidFloor.clayVoxelStep, patchNoise) >= fluidFloor.clayVoxelThreshold)
-						blockData[index] = fluidFloor.clayBlock;
-				}
+				if(hasClay && y >= fluidFloor.clayMinHeight && y <= fluidFloor.clayMaxHeight && FluidFloor.IsClayVoxel(x, y, z, in fluidFloor, patchNoise))
+					blockData[index] = fluidFloor.clayBlock;
 			}
 
 			if(depth == fluidFloor.depth)

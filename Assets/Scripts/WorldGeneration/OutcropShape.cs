@@ -25,12 +25,13 @@ public struct BlockyColumn{
 Shapes of the rock outcrops (see GenerateOutcropsJob and OUTCROPS.json). The footprint is an ellipse bent by noise, split into Voronoi cells:
 	BEDDED: every cell is a tower of horizontal beds. Towers are joined at the bottom and separated by joints at the top
 	BLOCKY: every cell is a big block with a tilted top, and boulders and slabs are scattered around them
+	OASIS: the footprint is the water of a pond, with bands of shore and ring around it by the distance to the water (no Voronoi cells)
 Positions are relative to the site and follow its angle (see OutcropSite.ToLocal).
 Everything is static, allocation free and only depends on the site and the position, so chunks always agree on their borders
 */
 public static class OutcropShape{
 	// Salts of the random values of a site
-	public const uint SALT_ROLL = 1;
+	public const uint SALT_ROLL = 1;				// Of the site's seed, so every outcrop and cell rolls on its own
 	public const uint SALT_RADIUS = 2;
 	public const uint SALT_HEIGHT = 3;
 	public const uint SALT_ELONGATION = 4;
@@ -46,6 +47,7 @@ public static class OutcropShape{
 	private const uint SALT_BLOCK_LEAN = 17;
 	private const uint SALT_BED = 21;
 	private const uint SALT_BED_INSET = 22;
+	private const uint SALT_BED_LINE = 23;
 	private const uint SALT_BOULDER_RADIUS = 31;
 	private const uint SALT_BOULDER_X = 32;
 	private const uint SALT_BOULDER_Z = 33;
@@ -107,6 +109,8 @@ public static class OutcropShape{
 
 		if(outcrop.style == OutcropStyle.BEDDED)
 			reach = radius*(1f+bend) + 1.5f*(outcrop.bedded.towerSize + outcrop.bedded.roughness);
+		else if(outcrop.style == OutcropStyle.OASIS)
+			reach = radius*(1f+bend) + (outcrop.oasis.shoreWidth + outcrop.oasis.ringWidth)/outcrop.elongation.x + 2f;
 		else{
 			reach = radius*(1f+bend) + 1.5f*outcrop.blocky.blockSize;
 			reach = math.max(reach, radius*(outcrop.blocky.boulderReach+bend) + 1.5f*outcrop.blocky.boulderRadius.y);
@@ -171,12 +175,38 @@ public static class OutcropShape{
 		if(column.core)
 			return true;
 
+		return BeddedRoom(y, ref column, in site, in outcrop, out float open, out float inset) >= inset;
+	}
+
+	/*
+	Whether a rock voxel is in the band around the top bed of its tower: down its walls and along the border of its top.
+	Only the room to the outside and to open joints counts, so the band never runs inside towers that are joined
+	*/
+	public static bool IsBeddedRim(int y, ref BeddedColumn column, in OutcropSite site, in OutcropData outcrop){
+		if(column.core)
+			return false;
+
+		BeddedData data = outcrop.bedded;
+
+		if(BedAt(y + column.tilt, data.bedThickness, site.seed) != BedAt(column.top - 1 + column.tilt, data.bedThickness, site.seed))
+			return false;
+
+		BeddedRoom(y, ref column, in site, in outcrop, out float open, out float inset);
+
+		return open < inset + data.rimWidth;
+	}
+
+	/*
+	Room left from a height of the column to the closest border of its tower, in blocks. The height is rock where it's at least "inset", how far the beds are set back there.
+	"open" is the room to the outside and to the open joints only
+	*/
+	private static float BeddedRoom(int y, ref BeddedColumn column, in OutcropSite site, in OutcropData outcrop, out float open, out float inset){
 		BeddedData data = outcrop.bedded;
 		float bedY = y + column.tilt;
 		int bed = BedAt(bedY, data.bedThickness, site.seed);
 		float rounding = data.rounding * math.smoothstep(0.6f, 1f, (y - column.towerGround)/column.towerHeight);
 		float maxSetback = data.towerSize*0.25f - data.bedInset;
-		float open = 1000f;						// Room left to the open joints and the outside
+		open = 1000f;						// Room left to the open joints and the outside
 		float closed = 1000f;					// Room left to the closed joints
 		float room, joint, lowGround, lowTop;
 		float3 neighbor;
@@ -204,9 +234,20 @@ public static class OutcropShape{
 
 		// The first row of a bed is inset the most, which draws the lines between beds
 		if(bedY - BedStart(bed, data.bedThickness, site.seed) < 1f)
-			return SmoothMin(open, closed) >= data.bedInset;
+			inset = data.bedInset;
+		else
+			inset = data.bedInset * 0.5f*Random(bed, 1, site.seed, SALT_BED_INSET);
 
-		return SmoothMin(open, closed) >= data.bedInset * 0.5f*Random(bed, 1, site.seed, SALT_BED_INSET);
+		return SmoothMin(open, closed);
+	}
+
+	// Whether a height is in the first row of a bed that is made of the secondary block. Only depends on the bed, so the stripes line up across towers and chunks
+	public static bool IsBedLine(int y, in BeddedColumn column, in OutcropSite site, in OutcropData outcrop){
+		BeddedData data = outcrop.bedded;
+		float bedY = y + column.tilt;
+		int bed = BedAt(bedY, data.bedThickness, site.seed);
+
+		return bedY - BedStart(bed, data.bedThickness, site.seed) < 1f && Random(bed, 0, site.seed, SALT_BED_LINE) < data.insetChance;
 	}
 
 	/*
@@ -401,6 +442,36 @@ public static class OutcropShape{
 		float z = p.y + TerrainNoise.Fbm(q.x + site.offset.y + 71.37f, q.y + site.offset.x + 19.73f, noise, NOISE_OCTAVES)*bend;
 
 		return math.length(new float2(x, z/site.elongation))/site.radius;
+	}
+
+	/*
+	OASIS
+	*/
+
+	// Distance in blocks from a column to the water of an oasis, negative inside of it. The offset is from the center, in world axes.
+	// The ellipse value is turned into a distance by its gradient without the bend, so the bands around the water are only roughly even
+	public static float OasisDistance(float2 offset, in OutcropSite site, in OutcropData outcrop, NativeArray<byte> noise){
+		float2 p = site.ToLocal(offset);
+		float2 q = p*(BEND_WAVES/site.radius);
+		float bend = outcrop.bend*site.radius;
+		float x = p.x + TerrainNoise.Fbm(q.x + site.offset.x, q.y + site.offset.y, noise, NOISE_OCTAVES)*bend;
+		float z = p.y + TerrainNoise.Fbm(q.x + site.offset.y + 71.37f, q.y + site.offset.x + 19.73f, noise, NOISE_OCTAVES)*bend;
+		float length = math.max(math.length(new float2(x, z/site.elongation)), 0.0001f);
+		float gradient = math.length(new float2(x, z/(site.elongation*site.elongation))) / (length*site.radius);
+
+		return (length/site.radius - 1f) / math.max(gradient, 1f/site.radius);
+	}
+
+	// Whether any of the 8 columns around a column is water. Fluids spread to all of them, so these columns are always shore
+	public static bool TouchesOasisWater(float2 offset, in OutcropSite site, in OutcropData outcrop, NativeArray<byte> noise){
+		for(int dx=-1; dx <= 1; dx++){
+			for(int dz=-1; dz <= 1; dz++){
+				if((dx != 0 || dz != 0) && OasisDistance(offset + new float2(dx, dz), in site, in outcrop, noise) < 0f)
+					return true;
+			}
+		}
+
+		return false;
 	}
 
 	// Height of a Voronoi cell: the edges are the share of the radius where the outcrop rises to its full height, on each end of its X axis

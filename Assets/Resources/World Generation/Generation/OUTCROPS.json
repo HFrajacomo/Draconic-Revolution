@@ -1,19 +1,21 @@
 /*
-OUTCROPS: rock formations that rise above the ground of the Surface. Runs after decoration and before caves.
+OUTCROPS: rock formations that rise above the ground of the Surface, and oases dug into it. Runs after decoration and before caves.
 How often each one spawns is set by the "outcrops" of every Surface biome profile. This file sets what they are made of and their shape.
 
 To add an outcrop of another voxel, like BASE_Stone: copy an entry to the end of the list, change its "name" and "block", tune its shape and list its name in the biomes.
 Any style works with any voxel. Moving or removing entries changes the outcrops of the chunks that weren't generated yet, which cuts the ones that are half generated.
+
+Every outcrop splits the Surface into its own grid of cells ("cellSize"), and rolls its biome chance in each cell on its own.
+Outcrops never overlap: where two would, the one earlier in this list stays.
 */
 {
-    "cellSize": 256,                            // The Surface is split into square cells of this size, in blocks, with one outcrop each at most. Must be a multiple of 16
-
     "outcrops": [
         // Limestone towers: a group of layered towers, like karst formations
         {
             "name": "LIMESTONE_TOWERS",         // Name used by the biome profiles
             "block": "BASE_Limestone",          // Voxel of the outcrop
             "style": "BEDDED",                  // BEDDED: towers of horizontal beds, set by "bedded". BLOCKY: crag of big blocks with boulders, set by "blocky"
+            "cellSize": 256,                    // The Surface is split into square cells of this size, in blocks, with one of this outcrop each at most. Must be a multiple of 16 and fit the biggest outcrop. Smaller cells make it more common
             "radius": [6, 18],                 // Smallest and biggest radius, in blocks
             "height": [5, 12],                 // Smallest and biggest height of the middle of the outcrop, in blocks
             "elongation": [0.45, 0.9],          // Width of the outcrop as a share of its length. 1 is a circle
@@ -31,7 +33,11 @@ Any style works with any voxel. Moving or removing entries changes the outcrops 
                 "bedInset": 1.3,                // How deep the lines between beds are, in blocks. Must be below a quarter of towerSize
                 "bedTilt": 0.04,                // Slope of the beds. 0.04 is 4 blocks up every 100
                 "rounding": 3.0,                // How much the tops get narrower, in blocks
-                "roughness": 2.0                // How far the noise bends the walls of the towers, in blocks
+                "roughness": 2.0,               // How far the noise bends the walls of the towers, in blocks
+                "insetBlock": "",               // Voxel of the first row of some beds, the lines drawn by bedInset, which stripes the towers. Empty keeps the outcrop's block
+                "insetChance": 0,               // Share of the beds, from 0 to 1, whose first row is insetBlock. The same beds in the whole outcrop
+                "rimBlock": "",                 // Voxel of the band around the top bed of every tower, down its walls and along the border of its top. Empty keeps the outcrop's block
+                "rimWidth": 0                   // Width of that band, in blocks. 0 turns it off. About 1 gives a one-voxel ring
             }
         },
 
@@ -40,6 +46,7 @@ Any style works with any voxel. Moving or removing entries changes the outcrops 
             "name": "GABBRO_TOR",
             "block": "BASE_Gabbro",
             "style": "BLOCKY",
+            "cellSize": 256,
             "radius": [4, 14],
             "height": [3, 8],
             "elongation": [0.6, 0.95],
@@ -61,6 +68,64 @@ Any style works with any voxel. Moving or removing entries changes the outcrops 
                 "boulderChance": 0.6,           // Chance of each boulder next to the crag
                 "bigBoulderChance": 0.6,        // Chance of a single big boulder away from the crag
                 "bigBoulderRadius": [3, 6]      // Smallest and biggest radius of the big boulder, in blocks
+            }
+        },
+
+        // Oasis: a pond dug into the ground, with a sandy shore and a ring of grass. The palms of BASE_Oasis_Trees only grow on that grass
+        {
+            "name": "OASIS",
+            "block": "BASE_Water",              // Fluid of the pond
+            "style": "OASIS",                   // OASIS: digs a pond, set by "oasis". "radius" is the radius of the water and "height" the depth of its middle
+            "cellSize": 256,
+            "radius": [6, 20],
+            "height": [2, 5],
+            "elongation": [0.6, 1],
+            "bend": 0.3,
+            "root": 0,                          // Not used by oases
+            "cover": 0,                         // Not used by oases
+
+            "oasis": {
+                "shoreBlock": "BASE_Sand",      // Top voxel of the shore around the water. The shore is one voxel above the water
+                "shoreWidth": 2,                // Width of the shore, in blocks. Columns touching the water are always shore, so it never flows out
+                "shoreDepth": 2,                // Voxels of shoreBlock from the top of the shore down
+                "ringBlock": "BASE_Grass",      // Top voxel of the ring around the shore
+                "soilBlock": "BASE_Dirt",       // Voxels under the ringBlock, and the ground raised under it
+                "soilDepth": 2,                 // Voxels of soilBlock under the ringBlock
+                "ringWidth": 6,                 // Width of the ring, in blocks. Its ground rises from the shore back to the terrain around the oasis
+                "ringCover": 0.55,              // Share of the ring, from the shore out, that is all ringBlock. Further out it frays into the ground with noise
+                "maxGroundSpread": 4,           // Oases don't spawn where their ground points differ by more than this, in blocks
+                "clayPatchThreshold": 0.2       // The floor is the "fluidFloor" of SURFACE.json, with this threshold for its clay patches. The seas use 0.42. Lower gives more clay
+            }
+        },
+
+        // Sandstone buttes: flat-topped towers with steep walls, like the mesas of the badlands
+        {
+            "name": "SANDSTONE_BUTTES",
+            "block": "BASE_Sandstone",
+            "style": "BEDDED",
+            "cellSize": 128,
+            "radius": [10, 24],
+            "height": [8, 18],
+            "elongation": [0.4, 0.9],
+            "bend": 0.25,
+            "root": 4,
+            "cover": 0.1,
+
+            "bedded": {
+                "towerSize": 14,                // Wide towers, so the tops are broad and flat
+                "edge": 0.4,                   // Low, so the sides rise like walls
+                "heightVariation": 0.7,
+                "jointWidth": 1.0,
+                "jointStart": 0.5,
+                "bedThickness": 4,
+                "bedInset": 1,
+                "bedTilt": 0.02,
+                "rounding": 1,                  // Little rounding, so the tops stay flat
+                "roughness": 1.5,
+                "insetBlock": "BASE_Limestone",
+                "insetChance": 1,
+                "rimBlock": "BASE_Limestone",
+                "rimWidth": 1
             }
         }
     ]

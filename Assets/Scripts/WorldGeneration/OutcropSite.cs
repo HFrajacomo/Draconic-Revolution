@@ -3,9 +3,9 @@ using Unity.Mathematics;
 /*
 An outcrop placed in the world: its type, position, size, angle and random seed. Blittable, so the GenerateOutcropsJob gets it as it is.
 
-The Surface is split into square cells (cellSize of OUTCROPS.json) with one site each at most. The whole outcrop stays inside its cell,
-so outcrops never overlap and a chunk only needs the site of its own cell (see WorldGenerator.GetOutcropSite).
-Everything only depends on the world seed and the cell
+Every outcrop splits the Surface into its own grid of square cells (its cellSize in OUTCROPS.json), with one site each at most.
+The whole outcrop stays inside its cell, so a chunk only needs the site of its own cell in each grid (see WorldGenerator.GetOutcropSite).
+Sites of different outcrops that would overlap are dropped (see WorldGenerator.FindOutcropSite). Everything only depends on the world seed and the cell
 */
 public struct OutcropSite{
 	// Points per side of the terrain samples around the site, and the distance between them, as a share of the radius
@@ -24,6 +24,7 @@ public struct OutcropSite{
 	public float2 direction;		// Cosine and sine of the angle of the outcrop
 	public float2 offset;			// Shifts the noises of the outcrop, so each one samples different parts of them
 	public float4x4 ground;			// Terrain height around the site, so each tower has one ground height instead of following the bumps under it
+	public int waterLevel;			// OASIS: water fills every height below this one (see WorldGenerator.SetOasisLevel)
 
 
 	// Site an outcrop would have in a cell, without its ground

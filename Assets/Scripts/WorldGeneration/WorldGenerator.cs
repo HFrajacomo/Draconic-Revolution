@@ -41,9 +41,9 @@ public class WorldGenerator
     private Dictionary<int3, byte> biomeCache = new Dictionary<int3, byte>();
     private static readonly int BIOME_CACHE_LIMIT = 16384;
 
-    // Outcrop of every cell that was already evaluated (see OutcropSite)
-    private Dictionary<int2, OutcropSite> outcropCache = new Dictionary<int2, OutcropSite>();
-    private static readonly int OUTCROP_CACHE_LIMIT = 1024;
+    // Site of every cell that was already evaluated, keyed by (cell x, cell z, outcrop), since each outcrop has its own grid (see OutcropSite)
+    private Dictionary<int3, OutcropSite> outcropCache = new Dictionary<int3, OutcropSite>();
+    private static readonly int OUTCROP_CACHE_LIMIT = 1024;          // Per outcrop
 
     // Native Noise Maps
     private NativeArray<byte> baseMap;
@@ -280,7 +280,9 @@ public class WorldGenerator
         if(!this.predictedHeightMap.IsCreated)
             this.predictedHeightMap = new NativeArray<float>((Chunk.chunkWidth+1)*(Chunk.chunkWidth+1), Allocator.Persistent);
 
-        GenerateSurfaceChunkJob.BuildHeightMap(chunkX, chunkZ, this.predictedHeightMap, in WorldGenerationLoader.surface, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.warpMap);
+        BiomeNeighborhood biomes = GetNeighborhood(new ChunkPos(chunkX, chunkZ, ChunkDepthID.SURFACE), ChunkDepthID.SURFACE);
+
+        GenerateSurfaceChunkJob.BuildHeightMap(chunkX, chunkZ, this.predictedHeightMap, in WorldGenerationLoader.surface, WorldGenerationLoader.splines, this.baseMap, this.erosionMap, this.peakMap, this.warpMap, in biomes, BiomeLoader.biomePlateaus);
 
         return this.predictedHeightMap;
     }
@@ -410,56 +412,117 @@ public class WorldGenerator
     }
 
     /*
-    Outcrop of the cell that contains a Surface chunk, evaluating it only once. Its type is -1 if the cell has none.
-    Each outcrop has its own place in the cell, and the chance of the biome there decides whether it spawns.
-    All of them share the same roll, so the chances of a biome are the real share of the cells, and at most one spawns
+    Site of an outcrop in the cell of its grid that contains a Surface chunk. Its type is -1 if the cell has none.
+    Every cellSize is a multiple of the chunk width and sites stay inside their cell, so a chunk only needs the site of its own cell in each grid
     */
-    private OutcropSite GetOutcropSite(ChunkPos pos){
-        int chunksPerCell = WorldGenerationLoader.outcropCellSize/Chunk.chunkWidth;
-        int2 cell = new int2(Mathf.FloorToInt(pos.x/(float)chunksPerCell), Mathf.FloorToInt(pos.z/(float)chunksPerCell));
+    private OutcropSite GetOutcropSite(ChunkPos pos, int outcrop){
+        int chunksPerCell = WorldGenerationLoader.outcrops[outcrop].cellSize/Chunk.chunkWidth;
+
+        return GetOutcropSite(new int2(FloorDiv(pos.x, chunksPerCell), FloorDiv(pos.z, chunksPerCell)), outcrop);
+    }
+
+    // Site of an outcrop in a cell of its grid, evaluating it only once
+    private OutcropSite GetOutcropSite(int2 cell, int outcrop){
+        int3 key = new int3(cell.x, cell.y, outcrop);
         OutcropSite site;
 
-        if(this.outcropCache.TryGetValue(cell, out site))
+        if(this.outcropCache.TryGetValue(key, out site))
             return site;
 
-        if(this.outcropCache.Count >= OUTCROP_CACHE_LIMIT)
+        site = FindOutcropSite(cell, outcrop);
+
+        // Only after finding the site, which can look up the sites of other outcrops
+        if(this.outcropCache.Count >= OUTCROP_CACHE_LIMIT*WorldGenerationLoader.outcrops.Length)
             this.outcropCache.Clear();
 
-        site = FindOutcropSite(cell);
-        this.outcropCache.Add(cell, site);
+        this.outcropCache[key] = site;
 
         return site;
     }
 
-    private OutcropSite FindOutcropSite(int2 cell){
-        OutcropData[] outcrops = WorldGenerationLoader.outcrops;
-        float roll = OutcropShape.Random(cell.x, cell.y, (uint)this.worldSeed, OutcropShape.SALT_ROLL);
-        float[] chances;
-        float start;
-        OutcropSite site;
-        byte biome;
+    /*
+    Each outcrop has its own grid and its own roll, and the chance of the biome at the center of its site decides whether it spawns.
+    A site that would overlap the site of an earlier outcrop of the list is dropped, so outcrops never overlap.
+    Only earlier outcrops are looked at, so a site depends only on the world seed and its cell, whatever order the chunks are generated in
+    */
+    private OutcropSite FindOutcropSite(int2 cell, int index){
+        OutcropData outcrop = WorldGenerationLoader.outcrops[index];
+        OutcropSite site = OutcropSite.Create(cell, outcrop.cellSize, index, in outcrop, this.worldSeed);
+        OutcropSite none = new OutcropSite{outcrop = -1};
+        byte biome = GetBiome(FloorDiv(site.center.x, Chunk.chunkWidth), FloorDiv(site.center.y, Chunk.chunkWidth), ChunkDepthID.SURFACE);
+        float[] chances = BiomeLoader.GetBiome(biome).outcropChances;
 
-        for(int i=0; i < outcrops.Length; i++){
-            site = OutcropSite.Create(cell, WorldGenerationLoader.outcropCellSize, i, in outcrops[i], this.worldSeed);
-            biome = GetBiome(Mathf.FloorToInt(site.center.x/(float)Chunk.chunkWidth), Mathf.FloorToInt(site.center.y/(float)Chunk.chunkWidth), ChunkDepthID.SURFACE);
-            chances = BiomeLoader.GetBiome(biome).outcropChances;
+        if(chances == null || OutcropShape.Random(0, 0, site.seed, OutcropShape.SALT_ROLL) >= chances[index])
+            return none;
+        if(OverlapsEarlierOutcrop(in site))
+            return none;
 
-            if(chances == null)
-                continue;
+        SampleOutcropGround(ref site);
 
-            start = 0f;
+        if(outcrop.style == OutcropStyle.OASIS && !SetOasisLevel(ref site, in outcrop))
+            return none;
 
-            for(int j=0; j < i; j++)
-                start += chances[j];
+        return site;
+    }
 
-            if(roll < start || roll >= start + chances[i])
-                continue;
+    // Whether a site would overlap the site of an earlier outcrop of the list. Their reaches are compared, so boulders keep apart too
+    private bool OverlapsEarlierOutcrop(in OutcropSite site){
+        OutcropData other;
+        OutcropSite neighbor;
+        int2 min, max, offset;
+        int range, distance;
 
-            SampleOutcropGround(ref site);
-            return site;
+        for(int i=0; i < site.outcrop; i++){
+            other = WorldGenerationLoader.outcrops[i];
+            range = site.reach + other.maxReach;
+            min = new int2(FloorDiv(site.center.x - range, other.cellSize), FloorDiv(site.center.y - range, other.cellSize));
+            max = new int2(FloorDiv(site.center.x + range, other.cellSize), FloorDiv(site.center.y + range, other.cellSize));
+
+            for(int x=min.x; x <= max.x; x++){
+                for(int z=min.y; z <= max.y; z++){
+                    neighbor = GetOutcropSite(new int2(x, z), i);
+
+                    if(neighbor.outcrop < 0)
+                        continue;
+
+                    offset = neighbor.center - site.center;
+                    distance = site.reach + neighbor.reach;
+
+                    if(offset.x*offset.x + offset.y*offset.y <= distance*distance)
+                        return true;
+                }
+            }
         }
 
-        return new OutcropSite{outcrop = -1};
+        return false;
+    }
+
+    // Division that rounds down, also for negative values
+    private static int FloorDiv(int a, int b){
+        return (a >= 0 ? a : a - b + 1) / b;
+    }
+
+    /*
+    The water of an oasis sits one voxel below the lowest of its ground points, so it is dug into the ground instead of raised above it.
+    Returns false where the oasis can't be: on ground too uneven for a pond, or low enough to reach the sea
+    */
+    private bool SetOasisLevel(ref OutcropSite site, in OutcropData outcrop){
+        float low = float.MaxValue;
+        float high = float.MinValue;
+
+        for(int i=0; i < OutcropSite.GROUND_POINTS; i++){
+            low = math.min(low, math.cmin(site.ground[i]));
+            high = math.max(high, math.cmax(site.ground[i]));
+        }
+
+        site.waterLevel = (int)low - 1;
+
+        if(high - low > outcrop.oasis.maxGroundSpread)
+            return false;
+        if(site.waterLevel - (int)math.ceil(site.height) - 1 <= WorldGenerationLoader.surface.seaLevel)
+            return false;
+
+        return site.waterLevel + 1 < (int)WorldGenerationLoader.surface.maxHeight;
     }
 
     private void SampleOutcropGround(ref OutcropSite site){
@@ -469,11 +532,20 @@ public class WorldGenerator
         for(int i=0; i < OutcropSite.GROUND_POINTS; i++){
             for(int j=0; j < OutcropSite.GROUND_POINTS; j++){
                 position = site.GroundPosition(i, j);
-                heights[j] = math.ceil(SampleTerrain(position.x, position.y, ChunkDepthID.SURFACE).height);
+                heights[j] = math.ceil(SurfaceGround(position.x, position.y));
             }
 
             site.ground[i] = heights;
         }
+    }
+
+    // Surface ground at a column, with the plateaus of the biomes around it, like the generation job makes it (see SurfacePlateau)
+    private float SurfaceGround(float x, float z){
+        int chunkX = FloorDiv((int)math.floor(x), Chunk.chunkWidth);
+        int chunkZ = FloorDiv((int)math.floor(z), Chunk.chunkWidth);
+        BiomeNeighborhood biomes = GetNeighborhood(new ChunkPos(chunkX, chunkZ, ChunkDepthID.SURFACE), ChunkDepthID.SURFACE);
+
+        return SurfacePlateau.Apply(SampleTerrain(x, z, ChunkDepthID.SURFACE).height, x, z, chunkX, chunkZ, in biomes, BiomeLoader.biomePlateaus);
     }
 
     // Generates a Surface Chunk
@@ -491,16 +563,23 @@ public class WorldGenerator
             baseNoise = baseMap,
             erosionNoise = erosionMap,
             peakNoise = peakMap,
-            warpNoise = warpMap
+            warpNoise = warpMap,
+            biomes = slot.neighborhood,
+            plateaus = BiomeLoader.biomePlateaus
         };
         JobHandle job = gcj.Schedule();
 
         job = NewDecorationJob(slot, pos, ChunkDepthID.SURFACE).Schedule(Chunk.chunkWidth, 4, job);
 
-        OutcropSite site = GetOutcropSite(pos);
+        // One job for each outcrop that reaches the chunk. They never overlap, so their order doesn't matter
+        OutcropSite site;
 
-        if(site.outcrop >= 0 && site.ReachesChunk(pos))
-            job = NewOutcropsJob(slot, pos, site).Schedule(Chunk.chunkWidth, 1, job);
+        for(int i=0; i < WorldGenerationLoader.outcrops.Length; i++){
+            site = GetOutcropSite(pos, i);
+
+            if(site.outcrop >= 0 && site.ReachesChunk(pos))
+                job = NewOutcropsJob(slot, pos, site).Schedule(Chunk.chunkWidth, 1, job);
+        }
 
         job = NewCaveJob(slot, pos, ChunkDepthID.SURFACE, WorldGenerationLoader.surfaceCaves).Schedule(Chunk.chunkWidth, 2, job);
         slot.handle = NewRocksJob(slot, pos, ChunkDepthID.SURFACE).Schedule(Chunk.chunkWidth/GenerateRocksJob.CELL, 1, job);
@@ -603,7 +682,7 @@ public class WorldGenerator
         };
     }
 
-    // Raises a rock outcrop over the ground (see GenerateOutcropsJob)
+    // Raises a rock outcrop over the ground, or digs an oasis into it (see GenerateOutcropsJob)
     private GenerateOutcropsJob NewOutcropsJob(GenerationSlot slot, ChunkPos pos, OutcropSite site){
         LayerBlockData blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.SURFACE);
 
@@ -611,6 +690,8 @@ public class WorldGenerator
             blockData = slot.voxels,
             heightMap = slot.heightMap,
             rockNoise = rockMap,
+            patchNoise = patchMap,
+            fluidFloor = WorldGenerationLoader.surfaceFluidFloor,
             outcrop = WorldGenerationLoader.outcrops[site.outcrop],
             site = site,
             pos = pos,

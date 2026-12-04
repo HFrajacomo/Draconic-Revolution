@@ -14,7 +14,8 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
         "BASE_Surface_Ores",
         "BASE_Boulders_LowDensity",
         "BASE_Gravel_Patches",
-        "BASE_AuraFew"
+        "BASE_AuraFew",
+        "BASE_Pine_Bushes_Dense"
     ],
 
     /*

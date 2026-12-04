@@ -13,7 +13,9 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
         "BASE_Surface_Ores",
         "BASE_Boulders_LowDensity",
         "BASE_Gravel_Patches",
-        "BASE_AuraFew"
+        "BASE_AuraFew",
+        "BASE_Oasis_Trees",
+        "BASE_Bushes_Sparse"
     ],
 
     /*
@@ -21,13 +23,13 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
     Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
     */
     "climate": [
-        // Every hot and dry land that is not mountainous
+        // Every hot and dry land that is not mountainous. Savannah takes the humid part of it
         {
             "baseNoise": [-0.33, 1],                        // Base: oceans (-1) to inland (1)
             "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
             "temperature": [0.3, 1],                        // Temperature: cold (-1) to hot (1)
-            "humidity": [-1, 0.65],                         // Humidity: dry (-1) to humid (1)
+            "humidity": [-1, 0],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
         }
     ],
@@ -58,5 +60,10 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.02},
         {"block": "BASE_Limestone", "amount": 0.08}
+    ],
+
+    // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
+    "outcrops": [
+        {"outcrop": "OASIS", "chance": 0.4}
     ]
 }

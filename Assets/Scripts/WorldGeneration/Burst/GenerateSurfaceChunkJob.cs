@@ -19,6 +19,11 @@ public struct GenerateSurfaceChunkJob: IJob{
     [ReadOnly]
     public NativeArray<float> splines;
 
+    // Biomes around the chunk and the plateau of every biome (see SurfacePlateau)
+    public BiomeNeighborhood biomes;
+    [ReadOnly]
+    public NativeArray<PlateauData> plateaus;
+
     // Noises
     [ReadOnly]
     public NativeArray<byte> baseNoise;
@@ -30,24 +35,27 @@ public struct GenerateSurfaceChunkJob: IJob{
     public NativeArray<byte> warpNoise;
 
     public void Execute(){
-        BuildHeightMap(this.chunkX, this.chunkZ, this.heightMap, in this.terrain, this.splines, this.baseNoise, this.erosionNoise, this.peakNoise, this.warpNoise);
+        BuildHeightMap(this.chunkX, this.chunkZ, this.heightMap, in this.terrain, this.splines, this.baseNoise, this.erosionNoise, this.peakNoise, this.warpNoise, in this.biomes, this.plateaus);
         ApplyMap(this.terrain.seaLevel);
     }
 
     // Height map of a Surface chunk. Also used outside of the job to predict the terrain of chunks that weren't generated (WorldGenerator.PredictSurfaceHeightMap)
-    public static void BuildHeightMap(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise){
-        GeneratePivots(chunkX, chunkZ, heightMap, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
+    public static void BuildHeightMap(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise, in BiomeNeighborhood biomes, NativeArray<PlateauData> plateaus){
+        GeneratePivots(chunkX, chunkZ, heightMap, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise, in biomes, plateaus);
         BilinearIntepolateMap(heightMap);
     }
 
-    private static void GeneratePivots(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise){
+    // The plateaus of the biomes flatten the pivots, so the interpolation between them gives flat tops
+    private static void GeneratePivots(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise, in BiomeNeighborhood biomes, NativeArray<PlateauData> plateaus){
         TerrainSample sample;
+        float height;
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
                 sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
 
-                heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt(sample.height));
+                height = SurfacePlateau.Apply(sample.height, chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, chunkX, chunkZ, in biomes, plateaus);
+                heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt(height));
             }
         }
     }

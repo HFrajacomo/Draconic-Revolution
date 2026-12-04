@@ -28,10 +28,9 @@ public class WorldGenerationLoader : BaseLoader{
 	public static ushort rockHost;
 	public static int rockDeepHeight;
 
-	// Rock outcrops of the Surface and their names, in the same order (see GenerateOutcropsJob). Each cell has one outcrop at most
+	// Rock outcrops of the Surface and their names, in the same order (see GenerateOutcropsJob). Each outcrop has its own grid of cells, with one outcrop each at most
 	public static OutcropData[] outcrops;
 	public static string[] outcropNames;
-	public static int outcropCellSize;
 
 	// Knots of every spline and the block lists of every layer (see SplineRef and CaveData)
 	public static NativeArray<float> splines;
@@ -88,7 +87,6 @@ public class WorldGenerationLoader : BaseLoader{
 			rocks = rocksProfile.BuildRocks(builder);
 
 			builder.file = "OUTCROPS";
-			outcropCellSize = outcropsProfile.cellSize;
 			outcropNames = outcropsProfile.BuildNames(builder);
 			outcrops = outcropsProfile.BuildOutcrops(builder);
 		}

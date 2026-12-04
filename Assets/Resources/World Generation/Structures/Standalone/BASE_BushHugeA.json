@@ -1,0 +1,18 @@
+{
+	"name": "BASE_BushHugeA",
+	"blockdata_raw": [0,1,7,2,0,1,7,8,0,1,7,2,0,2,7,2,0,1,7,8,0,1,7,2,0,6,7,2,0,2,7,2,0,5],
+	"hpdata_raw": [0,48],
+	"statedata_raw": [0,1,1,2,0,1,1,8,0,1,1,2,0,2,1,2,0,1,1,8,0,1,1,2,0,6,1,2,0,2,1,2,0,5],
+	"sizeX": 4,
+	"sizeY": 3,
+	"sizeZ": 4,
+	"offsetX": 1,
+	"offsetZ": 1,
+	"considerAir": false,
+	"type": 1,
+	"overwriteBlocks": [],
+	"needsBase": true,
+	"randomStates": false,
+	"crossLayer": false,
+	"acceptableBaseBlocks": ["BASE_Grass", "BASE_Dirt", "BASE_Dry_Grass"]
+}

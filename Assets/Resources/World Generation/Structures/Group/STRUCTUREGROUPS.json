@@ -309,6 +309,311 @@
 			]
 		},
 		{
+			"name": "BASE_Savannah_Trees",
+			"structData": [
+				{
+					"structName": "BASE_UmbrellaThornMediumA",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_UmbrellaThornMediumB",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_LeadwoodSmallA",
+					"quantity": 1,
+					"chance": 0.03,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_LeadwoodMediumA",
+					"quantity": 1,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SausageTreeSmallA",
+					"quantity": 1,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_SausageTreeMediumA",
+					"quantity": 1,
+					"chance": 0.015,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Oasis_Trees",
+			"structData": [
+				{
+					"structName": "BASE_DatePalmA",
+					"quantity": 3,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DatePalmB",
+					"quantity": 2,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Bushes_Dense",
+			"structData": [
+				{
+					"structName": "BASE_BushSmall",
+					"quantity": 4,
+					"chance": 0.6,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushMedium",
+					"quantity": 3,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushLarge",
+					"quantity": 2,
+					"chance": 0.35,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushHugeA",
+					"quantity": 1,
+					"chance": 0.2,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushHugeB",
+					"quantity": 1,
+					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Bushes",
+			"structData": [
+				{
+					"structName": "BASE_BushSmall",
+					"quantity": 2,
+					"chance": 0.35,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushMedium",
+					"quantity": 1,
+					"chance": 0.3,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushLarge",
+					"quantity": 1,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushHugeA",
+					"quantity": 1,
+					"chance": 0.06,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_BushHugeB",
+					"quantity": 1,
+					"chance": 0.05,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Pine_Bushes",
+			"structData": [
+				{
+					"structName": "BASE_PineBushSmall",
+					"quantity": 2,
+					"chance": 0.3,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushMedium",
+					"quantity": 1,
+					"chance": 0.25,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushLarge",
+					"quantity": 1,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushHuge",
+					"quantity": 1,
+					"chance": 0.06,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Pine_Bushes_Dense",
+			"structData": [
+				{
+					"structName": "BASE_PineBushSmall",
+					"quantity": 3,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushMedium",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushLarge",
+					"quantity": 2,
+					"chance": 0.2,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_PineBushHuge",
+					"quantity": 2,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Bushes_Sparse",
+			"structData": [
+				{
+					"structName": "BASE_DryBushSmall",
+					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushMedium",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushSmallB",
+					"quantity": 1,
+					"chance": 0.06,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushMediumB",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
 			"name": "BASE_Pine_Trees",
 			"structData": [
 				{
@@ -750,6 +1055,227 @@
 					"structName": "BASE_MagnetiteVeinB",
 					"quantity": 1,
 					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_EmeraldVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_EmeraldVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_RubyVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_RubyVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Surface_Many_Ores",
+			"structData": [
+				{
+					"structName": "BASE_IronVeinA",
+					"quantity": 7,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 70,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_IronVeinB",
+					"quantity": 7,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 70,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_IronVeinC",
+					"quantity": 7,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 70,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CoalVeinA",
+					"quantity": 8,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CoalVeinB",
+					"quantity": 8,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CoalVeinC",
+					"quantity": 8,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CopperVeinA",
+					"quantity": 10,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 100,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CopperVeinB",
+					"quantity": 10,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 100,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_TinVeinA",
+					"quantity": 6,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 80,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_TinVeinB",
+					"quantity": 6,
+					"chance": 1.0,
+					"depth": 0,
+					"hardSetDepth": 80,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GoldVeinA",
+					"quantity": 5,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_GoldVeinB",
+					"quantity": 5,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_AluminiumVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_AluminiumVeinB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_EmeriumVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_EmeriumVeinB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_UraniumVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_UraniumVeinB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MagnetiteVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MagnetiteVeinB",
+					"quantity": 2,
+					"chance": 0.4,
 					"depth": 0,
 					"hardSetDepth": 40,
 					"hasRange": true,
