@@ -35,8 +35,16 @@ public struct GenerateHellChunkJob: IJob{
     [ReadOnly]
     public NativeArray<float> splines;
 
+    // Whether the decoration needs the heights around the chunk to find the fluid near it (see HellRim). Pivots outside the chunk are only sampled then
+    public bool buildRim;
+    public NativeArray<float> rimHeightMap;
+
     public void Execute(){
         GenerateHeightPivots();
+
+        if(this.buildRim)
+            BuildRimHeightMap();
+
         BilinearIntepolateMaps(heightMap, ceilingMap);
         ApplyMap();
         AddBedrockLayer();
@@ -56,21 +64,58 @@ public struct GenerateHellChunkJob: IJob{
     }
 
     public void BilinearIntepolateMaps(NativeArray<float> map1, NativeArray<float> map2){
-        int xIndex, zIndex;
-        float xInterp, zInterp;
+        int side = Chunk.chunkWidth+1;
 
         for(int x=0; x < Chunk.chunkWidth; x++){
-            xIndex = x/4;
-            xInterp = (x%4)*0.25f;
-
             for(int z=0; z < Chunk.chunkWidth; z++){
-                zIndex = z/4;
-                zInterp = (z%4)*0.25f;
-
-                map1[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.RoundToInt(map1[xIndex*4*(Chunk.chunkWidth+1)+zIndex*4]*(1-xInterp)*(1-zInterp) + map1[(xIndex+1)*4*(Chunk.chunkWidth+1)+zIndex*4]*(xInterp)*(1-zInterp) + map1[xIndex*4*(Chunk.chunkWidth+1)+(zIndex+1)*4]*(1-xInterp)*(zInterp) + map1[(xIndex+1)*4*(Chunk.chunkWidth+1)+(zIndex+1)*4]*(xInterp)*(zInterp)));
-                map2[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.RoundToInt(map2[xIndex*4*(Chunk.chunkWidth+1)+zIndex*4]*(1-xInterp)*(1-zInterp) + map2[(xIndex+1)*4*(Chunk.chunkWidth+1)+zIndex*4]*(xInterp)*(1-zInterp) + map2[xIndex*4*(Chunk.chunkWidth+1)+(zIndex+1)*4]*(1-xInterp)*(zInterp) + map2[(xIndex+1)*4*(Chunk.chunkWidth+1)+(zIndex+1)*4]*(xInterp)*(zInterp)));
+                map1[x*side+z] = Interpolate(map1, side, x, z);
+                map2[x*side+z] = Interpolate(map2, side, x, z);
             }
         }
+    }
+
+    /*
+    Heights of a band of HellRim.PAD columns around the chunk, from the same world-aligned pivots the neighbouring chunks use, so they match
+    the height maps of those chunks. The pivots inside the chunk are copied from the height map, so only the ring of outer pivots is sampled
+    */
+    public void BuildRimHeightMap(){
+        int side = HellRim.Side();
+        int x, z;
+        TerrainSample sample;
+
+        for(int px=0; px < side; px+=4){
+            x = px - HellRim.PAD;
+
+            for(int pz=0; pz < side; pz+=4){
+                z = pz - HellRim.PAD;
+
+                if(x >= 0 && x <= Chunk.chunkWidth && z >= 0 && z <= Chunk.chunkWidth){
+                    rimHeightMap[px*side+pz] = heightMap[x*(Chunk.chunkWidth+1)+z];
+                }
+                else{
+                    sample = TerrainShape.SampleHell(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, temperatureNoise, warpNoise);
+                    rimHeightMap[px*side+pz] = (ushort)sample.height;
+                }
+            }
+        }
+
+        for(int px=0; px < side-1; px++){
+            for(int pz=0; pz < side-1; pz++)
+                rimHeightMap[px*side+pz] = Interpolate(rimHeightMap, side, px, pz);
+        }
+    }
+
+    /*
+    Bilinear interpolation of a column between the pivots around it, in a map whose pivots are 4 columns apart.
+    Pivots are whole heights and the weights are multiples of 1/16, so the sum is exact in any order, and every map that covers a column gets the same height
+    */
+    private static float Interpolate(NativeArray<float> map, int side, int x, int z){
+        int px = (x/4)*4;
+        int pz = (z/4)*4;
+        float xInterp = (x%4)*0.25f;
+        float zInterp = (z%4)*0.25f;
+
+        return (ushort)(Mathf.RoundToInt(map[px*side+pz]*(1-xInterp)*(1-zInterp) + map[(px+4)*side+pz]*(xInterp)*(1-zInterp) + map[px*side+pz+4]*(1-xInterp)*(zInterp) + map[(px+4)*side+pz+4]*(xInterp)*(zInterp)));
     }
 
     public void ApplyMap(){

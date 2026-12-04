@@ -13,6 +13,7 @@ public class GenerationSlot{
 	public NativeArray<ushort> voxels;
 	public NativeArray<float> heightMap;
 	public NativeArray<float> auxMap; // Ceiling Map in Hell, Bottom Map in Core and Ground Map in Surface (see ProtoChunk.groundMap)
+	public NativeArray<float> rimHeightMap; // Heights around a Hell chunk, for fluid rims (see HellRim)
 
 	public JobHandle handle;
 	public ChunkPos pos;
@@ -25,6 +26,7 @@ public class GenerationSlot{
 		this.voxels = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent);
 		this.heightMap = new NativeArray<float>(MAP_SIZE, Allocator.Persistent);
 		this.auxMap = new NativeArray<float>(MAP_SIZE, Allocator.Persistent);
+		this.rimHeightMap = new NativeArray<float>(HellRim.MapSize(), Allocator.Persistent);
 	}
 
 	// Prepares the slot to generate the terrain of a chunk
@@ -35,6 +37,7 @@ public class GenerationSlot{
 		Clear(this.voxels);
 		Clear(this.heightMap);
 		Clear(this.auxMap);
+		Clear(this.rimHeightMap);
 	}
 
 	// Waits for the terrain jobs and copies the result into a ProtoChunk
@@ -60,6 +63,7 @@ public class GenerationSlot{
 		this.voxels.Dispose();
 		this.heightMap.Dispose();
 		this.auxMap.Dispose();
+		this.rimHeightMap.Dispose();
 	}
 
 	private static unsafe void Clear<T>(NativeArray<T> array) where T : struct{

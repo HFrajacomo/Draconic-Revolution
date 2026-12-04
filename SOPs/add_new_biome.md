@@ -93,13 +93,15 @@ The rules run in order, after the terrain is built out of the layer's fill block
 | `SEA_SURFACE` | `block` | Places a block at sea level over submerged columns. Surface only |
 | `REPLACE` | `replace`, `block`, `exposedOnly`, `maxDepth` | Swaps the listed voxels for `block`. Runs after the other column rules, and the first matching rule wins |
 | `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel |
+| `FLUID_RIM` | `replace`, `block`, `width`, `above`, `below`, `patchStep`, `patchYStep` | Turns the listed voxels near the layer's fluid into `block`, like basalt around lava, even when the fluid is in a neighbouring chunk. Hell only, runs last, at most one per biome |
 
 - Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
 - `where` (Surface only) is `ANY`, `ABOVE_SEA`, `BELOW_SEA` or `ABOVE_HEIGHT`. `ABOVE_HEIGHT` limits the rule to columns whose ground (top voxel) is at or above its `height` field (1 to 255), like mountain tops. It works on `LAYERS`, `LAYERS_RANDOM` and `REPLACE`. Surface ground reaches up to 240, and heights above 210 are compressed, so values like 220 only reach the highest peaks.
 - `skipFluid` makes fluid voxels count as part of the layers without being replaced.
 - `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
 - `maxDepth` limits `REPLACE` to the voxels at most that many blocks below the top voxel of the column (0 is the top voxel only). Missing or -1 has no limit, so the rule reaches the bottom of the chunk. Depth follows each column, so on a cliff where one column drops more than `maxDepth` below its neighbour, the bottom of that face isn't replaced.
-- `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome.
+- `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome. Fluid rims ignore fills with it.
+- `FLUID_RIM` reaches the voxels from `below` blocks under the floor of the fluid up to `above` blocks over its surface, within `width` blocks horizontally. `width` is `[min, max]`, from 1 to 4. Voxels within `min` are always rim, and the others pick their reach in the range with the noise of `patchStep` and `patchYStep` (needed when min < max), which frays the edge. Every Hell biome should have one, so that the rim continues where another biome borders the lava.
 
 ### Rule order
 

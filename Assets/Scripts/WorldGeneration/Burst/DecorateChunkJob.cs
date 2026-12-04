@@ -10,6 +10,8 @@ Decorates a chunk with the decoration rules of its biomes (see DecorationRule an
 	   and REPLACE rules run last, where the first matching rule replaces a voxel
 	2. The fluid floor of the layer (sand and clay under seas and lakes)
 	3. FLUID_FILL rules use the chunk's own biome, so fluid bodies don't get walls where a column without the fluid meets them
+	4. The FLUID_RIM rule of the column's own biome turns the voxels near the fluid into its block. The fluid can be in the neighbouring chunks,
+	   so it is found with the rim height map and the fluid level of the biome of the chunk that owns each column (see HellRim)
 */
 [BurstCompile]
 public struct DecorateChunkJob : IJobParallelFor{
@@ -48,13 +50,28 @@ public struct DecorateChunkJob : IJobParallelFor{
 	public ushort fluid;
 	public FluidFloorData fluidFloor;
 
+	// Fluid rims (see HellRim): whether the chunk has any, the heights around the chunk and the FLUID_FILL level of every biome (-1 without one)
+	public bool buildRim;
+	[ReadOnly]
+	public NativeArray<float> rimHeightMap;
+	[ReadOnly]
+	public NativeArray<short> fluidLevels;
+
 	// Shifts the patch noise of LAYERS_RANDOM picks away from the patch noise of the rule's own patch condition, which uses the same steps
 	private const float PICK_OFFSET_X = 101.37f;
 	private const float PICK_OFFSET_Z = 57.71f;
 
+	// Same for the reach of the FLUID_RIM voxels
+	private const float RIM_OFFSET_X = 43.19f;
+	private const float RIM_OFFSET_Z = 211.53f;
+
 	public void Execute(int x){
 		int2 chunkRules = biomeRules[biomes.xz];
 		byte columnBiome;
+		NativeArray<float> rimDistance = default(NativeArray<float>);
+
+		if(this.buildRim)
+			rimDistance = new NativeArray<float>(Chunk.chunkDepth, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 
 		for(int z=0; z < Chunk.chunkWidth; z++){
 			if(this.blendBiomes)
@@ -68,7 +85,13 @@ public struct DecorateChunkJob : IJobParallelFor{
 				ApplyFluidFloor(x, z);
 
 			FillFluids(x, z, chunkRules);
+
+			if(this.buildRim)
+				ApplyFluidRim(x, z, biomeRules[columnBiome], rimDistance);
 		}
+
+		if(this.buildRim)
+			rimDistance.Dispose();
 	}
 
 	private void DecorateColumn(int x, int z, int2 range){
@@ -285,6 +308,116 @@ public struct DecorateChunkJob : IJobParallelFor{
 				}
 			}
 		}
+	}
+
+	/*
+	Voxels of the column within the rule's reach of a fluid column become the rim block. A fluid column c reaches the voxels from rimBelow under its floor
+	up to rimAbove over its fluid surface, and distance holds, for every height, how far the nearest fluid column reaching it is.
+	Voxels above the column's own ground are fluid or air and never become rim, so only the walls of a shore have long spans
+	*/
+	private void ApplyFluidRim(int x, int z, int2 range, NativeArray<float> distance){
+		int ruleIndex = -1;
+
+		for(int i=range.x; i < range.x+range.y; i++){
+			if(rules[i].type == DecorationRuleType.FLUID_RIM){
+				ruleIndex = i;
+				break;
+			}
+		}
+
+		if(ruleIndex < 0)
+			return;
+
+		DecorationRule rule = rules[ruleIndex];
+		int ownTop = (int)heightMap[x*(Chunk.chunkWidth+1)+z] - 1;
+		int reach = (int)rule.rimMaxWidth;
+		int spanBottom = 0;
+		int spanTop = -1;
+		int level, floor, bottom, top, index;
+		float d;
+
+		if(ownTop < 1)
+			return;
+
+		for(int dx=-reach; dx <= reach; dx++){
+			for(int dz=-reach; dz <= reach; dz++){
+				d = math.sqrt(dx*dx + dz*dz);
+
+				if(d > rule.rimMaxWidth)
+					continue;
+
+				level = FluidLevel(x+dx, z+dz);
+
+				if(level < 0)
+					continue;
+
+				floor = (int)rimHeightMap[HellRim.Index(x+dx, z+dz)];
+
+				if(floor > level)
+					continue;
+
+				bottom = math.max(floor - rule.rimBelow, 1);
+				top = math.min(level + rule.rimAbove, ownTop);
+
+				if(bottom > top)
+					continue;
+
+				// Heights the span didn't cover yet start out of reach
+				if(spanTop < spanBottom){
+					for(int y=bottom; y <= top; y++)
+						distance[y] = float.MaxValue;
+
+					spanBottom = bottom;
+					spanTop = top;
+				}
+				else{
+					for(int y=bottom; y < spanBottom; y++)
+						distance[y] = float.MaxValue;
+					for(int y=spanTop+1; y <= top; y++)
+						distance[y] = float.MaxValue;
+
+					spanBottom = math.min(spanBottom, bottom);
+					spanTop = math.max(spanTop, top);
+				}
+
+				for(int y=bottom; y <= top; y++)
+					distance[y] = math.min(distance[y], d);
+			}
+		}
+
+		for(int y=spanBottom; y <= spanTop; y++){
+			d = distance[y];
+
+			if(d > rule.rimMaxWidth)
+				continue;
+
+			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+			if(!Replaces(in rule, blockData[index]))
+				continue;
+			if(!InVoxelPatch(in rule, x, y, z))
+				continue;
+			// Within the smallest width is always rim, so the reach noise is only sampled at the frayed edge
+			if(d > rule.rimMinWidth && d > RimReach(in rule, x, y, z))
+				continue;
+
+			blockData[index] = rule.block;
+		}
+	}
+
+	// FLUID_FILL level of the chunk that owns a column, in local coordinates (-HellRim.PAD to chunkWidth+HellRim.PAD), if the column holds the fluid
+	private int FluidLevel(int x, int z){
+		int dx = x < 0 ? -1 : (x >= Chunk.chunkWidth ? 1 : 0);
+		int dz = z < 0 ? -1 : (z >= Chunk.chunkWidth ? 1 : 0);
+
+		return fluidLevels[biomes.Get(dx, dz)];
+	}
+
+	private float RimReach(in DecorationRule rule, int x, int y, int z){
+		float noise = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep + RIM_OFFSET_X, (pos.z*Chunk.chunkWidth+z)*rule.patchStep + RIM_OFFSET_Z, patchNoise);
+		float roll = PatchNoiseDistribution.ToUniform(noise, in patchDistribution);
+
+		return math.lerp(rule.rimMinWidth, rule.rimMaxWidth, roll);
 	}
 
 	// height is the column's height map value: its top ground voxel is at height-1

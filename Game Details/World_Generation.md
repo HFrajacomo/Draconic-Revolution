@@ -142,10 +142,19 @@ After it has been done, the `DecorateChunkJob` runs the biome's **decoration rul
 |`SEA_SURFACE`|Places a block at sea level over submerged columns (like ice over cold oceans)|
 |`REPLACE`|Swaps some voxels of the column for another one (like stone into basalt). The first matching rule wins. `maxDepth` limits it to the voxels near the top of the column|
 |`FLUID_FILL`|Fills the chunk with a fluid up to a level, from the floor or in all air (lava lakes, submerged caves)|
+|`FLUID_RIM`|Turns the voxels near the layer's fluid into a block (basalt around lava). Hell only, runs last, and a biome has at most one (see *Fluid Rims*)|
 
 Any rule can be limited to the parts where the **Patch** noise is inside a range (`patch`), which makes patches of stone on highlands or basalt in caves. `LAYERS` and `LAYERS_RANDOM` can also be limited to columns above or below the sea, or to high ground at or above a height (`where`).
 
 Column rules use each column's own blended biome (see *Biome Borders*), so the whole layer stack changes together: when a desert reaches into a plains chunk, both its sand and the sandstone below it come along. That's what smooths out the biome transitions on the Surface and in Hell. `FLUID_FILL` is still decided by the chunk's own biome, so lava lakes don't get walls where a column without lava meets them.
+
+### Fluid Rims
+
+A `FLUID_RIM` rule turns its `replace` voxels into its `block` near the lava, using the rule of the column's blended biome. A lava column reaches the voxels from `below` blocks under its floor up to `above` blocks over the lava surface, within `width` blocks horizontally. That covers the shore, the walls under steep shores and the lakebed. `width` is a `[min, max]` range (1 to `HellRim.MAX_WIDTH`, 4): voxels within `min` are always rim, and the others pick their reach in the range with the **Patch** noise (`patchStep`, `patchYStep`), which frays the edge.
+
+The lava a rim follows is often in a neighbouring chunk. Whether a column holds lava only depends on the biome of the chunk that owns it (the level of its `FLUID_FILL`, kept per biome in `BiomeLoader.fluidLevels`) and on the column's height. So when a biome of the 3x3 chunks around a Hell chunk has a rim and another one fills lava (`WorldGenerator.HasFluidRim`), the `GenerateHellChunkJob` also builds a **rim height map**: the heights of a band of `HellRim.PAD` (4) columns around the chunk. It uses the same world-aligned pivots as the neighbouring chunks, and only samples the 24 outer ones. The pivots are whole heights and the interpolation weights are multiples of 1/16, so the interpolated heights are exact and match the height maps of those chunks. Rims therefore have no seams at chunk borders. Rims ignore `FLUID_FILL` rules with `onlyAtBorders`, since whether a neighbour fills its fluid would then depend on chunks this one doesn't know.
+
+For each column, the `DecorateChunkJob` records the distance to the nearest lava column at each height. It only covers the heights up to the column's own ground, because the voxels above it are lava or air. So open lava costs a few voxels per neighbour, and only the walls of shores have long spans. The reach noise is only sampled between `min` and `max`. Chunks without rims around them skip all of this.
 
 Then, the floor under the fluid is covered with the profile's `fluidFloor` (sand and clay patches on the Surface).
 

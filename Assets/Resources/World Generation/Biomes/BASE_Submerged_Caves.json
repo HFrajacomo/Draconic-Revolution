@@ -78,6 +78,9 @@ Its biome code is 11, its position in BIOME_LIST. Chunks save and send that code
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
         FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+        FLUID_RIM:      turns the listed voxels near the layer's fluid into a block, from "below" voxels under the fluid floor up to "above" voxels over its surface (Hell only).
+                        "width" [min, max] is the reach in blocks (1 to 4), and each voxel picks its own with the noise of "patchStep" and "patchYStep", which frays the edge.
+                        Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
     "decoration": [

@@ -22,7 +22,7 @@ Its biome code is 15, its position in BIOME_LIST. Chunks save and send that code
             "baseNoise": [0.2, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [0.2, 1],                            // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 0.4],                       // Temperature: cold (-1) to hot (1)
+            "temperature": [0.1, 1],                        // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
         },
@@ -30,7 +30,7 @@ Its biome code is 15, its position in BIOME_LIST. Chunks save and send that code
             "baseNoise": [0.4, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [-0.6, 1],                           // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 0.4],                       // Temperature: cold (-1) to hot (1)
+            "temperature": [0.1, 1],                        // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
         },
@@ -38,7 +38,7 @@ Its biome code is 15, its position in BIOME_LIST. Chunks save and send that code
             "baseNoise": [0.6, 1],                          // Base: oceans (-1) to inland (1)
             "erosion": [-0.8, 1],                           // Erosion: flat (-1) to rugged (1)
             "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 0.4],                       // Temperature: cold (-1) to hot (1)
+            "temperature": [0.1, 1],                        // Temperature: cold (-1) to hot (1)
             "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
             "priority": 2                                   // Higher wins where boxes of different biomes overlap
         }
@@ -53,7 +53,21 @@ Its biome code is 15, its position in BIOME_LIST. Chunks save and send that code
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
         FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+        FLUID_RIM:      turns the listed voxels near the layer's fluid into a block, from "below" voxels under the fluid floor up to "above" voxels over its surface (Hell only).
+                        "width" [min, max] is the reach in blocks (1 to 4), and each voxel picks its own with the noise of "patchStep" and "patchYStep", which frays the edge.
+                        Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
-    "decoration": []                                        // This biome keeps the layer's terrain as it is
+    "decoration": [
+        {
+            "type": "FLUID_RIM",                            // Turns the voxels near the lava into the block
+            "replace": ["BASE_Hell_Marble"],                // Voxels that can become the rim
+            "block": "BASE_Basalt",                         // Rim voxel
+            "width": [1, 3],                                // Reach from the lava, in blocks (1 to 4). Each voxel picks its own within [min, max], which frays the edge
+            "above": 2,                                     // How many voxels above the lava surface the rim climbs
+            "below": 3,                                     // How many voxels below the floor of the lava become rim
+            "patchStep": 0.2131,                            // Frequency of the noise that picks the reach. Higher makes a more ragged edge
+            "patchYStep": 0.1373                            // Vertical frequency of that noise
+        }
+    ]
 }

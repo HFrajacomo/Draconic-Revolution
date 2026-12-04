@@ -36,6 +36,11 @@ public class BiomeLoader : BaseLoader{
 	// Plateau of every biome, indexed by its code (see SurfacePlateau)
 	public static NativeArray<PlateauData> biomePlateaus;
 
+	// Level of the FLUID_FILL rule of every biome that fills its layer's fluid, or -1 without one, indexed by its code. Fluid rims follow it (see HellRim)
+	public static NativeArray<short> fluidLevels;
+	private static short[] fluidLevelList;
+	private static bool[] rimBiomes;            // Whether a biome has a FLUID_RIM rule
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -56,6 +61,14 @@ public class BiomeLoader : BaseLoader{
 
 		for(int i=0; i < biomesByLayer.Length; i++)
 			biomesByLayer[i] = new List<Biome>();
+
+		if(!isClient){
+			fluidLevelList = new short[names.Count];
+			rimBiomes = new bool[names.Count];
+
+			for(int i=0; i < names.Count; i++)
+				fluidLevelList[i] = -1;
+		}
 
 		if(names.Count > byte.MaxValue+1){
 			Debug.LogError($"BIOME_LIST has {names.Count} biomes, but chunks only store up to {byte.MaxValue+1}");
@@ -83,6 +96,7 @@ public class BiomeLoader : BaseLoader{
 					ranges[i] = new int2(ruleList.Count, 0);
 					BuildRules(biome, profile.decoration, ruleList, layerList, entryList, builder);
 					ranges[i].y = ruleList.Count - ranges[i].x;
+					ReadFluidRules(biome, ruleList, ranges[i]);
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
 					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
@@ -122,6 +136,7 @@ public class BiomeLoader : BaseLoader{
 			patchDistribution = PatchNoiseDistribution.Build();
 			biomeRocks = new NativeArray<float>(rockAmounts, Allocator.Persistent);
 			biomePlateaus = new NativeArray<PlateauData>(plateaus, Allocator.Persistent);
+			fluidLevels = new NativeArray<short>(fluidLevelList, Allocator.Persistent);
 			hasNativeData = true;
 		}
 
@@ -133,6 +148,10 @@ public class BiomeLoader : BaseLoader{
 	public static string GetName(byte code){return code < biomes.Count ? biomes[code].name : "Unknown";}
 	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}
 	public static Pallete GetPalette(byte code){return code < biomes.Count ? biomes[code].palette : Pallete.BASIC;}
+
+	// Server only (see fluidLevels)
+	public static bool HasFluidRim(byte code){return code < rimBiomes.Length && rimBiomes[code];}
+	public static bool FillsFluid(byte code){return code < fluidLevelList.Length && fluidLevelList[code] >= 0;}
 
 	public static AmbientPreset GetAmbience(byte code){
 		if(code < biomes.Count)
@@ -190,6 +209,7 @@ public class BiomeLoader : BaseLoader{
 		patchDistribution.Dispose();
 		biomeRocks.Dispose();
 		biomePlateaus.Dispose();
+		fluidLevels.Dispose();
 		hasNativeData = false;
 	}
 
@@ -375,6 +395,7 @@ public class BiomeLoader : BaseLoader{
 		DecorationRule rule;
 		DecorationRuleProfile p;
 		string field;
+		bool hasRim = false;
 
 		for(int i=0; i < profiles.Length; i++){
 			p = profiles[i];
@@ -418,6 +439,9 @@ public class BiomeLoader : BaseLoader{
 
 			if(p.maxDepth != -1 && rule.type != DecorationRuleType.REPLACE)
 				builder.Error($"{field}.maxDepth: only REPLACE rules have a depth limit");
+
+			if(rule.type != DecorationRuleType.FLUID_RIM && ((p.width != null && p.width.Length > 0) || p.above != 0 || p.below != 0))
+				builder.Error($"{field}: 'width', 'above' and 'below' are only used by FLUID_RIM rules");
 
 			switch(rule.type){
 				case DecorationRuleType.LAYERS:
@@ -482,9 +506,80 @@ public class BiomeLoader : BaseLoader{
 				case DecorationRuleType.LAYERS_RANDOM:
 					BuildRandomLayers(p, ref rule, field, layerList, entryList, builder);
 					break;
+
+				case DecorationRuleType.FLUID_RIM:
+					if(hasRim)
+						builder.Error($"{field}.type: a biome has at most one FLUID_RIM rule");
+					hasRim = true;
+
+					BuildFluidRim(biome, p, ref rule, field, builder);
+					break;
 			}
 
 			ruleList.Add(rule);
+		}
+	}
+
+	// Voxels near the layer's fluid become the rim block. The reach of each voxel is picked between the width range with the patch noise (see HellRim)
+	private static void BuildFluidRim(Biome biome, DecorationRuleProfile p, ref DecorationRule rule, string field, GenerationBuilder builder){
+		if(biome.layer != ChunkDepthID.HELL)
+			builder.Error($"{field}.type: only Hell biomes have rims around their fluid");
+
+		if(p.replace == null || p.replace.Length == 0)
+			builder.Error($"{field}.replace: needs at least one voxel that can become the rim");
+
+		rule.blockOffset = builder.AddBlocks(p.replace, $"{field}.replace");
+		rule.blockCount = p.replace == null ? 0 : p.replace.Length;
+		rule.block = builder.Block(p.block, $"{field}.block");
+		rule.rimAbove = p.above;
+		rule.rimBelow = p.below;
+
+		if(p.above < 0)
+			builder.Error($"{field}.above: can't be negative");
+		if(p.below < 0)
+			builder.Error($"{field}.below: can't be negative");
+
+		if(p.width == null || p.width.Length != 2 || p.width[0] < 1f || p.width[0] > p.width[1] || p.width[1] > HellRim.MAX_WIDTH){
+			builder.Error($"{field}.width: needs [min, max] with 1 <= min <= max <= {HellRim.MAX_WIDTH}");
+			return;
+		}
+
+		rule.rimMinWidth = p.width[0];
+		rule.rimMaxWidth = p.width[1];
+
+		if(p.width[0] == p.width[1])
+			return;
+
+		// The reach noise uses the patch steps, like the picks of LAYERS_RANDOM
+		if(p.patchStep <= 0f){
+			builder.Error($"{field}.patchStep: needs a positive frequency for the noise that picks the reach of each voxel, since the width is a range");
+			return;
+		}
+		if(p.patchYStep < 0f)
+			builder.Error($"{field}.patchYStep: can't be negative (0 picks the same reach at every height)");
+
+		WarnIfOnLattice(p.patchStep, $"{field}.patchStep", builder);
+		WarnIfOnLattice(p.patchYStep, $"{field}.patchYStep", builder);
+
+		rule.patchStep = p.patchStep;
+		rule.patchYStep = p.patchYStep;
+	}
+
+	/*
+	Level of the biome's FLUID_FILL rule that fills its layer's fluid, and whether it has a FLUID_RIM rule.
+	Rims ignore fills with onlyAtBorders, since whether a neighbouring chunk fills its fluid would then depend on chunks a chunk doesn't know
+	*/
+	private static void ReadFluidRules(Biome biome, List<DecorationRule> ruleList, int2 range){
+		ushort fluid = WorldGenerationLoader.GetBlocks(biome.layer).fluid;
+		DecorationRule rule;
+
+		for(int i=range.x; i < range.x+range.y; i++){
+			rule = ruleList[i];
+
+			if(rule.type == DecorationRuleType.FLUID_RIM)
+				rimBiomes[biome.code] = true;
+			else if(rule.type == DecorationRuleType.FLUID_FILL && rule.block == fluid && !rule.onlyAtBorders && fluidLevelList[biome.code] < 0)
+				fluidLevelList[biome.code] = (short)rule.level;
 		}
 	}
 

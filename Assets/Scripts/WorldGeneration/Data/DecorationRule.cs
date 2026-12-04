@@ -4,7 +4,8 @@ public enum DecorationRuleType : byte{
 	SEA_SURFACE,	// Places a block at sea level over columns whose ground is below it
 	REPLACE,		// Swaps some blocks of a column for another one where the patch noise allows
 	FLUID_FILL,		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome
-	LAYERS_RANDOM	// Same as LAYERS, but each voxel of a layer picks its block from a weighted list with the patch noise
+	LAYERS_RANDOM,	// Same as LAYERS, but each voxel of a layer picks its block from a weighted list with the patch noise
+	FLUID_RIM		// Turns the voxels near the layer's fluid into a block, like basalt around lava (Hell only, see HellRim)
 }
 
 public enum DecorationWhere : byte{
@@ -37,13 +38,13 @@ public struct DecorationRule{
 	public DecorationWhere where;
 	public int whereHeight;
 
-	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE: blocks that are replaced.
+	// LAYERS and CEILING_LAYERS: stack from the surface down (or the ceiling up). REPLACE and FLUID_RIM: blocks that are replaced.
 	// LAYERS_RANDOM: layers in the random layer buffer, from the surface down
 	public int blockOffset;
 	public int blockCount;
 	public bool skipFluid;
 
-	// SEA_SURFACE block, REPLACE result and FLUID_FILL fluid
+	// SEA_SURFACE block, REPLACE and FLUID_RIM result and FLUID_FILL fluid
 	public ushort block;
 
 	// REPLACE
@@ -54,6 +55,12 @@ public struct DecorationRule{
 	public int level;
 	public FluidFillMode fillMode;
 	public bool onlyAtBorders;
+
+	// FLUID_RIM: horizontal reach from the fluid, in blocks. Each voxel picks its reach between min and max with the patch noise (patchStep and patchYStep)
+	public float rimMinWidth;
+	public float rimMaxWidth;
+	public int rimAbove;            // Voxels above the fluid surface the rim climbs
+	public int rimBelow;            // Voxels below the floor of the fluid that become rim
 }
 
 // A layer of a LAYERS_RANDOM rule: depth voxels, each picking one of its entries in the random entry buffer

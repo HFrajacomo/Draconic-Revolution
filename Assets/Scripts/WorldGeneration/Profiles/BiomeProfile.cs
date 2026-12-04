@@ -83,4 +83,7 @@ public class DecorationRuleProfile{
 	public int level;
 	public string fillMode;
 	public bool onlyAtBorders;
+	public float[] width;
+	public int above;
+	public int below;
 }

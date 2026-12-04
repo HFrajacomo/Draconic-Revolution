@@ -621,6 +621,7 @@ public class WorldGenerator
     // Generates chunks for the Hell Layer
     private void ScheduleHellChunk(GenerationSlot slot, ChunkPos pos){
         PrepareBiomes(slot, pos, ChunkDepthID.HELL);
+        bool buildRim = HasFluidRim(in slot.neighborhood);
 
         GenerateHellChunkJob ghcj = new GenerateHellChunkJob{
             pos = pos,
@@ -636,11 +637,13 @@ public class WorldGenerator
             warpNoise = warpMap,
             terrain = WorldGenerationLoader.hell,
             blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.HELL),
-            splines = WorldGenerationLoader.splines
+            splines = WorldGenerationLoader.splines,
+            buildRim = buildRim,
+            rimHeightMap = slot.rimHeightMap
         };
         JobHandle job = ghcj.Schedule();
 
-        job = NewDecorationJob(slot, pos, ChunkDepthID.HELL).Schedule(Chunk.chunkWidth, 4, job);
+        job = NewDecorationJob(slot, pos, ChunkDepthID.HELL, buildRim).Schedule(Chunk.chunkWidth, 4, job);
         slot.handle = NewCaveJob(slot, pos, ChunkDepthID.HELL, WorldGenerationLoader.hellCaves).Schedule(Chunk.chunkWidth, 2, job);
     }
 
@@ -671,8 +674,28 @@ public class WorldGenerator
         slot.neighborhood = GetNeighborhood(pos, layer);
     }
 
+    /*
+    Whether a Hell chunk has fluid rims to decorate: a biome around it has a FLUID_RIM rule and a biome around it fills the fluid (see HellRim).
+    Columns only take biomes of the chunks around them, and rims reach at most into those chunks, so the neighborhood is enough
+    */
+    private bool HasFluidRim(in BiomeNeighborhood n){
+        bool rim = false;
+        bool fluid = false;
+        byte biome;
+
+        for(int dx=-1; dx <= 1; dx++){
+            for(int dz=-1; dz <= 1; dz++){
+                biome = n.Get(dx, dz);
+                rim |= BiomeLoader.HasFluidRim(biome);
+                fluid |= BiomeLoader.FillsFluid(biome);
+            }
+        }
+
+        return rim && fluid;
+    }
+
     // Decorates a chunk with its biomes' decoration rules (see DecorateChunkJob)
-    private DecorateChunkJob NewDecorationJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer){
+    private DecorateChunkJob NewDecorationJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, bool buildRim=false){
         return new DecorateChunkJob{
             blockData = slot.voxels,
             heightMap = slot.heightMap,
@@ -691,7 +714,10 @@ public class WorldGenerator
             hasCeiling = layer == ChunkDepthID.HELL,
             seaLevel = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surface.seaLevel : 0,
             fluid = WorldGenerationLoader.GetBlocks(layer).fluid,
-            fluidFloor = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surfaceFluidFloor : default(FluidFloorData)
+            fluidFloor = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surfaceFluidFloor : default(FluidFloorData),
+            buildRim = buildRim,
+            rimHeightMap = slot.rimHeightMap,
+            fluidLevels = BiomeLoader.fluidLevels
         };
     }
 
