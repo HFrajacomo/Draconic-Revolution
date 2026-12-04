@@ -1,0 +1,47 @@
+﻿{
+    "codename": "BASE_Desert_Log",
+    "name":  "Desert Log",
+    "shaderIndex": 0,
+    "solid":  true,
+    "transparent": false,
+    "invisible":  false,
+    "affectLight":  true,
+    "liquid":  false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": false,
+    "needsRotation": true,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP":  180,
+    "indestructible": false,
+    "tileTop":  "BASE_Desert_Wood",
+    "tileSide":  "BASE_Desert_Wood_Side",
+    "tileBottom":  "BASE_Desert_Wood"
+}
+--->Behaviours
+{
+    "onPlace": "VX_PlaceSetStateBehaviour",
+    "onPlayerPlace": "VX_PlaceAxisBehaviour",
+    "onBreak": "VX_TreeBehaviour"
+}
+--->VX_PlaceSetStateBehaviour
+{
+    "changeToState": 1
+}
+--->VX_PlaceAxisBehaviour
+{
+    "uprightPitch": 45
+}
+--->VX_TreeBehaviour
+{
+    "droppedItem": "BASE_Desert_Log",
+    "maxAnalysedBlocks": 512,
+    "decayDistance": 7,
+    "minDecayTime": 8,
+    "maxDecayTime": 30,
+    "assignedLeaf": "BASE_Desert_Leaves",
+    "thisWood": "BASE_Desert_Log"
+}

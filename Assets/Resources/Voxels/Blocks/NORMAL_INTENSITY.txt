@@ -8,11 +8,17 @@ BASE_Pine_Log	1.2
 BASE_Pine_Log_Side	1.5
 BASE_Wood_Log	1.2
 BASE_Wood_Log_Side	1.5
+BASE_Beach_Log	1.5
+BASE_Beach_Log_Side	1.8
+BASE_Desert_Wood	1.6
+BASE_Desert_Wood_Side	1.6
 BASE_Silverwood_Log	1.2
 BASE_Silverwood_Log_Side	1.5
 BASE_Wood_Planks	1.5
 BASE_Pine_Planks	1.5
 BASE_Silverwood_Planks	1.5
+BASE_Beach_Planks	1.5
+BASE_Desert_Planks	1.5
 BASE_Stone_Bricks	1.4
 BASE_Sandstone_Bricks	1.4
 BASE_Sandstone_Bricks_Tiled	1.4

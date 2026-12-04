@@ -1,0 +1,33 @@
+﻿{
+    "codename": "BASE_Beach_Planks",
+    "name":  "Beach Planks",
+    "shaderIndex": 0,
+    "solid":  true,
+    "transparent": false,
+    "invisible":  false,
+    "affectLight":  true,
+    "liquid":  false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": false,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP":  150,
+    "indestructible": false,
+    "tileTop":  "BASE_Beach_Planks",
+    "tileSide":  "BASE_Beach_Planks",
+    "tileBottom":  "BASE_Beach_Planks"
+}
+--->Behaviours
+{
+    "onBreak": "VX_BreakDropItemBehaviour"
+}
+--->VX_BreakDropItemBehaviour
+{
+    "droppedItem": "BASE_Beach_Planks",
+    "minDropQuantity": 1,
+    "maxDropQuantity": 1
+}

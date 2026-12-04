@@ -573,6 +573,47 @@
 			]
 		},
 		{
+			"name": "BASE_Dry_Bushes",
+			"structData": [
+				{
+					"structName": "BASE_DryBushSmall",
+					"quantity": 2,
+					"chance": 0.2,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushMedium",
+					"quantity": 2,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushSmallB",
+					"quantity": 2,
+					"chance": 0.06,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DryBushMediumB",
+					"quantity": 2,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
 			"name": "BASE_Bushes_Sparse",
 			"structData": [
 				{
@@ -587,7 +628,7 @@
 				{
 					"structName": "BASE_DryBushMedium",
 					"quantity": 1,
-					"chance": 0.04,
+					"chance": 0.05,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,
@@ -605,7 +646,7 @@
 				{
 					"structName": "BASE_DryBushMediumB",
 					"quantity": 1,
-					"chance": 0.04,
+					"chance": 0.02,
 					"depth": 0,
 					"hardSetDepth": -1,
 					"hasRange": false,

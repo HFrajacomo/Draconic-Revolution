@@ -26,7 +26,8 @@ OUTPUT_DIR = os.path.join(ROOT, "Assets", "Resources", "World Generation", "Stru
 STRUCTURE_PALETTE = ["BASE_Air", "BASE_Grass", "BASE_Dirt", "BASE_Stone", "BASE_Iron_Ore", "BASE_Water", "BASE_Leaves",
                      "BASE_Coal_Ore", "BASE_Copper_Ore", "BASE_Tin_Ore", "BASE_Aluminium_Ore",
                      "BASE_Magnetite_Ore", "BASE_Emerium_Ore", "BASE_Gold_Ore", "BASE_Cobalt_Ore", "BASE_Ardite_Ore", "BASE_Grandium_Ore",
-                     "BASE_Steonyx_Ore", "BASE_Gravel", "BASE_Bone", "BASE_Pine_Leaves", "BASE_Silverwood_Leaves"]
+                     "BASE_Steonyx_Ore", "BASE_Gravel", "BASE_Bone", "BASE_Pine_Leaves", "BASE_Silverwood_Leaves",
+                     "BASE_Beach_Log", "BASE_Beach_Leaves", "BASE_Desert_Log", "BASE_Desert_Leaves"]
 
 SIDE_CHANCE = 0.6       # Chance of a fringe voxel on the sides of the core
 CAP_CHANCE = 0.45       # Chance of a fringe voxel over and under the core
