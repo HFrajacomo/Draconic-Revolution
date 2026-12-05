@@ -62,23 +62,20 @@ public class GlobalWindHandler{
 			currentTick--;
 		}
 
-		// Check if started/stopped raining
+		// Check if started/stopped raining. currentTick is how wet the world is, so it keeps its value and only changes direction
 		if(!this.isRainOn && isRaining){
 			isRainOn = true;
-			currentTick = 0;
 		}
 		if(this.isRainOn && !isRaining){
 			this.isRainOn = false;
-			currentTick = RAIN_TICKS;
 		}
 
 
-		// Rain Modifier
-		if(this.isRainOn){
-			x *= Mathf.Lerp(1, 2, (float)currentTick/RAIN_TICKS);
-			z *= Mathf.Lerp(1, 2, (float)currentTick/RAIN_TICKS);
-			cloudSpeed *= Mathf.Lerp(1, 2, (float)currentTick/RAIN_TICKS);
-		}
+		// Rain Modifier. Follows the rain transition both ways, so the wind calms down as the rain fades instead of at once
+		float rainWind = Mathf.Lerp(1, 2, (float)currentTick/RAIN_TICKS);
+		x *= rainWind;
+		z *= rainWind;
+		cloudSpeed *= rainWind;
 
 
 		this.globalWind = new Vector2(x, z);
@@ -89,10 +86,24 @@ public class GlobalWindHandler{
 		Shader.SetGlobalVector("_Global_Wind_And_Rain", this.windShaderInformation);
 	
 		// Sets Cloud Info
-		this.clouds.layerA.scrollSpeed = new WindSpeedParameter(cloudSpeed, WindParameter.WindOverrideMode.Custom, true);
-		this.clouds.layerB.scrollSpeed = new WindSpeedParameter(cloudSpeed*.9f, WindParameter.WindOverrideMode.Custom, true);
-		this.clouds.layerA.scrollOrientation = new WindOrientationParameter(cloudAngle, WindParameter.WindOverrideMode.Custom, true);
-		this.clouds.layerB.scrollOrientation = new WindOrientationParameter(GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF), WindParameter.WindOverrideMode.Custom, true);
+		SetWindParameter(this.clouds.layerA.scrollSpeed, cloudSpeed);
+		SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
+		SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
+		SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
+	}
+
+	/*
+	Writes into the parameter the CloudLayer already has. A Volume component collects its parameters once when it is enabled,
+	so a new parameter object put in its place never reaches the rendered clouds
+	*/
+	private void SetWindParameter(WindParameter parameter, float value){
+		WindParameter.WindParamaterValue windValue = parameter.value;
+
+		windValue.mode = WindParameter.WindOverrideMode.Custom;
+		windValue.customValue = value;
+
+		parameter.value = windValue;
+		parameter.overrideState = true;
 	}
 
 	private float GetAngle(float angle, int diff){

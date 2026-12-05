@@ -198,6 +198,10 @@ Caves can be in any layer and biome. A cave in the surface layer uses the preset
  - Fog is not lit by the sky (`globalLightProbeDimmer` keeps `CAVE_FOG_AMBIENT_KEPT`, 0%), so it stays dark instead of glowing. Light sources light it normally.
  - The sun and moon don't light the fog.
  - Auto-exposure can't brighten the image at all.
+
+### Sky Updates
+
+The Physically Based Sky in the Game profile must stay on **Update Mode: Realtime** with a short **Update Period** (1 second), never **On Changed**. The sky's lighting (ambient probe and reflections) is rebuilt whenever anything in HDRP's sky hash changes. That hash includes the sun's exact rotation and intensity, the sky tints, the star map, every Cloud Layer value (tint, opacity, wind) and the fog's ambient dimmer and anisotropy, and `AmbientHandler` changes one of these every few frames. With On Changed, HDRP swaps sky contexts dozens of times per second, and some of those swaps light the terrain with an out-of-date ambient probe for a frame, which shows as dark flashes on the surface. With Realtime, HDRP only checks the sky once per period, so the ambient lighting changes in small steps that can't be seen. The visible sky and clouds are still drawn every frame.
  - **Dark Adaptation**: unlit surfaces near the camera glow very faintly (`DARK_ADAPTATION_INTENSITY`, in nits), like eyes getting used to the dark. The glow fades to black at `DARK_ADAPTATION_RADIUS` blocks, and faces pointing at the camera get more of it than faces seen edge-on, so the floor and walls show as a very dark outline while the rest of the cave stays pitch black. It's computed in `VoxelLightShade` (so entities get it too), lights nothing through walls and uses no realtime light. It fades in with the Cave Factor.
 
 Fog is global, so the fog outside also gets darker while the camera is in a cave.
