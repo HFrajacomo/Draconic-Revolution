@@ -108,3 +108,8 @@ BASE_DirtPatchFlat
 BASE_GravelPatchTall
 BASE_GravelPatchLarge
 BASE_GravelPatchFlat
+BASE_FossilStingray
+BASE_FossilManta
+BASE_FossilFish
+BASE_FossilCurledFish
+BASE_FossilEel

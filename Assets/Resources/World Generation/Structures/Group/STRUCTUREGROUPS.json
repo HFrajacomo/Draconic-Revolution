@@ -1856,6 +1856,51 @@
 					"hardSetDepth": -1,
 					"hasRange": true,
 					"minHeight": 0
+				},
+				{
+					"structName": "BASE_FossilStingray",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": -3
+				},
+				{
+					"structName": "BASE_FossilManta",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": -3
+				},
+				{
+					"structName": "BASE_FossilFish",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": -4
+				},
+				{
+					"structName": "BASE_FossilCurledFish",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": -3
+				},
+				{
+					"structName": "BASE_FossilEel",
+					"quantity": 1,
+					"chance": 0.01,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": true,
+					"minHeight": -3
 				}
 			]
 		},
