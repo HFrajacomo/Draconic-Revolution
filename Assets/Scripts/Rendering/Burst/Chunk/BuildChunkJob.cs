@@ -501,74 +501,104 @@ public struct BuildChunkJob : IJobParallelFor{
     	records.Write(record);
     }
 
-    // Light levels of the 4 corners of a face (natural and extra light) and its dampness
-    private void CalculateFaceLight(int x, int y, int z, int dir, bool fullLight, out int4 natural, out int4 extra, out byte dampness){
-    	int maxLightLevel = 15;
-    	int currentLightLevel = GetNeighborLight(x, y, z, dir);
-    	int currentExtraLevel = GetNeighborLight(x, y, z, dir, isNatural:false);
-    	byte height = GetNeighborHeight(x, z, dir);
-    	int3 auxPos = new int3(x,y,z) + VoxelData.offsets[dir];
+	/*
+	Light levels of the 4 corners of a face (natural and extra light) and its dampness.
+	Corners leave out the light that can't reach them (see SetCorner), so the side voxels that block light are found once for both kinds of light
+	*/
+	private void CalculateFaceLight(int x, int y, int z, int dir, bool fullLight, out int4 natural, out int4 extra, out byte dampness){
+		int maxLightLevel = 15;
+		int currentLightLevel = GetNeighborLight(x, y, z, dir);
+		int currentExtraLevel = GetNeighborLight(x, y, z, dir, isNatural:false);
+		byte height = GetNeighborHeight(x, z, dir);
+		int3 auxPos = new int3(x,y,z) + VoxelData.offsets[dir];
+		bool naturalFull = currentLightLevel == maxLightLevel || fullLight;
+		bool extraFull = currentExtraLevel == maxLightLevel;
+		int4 sides = default(int4);
+		int blocking = 0;
 
-    	dampness = ToByte(this.canRain && y > height);
+		dampness = ToByte(this.canRain && y > height);
 
-    	// If light is full blown
-    	if(currentLightLevel == maxLightLevel || fullLight)
-    		natural = new int4(maxLightLevel);
-    	else
-    		natural = CalculateLightCorners(auxPos, dir, currentLightLevel, true);
+		if(!naturalFull || !extraFull){
+			sides = CornerSides(dir);
+			blocking = BlockingSides(auxPos, sides);
+		}
 
-    	if(currentExtraLevel == maxLightLevel)
-    		extra = new int4(maxLightLevel);
-    	else
-    		extra = CalculateLightCorners(auxPos, dir, currentExtraLevel, false);
-    }
+		// If light is full blown
+		if(naturalFull)
+			natural = new int4(maxLightLevel);
+		else
+			natural = SetCorner(auxPos, currentLightLevel, sides, blocking, true);
 
-    private int4 CalculateLightCorners(int3 pos, int dir, int currentLightLevel, bool isNatural){
-    	// North
-    	if(dir == 0)
-    		return SetCorner(pos, currentLightLevel, 1, 4, 3, 5, isNatural);
-    	// East
-    	else if(dir == 1)
-    		return SetCorner(pos, currentLightLevel, 2, 4, 0, 5, isNatural);
-    	// South
-     	else if(dir == 2)
-    		return SetCorner(pos, currentLightLevel, 3, 4, 1, 5, isNatural);
-    	// West
-      	else if(dir == 3)
-    		return SetCorner(pos, currentLightLevel, 0, 4, 2, 5, isNatural);
-      	// Up
-    	else if(dir == 4)
-    		return SetCorner(pos, currentLightLevel, 1, 2, 3, 0, isNatural);
-      	// Down
-     	else
-     		return SetCorner(pos, currentLightLevel, 1, 0, 3, 2, isNatural);
-    }
+		if(extraFull)
+			extra = new int4(maxLightLevel);
+		else
+			extra = SetCorner(auxPos, currentExtraLevel, sides, blocking, false);
+	}
 
-    private int4 SetCorner(int3 pos, int currentLightLevel, int dir1, int dir2, int dir3, int dir4, bool isNatural){
-    	int light1, light2, light3, light4, light5, light6, light7, light8;
-    	int3 diagonal;
+	// Directions of the 4 voxels beside the voxel in front of a face, in the order of its corners: corner i is between sides i and i+1
+	private int4 CornerSides(int dir){
+		switch(dir){
+			case 0: return new int4(1, 4, 3, 5);	// North
+			case 1: return new int4(2, 4, 0, 5);	// East
+			case 2: return new int4(3, 4, 1, 5);	// South
+			case 3: return new int4(0, 4, 2, 5);	// West
+			case 4: return new int4(1, 2, 3, 0);	// Up
+			default: return new int4(1, 0, 3, 2);	// Down
+		}
+	}
 
-		light1 = GetNeighborLight(pos.x, pos.y, pos.z, dir1, isNatural:isNatural);
-		light2 = GetNeighborLight(pos.x, pos.y, pos.z, dir2, isNatural:isNatural);
-		light3 = GetNeighborLight(pos.x, pos.y, pos.z, dir3, isNatural:isNatural);
-		light4 = GetNeighborLight(pos.x, pos.y, pos.z, dir4, isNatural:isNatural);
+	// Bit i is set when side i of the voxel in front of a face (see CornerSides) blocks light
+	private int BlockingSides(int3 pos, int4 sides){
+		int mask = 0;
 
-		diagonal = VoxelData.offsets[dir1] + VoxelData.offsets[dir2];
-		light5 = GetNeighborLight(pos.x, pos.y, pos.z, diagonal, isNatural:isNatural);
-		diagonal = VoxelData.offsets[dir2] + VoxelData.offsets[dir3];
-		light6 = GetNeighborLight(pos.x, pos.y, pos.z, diagonal, isNatural:isNatural);
-		diagonal = VoxelData.offsets[dir3] + VoxelData.offsets[dir4];
-		light7 = GetNeighborLight(pos.x, pos.y, pos.z, diagonal, isNatural:isNatural);
-		diagonal = VoxelData.offsets[dir4] + VoxelData.offsets[dir1];
-		light8 = GetNeighborLight(pos.x, pos.y, pos.z, diagonal, isNatural:isNatural);
+		for(int i=0; i < 4; i++){
+			if(BlocksLight(pos + VoxelData.offsets[sides[i]]))
+				mask |= 1 << i;
+		}
 
-		return new int4(
-			Max(light1, light2, light5, currentLightLevel),
-			Max(light2, light3, light6, currentLightLevel),
-			Max(light3, light4, light7, currentLightLevel),
-			Max(light4, light1, light8, currentLightLevel)
+		return mask;
+	}
+
+	// Same test the light engine uses to stop light (see CalculateShadowMapJob)
+	private bool BlocksLight(int3 coord){
+		ushort block = GetBlockData(coord.x, coord.y, coord.z);
+
+		if(block <= ushort.MaxValue/2)
+			return !blockTransparent[block];
+		return !objectTransparent[ushort.MaxValue-block];
+	}
+
+	/*
+	Every corner takes the highest light of the 4 voxels around it on the open side of the face: the voxel in front of the face, its two sides and
+	the diagonal between them. Light only spreads through the faces of voxels, so when both sides block light, the diagonal can't reach the corner
+	and is left out. Otherwise light behind a solid edge, like lava diagonally above a cave ceiling, would light the corner.
+	Faces that share a vertex in the same plane have open voxels in front of them, so they never leave out that vertex's diagonal and stay seamless
+	*/
+	private int4 SetCorner(int3 pos, int currentLightLevel, int4 sides, int blocking, bool isNatural){
+		int4 sideLight = new int4(
+			GetNeighborLight(pos.x, pos.y, pos.z, sides.x, isNatural:isNatural),
+			GetNeighborLight(pos.x, pos.y, pos.z, sides.y, isNatural:isNatural),
+			GetNeighborLight(pos.x, pos.y, pos.z, sides.z, isNatural:isNatural),
+			GetNeighborLight(pos.x, pos.y, pos.z, sides.w, isNatural:isNatural)
 		);
-    }
+		int4 corners = default(int4);
+		int next, diagonalLight;
+		int3 diagonal;
+
+		for(int i=0; i < 4; i++){
+			next = (i+1) & 3;
+			diagonalLight = 0;
+
+			if((blocking & (1 << i)) == 0 || (blocking & (1 << next)) == 0){
+				diagonal = VoxelData.offsets[sides[i]] + VoxelData.offsets[sides[next]];
+				diagonalLight = GetNeighborLight(pos.x, pos.y, pos.z, diagonal, isNatural:isNatural);
+			}
+
+			corners[i] = Max(sideLight[i], sideLight[next], diagonalLight, currentLightLevel);
+		}
+
+		return corners;
+	}
 
     /*
     Returns the maximum between light levels

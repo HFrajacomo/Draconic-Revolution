@@ -114,7 +114,7 @@ Everything else runs in the main thread, as before:
 
 This part is the one that sends the Light Level calculated for the Voxels to their respective vertices. That part shouldn't be hard, right? WRONG!
 
-In order to get a decent gradient out each vertice, a Voxel's vertex light shouldn't always be the same as its local light level. It must take into consideration the light of it's neighbors as well, especially bordering chunks. For that, every vertice is assigned the highest light value out of the 4-voxel-junction it generates. 
+In order to get a decent gradient out each vertice, a Voxel's vertex light shouldn't always be the same as its local light level. It must take into consideration the light of it's neighbors as well, especially bordering chunks. For that, every vertice is assigned the highest light value out of the 4-voxel-junction it generates: the voxel in front of the face, its two sides and the diagonal between them. When both sides block light, the diagonal is left out. Light only travels through the faces of voxels, so it can't reach that corner, and lava diagonally behind a cave ceiling used to light the ceiling's corners (see `BuildChunkJob.SetCorner`). 
 
 Explaining like that seems easy, but it took me over a month to get it right!
 
