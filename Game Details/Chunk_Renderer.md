@@ -114,6 +114,13 @@ Positions have their own stream, so depth and shadow passes only read 12 bytes p
 
 The Leaves shader sways leaf vertices sideways (X and Z) by an amount that only depends on their world position and time, so leaves stay sealed against each other. Faces of other blocks next to leaves don't move, so a swaying leaf face would slide flat over them and z-fight. `BuildChunkJob.PinnedCorners` marks the corners of every leaf face that touch a block other than leaves (any of the 7 other voxels around the corner, through the padded snapshot, so chunk borders agree). Air, invisible blocks, other leaves and Objects don't count. `MergeChunkMeshJob` writes 0 in the Light UV (UV3) w of those vertices and 1 in the others, and the graph multiplies the sway by it, so canopies stay attached to trunks and bushes to the ground. Leaves have no damage decals, so the w is free on their faces.
 
+## Solid Objects
+
+Objects with `"shaderIndex": 4` (`ASSETS_SOLID`, like the Aura Crystals) are part of the chunk mesh and of its collider (`GreedyColliderJob` appends their render triangles). Their material (`SolidObjects.mat`, SolidObjects Shader Graph) is **transparent**:
+ - The alpha of the Object's albedo texture is its opacity. 255 is opaque, lower values let the background through, and 0 is cut out (alpha clipping at 0.01). Smoothness still comes from the red channel of its `-PBR` texture.
+ - Preserve Specular Lighting keeps highlights at full strength on see-through surfaces, so translucent gems still shine.
+ - A Transparent Depth Prepass keeps only the front-most surface of an Object visible, so overlapping parts of one model (like the prisms of a crystal cluster) don't flicker depending on triangle order.
+
 ## Animated Objects
 
 Objects with `"shaderIndex": 8` (`ANIMATED_OBJECTS`) have animations, like the lid of the Chest. They are ordinary Object voxels (same block codes, state, HP, hooks and saves), but they aren't part of the chunk mesh. Each chunk with Animated Objects has a `ChunkAnimatedObjects` with a mesh and a renderer of its own (a child of the chunk, so it follows the floating origin), and the GPU animates them. Their material is material 8 (`ShaderIndex.ANIMATED_OBJECTS`) of the ChunkRenderer, which chunk renderers don't receive: they only get one material per submesh (`ChunkRenderer.GetChunkMaterials`), since extra materials would draw the last submesh again. See [SOPs/add_new_animated_object.md](../SOPs/add_new_animated_object.md) to create one.
