@@ -10,6 +10,10 @@ Decorates a chunk with the decoration rules of its biomes (see DecorationRule an
 	   and REPLACE rules run last, where the first matching rule replaces a voxel
 	2. The fluid floor of the layer (sand and clay under seas and lakes)
 	3. FLUID_FILL rules use the chunk's own biome, so fluid bodies don't get walls where a column without the fluid meets them
+	   3b. Fluid barriers: when a side neighbour fills the layer's fluid higher than this chunk, and this chunk's biome has a FLUID_BARRIER rule or the
+	       neighbour's fill has a barrier, the air of this chunk's columns near that border becomes the barrier block, from above this chunk's own level
+	       up to the neighbour's. Fluids flood tunnels and chasms that cross chunk borders, so this keeps them from meeting air from the side.
+	       Every chunk seals its own side, so no chunk needs another one's voxels
 	4. The FLUID_RIM rule of the column's own biome turns the voxels near the fluid into its block. The fluid can be in the neighbouring chunks,
 	   so it is found with the rim height map and the fluid level of the biome of the chunk that owns each column (see HellRim)
 */
@@ -50,12 +54,14 @@ public struct DecorateChunkJob : IJobParallelFor{
 	public ushort fluid;
 	public FluidFloorData fluidFloor;
 
-	// Fluid rims (see HellRim): whether the chunk has any, the heights around the chunk and the FLUID_FILL level of every biome (-1 without one)
+	// Fluid rims (see HellRim): whether the chunk has any and the heights around the chunk
 	public bool buildRim;
 	[ReadOnly]
 	public NativeArray<float> rimHeightMap;
+
+	// Index in rules of the FLUID_FILL rule of every biome that fills the layer's fluid (-1 without one). Rims follow its level, and barriers come from it
 	[ReadOnly]
-	public NativeArray<short> fluidLevels;
+	public NativeArray<int> fluidRules;
 
 	// Shifts the patch noise of LAYERS_RANDOM picks away from the patch noise of the rule's own patch condition, which uses the same steps
 	private const float PICK_OFFSET_X = 101.37f;
@@ -65,9 +71,15 @@ public struct DecorateChunkJob : IJobParallelFor{
 	private const float RIM_OFFSET_X = 43.19f;
 	private const float RIM_OFFSET_Z = 211.53f;
 
+	// Same for the width of the fluid barriers
+	private const float BARRIER_OFFSET_X = 167.29f;
+	private const float BARRIER_OFFSET_Z = 89.41f;
+
 	public void Execute(int x){
 		int2 chunkRules = biomeRules[biomes.xz];
 		byte columnBiome;
+		int ownBarrier = OwnBarrierRule(chunkRules);
+		bool hasBarrier = HasBarrier(ownBarrier);
 		NativeArray<float> rimDistance = default(NativeArray<float>);
 
 		if(this.buildRim)
@@ -85,6 +97,9 @@ public struct DecorateChunkJob : IJobParallelFor{
 				ApplyFluidFloor(x, z);
 
 			FillFluids(x, z, chunkRules);
+
+			if(hasBarrier)
+				ApplyFluidBarrier(x, z, ownBarrier);
 
 			if(this.buildRim)
 				ApplyFluidRim(x, z, biomeRules[columnBiome], rimDistance);
@@ -410,7 +425,112 @@ public struct DecorateChunkJob : IJobParallelFor{
 		int dx = x < 0 ? -1 : (x >= Chunk.chunkWidth ? 1 : 0);
 		int dz = z < 0 ? -1 : (z >= Chunk.chunkWidth ? 1 : 0);
 
-		return fluidLevels[biomes.Get(dx, dz)];
+		return BiomeFluidLevel(biomes.Get(dx, dz));
+	}
+
+	// FLUID_FILL level of a biome, or -1 if it doesn't fill the layer's fluid
+	private int BiomeFluidLevel(byte biome){
+		int index = fluidRules[biome];
+
+		return index < 0 ? -1 : rules[index].level;
+	}
+
+	// Index in rules of the FLUID_BARRIER rule of the chunk's own biome, or -1 without one
+	private int OwnBarrierRule(int2 range){
+		for(int i=range.x; i < range.x+range.y; i++){
+			if(rules[i].type == DecorationRuleType.FLUID_BARRIER)
+				return i;
+		}
+
+		return -1;
+	}
+
+	// Whether this chunk builds a fluid barrier against any side neighbour
+	private bool HasBarrier(int ownBarrier){
+		int ownLevel = BiomeFluidLevel(biomes.xz);
+		int level;
+		DecorationRule rule;
+
+		for(int side=0; side < 4; side++){
+			if(SideBarrier(side, ownLevel, ownBarrier, out rule, out level))
+				return true;
+		}
+
+		return false;
+	}
+
+	/*
+	Side neighbours, in order: -X, +X, -Z and +Z. Water only meets another chunk across a face, so a chunk diagonal to one that fills its fluid
+	doesn't need a barrier: the two chunks between them seal that corner from their own sides.
+	A neighbour that fills the layer's fluid higher than this chunk (level) is sealed with this chunk's own FLUID_BARRIER rule if its biome has one,
+	which lets the dry biome pick how its walls look, or else with the barrier of the neighbour's fill
+	*/
+	private bool SideBarrier(int side, int ownLevel, int ownBarrier, out DecorationRule rule, out int level){
+		int dx = side == 0 ? -1 : (side == 1 ? 1 : 0);
+		int dz = side == 2 ? -1 : (side == 3 ? 1 : 0);
+		int index = fluidRules[biomes.Get(dx, dz)];
+
+		rule = default(DecorationRule);
+		level = -1;
+
+		if(index < 0)
+			return false;
+
+		level = rules[index].level;
+
+		if(level <= ownLevel)
+			return false;
+
+		rule = ownBarrier >= 0 ? rules[ownBarrier] : rules[index];
+		return rule.barrierBlock != 0;
+	}
+
+	/*
+	Air of the column near a side neighbour with a barrier becomes the barrier block, from above this chunk's own fluid level up to the neighbour's level.
+	d is the distance from the column's centre to that border, so the border column (0.5) is always within the smallest width and the fluid never meets air.
+	Sealed voxels are no longer air, so the other sides skip them
+	*/
+	private void ApplyFluidBarrier(int x, int z, int ownBarrier){
+		int ownLevel = BiomeFluidLevel(biomes.xz);
+		int index, level;
+		float d;
+		DecorationRule rule;
+
+		for(int side=0; side < 4; side++){
+			if(!SideBarrier(side, ownLevel, ownBarrier, out rule, out level))
+				continue;
+
+			if(side == 0)
+				d = x + 0.5f;
+			else if(side == 1)
+				d = Chunk.chunkWidth - (x + 0.5f);
+			else if(side == 2)
+				d = z + 0.5f;
+			else
+				d = Chunk.chunkWidth - (z + 0.5f);
+
+			if(d >= rule.barrierMaxWidth)
+				continue;
+
+			for(int y=math.max(ownLevel+1, 1); y <= level; y++){
+				index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
+
+				if(blockData[index] != 0)
+					continue;
+				// Within the smallest width is always sealed, so the width noise is only sampled at the frayed edge
+				if(d >= rule.barrierMinWidth && d >= BarrierWidth(in rule, x, y, z))
+					continue;
+
+				blockData[index] = rule.barrierBlock;
+			}
+		}
+	}
+
+	private float BarrierWidth(in DecorationRule rule, int x, int y, int z){
+		float noise = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep + BARRIER_OFFSET_X, (pos.z*Chunk.chunkWidth+z)*rule.patchStep + BARRIER_OFFSET_Z, patchNoise);
+		float roll = PatchNoiseDistribution.ToUniform(noise, in patchDistribution);
+
+		return math.lerp(rule.barrierMinWidth, rule.barrierMaxWidth, roll);
 	}
 
 	private float RimReach(in DecorationRule rule, int x, int y, int z){

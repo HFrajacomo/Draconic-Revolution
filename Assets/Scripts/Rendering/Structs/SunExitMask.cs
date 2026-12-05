@@ -8,6 +8,7 @@ Chunks are 16x16 columns, so 4 ulongs hold every column
 */
 public struct SunExitMask : IEquatable<SunExitMask>{
 	public static readonly SunExitMask ALL = new SunExitMask(ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue);
+	public static readonly SunExitMask NONE = new SunExitMask();
 	private static readonly int COLUMNS = Chunk.chunkWidth*Chunk.chunkWidth;
 
 	private ulong a, b, c, d;

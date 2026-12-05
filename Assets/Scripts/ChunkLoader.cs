@@ -181,7 +181,7 @@ public class ChunkLoader : MonoBehaviour
     // Columns where direct sunlight enters the top of a chunk (see LightingSystem)
     public SunExitMask GetSkyFromAbove(ChunkPos pos){
         if(this.lightingSystem == null)
-            return SunExitMask.ALL;
+            return pos.y >= Chunk.chunkMaxY ? SunExitMask.ALL : SunExitMask.NONE;
 
         return this.lightingSystem.GetSkyFromAbove(pos);
     }
@@ -872,6 +872,8 @@ public class ChunkLoader : MonoBehaviour
 
     // Called by the LightingSystem when the light of a chunk is calculated. Chunks waiting for it to build may build now
     public void OnLightReady(ChunkPos pos){
+        RebuildChangedBorders(pos);
+
         if(this.awaitingLight.Count == 0)
             return;
 
@@ -883,6 +885,44 @@ public class ChunkLoader : MonoBehaviour
 
         WakeAwaitingLight(new ChunkPos(pos.x, pos.z, pos.y+1));
         WakeAwaitingLight(new ChunkPos(pos.x, pos.z, pos.y-1));
+    }
+
+    /*
+    Faces take their light from the voxel in front of them, which can be in the next chunk. So once a chunk's light is calculated,
+    the neighbors that copied a part of its border light that changed are rebuilt (without light). LightPropagation already updates
+    a neighbor that light reaches, but not one whose faces lost the light in front of them, like a ceiling over a tunnel that went dark
+    */
+    private void RebuildChangedBorders(ChunkPos pos){
+        Chunk chunk, neighbor;
+        ChunkPos neighborPos;
+        int3 offset;
+        int changed;
+
+        if(!this.chunks.TryGetValue(pos, out chunk))
+            return;
+
+        changed = chunk.UpdateBorderLight();
+
+        if(changed == 0)
+            return;
+
+        for(int i=0; i < ChunkBorderLight.NEIGHBORS.Length; i++){
+            if((changed & (1 << i)) == 0)
+                continue;
+
+            offset = ChunkBorderLight.NEIGHBORS[i];
+            neighborPos = new ChunkPos(pos.x+offset.x, pos.z+offset.z, pos.y+offset.y);
+
+            if(!this.chunks.TryGetValue(neighborPos, out neighbor))
+                continue;
+            // Chunks never built copy the new light in their first build
+            if(!neighbor.drawMain && !neighbor.IsBuilding())
+                continue;
+            if(this.updatePriorityQueue.Contains(neighborPos) || this.updateNoLightPriorityQueue.Contains(neighborPos))
+                continue;
+
+            AddToUpdate(neighborPos, noLight:true);
+        }
     }
 
     private void WakeAwaitingLight(ChunkPos pos){

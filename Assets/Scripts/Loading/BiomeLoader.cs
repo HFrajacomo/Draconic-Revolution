@@ -36,9 +36,10 @@ public class BiomeLoader : BaseLoader{
 	// Plateau of every biome, indexed by its code (see SurfacePlateau)
 	public static NativeArray<PlateauData> biomePlateaus;
 
-	// Level of the FLUID_FILL rule of every biome that fills its layer's fluid, or -1 without one, indexed by its code. Fluid rims follow it (see HellRim)
-	public static NativeArray<short> fluidLevels;
-	private static short[] fluidLevelList;
+	// Index in rules of the FLUID_FILL rule of every biome that fills its layer's fluid, or -1 without one, indexed by its code.
+	// Fluid rims follow its level (see HellRim), and neighbouring chunks build its barrier
+	public static NativeArray<int> fluidRules;
+	private static int[] fluidRuleList;
 	private static bool[] rimBiomes;            // Whether a biome has a FLUID_RIM rule
 
 	public BiomeLoader(bool client){
@@ -63,11 +64,11 @@ public class BiomeLoader : BaseLoader{
 			biomesByLayer[i] = new List<Biome>();
 
 		if(!isClient){
-			fluidLevelList = new short[names.Count];
+			fluidRuleList = new int[names.Count];
 			rimBiomes = new bool[names.Count];
 
 			for(int i=0; i < names.Count; i++)
-				fluidLevelList[i] = -1;
+				fluidRuleList[i] = -1;
 		}
 
 		if(names.Count > byte.MaxValue+1){
@@ -96,7 +97,7 @@ public class BiomeLoader : BaseLoader{
 					ranges[i] = new int2(ruleList.Count, 0);
 					BuildRules(biome, profile.decoration, ruleList, layerList, entryList, builder);
 					ranges[i].y = ruleList.Count - ranges[i].x;
-					ReadFluidRules(biome, ruleList, ranges[i]);
+					ReadFluidRules(biome, ruleList, ranges[i], builder);
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
 					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
@@ -136,7 +137,7 @@ public class BiomeLoader : BaseLoader{
 			patchDistribution = PatchNoiseDistribution.Build();
 			biomeRocks = new NativeArray<float>(rockAmounts, Allocator.Persistent);
 			biomePlateaus = new NativeArray<PlateauData>(plateaus, Allocator.Persistent);
-			fluidLevels = new NativeArray<short>(fluidLevelList, Allocator.Persistent);
+			fluidRules = new NativeArray<int>(fluidRuleList, Allocator.Persistent);
 			hasNativeData = true;
 		}
 
@@ -149,9 +150,9 @@ public class BiomeLoader : BaseLoader{
 	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}
 	public static Pallete GetPalette(byte code){return code < biomes.Count ? biomes[code].palette : Pallete.BASIC;}
 
-	// Server only (see fluidLevels)
+	// Server only (see fluidRules)
 	public static bool HasFluidRim(byte code){return code < rimBiomes.Length && rimBiomes[code];}
-	public static bool FillsFluid(byte code){return code < fluidLevelList.Length && fluidLevelList[code] >= 0;}
+	public static bool FillsFluid(byte code){return code < fluidRuleList.Length && fluidRuleList[code] >= 0;}
 
 	public static AmbientPreset GetAmbience(byte code){
 		if(code < biomes.Count)
@@ -209,7 +210,7 @@ public class BiomeLoader : BaseLoader{
 		patchDistribution.Dispose();
 		biomeRocks.Dispose();
 		biomePlateaus.Dispose();
-		fluidLevels.Dispose();
+		fluidRules.Dispose();
 		hasNativeData = false;
 	}
 
@@ -396,6 +397,7 @@ public class BiomeLoader : BaseLoader{
 		DecorationRuleProfile p;
 		string field;
 		bool hasRim = false;
+		bool hasBarrier = false;
 
 		for(int i=0; i < profiles.Length; i++){
 			p = profiles[i];
@@ -442,6 +444,11 @@ public class BiomeLoader : BaseLoader{
 
 			if(rule.type != DecorationRuleType.FLUID_RIM && ((p.width != null && p.width.Length > 0) || p.above != 0 || p.below != 0))
 				builder.Error($"{field}: 'width', 'above' and 'below' are only used by FLUID_RIM rules");
+
+			if(rule.type != DecorationRuleType.FLUID_FILL && !string.IsNullOrEmpty(p.barrier))
+				builder.Error($"{field}.barrier: only used by FLUID_FILL rules. FLUID_BARRIER rules use 'block'");
+			if(rule.type != DecorationRuleType.FLUID_FILL && rule.type != DecorationRuleType.FLUID_BARRIER && p.barrierWidth != null && p.barrierWidth.Length > 0)
+				builder.Error($"{field}.barrierWidth: only used by FLUID_FILL and FLUID_BARRIER rules");
 
 			switch(rule.type){
 				case DecorationRuleType.LAYERS:
@@ -501,6 +508,9 @@ public class BiomeLoader : BaseLoader{
 
 					if(p.level < 0 || p.level >= Chunk.chunkDepth)
 						builder.Error($"{field}.level: must be within the chunk (0 to {Chunk.chunkDepth-1})");
+
+					if(!string.IsNullOrEmpty(p.barrier) || (p.barrierWidth != null && p.barrierWidth.Length > 0))
+						BuildFluidBarrier(biome, p, ref rule, field, builder);
 					break;
 
 				case DecorationRuleType.LAYERS_RANDOM:
@@ -513,6 +523,15 @@ public class BiomeLoader : BaseLoader{
 					hasRim = true;
 
 					BuildFluidRim(biome, p, ref rule, field, builder);
+					break;
+
+				case DecorationRuleType.FLUID_BARRIER:
+					if(hasBarrier)
+						builder.Error($"{field}.type: a biome has at most one FLUID_BARRIER rule");
+					hasBarrier = true;
+
+					rule.barrierBlock = builder.Block(p.block, $"{field}.block");
+					BuildBarrierWidth(p, ref rule, field, builder);
 					break;
 			}
 
@@ -566,10 +585,55 @@ public class BiomeLoader : BaseLoader{
 	}
 
 	/*
-	Level of the biome's FLUID_FILL rule that fills its layer's fluid, and whether it has a FLUID_RIM rule.
-	Rims ignore fills with onlyAtBorders, since whether a neighbouring chunk fills its fluid would then depend on chunks a chunk doesn't know
+	Neighbouring chunks that don't fill the fluid as high seal their air near the border with the barrier block, below the level (see DecorateChunkJob).
+	They read the rule through fluidRules, so it must be the fill that fluidRules picks: an ALL_AIR fill of the layer's fluid without onlyAtBorders
 	*/
-	private static void ReadFluidRules(Biome biome, List<DecorationRule> ruleList, int2 range){
+	private static void BuildFluidBarrier(Biome biome, DecorationRuleProfile p, ref DecorationRule rule, string field, GenerationBuilder builder){
+		if(rule.fillMode != FluidFillMode.ALL_AIR)
+			builder.Error($"{field}.barrier: only ALL_AIR fills have barriers. To wall a biome off from a FROM_FLOOR fluid, give that biome a FLUID_BARRIER rule");
+		if(rule.block != WorldGenerationLoader.GetBlocks(biome.layer).fluid)
+			builder.Error($"{field}.barrier: only fills of the layer's fluid have barriers");
+		if(rule.onlyAtBorders)
+			builder.Error($"{field}.barrier: fills with onlyAtBorders can't have barriers, since neighbouring chunks couldn't tell whether the fill happens");
+
+		rule.barrierBlock = builder.Block(p.barrier, $"{field}.barrier");
+		BuildBarrierWidth(p, ref rule, field, builder);
+	}
+
+	// Reach of a barrier from the border, shared by the barriers of FLUID_FILL and FLUID_BARRIER rules
+	private static void BuildBarrierWidth(DecorationRuleProfile p, ref DecorationRule rule, string field, GenerationBuilder builder){
+		if(p.barrierWidth == null || p.barrierWidth.Length != 2 || p.barrierWidth[0] < 1f || p.barrierWidth[0] > p.barrierWidth[1] || p.barrierWidth[1] > Chunk.chunkWidth){
+			builder.Error($"{field}.barrierWidth: needs [min, max] with 1 <= min <= max <= {Chunk.chunkWidth}");
+			return;
+		}
+
+		rule.barrierMinWidth = p.barrierWidth[0];
+		rule.barrierMaxWidth = p.barrierWidth[1];
+
+		if(p.barrierWidth[0] == p.barrierWidth[1])
+			return;
+
+		// The width noise uses the patch steps, like the reach of FLUID_RIM
+		if(p.patchStep <= 0f){
+			builder.Error($"{field}.patchStep: needs a positive frequency for the noise that picks the width of each barrier voxel, since barrierWidth is a range");
+			return;
+		}
+		if(p.patchYStep < 0f)
+			builder.Error($"{field}.patchYStep: can't be negative (0 picks the same width at every height)");
+
+		WarnIfOnLattice(p.patchStep, $"{field}.patchStep", builder);
+		WarnIfOnLattice(p.patchYStep, $"{field}.patchYStep", builder);
+
+		rule.patchStep = p.patchStep;
+		rule.patchYStep = p.patchYStep;
+	}
+
+	/*
+	The biome's FLUID_FILL rule that fills its layer's fluid, and whether it has a FLUID_RIM rule.
+	Fills with onlyAtBorders are ignored, since whether a neighbouring chunk fills its fluid would then depend on chunks a chunk doesn't know.
+	Only the picked fill can have a barrier, since neighbouring chunks never see the others
+	*/
+	private static void ReadFluidRules(Biome biome, List<DecorationRule> ruleList, int2 range, GenerationBuilder builder){
 		ushort fluid = WorldGenerationLoader.GetBlocks(biome.layer).fluid;
 		DecorationRule rule;
 
@@ -578,8 +642,10 @@ public class BiomeLoader : BaseLoader{
 
 			if(rule.type == DecorationRuleType.FLUID_RIM)
 				rimBiomes[biome.code] = true;
-			else if(rule.type == DecorationRuleType.FLUID_FILL && rule.block == fluid && !rule.onlyAtBorders && fluidLevelList[biome.code] < 0)
-				fluidLevelList[biome.code] = (short)rule.level;
+			else if(rule.type == DecorationRuleType.FLUID_FILL && rule.block == fluid && !rule.onlyAtBorders && fluidRuleList[biome.code] < 0)
+				fluidRuleList[biome.code] = i;
+			else if(rule.type == DecorationRuleType.FLUID_FILL && rule.barrierBlock != 0)
+				builder.Error($"decoration[{i-range.x}].barrier: only the first fill of the layer's fluid can have a barrier");
 		}
 	}
 

@@ -3,9 +3,10 @@ public enum DecorationRuleType : byte{
 	CEILING_LAYERS,	// Replaces the bottom voxels of the ceiling (Hell) with a stack of blocks
 	SEA_SURFACE,	// Places a block at sea level over columns whose ground is below it
 	REPLACE,		// Swaps some blocks of a column for another one where the patch noise allows
-	FLUID_FILL,		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome
+	FLUID_FILL,		// Fills a chunk with a fluid up to a level. Decided by the chunk's own biome, which may seal its neighbours with a barrier
 	LAYERS_RANDOM,	// Same as LAYERS, but each voxel of a layer picks its block from a weighted list with the patch noise
-	FLUID_RIM		// Turns the voxels near the layer's fluid into a block, like basalt around lava (Hell only, see HellRim)
+	FLUID_RIM,		// Turns the voxels near the layer's fluid into a block, like basalt around lava (Hell only, see HellRim)
+	FLUID_BARRIER	// Walls the biome's chunks off from the layer's fluid of neighbouring chunks with a block
 }
 
 public enum DecorationWhere : byte{
@@ -55,6 +56,13 @@ public struct DecorationRule{
 	public int level;
 	public FluidFillMode fillMode;
 	public bool onlyAtBorders;
+
+	// FLUID_FILL barrier (ALL_AIR only): neighbouring chunks that don't fill the fluid as high turn their air near the border into barrierBlock, below the level,
+	// so the fluid never meets air from the side. Each voxel picks its reach between min and max with the patch noise (patchStep and patchYStep). 0 has no barrier.
+	// FLUID_BARRIER uses the same fields for the wall its own chunks build, which wins over the barrier of the neighbour's fill
+	public ushort barrierBlock;
+	public float barrierMinWidth;
+	public float barrierMaxWidth;
 
 	// FLUID_RIM: horizontal reach from the fluid, in blocks. Each voxel picks its reach between min and max with the patch noise (patchStep and patchYStep)
 	public float rimMinWidth;

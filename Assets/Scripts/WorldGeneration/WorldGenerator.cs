@@ -717,7 +717,7 @@ public class WorldGenerator
             fluidFloor = layer == ChunkDepthID.SURFACE ? WorldGenerationLoader.surfaceFluidFloor : default(FluidFloorData),
             buildRim = buildRim,
             rimHeightMap = slot.rimHeightMap,
-            fluidLevels = BiomeLoader.fluidLevels
+            fluidRules = BiomeLoader.fluidRules
         };
     }
 
@@ -784,11 +784,14 @@ public class WorldGenerator
     /*
     Values of the biome selection space at the center of a chunk (see BiomeLoader.SelectBiome): Base, Erosion, Peaks and Valleys, Temperature and Humidity.
     Layers with a terrain sampler read the same values their terrain is built from, so biomes always match the terrain.
+    The Underground has no terrain sampler, so its Erosion and Peaks and Valleys are plain noise. With followSurface, its Base, Temperature
+    and Humidity are the ones the Surface above picks its biome from, so cave biomes can follow the surface biomes (like Ice Caves under snow).
     The returned array is reused by every call, so it must be consumed before calling this again
     */
     public float[] BiomeValues(float x, float z, ChunkDepthID layer){
         GenerationProfile profile = WorldGenerationLoader.GetProfile(layer);
         float[] values = this.cacheBiomeValues;
+        TerrainSample sample;
 
         x += Chunk.chunkWidth/2;
         z += Chunk.chunkWidth/2;
@@ -796,28 +799,40 @@ public class WorldGenerator
         if(layer == ChunkDepthID.UNDERGROUND){
             BiomeValuesProfile v = WorldGenerationLoader.undergroundBiomeValues;
 
-            values[0] = TwoOctaves(x, z, this.baseMap, v.baseNoise, 0f, 0f, v.spread);
             values[1] = TwoOctaves(x, z, this.erosionMap, v.erosion, 0f, 0f, v.spread);
             values[2] = TwoOctaves(x, z, this.peakMap, v.peaksValleys, 0f, 0f, v.spread);
+
+            if(v.followSurface){
+                sample = SampleTerrain(x, z, ChunkDepthID.SURFACE);
+                values[0] = sample.baseValue;
+                SampleClimate(x, z, WorldGenerationLoader.GetProfile(ChunkDepthID.SURFACE).climate, in sample, values);
+            }
+            else{
+                values[0] = TwoOctaves(x, z, this.baseMap, v.baseNoise, 0f, 0f, v.spread);
+                SampleClimate(x, z, profile.climate, default(TerrainSample), values);
+            }
         }
         else{
-            TerrainSample sample = SampleTerrain(x, z, layer);
+            sample = SampleTerrain(x, z, layer);
 
             values[0] = sample.baseValue;
             values[1] = sample.erosion;
             values[2] = sample.peaksValleys;
-
-            // Climate is sampled after the base warp, so climate regions bend along with the land
-            if(profile.climate.followTerrainWarp){
-                x = sample.warped.x;
-                z = sample.warped.y;
-            }
+            SampleClimate(x, z, profile.climate, in sample, values);
         }
 
-        values[3] = TwoOctaves(x, z, this.temperatureMap, profile.climate.temperature, GenerationSeed.temperatureOffsetX[0], GenerationSeed.temperatureOffsetY[0], profile.climate.spread);
-        values[4] = TwoOctaves(x, z, this.humidityMap, profile.climate.humidity, GenerationSeed.humidityOffsetX[0], GenerationSeed.humidityOffsetY[0], profile.climate.spread);
-
         return values;
+    }
+
+    // Temperature and Humidity of a climate. With followTerrainWarp, they're sampled after the base warp of the terrain sample, so climate regions bend along with the land
+    private void SampleClimate(float x, float z, ClimateProfile climate, in TerrainSample sample, float[] values){
+        if(climate.followTerrainWarp){
+            x = sample.warped.x;
+            z = sample.warped.y;
+        }
+
+        values[3] = TwoOctaves(x, z, this.temperatureMap, climate.temperature, GenerationSeed.temperatureOffsetX[0], GenerationSeed.temperatureOffsetY[0], climate.spread);
+        values[4] = TwoOctaves(x, z, this.humidityMap, climate.humidity, GenerationSeed.humidityOffsetX[0], GenerationSeed.humidityOffsetY[0], climate.spread);
     }
 
     // Terrain values of a layer at a block column, the same ones its generation job uses

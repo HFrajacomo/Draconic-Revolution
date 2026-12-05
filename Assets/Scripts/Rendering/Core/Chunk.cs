@@ -84,6 +84,11 @@ public class Chunk
 
 	// If the upper and lower chunks were part of the snapshot of the latest build (see ChunkBuildSlot)
 	private bool builtWithTop = false;
+
+	// Hashes of the light its neighbors copy into their build snapshots, from the last light calculation (see ChunkBorderLight)
+	private uint[] borderLight = new uint[ChunkBorderLight.COUNT];
+	private uint[] newBorderLight = new uint[ChunkBorderLight.COUNT];
+	private bool hasBorderLight = false;
 	private bool builtWithBottom = false;
 
 
@@ -195,6 +200,35 @@ public class Chunk
 	// direction > 0 is the upper chunk, otherwise the lower chunk
 	public bool HasVerticalSnapshot(int direction){
 		return direction > 0 ? this.builtWithTop : this.builtWithBottom;
+	}
+
+	/*
+	Parts of the border light that changed since the last light calculation, one bit per entry of ChunkBorderLight.NEIGHBORS.
+	Always 0 after the first calculation, since neighbors built before it are rebuilt by their own paths
+	*/
+	public int UpdateBorderLight(){
+		byte[] lightMap = this.data.GetLightMap();
+		uint[] swap;
+		int changed = 0;
+
+		if(lightMap == null)
+			return 0;
+
+		ChunkBorderLight.Hash(lightMap, this.newBorderLight);
+
+		if(this.hasBorderLight){
+			for(int i=0; i < this.borderLight.Length; i++){
+				if(this.newBorderLight[i] != this.borderLight[i])
+					changed |= 1 << i;
+			}
+		}
+
+		swap = this.borderLight;
+		this.borderLight = this.newBorderLight;
+		this.newBorderLight = swap;
+		this.hasBorderLight = true;
+
+		return changed;
 	}
 
 	// Meshes a build writes into, in the order of WriteChunkMeshJob

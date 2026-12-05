@@ -137,9 +137,11 @@ public class TunnelProfile{
 	}
 }
 
-// Biome values of layers without a terrain sampler: each one is two octaves of Perlin noise
+// Biome values of layers without a terrain sampler: each one is two octaves of Perlin noise.
+// With followSurface, Base, Temperature and Humidity are the values of the Surface above instead, so the layer's biomes can follow the surface biomes
 [Serializable]
 public class BiomeValuesProfile{
+	public bool followSurface;
 	public TwoOctaveProfile baseNoise;
 	public TwoOctaveProfile erosion;
 	public TwoOctaveProfile peaksValleys;

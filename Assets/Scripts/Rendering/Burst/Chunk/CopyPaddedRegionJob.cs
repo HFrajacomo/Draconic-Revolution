@@ -57,8 +57,9 @@ public unsafe struct CopyPaddedRegionJob : IJob{
 		}
 	}
 
-	// Range [start, end) of the source chunk that is copied in a given axis
-	private void GetRange(int axisOffset, int size, out int start, out int end){
+	// Range [start, end) of the source chunk that is copied in a given axis. axisOffset is the source's offset from the chunk being built.
+	// ChunkBorderLight.Hash uses it too, to watch the same parts of a chunk that its neighbors copy
+	internal static void GetRange(int axisOffset, int size, out int start, out int end){
 		if(axisOffset < 0){
 			start = size-1;
 			end = size;

@@ -20,51 +20,11 @@ Its biome code is 11, its position in BIOME_LIST. Chunks save and send that code
     */
     "climate": [
         {
-            "baseNoise": [-1, -0.8],                        // Base noise of the Underground
-            "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
-            "priority": 1                                   // Higher wins where boxes of different biomes overlap
-        },
-        {
-            "baseNoise": [-1, -0.6],                        // Base noise of the Underground
-            "erosion": [-1, 0.4],                           // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
-            "priority": 1                                   // Higher wins where boxes of different biomes overlap
-        },
-        {
-            "baseNoise": [-1, -0.4],                        // Base noise of the Underground
-            "erosion": [-1, 0.2],                           // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
-            "priority": 1                                   // Higher wins where boxes of different biomes overlap
-        },
-        {
-            "baseNoise": [-1, -0.2],                        // Base noise of the Underground
-            "erosion": [-1, 0],                             // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
-            "priority": 1                                   // Higher wins where boxes of different biomes overlap
-        },
-        {
-            "baseNoise": [-0.2, 0],                         // Base noise of the Underground
-            "erosion": [-1, -0.8],                          // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
-            "priority": 1                                   // Higher wins where boxes of different biomes overlap
-        },
-        {
-            "baseNoise": [-0.2, 0],                         // Base noise of the Underground
-            "erosion": [0, 0.2],                            // Erosion: flat (-1) to rugged (1)
-            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
-            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
-            "humidity": [0.6, 1],                           // Humidity: dry (-1) to humid (1)
+            "baseNoise": [-1, -0.2],                        // Base of the Surface above: below -0.33 is the open sea, and up to -0.2 the coasts around it
+            "erosion": [-1, 1],                             // Erosion of the Underground: any, so every open sea of this temperature has Submerged Caves (about 20% of the Underground)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys of the Underground
+            "temperature": [-0.35, 0.5],                    // Temperature of the Surface above: the Ocean (colder is Ice Ocean, hotter gets Basalt Caves)
+            "humidity": [-1, 1],                            // Humidity of the Surface above
             "priority": 1                                   // Higher wins where boxes of different biomes overlap
         }
     ],
@@ -77,7 +37,11 @@ Its biome code is 11, its position in BIOME_LIST. Chunks save and send that code
         CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
-        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders.
+                        "barrier" (ALL_AIR fills of the layer's fluid only) turns the air of neighbouring chunks that don't fill it as high into that block near the border, below the level,
+                        so flooded tunnels end in rock instead of a wall of fluid. "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep"
+        FLUID_BARRIER:  walls the biome's chunks off from the layer's fluid of neighbouring chunks that fill it higher: their air near the border becomes "block", below the fluid's level.
+                        "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep". Only one per biome, and it wins over the fill's "barrier"
         FLUID_RIM:      turns the listed voxels near the layer's fluid into a block, from "below" voxels under the fluid floor up to "above" voxels over its surface (Hell only).
                         "width" [min, max] is the reach in blocks (1 to 4), and each voxel picks its own with the noise of "patchStep" and "patchYStep", which frays the edge.
                         Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
@@ -89,7 +53,11 @@ Its biome code is 11, its position in BIOME_LIST. Chunks save and send that code
             "block": "BASE_Water",                          // Fluid voxel
             "level": 200,                                   // Height the fluid fills up to
             "fillMode": "ALL_AIR",                          // FROM_FLOOR fills everything from the ground up, ALL_AIR only fills air voxels
-            "onlyAtBorders": false                          // Whether only chunks next to another biome are filled
+            "onlyAtBorders": false,                         // Whether only chunks next to another biome are filled
+            "barrier": "BASE_Limestone",                    // Rock that seals the tunnels of neighbouring chunks without the water, below the level
+            "barrierWidth": [2, 6],                         // How far into those chunks the barrier reaches, in blocks. Each voxel picks its own with the noise
+            "patchStep": 0.0917,                            // Horizontal frequency of the noise that picks the barrier's width
+            "patchYStep": 0.1129                            // Vertical frequency of that noise, which makes the barrier lumpy instead of a flat wall
         }
     ],
 

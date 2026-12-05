@@ -1,5 +1,5 @@
 /*
-Deep Cliff biome: open chasms down to the bedrock. Only their borders get lava, so it falls into the chasm.
+Deep Cliff biome: open chasms down to the bedrock. Where lava borders them, their edges become basalt walls that hold it back up to its surface.
 Its biome code is 18, its position in BIOME_LIST. Chunks save and send that code, so reordering BIOME_LIST changes the biome of existing chunks.
 */
 {
@@ -33,7 +33,11 @@ Its biome code is 18, its position in BIOME_LIST. Chunks save and send that code
         CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
         SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
         REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
-        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders.
+                        "barrier" (ALL_AIR fills of the layer's fluid only) turns the air of neighbouring chunks that don't fill it as high into that block near the border, below the level,
+                        so flooded tunnels end in rock instead of a wall of fluid. "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep"
+        FLUID_BARRIER:  walls the biome's chunks off from the layer's fluid of neighbouring chunks that fill it higher: their air near the border becomes "block", below the fluid's level.
+                        "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep". Only one per biome, and it wins over the fill's "barrier"
         FLUID_RIM:      turns the listed voxels near the layer's fluid into a block, from "below" voxels under the fluid floor up to "above" voxels over its surface (Hell only).
                         "width" [min, max] is the reach in blocks (1 to 4), and each voxel picks its own with the noise of "patchStep" and "patchYStep", which frays the edge.
                         Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
@@ -49,6 +53,13 @@ Its biome code is 18, its position in BIOME_LIST. Chunks save and send that code
             "below": 3,                                     // How many voxels below the floor of the lava become rim
             "patchStep": 0.2131,                            // Frequency of the noise that picks the reach. Higher makes a more ragged edge
             "patchYStep": 0.1373                            // Vertical frequency of that noise
+        },
+        {
+            "type": "FLUID_BARRIER",                        // Walls the chasm off from the lava of the neighbouring chunks
+            "block": "BASE_Basalt",                         // Wall voxel
+            "barrierWidth": [2, 6],                         // How far from the border the wall reaches, in blocks. Each voxel picks its own with the noise
+            "patchStep": 0.0917,                            // Horizontal frequency of the noise that picks the wall's width
+            "patchYStep": 0.1129                            // Vertical frequency of that noise, which makes the wall lumpy instead of flat
         }
     ]
 }

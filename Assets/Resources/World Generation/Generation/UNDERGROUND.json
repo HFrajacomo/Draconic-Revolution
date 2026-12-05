@@ -10,7 +10,8 @@ Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger,
         "fluid": "BASE_Water"                   // Fluid of the layer. Height maps ignore it
     },
 
-    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles)
+    // Climate noise of the biome selection (see the "climate" boxes of the biome profiles). Unused while biomeValues.followSurface is on,
+    // since the Underground then takes the Temperature and Humidity of the Surface above it
     "climate": {
         "temperature": {
             "step1": 0.000093,                  // Frequency of the first temperature octave
@@ -24,8 +25,14 @@ Steps are noise frequencies (1 / wavelength in blocks): lower steps make bigger,
         "followTerrainWarp": false              // The Underground has no warped terrain to follow
     },
 
-    // Base, Erosion and Peaks and Valleys of the biome selection. The Underground has no terrain sampler, so each one is two octaves of Perlin noise
+    /*
+    Base, Erosion and Peaks and Valleys of the biome selection. The Underground has no terrain sampler, so each one is two octaves of Perlin noise.
+    With followSurface, Base, Temperature and Humidity are the values the Surface above picks its biome from, so cave biomes follow the surface
+    biomes (temperature below -0.35 is under snowy biomes, Base below -0.33 under oceans). baseNoise and the climate above are then unused,
+    and Erosion and Peaks and Valleys split the regions under each surface biome
+    */
     "biomeValues": {
+        "followSurface": true,                  // Whether Base, Temperature and Humidity come from the Surface above
         "baseNoise": {
             "step1": 0.00019,                   // Frequency of the first Base octave
             "step2": 0.0013                     // Frequency of the second Base octave

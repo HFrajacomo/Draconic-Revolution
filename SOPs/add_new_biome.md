@@ -72,7 +72,7 @@ Voxels, structure groups and ambiences are always referenced by **name**. Unknow
 
 ## Climate boxes
 
-Each chunk samples 5 values from -1 to 1 at its center: **baseNoise** (ocean to inland), **erosion** (flat to rugged), **peaksValleys** (valleys to peaks), **temperature** (cold to hot) and **humidity** (dry to humid). In the Underground, the first 3 are plain noise values instead of the terrain's own values.
+Each chunk samples 5 values from -1 to 1 at its center: **baseNoise** (ocean to inland), **erosion** (flat to rugged), **peaksValleys** (valleys to peaks), **temperature** (cold to hot) and **humidity** (dry to humid). In the Underground, erosion and peaksValleys are plain noise values instead of the terrain's own values. baseNoise, temperature and humidity are the values of the Surface above (`biomeValues.followSurface` in *Generation/UNDERGROUND.json*), so Underground boxes are written in Surface terms: temperature below -0.35 is under the snowy biomes, at or above 0.3 under the hot ones, and baseNoise below -0.33 is under the sea. Use erosion and peaksValleys to give a cave biome only a share of the area under a surface biome.
 
 A box is a `[min, max)` range for each value (a range ending at 1 includes 1), and a missing range covers the whole [-1, 1]. A biome can have as many boxes as it needs. For every chunk:
 
@@ -92,7 +92,8 @@ The rules run in order, after the terrain is built out of the layer's fill block
 | `CEILING_LAYERS` | `layers`, `skipFluid` | Same as `LAYERS`, from the bottom of the ceiling up. Hell only |
 | `SEA_SURFACE` | `block` | Places a block at sea level over submerged columns. Surface only |
 | `REPLACE` | `replace`, `block`, `exposedOnly`, `maxDepth` | Swaps the listed voxels for `block`. Runs after the other column rules, and the first matching rule wins |
-| `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel |
+| `FLUID_FILL` | `block`, `level`, `fillMode`, `onlyAtBorders`, `barrier`, `barrierWidth`, `patchStep`, `patchYStep` | Fills the chunk with a fluid up to `level`. `FROM_FLOOR` fills from the ground up, `ALL_AIR` fills every air voxel. A `barrier` seals the neighbouring chunks without the fluid |
+| `FLUID_BARRIER` | `block`, `barrierWidth`, `patchStep`, `patchYStep` | Walls the biome's chunks off from the layer's fluid of neighbouring chunks: their air near the border becomes `block`, below the fluid's level. At most one per biome |
 | `FLUID_RIM` | `replace`, `block`, `width`, `above`, `below`, `patchStep`, `patchYStep` | Turns the listed voxels near the layer's fluid into `block`, like basalt around lava, even when the fluid is in a neighbouring chunk. Hell only, runs last, at most one per biome |
 
 - Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
@@ -101,6 +102,8 @@ The rules run in order, after the terrain is built out of the layer's fill block
 - `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
 - `maxDepth` limits `REPLACE` to the voxels at most that many blocks below the top voxel of the column (0 is the top voxel only). Missing or -1 has no limit, so the rule reaches the bottom of the chunk. Depth follows each column, so on a cliff where one column drops more than `maxDepth` below its neighbour, the bottom of that face isn't replaced.
 - `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome. Fluid rims ignore fills with it.
+- `barrier` keeps an `ALL_AIR` fill (like flooded caves) from ending in a wall of fluid where its tunnels cross into a biome without it: those neighbouring chunks turn their air near the border into the `barrier` block, below the fill's level. `barrierWidth` is `[min, max]` from 1 to 16, how far into the neighbour the barrier reaches. Voxels within `min` are always sealed, and the others pick their width with the noise of `patchStep` and `patchYStep` (needed when min < max), so the barrier is an uneven rock wall. Only the first fill of the layer's fluid can have one, and it must be `ALL_AIR` without `onlyAtBorders`. See *Fluid Barriers* in `Game Details/World_Generation.md`.
+- `FLUID_BARRIER` is the same wall decided by the dry biome instead of the fluid's: its chunks seal themselves against every side neighbour that fills the layer's fluid higher, with any fill mode (Deep Cliff builds basalt walls against the lava around it). `barrierWidth` works the same way. It wins over the neighbour fill's `barrier`, so a biome can have walls of its own look.
 - `FLUID_RIM` reaches the voxels from `below` blocks under the floor of the fluid up to `above` blocks over its surface, within `width` blocks horizontally. `width` is `[min, max]`, from 1 to 4. Voxels within `min` are always rim, and the others pick their reach in the range with the noise of `patchStep` and `patchYStep` (needed when min < max), which frays the edge. Every Hell biome should have one, so that the rim continues where another biome borders the lava.
 
 ### Rule order

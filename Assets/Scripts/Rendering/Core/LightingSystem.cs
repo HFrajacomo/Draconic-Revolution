@@ -8,7 +8,8 @@ Anything that needs the light of a chunk right away calls EnsureLit, which finis
 
 Direct sunlight enters a chunk through the columns where it leaves the bottom of the chunk above (its SunExitMask).
 The last mask of every lit chunk position is kept, even after the chunk is unloaded, so chunks whose upper layer isn't loaded
-still know where sunlight comes from. Positions that were never lit count as the open sky.
+still know where sunlight comes from. Positions that were never lit count as closed: natural terrain never lets sunlight through
+the bottom of a chunk, only shafts dug through it do, and those are found once the chunk above is lit.
 Chunks always use the kept mask of the chunk above, and the chunk below is calculated again whenever a kept mask changes
 */
 public class LightingSystem{
@@ -49,7 +50,7 @@ public class LightingSystem{
 		return !this.queue.Contains(pos) && !this.running.ContainsKey(pos) && !this.rerun.Contains(pos);
 	}
 
-	// Columns where direct sunlight enters the top of a chunk
+	// Columns where direct sunlight enters the top of a chunk. The top layer is under the open sky, and the others only get it through shafts
 	public SunExitMask GetSkyFromAbove(ChunkPos pos){
 		SunExitMask mask;
 
@@ -58,7 +59,7 @@ public class LightingSystem{
 		if(this.sunExits.TryGetValue(new ChunkPos(pos.x, pos.z, pos.y+1), out mask))
 			return mask;
 
-		return SunExitMask.ALL;
+		return SunExitMask.NONE;
 	}
 
 	// Applies finished calculations and starts queued ones
@@ -229,8 +230,9 @@ public class LightingSystem{
 
 		mask = SunExitMask.FromShadowMap(shadowMap);
 
+		// Without a kept mask, the chunk below was lit as closed (see GetSkyFromAbove)
 		if(!this.sunExits.TryGetValue(pos, out previous))
-			previous = SunExitMask.ALL;
+			previous = SunExitMask.NONE;
 
 		if(mask == previous)
 			return;

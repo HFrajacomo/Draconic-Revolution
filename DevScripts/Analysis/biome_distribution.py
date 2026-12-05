@@ -14,7 +14,7 @@ It runs until Ctrl+C. Nothing is written to the biome profiles until the changes
 only the "climate" of the changed biomes is written. Client and Server need a new build after that, like with any other change to a biome profile.
 
 IMPORTANT: the biome of a chunk is picked by ports of the C# code below, so this script must be updated when they change:
-	- WorldGenerator.BiomeValues and TwoOctaves
+	- WorldGenerator.BiomeValues, SampleClimate and TwoOctaves (including the Underground's biomeValues.followSurface)
 	- TerrainShape.SampleSurface, SampleHell and SampleCore (only the values used by the biome selection)
 	- TerrainNoise, TerrainSpline.Evaluate and NoiseMaker.Noise2D
 	- BiomeLoader.SelectBiome and ClimateBox. These have a second port in the JavaScript of the page (selectBiomes), which must match select_biome
@@ -499,25 +499,45 @@ def two_octaves(p, perm, noise, offset, gain):
 
     return spread((a + b)/2, gain)
 
+_surface_profile = None
+
+# The Surface profile, read once, for the Underground's followSurface
+def surface_profile():
+    global _surface_profile
+
+    if _surface_profile is None:
+        _surface_profile = read_json(WORLD_GENERATION / "Generation" / "SURFACE.json")
+
+    return _surface_profile
+
+# Temperature and Humidity of a climate. With followTerrainWarp, they're sampled after the base warp of the terrain (warped)
+def sample_climate(p, climate, warped, world):
+    if climate.get("followTerrainWarp"):
+        p = warped
+
+    return (two_octaves(p, world.temperature, climate["temperature"], world.temperature_offset, climate["spread"]),
+            two_octaves(p, world.humidity, climate["humidity"], world.humidity_offset, climate["spread"]))
+
 # x and z are the position of the corner of the chunk
 def biome_values(x, z, layer, profile, world):
     p = (x + CHUNK_WIDTH//2, z + CHUNK_WIDTH//2)
-    climate = profile["climate"]
 
     if layer == "UNDERGROUND":
         v = profile["biomeValues"]
-        base = two_octaves(p, world.base, v["baseNoise"], (0, 0), v["spread"])
         erosion = two_octaves(p, world.erosion, v["erosion"], (0, 0), v["spread"])
         pv = two_octaves(p, world.peak, v["peaksValleys"], (0, 0), v["spread"])
-    else:
-        base, erosion, pv, warped = SAMPLERS[layer](p, profile["terrain"], world)
 
-        if climate.get("followTerrainWarp"):
-            p = warped
+        # Base, Temperature and Humidity of the Surface above, so cave biomes can follow the surface biomes
+        if v.get("followSurface"):
+            surface = surface_profile()
+            base, _, _, warped = sample_surface(p, surface["terrain"], world)
+            return (base, erosion, pv) + sample_climate(p, surface["climate"], warped, world)
 
-    return (base, erosion, pv,
-            two_octaves(p, world.temperature, climate["temperature"], world.temperature_offset, climate["spread"]),
-            two_octaves(p, world.humidity, climate["humidity"], world.humidity_offset, climate["spread"]))
+        base = two_octaves(p, world.base, v["baseNoise"], (0, 0), v["spread"])
+        return (base, erosion, pv) + sample_climate(p, profile["climate"], p, world)
+
+    base, erosion, pv, warped = SAMPLERS[layer](p, profile["terrain"], world)
+    return (base, erosion, pv) + sample_climate(p, profile["climate"], warped, world)
 
 
 '''

@@ -68,8 +68,10 @@ public class WorldGenerationLoader : BaseLoader{
 			builder.file = "UNDERGROUND";
 			tunnels = undergroundProfile.tunnels.ToData();
 			undergroundBiomeValues = undergroundProfile.biomeValues;
-			if(undergroundBiomeValues == null || undergroundBiomeValues.baseNoise == null || undergroundBiomeValues.erosion == null || undergroundBiomeValues.peaksValleys == null)
-				builder.Error("biomeValues: needs 'baseNoise', 'erosion' and 'peaksValleys'");
+			if(undergroundBiomeValues == null || undergroundBiomeValues.erosion == null || undergroundBiomeValues.peaksValleys == null)
+				builder.Error("biomeValues: needs 'erosion' and 'peaksValleys'");
+			else if(!undergroundBiomeValues.followSurface && undergroundBiomeValues.baseNoise == null)
+				builder.Error("biomeValues: needs 'baseNoise', unless 'followSurface' takes the Base of the Surface");
 			Register(ChunkDepthID.UNDERGROUND, undergroundProfile, undergroundProfile.BuildBlocks(builder, null), builder);
 
 			builder.file = "HELL";
