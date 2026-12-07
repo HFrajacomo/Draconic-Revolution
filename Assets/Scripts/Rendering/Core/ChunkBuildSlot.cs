@@ -70,6 +70,9 @@ public class ChunkBuildSlot{
 	private NativeList<int> solidHitboxTris;
 	private NativeList<int2> animatedLight;
 
+	// Foliage blocks, uploaded to the FoliageRenderer (see FoliageInstance)
+	private NativeList<uint2> foliage;
+
 	// Objects and Load Events
 	private NativeList<int3> loadAssetList;
 	private NativeBitArray assetCoordinates;
@@ -145,6 +148,8 @@ public class ChunkBuildSlot{
 		this.solidHitboxVerts = new NativeList<Vector3>(Allocator.Persistent);
 		this.solidHitboxTris = new NativeList<int>(Allocator.Persistent);
 		this.animatedLight = new NativeList<int2>(Allocator.Persistent);
+
+		this.foliage = new NativeList<uint2>(Allocator.Persistent);
 
 		this.loadAssetList = new NativeList<int3>(Allocator.Persistent);
 		this.assetCoordinates = new NativeBitArray(VOXEL_COUNT, Allocator.Persistent);
@@ -234,6 +239,7 @@ public class ChunkBuildSlot{
 			loadAssetList = this.loadAssetList,
 			assetCoordinates = this.assetCoordinates,
 			colliderFaces = this.colliderFaces,
+			foliage = this.foliage,
 			verts = this.verts,
 			UVs = this.UVs,
 			lightUV = this.lightUV,
@@ -402,6 +408,10 @@ public class ChunkBuildSlot{
 		if(this.chunk.animated != null)
 			this.chunk.animated.ApplyLight(this.animatedLight);
 
+		// Foliage swaps in with the render mesh, so Foliage blocks never show twice or go missing for a frame
+		if(this.chunk.loader != null && this.chunk.loader.foliage != null)
+			this.chunk.loader.foliage.Upload(this.chunk, this.foliage);
+
 		this.hasCollider = this.indexCounts[WriteChunkMeshJob.COLLIDER_MESH] > 0;
 		this.hasRaycast = this.indexCounts[WriteChunkMeshJob.RAYCAST_MESH] > 0;
 		this.hasRain = this.indexCounts[WriteChunkMeshJob.RAIN_MESH] > 0;
@@ -489,6 +499,8 @@ public class ChunkBuildSlot{
 		this.solidHitboxVerts.Dispose();
 		this.solidHitboxTris.Dispose();
 		this.animatedLight.Dispose();
+
+		this.foliage.Dispose();
 
 		this.loadAssetList.Dispose();
 		this.assetCoordinates.Dispose();
@@ -612,6 +624,8 @@ public class ChunkBuildSlot{
 		this.solidHitboxVerts.Clear();
 		this.solidHitboxTris.Clear();
 		this.animatedLight.Clear();
+
+		this.foliage.Clear();
 
 		this.loadAssetList.Clear();
 		this.assetCoordinates.Clear();

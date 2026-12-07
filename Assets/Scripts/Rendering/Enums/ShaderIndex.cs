@@ -12,5 +12,6 @@ public enum ShaderIndex : byte
     LEAVES,
     ICE,
     LAVA,
-    ANIMATED_OBJECTS // Not a submesh of the chunk mesh. Its material is the last of the ChunkRenderer's, used by the Animated Objects mesh of each chunk (see ChunkAnimatedObjects)
+    ANIMATED_OBJECTS, // Not a submesh of the chunk mesh. Its material is the last of the ChunkRenderer's, used by the Animated Objects mesh of each chunk (see ChunkAnimatedObjects)
+    FOLIAGE // Not a submesh of the chunk mesh and not a ChunkRenderer material. Blocks of it are drawn by the FoliageRenderer (grass blades)
 }

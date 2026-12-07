@@ -114,6 +114,16 @@ Positions have their own stream, so depth and shadow passes only read 12 bytes p
 
 The Leaves shader sways leaf vertices sideways (X and Z) by an amount that only depends on their world position and time, so leaves stay sealed against each other. Faces of other blocks next to leaves don't move, so a swaying leaf face would slide flat over them and z-fight. `BuildChunkJob.PinnedCorners` marks the corners of every leaf face that touch a block other than leaves (any of the 7 other voxels around the corner, through the padded snapshot, so chunk borders agree). Air, invisible blocks, other leaves and Objects don't count. `MergeChunkMeshJob` writes 0 in the Light UV (UV3) w of those vertices and 1 in the others, and the graph multiplies the sway by it, so canopies stay attached to trunks and bushes to the ground. Leaves have no damage decals, so the w is free on their faces.
 
+The sway fades out over the last 20% of the material's **Disable Movement Distance** (`LeavesWindFade` in `LeavesWind.hlsl`), so leaves calm down as the player walks away instead of snapping still at that distance.
+
+### Smooth Global Wind
+
+`_Global_Wind_And_Rain` (wind X/Z, rain progress, is raining) is written **every frame** by `GlobalWindHandler.UpdateWind`, and Leaves, Foliage and the clouds all follow it, so it must never jump:
+ - The wind noise runs on `TimeOfDay.GetWorldMinutes()`, a client clock of absolute in-game minutes that never steps or runs backwards. Server time syncs (`SENDGAMETIME`) only steer its rate (0.5x to 1.5x) until it matches the server again. It snaps only on the first sync or when it is more than 5 minutes off (joining a world, a time command). Don't drive anything animated from `ToSeconds()`, `days` or the client's fake ticks: they reset every second, minute and midnight.
+ - The noise rows only depend on the World Seed. A new day doesn't swap the wind field: the clock keeps moving along it. Noise inputs are wrapped to the noise period in double precision, so old worlds don't lose precision.
+ - The final vector is smoothed with a 0.3 s time constant, so a forced time change becomes a short glide.
+ - Rain progress (`.z`, 0 to `_Total_Rain_Ticks`) is a float that advances with real time (80 per second), so wetness changes smoothly at any frame rate.
+
 ## Solid Objects
 
 Objects with `"shaderIndex": 4` (`ASSETS_SOLID`, like the Aura Crystals) are part of the chunk mesh and of its collider (`GreedyColliderJob` appends their render triangles). Their material (`SolidObjects.mat`, SolidObjects Shader Graph) is **transparent**:
@@ -165,6 +175,54 @@ Dropped items (`ItemEntity`) get a round contact shadow on the surface below the
 - It is drawn in the pre-refraction queue (2740). Ice is drawn over it, and refractive liquids show it underwater. Transparent surfaces never receive it, because only opaque depth is read.
 - The size and resting height are set in `ItemShadowRenderer`. Strength, softness and fade distance are set on the material.
 
+## Foliage
+
+Blocks with `"shaderIndex": 9` (`ShaderIndex.FOLIAGE`, like `BASE_Grass_Blade`) are drawn as small crossed quads that sway with the wind. There will be a lot of them, so they aren't part of the chunk mesh and have no GameObjects or meshes. `FoliageRenderer` (client only, owned by `ChunkLoader`) draws every Foliage block near the camera with **one** compute dispatch and **one** indirect draw per frame. FOLIAGE is not a submesh: `SUBMESH_COUNT` stays 8, and chunk renderers never receive a Foliage material. Foliage voxels are ordinary blocks (block code, HP, saves, raycasting, breaking), so they need `"solid": false`, `"transparent": true` and `"affectLight": false`, which lets the ground under them keep its sunlight and rain dampness. They have no collider, because colliders only take OPAQUE and ICE.
+
+**Build:** `BuildChunkJob` never emits cube faces of a Foliage block, neither its own nor a neighbor's (a face against a Foliage block is emitted like a face against air). Each Foliage cell gets one `MeshRecord.FOLIAGE` record instead, holding the natural and extra light and the dampness of its own cell. `MergeChunkMeshJob` packs those records into 8-byte instances (`FoliageInstance`) in a `NativeList<uint2>`:
+ - x: local x (bits 0-3), local z (bits 4-7), y (bits 8-15) and the texture layer (bits 16-31).
+ - y: natural light (bits 0-3), extra light (bits 4-7) and dampness (bit 8).
+
+`ChunkBuildSlot.ApplyMeshes` uploads the list with `FoliageRenderer.Upload`, so the Foliage changes in the same frame as the chunk mesh. Breaking, placing and light changes already rebuild the chunk. `Chunk.Destroy` calls `FoliageRenderer.Remove`.
+
+**GPU memory:** the instances of every chunk live in one `GraphicsBuffer`, split in pages of 256 instances. A free list hands out the pages, and the buffer doubles when it runs out (a CPU mirror refills it). The chunk table (`_FoliageChunks`, 48 bytes per chunk) holds the absolute block position of the chunk and the grass colors of its 4 corners. Instances stay in absolute block coordinates, and the GPU subtracts the floating origin, so origin shifts don't re-upload anything.
+
+**Per frame:**
+1. On the CPU, `FoliageRenderer.Render` keeps the chunks inside the Foliage distance whose box (from the lowest to the highest Foliage of the chunk) passes `GeometryUtility.TestPlanesAABB`. It writes their pages to a small list.
+2. `Resources/Compute/FoliageCull.compute` (`CullFoliage`) runs one thread group per visible page and one thread per instance. Each thread:
+   - drops instances outside the distance;
+   - thins instances out from 60% of the distance by a stable hash rank, keeping 35% at the distance;
+   - gives instances a fade that drops to 0 over the last 20%, so they dissolve instead of popping (see Shader);
+   - tests a sphere around the voxel and its blades against the camera planes;
+   - appends what survives to `_VisibleFoliage` (32 bytes), with its Unity position, light, texture layer, both gradient colors, fade and position hash.
+3. `GraphicsBuffer.CopyCount` and the `WriteArgs` kernel turn the visible count into the indirect args: vertex count = visible × 18, instance count = 1.
+4. `Graphics.RenderPrimitivesIndirect` draws `Resources/Materials/Foliage`. As with Animated Objects, the buffer is set on the renderer's own material instance, for the Direct3D12 reason above.
+
+**Shader:** `Assets/Shader/Game Shaders/Foliage.shadergraph` is an HDRP Lit graph: opaque with alpha clipping, double-sided with normal mode None, and no motion vectors, decals or SSR. It has no vertex buffer. The Vertex ID node feeds `FoliageVertex` (`Assets/Scripts/Rendering/ShaderFunctions/Foliage.hlsl`), which picks the instance (`id / 18`) and the corner of one of its 3 crossed quads.
+ - Every quad is always a full voxel (1x1), so foliage texels are as big as block texels. The size of the foliage only comes from its texture: transparent pixels are cut out, so a blade drawn over the bottom third of the texture is a third of a voxel tall.
+ - Each instance gets its own rotation, offset inside the voxel (up to 0.15 on each axis), wind phase and tint from its position hash.
+ - Distance fade: every texel of an instance gets a random threshold from its texel coordinates and the instance, and it's cut out once the fade drops below it, so far foliage dissolves texel by texel.
+ - Normals point up, so blades are shaded like the ground they stand on.
+ - Positions go through `TransformWorldToObject(GetCameraRelativePositionWS(...))`, so the matrix of the procedural draw doesn't matter.
+ - The data the fragment stage needs reaches it through 4 custom interpolators (FoliageUV, FoliageLight, FoliageBase and FoliageTip). HDRP graphs can't read an instance ID in the fragment stage (see Dropped Item Shadows), so nothing there needs one.
+
+**Wind:** the root of a quad never moves, and the quad leans over it as a straight line. `_Wind_Height` (0 to 1, a share of the voxel) is the height that sways by the whole wind displacement, so it should be about the height of the top colored pixel of the texture: the top of the quad leans by the displacement divided by `_Wind_Height`, at most 0.9 of a voxel, and anything drawn lower leans less. The top also goes down as it leans, so every texel keeps its distance from the root and blades keep their length. The phase is the same travelling wave as the Leaves (`LeavesWindPhase`, with `_Wind_Speed` and `_Wind_Wavelength`), so it stays precise far from the origin, plus a random offset per instance. Direction and strength come from `_Global_Wind_And_Rain.xy`, scaled by `_MaxDisplacement`. A small idle sway keeps blades moving without wind. Every wind term follows the wind vector itself and never its normalized direction (which spins when the wind crosses zero), and the idle sway moves along a fixed axis per instance. The flutter is `sin(3.0 * phase)`: any harmonic of `LeavesWindPhase` must be a whole multiple of the phase, or it jumps every time one of its wrapped terms wraps.
+
+**Biome gradient:** the Foliage texture is grayscale. `FoliageSurface` multiplies its luminance by a gradient from the biome's `grassBaseColor` at the root to its `grassTipColor` at the tip:
+ - `_Gradient_Bias` is a power curve on the blade height that moves where the color changes.
+ - `_Tint_Jitter` gives each instance a small brightness variation.
+ - Clients only know one biome per chunk (`Chunk.biome`). When a chunk is uploaded, each corner color is set to the average of the 4 chunks touching that corner, and every instance blends the 4 corners of its chunk by its x/z. Neighboring chunks share corner colors, so grass changes smoothly through chunk and biome borders.
+
+**Mip selection:** blades are often seen edge-on, which squeezes the texels of the texture in one direction. The hardware picks the mip of the most compressed direction, so those blades would fall to tiny mips: flat blocks of averaged color, whose averaged alpha merges the blades into one solid shape. Anisotropic filtering would fix it, but Unity ignores it with Point filtering. `FoliageMipLevel` picks the mip of the least compressed direction instead (up to an 8:1 stretch) and never goes past mip 2 (8x8), and both textures are sampled at that level.
+
+Voxel light (`VoxelLightShade`), rain (where dampness is set) and Fullbright work like in the Leaves graph. The `-PBR` texture works like the other voxels: R = smoothness, G = color change on rain, B = smoothness added on rain.
+
+**Tuning:** the size and shape of the foliage are drawn in its texture. Tint jitter, wind, gradient bias and rain are properties of `Foliage.mat`. Thinning and fade are constants in `FoliageRenderer`, as shares of the distance.
+
+**Distance:** the material's `_Render_Distance` (blocks). `FoliageRenderer.RefreshDistance` sets it on its material instance from the **Foliage Distance** Video option (`Configurations.foliageRenderDistance`, 0 to 100, default 50, saved as `foliage_render_distance` in `config.cfg`). The option maps linearly from 20% (at 0) to 100% (at 100) of `World.renderDistance × Chunk.chunkWidth`, so the default 50 is 60%. The cost grows with the square of the distance: the visible instances, the cull threads and the vertices all scale with the area (1.5× the distance is about 2.25× the work), while the pixel cost grows much less, since far instances are small on screen. CPU work and instance memory don't change, because every loaded chunk is already uploaded and visited. The renderer reads `_MaxDisplacement` and `_Wind_Height` from the material to size the culling volumes, which also cover the root offset and the half voxel each quad reaches sideways.
+
+**Known risk:** this is the first HDRP Shader Graph in the project drawn by `RenderPrimitivesIndirect` with no vertex buffer, and the first one whose args are written through a `RWBuffer<uint>`. If a platform turns out to need vertex inputs, the fallback is a static mesh of N instances that carries the vertex index in UV0, drawn with `RenderMeshIndirect`.
+
 ## Far from the World Origin
 
 Floats lose precision as numbers grow: a world position at 1000 only has steps of about 0.00006 units, and every doubling of the distance doubles the step. HDRP's Camera Relative Rendering (on in `LocalPackages/com.unity.render-pipelines.high-definition-config`) only helps the GPU. Transforms, bones, physics and every CPU position are still rounded at their absolute value, so models near the camera (like the first person arms, 0.5 units from the lens) shook by a few pixels at 10000 blocks and about 15 pixels at 100000.
@@ -193,7 +251,7 @@ Shaders get the Unity position from Shader Graph's "Absolute World" position. Li
 
 ### Other rules
 
- - **Vertex animation**: never multiply an absolute world position by time, because the result grows with both the distance and the session length. The Leaves wind calls `LeavesWindPhase` in `Assets/Scripts/Rendering/ShaderFunctions/LeavesWind.hlsl`: a wave that travels diagonally over XZ at `_Wind_Speed` units per second with `_Wind_Wavelength` units between gusts. Each vertex still has its own phase, but every term is wrapped with `frac` before being combined (the floating origin as a term of its own), so the sway looks the same at any distance and time. Its direction is fixed on purpose: following the global wind direction would multiply that direction by the absolute position again.
+ - **Vertex animation**: never multiply an absolute world position by time, because the result grows with both the distance and the session length. The Leaves wind calls `LeavesWindPhase` in `Assets/Scripts/Rendering/ShaderFunctions/LeavesWind.hlsl`: a wave that travels diagonally over XZ at `_Wind_Speed` units per second with `_Wind_Wavelength` units between gusts. Each vertex still has its own phase, but every term is wrapped with `frac` before being combined (the floating origin as a term of its own), so the sway looks the same at any distance and time. For the same reason a harmonic must use a whole multiple of the phase (`sin(3.0 * phase)`, never `sin(3.1 * phase)`). Its direction is fixed on purpose: following the global wind direction would multiply that direction by the absolute position again.
  - **UI**: a Screen Space - Camera canvas is placed in the world in front of the camera every frame, so far from the origin its rounding jitters by a fraction of a pixel and TAA turns it into visible shaking. The in-game canvases (HUD and inventory) are **Screen Space - Overlay**, which is drawn in pixel space after post-processing. HDRP Unlit graphs don't render in Overlay, so every UI Shader Graph (`Assets/Shader/UI Shaders/`) uses the HDRP **Canvas** material with Disable Color Tint on, like Unlit, which ignored the Image color. The Canvas material declares `_MainTex`, `_Stencil*` and `_ColorMask` by itself, so don't add them to the graphs. UI materials must keep the Canvas defaults for them (`_ColorMask` 15, `_StencilComp` 8, `_StencilReadMask` 255): Unlit ignored these values, but the Canvas pass uses them, and a 0 makes the element invisible. UI Images must use these graphs or the default UI material, never HDRP Lit or Unlit materials. The Menu canvases stay Screen Space - Camera because the character creation canvas holds the 3D avatar and its lights, and the Menu camera sits next to the origin.
  - **Camera unprojection**: `Camera.ScreenPointToRay` and similar calls invert the absolute camera matrix, which fails far from the origin (Unity logs "Screen position out of view frustum"). Unity's legacy `OnMouse*` events do this for every camera every frame, so `MouseLook` sets the player camera's `eventMask` to 0 and `OnMouse*` callbacks don't work in the game. Aim with physics raycasts from the camera position and forward vector instead.
 

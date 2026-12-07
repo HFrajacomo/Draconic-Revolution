@@ -1,0 +1,23 @@
+{
+    "codename": "BASE_Grass_Blade",
+    "name": "Grass Blade",
+    "shaderIndex": 9,
+    "solid": false,
+    "transparent": true,
+    "invisible": false,
+    "affectLight": false,
+    "liquid": false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": true,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP": 1,
+    "indestructible": false,
+    "tileTop": "BASE_Grass_Blade",
+    "tileSide": "BASE_Grass_Blade",
+    "tileBottom": "BASE_Grass_Blade"
+}

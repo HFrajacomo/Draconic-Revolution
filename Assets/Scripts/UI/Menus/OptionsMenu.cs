@@ -33,6 +33,7 @@ public class OptionsMenu : Menu
 	[Header("Video Tab")]
 	public Slider renderDistance_slider;
 	public Slider fov_slider;
+	public Slider foliageDistance_slider;
 
 	[Header("Audio Tab")]
 	public Slider music2D_slider;
@@ -106,6 +107,7 @@ public class OptionsMenu : Menu
 		this.voice2D_slider.value = Configurations.voice2DVolume;
 		this.voice3D_slider.value = Configurations.voice3DVolume;
 		this.fov_slider.value = Configurations.fieldOfView;
+		this.foliageDistance_slider.value = Configurations.foliageRenderDistance;
 
 		// Refresh Shader
 		this.subtitles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.subtitlesOn);

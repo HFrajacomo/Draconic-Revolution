@@ -6,7 +6,7 @@ using UnityEngine;
 /*
 Loads the biome profiles registered in BIOME_LIST from "Resources/World Generation/Biomes/". A biome's code is its position in the list,
 and chunks save and send it, so reordering the list changes the biome of existing chunks.
-The server also builds the decoration rules of every biome for the decoration job and registers the biome's structure groups
+The server also builds the decoration rules of every biome for the decoration job, its foliage rules and registers the biome's structure groups
 */
 public class BiomeLoader : BaseLoader{
 	private static readonly string BIOME_RESPATH = "World Generation/Biomes/";
@@ -14,6 +14,10 @@ public class BiomeLoader : BaseLoader{
 
 	// Biome of chunks that weren't generated yet. It's the first biome of BIOME_LIST
 	public static readonly byte DEFAULT_BIOME = 0;
+
+	// Grass blade gradient of biomes without grassBaseColor or grassTipColor
+	private static readonly Color DEFAULT_GRASS_BASE_COLOR = new Color(0.23f, 0.42f, 0.16f);
+	private static readonly Color DEFAULT_GRASS_TIP_COLOR = new Color(0.55f, 0.75f, 0.33f);
 
 	private static bool isClient;
 	private static bool hasNativeData = false;
@@ -100,6 +104,7 @@ public class BiomeLoader : BaseLoader{
 					ReadFluidRules(biome, ruleList, ranges[i], builder);
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
+					BuildFoliage(biome, profile.foliage, builder);
 					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
 				}
 			}
@@ -149,6 +154,14 @@ public class BiomeLoader : BaseLoader{
 	public static string GetName(byte code){return code < biomes.Count ? biomes[code].name : "Unknown";}
 	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}
 	public static Pallete GetPalette(byte code){return code < biomes.Count ? biomes[code].palette : Pallete.BASIC;}
+
+	// Gradient of the Foliage grass blades of a biome, from their root to their tip
+	public static void GetGrassColors(byte code, out Color baseColor, out Color tipColor){
+		Biome biome = code < biomes.Count ? biomes[code] : biomes[DEFAULT_BIOME];
+
+		baseColor = biome.grassBaseColor;
+		tipColor = biome.grassTipColor;
+	}
 
 	// Server only (see fluidRules)
 	public static bool HasFluidRim(byte code){return code < rimBiomes.Length && rimBiomes[code];}
@@ -235,6 +248,8 @@ public class BiomeLoader : BaseLoader{
 		}
 
 		biome.climate = BuildClimate(profile.climate, builder);
+		biome.grassBaseColor = ParseColor(profile.grassBaseColor, DEFAULT_GRASS_BASE_COLOR, "grassBaseColor", builder);
+		biome.grassTipColor = ParseColor(profile.grassTipColor, DEFAULT_GRASS_TIP_COLOR, "grassTipColor", builder);
 
 		if(isClient){
 			if(string.IsNullOrEmpty(profile.ambience) || !AmbientLoader.Has(profile.ambience))
@@ -387,6 +402,49 @@ public class BiomeLoader : BaseLoader{
 		}
 
 		biome.outcropChances = chances;
+	}
+
+	// Biomes without foliage rules keep a null list (see FoliageRule)
+	private static void BuildFoliage(Biome biome, FoliageRuleProfile[] profiles, GenerationBuilder builder){
+		if(profiles == null || profiles.Length == 0)
+			return;
+
+		if(biome.layer != ChunkDepthID.SURFACE){
+			builder.Error("foliage: only Surface biomes have foliage");
+			return;
+		}
+
+		FoliageRule[] rules = new FoliageRule[profiles.Length];
+		FoliageRuleProfile p;
+		FoliageRule rule;
+		string field;
+
+		for(int i=0; i < profiles.Length; i++){
+			p = profiles[i];
+			field = $"foliage[{i}]";
+			rule = new FoliageRule();
+			rule.index = i;
+			rule.block = builder.Block(p.block, $"{field}.block");
+
+			if(p.on == null || p.on.Length == 0){
+				builder.Error($"{field}.on: needs at least one voxel to grow on");
+				rule.growsOn = new ushort[0];
+			}
+			else{
+				rule.growsOn = new ushort[p.on.Length];
+
+				for(int j=0; j < p.on.Length; j++)
+					rule.growsOn[j] = builder.Block(p.on[j], $"{field}.on[{j}]");
+			}
+
+			if(p.density <= 0f || p.density > 1f)
+				builder.Error($"{field}.density: must be above 0 and at most 1");
+
+			rule.density = p.density;
+			rules[i] = rule;
+		}
+
+		biome.foliage = rules;
 	}
 
 	private static void BuildRules(Biome biome, DecorationRuleProfile[] profiles, List<DecorationRule> ruleList, List<RandomLayer> layerList, List<RandomLayerEntry> entryList, GenerationBuilder builder){
@@ -714,6 +772,22 @@ public class BiomeLoader : BaseLoader{
 			randomLayer.entryCount = layer.blocks.Length;
 			layerList.Add(randomLayer);
 		}
+	}
+
+	// Parses an "#RRGGBB" color. A missing one gives the default
+	private static Color ParseColor(string value, Color defaultColor, string field, GenerationBuilder builder){
+		Color color;
+
+		if(string.IsNullOrEmpty(value))
+			return defaultColor;
+
+		if(!ColorUtility.TryParseHtmlString(value, out color)){
+			builder.Error($"{field}: '{value}' isn't a color like \"#5A8C2B\"");
+			return defaultColor;
+		}
+
+		color.a = 1f;
+		return color;
 	}
 
 	// A step that lands most coordinates on the same few spots of the noise lattice (like 1 or 0.5) samples the same few values, so the picks don't follow the chances

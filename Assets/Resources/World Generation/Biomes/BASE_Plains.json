@@ -8,6 +8,8 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
     "ambience": "BASE_Plains",                              // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                                // Whether rain falls in this biome
     "compressionPalette": "GRASSLANDS",                     // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "grassBaseColor": "#005C36",                            // Color of the grass blades (Foliage) at their root, as "#RRGGBB"
+    "grassTipColor": "#90b865",                             // Color of the grass blades (Foliage) at their tip. The blades fade from the root color to this one
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Silverwood_Trees",
         "BASE_Plains_Trees",
@@ -61,6 +63,26 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
                 {"block": "BASE_Grass", "depth": 1},        // 1 voxel of BASE_Grass
                 {"block": "BASE_Dirt", "depth": 4}          // 4 voxels of BASE_Dirt
             ]
+        }
+    ],
+
+    /*
+    Foliage rules, tried in order after the structures (see FoliageGenerator). Each one places "block" on top of the column's top ground voxel
+    when that voxel is listed in "on" and the voxel above it is air, so gravel patches, trunks and seas never get any. The first rule that places its block wins.
+        density:        share of that ground that gets the block, the same everywhere. Rules with patches use the four values below instead
+        patchStep:      frequency of the patch noise. Lower makes bigger patches (0.014 is about 70 blocks between patches, 0.09 about 11)
+        patchCoverage:  share of the ground inside patches, from 0 to 1
+        patchDensity:   share of the ground inside patches that gets the block
+        sparseDensity:  share of the ground between patches that gets the block
+        patchEdge:      how soft patch borders are, from 0 (hard) to 0.5. 0.05 when missing
+    The average share is patchCoverage*patchDensity + (1-patchCoverage)*sparseDensity
+    */
+    "foliage": [
+        // 60% of the ground, spread evenly
+        {
+            "block": "BASE_Grass_Blade",
+            "on": ["BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow"],
+            "density": 0.6
         }
     ],
 

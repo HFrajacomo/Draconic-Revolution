@@ -128,6 +128,10 @@ public class VoxelLoader : BaseLoader {
 		rend.GetComponent<MeshRenderer>().sharedMaterials = materials;
 	}
 
+	// Texture arrays of a shader, indexed by the texture IDs of its voxels. Client only
+	public static Texture2DArray GetTextureArray(ShaderIndex shader){return textureArray[shader];}
+	public static Texture2DArray GetPBRArray(ShaderIndex shader){return pbrArray[shader];}
+
 	public static ushort GetAmountOfBlocks(){return amountOfBlocks;}
 	public static ushort GetAmountOfObjects(){return amountOfObjects;}
 
@@ -406,7 +410,7 @@ public class VoxelLoader : BaseLoader {
 				if(!foundObjectTextureEntries.Contains(serializedBLO.GetTextureName())){
 					if(serializedBLO.GetTextureName() != "" && serializedBLO.GetTextureName() != null){
 						atlasTextureNames[shader].Add(serializedBLO.GetTextureName());
-						foundBlockTextureEntries.Add(serializedBLO.GetTextureName());
+						foundObjectTextureEntries.Add(serializedBLO.GetTextureName());
 					}
 				}
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 // A box of the biome selection space: [min, max) ranges of Base, Erosion, Peaks and Valleys, Temperature and Humidity
 public struct ClimateBox{
@@ -50,8 +51,15 @@ public class Biome{
 	public AmbientPreset ambience;
 	public ClimateBox[] climate;
 
+	// Gradient of the Foliage grass blades, from their root to their tip (see FoliageRenderer)
+	public Color grassBaseColor;
+	public Color grassTipColor;
+
 	// Chance of every outcrop of OUTCROPS.json in the biome. Null if it has none. Only filled in the server
 	public float[] outcropChances;
+
+	// Foliage rules, like grass blades, in the order they're tried (see FoliageGenerator). Null if it has none. Only filled in the server
+	public FoliageRule[] foliage;
 
 	// Structure spawning, filled by the biome's structure groups (see StructureGroup)
 	public List<StructureSpawnEntry> structures = new List<StructureSpawnEntry>();

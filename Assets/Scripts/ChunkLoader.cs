@@ -92,6 +92,10 @@ public class ChunkLoader : MonoBehaviour
     // Contact shadows of dropped items
     private ItemShadowRenderer itemShadows;
 
+    // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
+    [System.NonSerialized]
+    public FoliageRenderer foliage;
+
     // Chunk Building
     private ChunkBuildSlot[] drawSlots;
     private ChunkBuildSlot[] updateSlots;
@@ -149,6 +153,7 @@ public class ChunkLoader : MonoBehaviour
         CreateBuildSlots();
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
+        this.foliage = new FoliageRenderer(this);
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -217,6 +222,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeFoliage();
         WorldOrigin.Reset();
 
         Destroy(this);
@@ -227,6 +233,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeFoliage();
     }
 
     // Light calculations are also finished and started at the end of the frame, so more of them run per frame
@@ -262,6 +269,15 @@ public class ChunkLoader : MonoBehaviour
 
         this.itemShadows.Dispose();
         this.itemShadows = null;
+    }
+
+    // Chunks remove their Foliage when destroyed, so they must be destroyed first
+    private void DisposeFoliage(){
+        if(this.foliage == null)
+            return;
+
+        this.foliage.Dispose();
+        this.foliage = null;
     }
 
     void Update(){
@@ -353,6 +369,8 @@ public class ChunkLoader : MonoBehaviour
             this.animatedObjects.Update();
             // After MoveEntities and the floating origin, so shadows use this frame's item positions
             this.itemShadows.Render(this.client.entityHandler.GetDroppedItems());
+            // After the floating origin and the builds applied this frame
+            this.foliage.Render();
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();
@@ -395,6 +413,9 @@ public class ChunkLoader : MonoBehaviour
     public void InitConfigurationFunctions(){
         this.rend.rend.sharedMaterials[0].SetFloat("_Fullbright", Configurations.GetFullbright());
         this.rend.rend.sharedMaterials[7].SetFloat("_Fullbright", Configurations.GetFullbright());
+
+        if(this.foliage != null)
+            this.foliage.SetFullbright(Configurations.GetFullbright());
     }
 
     // Moves all entities with SmoothMovement

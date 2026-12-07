@@ -167,6 +167,9 @@ public class AmbientHandler : MonoBehaviour
         currentTick = (int)timer.GetFakeTicks();
         delta += Time.deltaTime/2;
 
+        // The wind runs every frame from the continuous clock, so Leaves and Foliage never see it jump
+        this.windHandler.UpdateWind(timer.GetWorldMinutes(), Time.deltaTime, this.weatherCast.IsRaining());
+
         UpdateCaveFactor();
         UpdatePrecipitationAnchor();
         UpdateLightVolumetricMultiplier();
@@ -186,8 +189,6 @@ public class AmbientHandler : MonoBehaviour
             }
 
             if(currentTick != lastTick){
-                this.windHandler.Tick(currentTick, time, (int)timer.days, this.weatherCast.IsRaining());
-
                 SetStats(time);
                 ApplyWeatherChanges((float)this.updateTimer/FRAMES_TO_CHANGE, time, currentTick, this.timer.days, currentPreset.IsSurface(), isTransitioning);
             }
@@ -200,7 +201,6 @@ public class AmbientHandler : MonoBehaviour
             this.updateTimer++;
 
             if(currentTick != lastTick){
-                this.windHandler.Tick(currentTick, time, (int)timer.days, this.weatherCast.IsRaining());
                 LerpStatus(time);
                 ApplyWeatherChanges((float)this.updateTimer/FRAMES_TO_CHANGE, time, currentTick, this.timer.days, currentPreset.IsSurface(), isTransitioning);
             }

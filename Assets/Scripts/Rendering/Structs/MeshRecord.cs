@@ -1,12 +1,13 @@
 using Unity.Mathematics;
 
 /*
-A visible face, decal or Object found by BuildChunkJob, turned into mesh data by MergeChunkMeshJob
+A visible face, decal, Object or Foliage block found by BuildChunkJob, turned into mesh data by MergeChunkMeshJob
 */
 public struct MeshRecord{
 	public const byte FACE = 0;
 	public const byte DECAL = 1;
 	public const byte OBJECT = 2;
+	public const byte FOLIAGE = 3; // A block of ShaderIndex.FOLIAGE, drawn by the FoliageRenderer. natural and extra hold the light of its own voxel (not packed per corner)
 
 	public byte kind;
 	public byte dir;

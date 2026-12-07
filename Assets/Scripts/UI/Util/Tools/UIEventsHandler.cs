@@ -51,4 +51,8 @@ public class UIEventsHandler : MonoBehaviour
     public void UpdateFOV(){
         Configurations.fieldOfView = (int)this.gameObject.GetComponent<Slider>().value;
     }
+
+    public void UpdateFoliageRenderDistance(){
+        Configurations.SetFoliageRenderDistance((int)this.gameObject.GetComponent<Slider>().value);
+    }
 }

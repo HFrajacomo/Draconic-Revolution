@@ -19,7 +19,24 @@ public class TimeOfDay : MonoBehaviour
     // Hour of day 0 in which new worlds start
     public static readonly byte START_HOUR = 6;
 
+    // Continuous client clock (see GetWorldMinutes)
+    public static readonly int MINUTES_FOR_DAY = 1440;
+    public static readonly double MINUTE_SECONDS = (double)TimeOfDay.ticksForMinute / TimeOfDay.tickRate;
+    private static readonly double CLOCK_CORRECTION_GAIN = 0.5;
+    private static readonly double CLOCK_MIN_RATE = 0.5;
+    private static readonly double CLOCK_MAX_RATE = 1.5;
+    private static readonly double CLOCK_SNAP_MINUTES = 5.0;
+
     private float faketicks = 0f;
+
+    /*
+    Client only: absolute in-game time in minutes, fraction included. It never steps or runs backwards, so anything animated from it (wind, clouds) stays smooth.
+    Server time syncs only steer its rate: syncedMinutes is the last synced time and secondsSinceSync estimates how far the server is past it
+    */
+    private double worldMinutes = 0.0;
+    private double syncedMinutes = 0.0;
+    private double secondsSinceSync = 0.0;
+    private bool hasClockSync = false;
 	public float ticks = 0f;
 	public byte minutes = 0;
 	public byte hours = START_HOUR;
@@ -89,7 +106,47 @@ public class TimeOfDay : MonoBehaviour
             if(faketicks >= TimeOfDay.ticksForMinute){
                 faketicks = 0f;
             }
+
+            AdvanceWorldClock(Time.deltaTime);
         }
+    }
+
+    /*
+    Moves the continuous client clock forward. It runs at real speed and follows the server with a soft correction of its rate:
+    it catches up or slows down (never below CLOCK_MIN_RATE, so it never stops or goes back) instead of stepping to the synced time
+    */
+    private void AdvanceWorldClock(float deltaTime){
+        if(!this.hasClockSync){
+            this.worldMinutes = GetSyncedMinutes() + this.faketicks / TimeOfDay.ticksForMinute;
+            return;
+        }
+
+        this.secondsSinceSync += deltaTime;
+
+        double error = (this.syncedMinutes + this.secondsSinceSync / MINUTE_SECONDS) - this.worldMinutes;
+        double rate = Math.Clamp(1.0 + error * CLOCK_CORRECTION_GAIN, CLOCK_MIN_RATE, CLOCK_MAX_RATE);
+
+        this.worldMinutes += deltaTime / MINUTE_SECONDS * rate;
+    }
+
+    // Takes a server time sync into the continuous clock. Only a big difference (joining a world, a time command) makes it snap
+    private void SyncWorldClock(){
+        this.syncedMinutes = GetSyncedMinutes();
+        this.secondsSinceSync = 0.0;
+
+        if(!this.hasClockSync || Math.Abs(this.syncedMinutes - this.worldMinutes) > CLOCK_SNAP_MINUTES){
+            this.worldMinutes = this.syncedMinutes;
+            this.hasClockSync = true;
+        }
+    }
+
+    private double GetSyncedMinutes(){
+        return (double)this.days * MINUTES_FOR_DAY + this.hours * 60 + this.minutes;
+    }
+
+    // Client only: absolute in-game minutes since day 0, as a smooth and always increasing value. Use it to animate anything that must never jump
+    public double GetWorldMinutes(){
+        return this.worldMinutes;
     }
 
     public void SetLock(bool flag){
@@ -117,8 +174,10 @@ public class TimeOfDay : MonoBehaviour
         this.minutes = minutes;
         this.ticks = 0;
 
-        if(isClient)
+        if(isClient){
             this.faketicks = 0;
+            SyncWorldClock();
+        }
     }
 
     // Gets formatted h:m string

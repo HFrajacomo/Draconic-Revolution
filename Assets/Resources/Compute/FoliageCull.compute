@@ -1,0 +1,146 @@
+/*
+Foliage culling (see FoliageRenderer). One thread group per visible page of Foliage instances, one thread per instance.
+Keeps the instances inside the Foliage distance and the camera frustum, thins them out with the distance and appends them to _VisibleFoliage,
+which Foliage.shadergraph draws. WriteArgs then turns the amount of visible instances into the arguments of the indirect draw
+*/
+#pragma kernel CullFoliage
+#pragma kernel WriteArgs
+
+// Must follow FoliageRenderer and Foliage.hlsl
+#define PAGE_SIZE 256
+#define VERTS_PER_INSTANCE 18
+
+// Must follow FoliageRenderer.ChunkData
+struct FoliageChunk{
+	int3 origin; // Absolute block coordinates of the voxel (0,0,0) of the chunk
+	int padding;
+	uint4 baseCorners; // Grass gradient root color of the corners (-x-z, +x-z, -x+z, +x+z), packed sRGB
+	uint4 tipCorners; // Grass gradient tip color of the corners, packed sRGB
+};
+
+// Must follow FoliageVisible in Foliage.hlsl
+struct FoliageVisible{
+	float3 position; // Unity position of the bottom center of the voxel
+	uint light; // bits 0-3 = natural light, bits 4-7 = extra light, bit 8 = dampness, bits 16-31 = texture layer
+	uint baseColor; // packed sRGB
+	uint tipColor; // packed sRGB
+	float fade; // 1 near the camera, going to 0 at the Foliage distance. Texels dissolve as it drops (see Foliage.hlsl)
+	uint seed; // Hash of the absolute block position
+};
+
+// Packed instances, see FoliageInstance.cs
+StructuredBuffer<uint2> _FoliageInstances;
+StructuredBuffer<FoliageChunk> _FoliageChunks;
+// x = page, y = chunk slot (bits 0-15) and instances in the page (bits 16-31)
+StructuredBuffer<uint2> _FoliageVisiblePages;
+AppendStructuredBuffer<FoliageVisible> _VisibleFoliage;
+// GraphicsBuffer.IndirectDrawArgs: vertex count per instance, instance count, start vertex, start instance
+RWBuffer<uint> _FoliageArgs;
+
+float4 _FoliageCamera; // xyz = camera position (Unity), w = Foliage distance
+float4 _FoliageOrigin; // xz = floating origin (see WorldOrigin)
+float4 _FoliageSettings; // x = thinning start, y = fade start (fractions of the distance), z = height of the quads, w = farthest the quads reach sideways from the voxel center
+float4 _FoliageThinning; // x = share of instances kept at the distance
+float4 _FoliageFrustum[6]; // Camera planes: xyz = normal (pointing inside), w = distance
+
+// PCG hash
+uint Hash(uint value){
+	uint state = value * 747796405u + 2891336453u;
+	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+	return (word >> 22u) ^ word;
+}
+
+uint HashPosition(int3 position){
+	return Hash(asuint(position.x) ^ Hash(asuint(position.y) ^ Hash(asuint(position.z))));
+}
+
+float4 UnpackColor(uint packed){
+	return float4(packed & 0xFF, (packed >> 8) & 0xFF, (packed >> 16) & 0xFF, (packed >> 24) & 0xFF) / 255.0;
+}
+
+uint PackColor(float4 color){
+	uint4 c = (uint4)round(saturate(color) * 255.0);
+	return c.r | (c.g << 8) | (c.b << 16) | (c.a << 24);
+}
+
+// Bilinear blend of the 4 corner colors of a chunk. f is the position in the chunk, from 0 at its -x/-z border to 1 at its +x/+z border
+uint BlendCorners(uint4 corners, float2 f){
+	float4 bottom = lerp(UnpackColor(corners.x), UnpackColor(corners.y), f.x);
+	float4 top = lerp(UnpackColor(corners.z), UnpackColor(corners.w), f.x);
+
+	return PackColor(lerp(bottom, top, f.y));
+}
+
+[numthreads(PAGE_SIZE, 1, 1)]
+void CullFoliage(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
+	uint2 page = _FoliageVisiblePages[group.x];
+
+	if(thread.x >= (page.y >> 16))
+		return;
+
+	FoliageChunk chunk = _FoliageChunks[page.y & 0xFFFF];
+	uint2 instance = _FoliageInstances[page.x * PAGE_SIZE + thread.x];
+	int3 local = int3(instance.x & 0x0F, (instance.x >> 8) & 0xFF, (instance.x >> 4) & 0x0F);
+	int3 block = chunk.origin + local;
+	int2 origin = int2(_FoliageOrigin.xz);
+
+	// Voxels are centered on integer coordinates, so the bottom of the voxel is 0.5 below its center
+	float3 position = float3(block.x - origin.x, block.y - 0.5, block.z - origin.y);
+	float maxDistance = _FoliageCamera.w;
+	float distanceToCamera = distance(position, _FoliageCamera.xyz);
+
+	if(distanceToCamera > maxDistance)
+		return;
+
+	uint seed = HashPosition(block);
+	float t = distanceToCamera / maxDistance;
+
+	// Thinning: a stable share of the instances is dropped as the distance grows
+	float thinning = saturate((t - _FoliageSettings.x) / max(1.0 - _FoliageSettings.x, 0.0001));
+	float keep = lerp(1.0, _FoliageThinning.x, thinning);
+	float rank = (float)(seed & 0xFFFF) / 65535.0;
+
+	if(rank > keep)
+		return;
+
+	// Fade: instances dissolve close to the distance instead of popping
+	float fade = saturate((1.0 - t) / max(1.0 - _FoliageSettings.y, 0.0001));
+
+	if(fade <= 0.01)
+		return;
+
+	// Frustum: sphere around the quads of the instance, leaning with the wind
+	float halfHeight = _FoliageSettings.z * 0.5;
+	float3 center = position + float3(0.0, halfHeight, 0.0);
+	float radius = length(float2(halfHeight, _FoliageSettings.w));
+
+	[unroll]
+	for(int i=0; i < 6; i++){
+		if(dot(_FoliageFrustum[i].xyz, center) + _FoliageFrustum[i].w < -radius)
+			return;
+	}
+
+	// The chunk corners are at -0.5 and 15.5 of its voxel coordinates
+	float2 f = (float2(local.x, local.z) + 0.5) / 16.0;
+
+	FoliageVisible visible;
+	visible.position = position;
+	visible.light = (instance.y & 0x1FF) | (instance.x & 0xFFFF0000);
+	visible.baseColor = BlendCorners(chunk.baseCorners, f);
+	visible.tipColor = BlendCorners(chunk.tipCorners, f);
+	visible.fade = fade;
+	visible.seed = seed;
+
+	_VisibleFoliage.Append(visible);
+}
+
+// Runs after the amount of visible instances was copied into the first argument
+[numthreads(1, 1, 1)]
+void WriteArgs(){
+	uint count = _FoliageArgs[0];
+
+	_FoliageArgs[0] = count * VERTS_PER_INSTANCE;
+	_FoliageArgs[1] = 1;
+	_FoliageArgs[2] = 0;
+	_FoliageArgs[3] = 0;
+}

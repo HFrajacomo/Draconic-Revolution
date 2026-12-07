@@ -31,6 +31,9 @@ public struct MergeChunkMeshJob : IJob{
 	// Collidable faces, indexed by direction*VOXEL_COUNT + voxel index. Merged into the collider by GreedyColliderJob
 	public NativeBitArray colliderFaces;
 
+	// Foliage blocks, uploaded to the FoliageRenderer (see FoliageInstance)
+	public NativeList<uint2> foliage;
+
 	// Rendering Primitives
 	public NativeList<Vector3> verts;
 	public NativeList<Vector3> UVs;
@@ -86,6 +89,8 @@ public struct MergeChunkMeshJob : IJob{
 					WriteFace(record);
 				else if(record.kind == MeshRecord.DECAL)
 					BuildDecal(record.x, record.y, record.z, record.dir, record.decal);
+				else if(record.kind == MeshRecord.FOLIAGE)
+					foliage.Add(FoliageInstance.Pack(record.x, record.y, record.z, blockTiles[record.block].x, record.natural, record.extra, record.dampness));
 				else
 					loadAssetList.Add(new int3(record.x, record.y, record.z));
 			}

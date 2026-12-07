@@ -17,6 +17,10 @@ public class BiomeProfile{
 	public BiomeRockProfile[] rocks;
 	public BiomeOutcropProfile[] outcrops;
 	public PlateauProfile plateau;
+	public FoliageRuleProfile[] foliage;
+	// Colors ("#RRGGBB") of the Foliage grass blades of the biome, from their root (base) to their tip. Client only, missing ones use defaults (see BiomeLoader)
+	public string grassBaseColor;
+	public string grassTipColor;
 }
 
 // Peaks that ease into a flat top at "height" (see SurfacePlateau). A missing section, or a height of 0, keeps the peaks
@@ -24,6 +28,17 @@ public class BiomeProfile{
 public class PlateauProfile{
 	public float height;
 	public float ease;
+}
+
+/*
+A foliage rule (see FoliageRule): places "block" over "density" (0 to 1) of the top ground voxels listed in "on" that have air above them,
+spread evenly over the biome
+*/
+[Serializable]
+public class FoliageRuleProfile{
+	public string block;
+	public string[] on;
+	public float density;
 }
 
 // Share of the biome's stone that becomes deposits of a rock of ROCKS.json, from 0 to 1 (see GenerateRocksJob)

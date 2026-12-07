@@ -19,6 +19,8 @@ public static class Configurations
     public static int voice3DVolume;
     public static bool subtitlesOn;
     public static int fieldOfView;
+    // "Foliage Distance" Video option, 0 to 100: from 20% to 100% of Render Distance * chunk width, where Foliage stops being drawn (see FoliageRenderer.RefreshDistance)
+    public static int foliageRenderDistance;
 
     // Config File
     private static bool firstRun = true;
@@ -42,9 +44,14 @@ public static class Configurations
         Configurations.AddToDictEntry("3d_voice_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("subtitles", DATATYPE.BOOL, (Object)true);
         Configurations.AddToDictEntry("fov", DATATYPE.INT, (Object)60);
+        Configurations.AddToDictEntry("foliage_render_distance", DATATYPE.INT, (Object)50);
         Configurations.firstRun = false;
     }
 
+
+    public static void SetFoliageRenderDistance(int percentage){
+        Configurations.foliageRenderDistance = Mathf.Clamp(percentage, 0, 100);
+    }
 
     public static int GetFullbright(){
         if(Configurations.FULLBRIGHT)
@@ -82,6 +89,7 @@ public static class Configurations
         CreateIntField("3d_voice_volume", voice3DVolume);
         CreateBoolField("subtitles", subtitlesOn);
         CreateIntField("fov", fieldOfView);
+        CreateIntField("foliage_render_distance", foliageRenderDistance);
 
         Configurations.file.Close();
     }
@@ -191,6 +199,9 @@ public static class Configurations
             case "fov":
                 Configurations.fieldOfView = (int)defaults[entry];
                 break;
+            case "foliage_render_distance":
+                Configurations.SetFoliageRenderDistance((int)defaults[entry]);
+                break;
             default:
                 break;
         }
@@ -231,6 +242,9 @@ public static class Configurations
                 break;
             case "fov":
                 Configurations.fieldOfView = ReadIntField(value);
+                break;
+            case "foliage_render_distance":
+                Configurations.SetFoliageRenderDistance(ReadIntField(value));
                 break;
             default:
                 break;

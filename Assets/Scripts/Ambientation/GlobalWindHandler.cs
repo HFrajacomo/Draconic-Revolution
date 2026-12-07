@@ -10,7 +10,10 @@ public class GlobalWindHandler{
 	private Vector2 globalResistantWind = Vector2.zero;
 
 	private bool isRainOn = false;
-	private int currentTick = 0;
+	private bool snapWind = true;
+
+	// How wet the world is, from 0 to RAIN_TICKS. A float advanced by real time, so the rain transition is smooth and doesn't depend on the frame rate
+	private float currentTick = 0f;
 
 	/*
 	v[0] = Resistant Wind X
@@ -21,6 +24,13 @@ public class GlobalWindHandler{
 	private Vector4 windShaderInformation;
 
 	private static readonly int RAIN_TICKS = 1500;
+	private static readonly float RAIN_TICKS_PER_SECOND = TimeOfDay.ticksForMinute;
+
+	// Time constant (seconds) of the smoothing applied to the wind vector. Any leftover discontinuity (a forced time change) becomes a short glide
+	private static readonly float WIND_SMOOTHING_TIME = 0.3f;
+
+	// The weather noise repeats every NOISE_PERIOD units, so its inputs are wrapped in double precision before being cast to float
+	private static readonly double NOISE_PERIOD = 256.0;
 
 	private static readonly float MAX_GLOBAL_WIND_POWER = 20f;
 	private static readonly int CLOUD_LAYER_ANGLE_DIFF = 40;
@@ -37,51 +47,59 @@ public class GlobalWindHandler{
 			this.isRainOn = true;
 		}
 		else{
-			this.currentTick = 0;
+			this.currentTick = 0f;
 			this.isRainOn = false;
 		}
+
+		this.snapWind = true;
 	}
 
 	public float GetMaxWindPower(){return MAX_GLOBAL_WIND_POWER;}
 	public Vector2 GetGlobalWind(){return this.globalWind;}
 	public Vector2 GetGlobalWindResistant(){return this.globalResistantWind;}
 
-	public void Tick(int ticks, int timeInSeconds, int day, bool isRaining){
+	/*
+	Runs every frame. worldMinutes is TimeOfDay.GetWorldMinutes(), a continuous clock that never steps, so the wind (and the clouds) can never jump.
+	The noise rows only depend on the World Seed: a new day doesn't swap the wind field, the clock simply keeps moving along it
+	*/
+	public void UpdateWind(double worldMinutes, float deltaTime, bool isRaining){
 		float x, z, cloudSpeed, cloudAngle;
+		double windTicks = worldMinutes * TimeOfDay.tickRate;
 
-		x = NoiseMaker.WeatherNoise((ticks + timeInSeconds*TimeOfDay.tickRate)*GenerationSeed.windNoiseStep1, day*GenerationSeed.windNoiseStep2 + World.worldSeed*GenerationSeed.windNoiseStep2) * MAX_GLOBAL_WIND_POWER;
-		z = NoiseMaker.WeatherNoise((ticks + timeInSeconds*TimeOfDay.tickRate)*GenerationSeed.windNoiseStep3, day*GenerationSeed.windNoiseStep4 + World.worldSeed*GenerationSeed.windNoiseStep4) * MAX_GLOBAL_WIND_POWER;
-		cloudSpeed = NoiseMaker.NormalizedWeatherNoise1D(timeInSeconds*GenerationSeed.windCloudStep + day*GenerationSeed.windNoiseStep1 + World.worldSeed*GenerationSeed.windNoiseStep3) * MAX_CLOUD_MOVEMENT/2;
-		cloudAngle = Mathf.Lerp(0, 360, NoiseMaker.NormalizedWeatherNoise1D(timeInSeconds*GenerationSeed.windCloudOrientStep));
-
-		// Advance rain tick
-		if(this.isRainOn && currentTick < RAIN_TICKS){
-			currentTick++;
-		}
-		if(!this.isRainOn && currentTick > 0){
-			currentTick--;
-		}
+		x = NoiseMaker.WeatherNoise(WrapNoise(windTicks * GenerationSeed.windNoiseStep1), WrapNoise((double)World.worldSeed * GenerationSeed.windNoiseStep2)) * MAX_GLOBAL_WIND_POWER;
+		z = NoiseMaker.WeatherNoise(WrapNoise(windTicks * GenerationSeed.windNoiseStep3), WrapNoise((double)World.worldSeed * GenerationSeed.windNoiseStep4)) * MAX_GLOBAL_WIND_POWER;
+		cloudSpeed = NoiseMaker.NormalizedWeatherNoise1D(WrapNoise(worldMinutes * GenerationSeed.windCloudStep + (double)World.worldSeed * GenerationSeed.windNoiseStep3)) * MAX_CLOUD_MOVEMENT/2;
+		cloudAngle = Mathf.Lerp(0, 360, NoiseMaker.NormalizedWeatherNoise1D(WrapNoise(worldMinutes * GenerationSeed.windCloudOrientStep)));
 
 		// Check if started/stopped raining. currentTick is how wet the world is, so it keeps its value and only changes direction
-		if(!this.isRainOn && isRaining){
-			isRainOn = true;
-		}
-		if(this.isRainOn && !isRaining){
-			this.isRainOn = false;
-		}
+		this.isRainOn = isRaining;
+
+		// Advance rain tick
+		if(this.isRainOn)
+			this.currentTick = Mathf.Min(this.currentTick + deltaTime * RAIN_TICKS_PER_SECOND, RAIN_TICKS);
+		else
+			this.currentTick = Mathf.Max(this.currentTick - deltaTime * RAIN_TICKS_PER_SECOND, 0f);
 
 
 		// Rain Modifier. Follows the rain transition both ways, so the wind calms down as the rain fades instead of at once
-		float rainWind = Mathf.Lerp(1, 2, (float)currentTick/RAIN_TICKS);
+		float rainWind = Mathf.Lerp(1, 2, this.currentTick/RAIN_TICKS);
 		x *= rainWind;
 		z *= rainWind;
 		cloudSpeed *= rainWind;
 
+		Vector2 targetWind = new Vector2(x, z);
 
-		this.globalWind = new Vector2(x, z);
-		this.globalResistantWind = new Vector2((x/MAX_GLOBAL_WIND_POWER), (z/MAX_GLOBAL_WIND_POWER));
+		if(this.snapWind){
+			this.globalWind = targetWind;
+			this.snapWind = false;
+		}
+		else{
+			this.globalWind = Vector2.Lerp(this.globalWind, targetWind, 1f - Mathf.Exp(-deltaTime / WIND_SMOOTHING_TIME));
+		}
 
-		this.windShaderInformation = new Vector4(this.globalResistantWind.x, this.globalResistantWind.y, currentTick, ConvertBool(this.isRainOn));
+		this.globalResistantWind = this.globalWind / MAX_GLOBAL_WIND_POWER;
+
+		this.windShaderInformation = new Vector4(this.globalResistantWind.x, this.globalResistantWind.y, this.currentTick, ConvertBool(this.isRainOn));
 
 		Shader.SetGlobalVector("_Global_Wind_And_Rain", this.windShaderInformation);
 	
@@ -90,6 +108,11 @@ public class GlobalWindHandler{
 		SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
 		SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
 		SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
+	}
+
+	// Brings a noise input into [0, NOISE_PERIOD) in double precision, where the weather noise gives the same result, so float never loses precision in old worlds
+	private float WrapNoise(double value){
+		return (float)(value - System.Math.Floor(value / NOISE_PERIOD) * NOISE_PERIOD);
 	}
 
 	/*
@@ -106,11 +129,9 @@ public class GlobalWindHandler{
 		parameter.overrideState = true;
 	}
 
+	// Wraps around 360 instead of mirroring back, so the second cloud layer turns smoothly along with the first
 	private float GetAngle(float angle, int diff){
-		if(angle + diff > 360)
-			return angle - diff;
-		else
-			return angle + diff;
+		return Mathf.Repeat(angle + diff, 360f);
 	}
 
 	private float ConvertBool(bool b){

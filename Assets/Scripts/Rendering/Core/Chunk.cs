@@ -297,6 +297,9 @@ public class Chunk
 			this.animated = null;
 		}
 
+		if(this.loader != null && this.loader.foliage != null)
+			this.loader.foliage.Remove(this.pos);
+
 		GameObject.Destroy(this.obj);
 		GameObject.Destroy(this.objDecal);
 		GameObject.Destroy(this.objRaycast);
