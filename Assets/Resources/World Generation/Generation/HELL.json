@@ -131,23 +131,64 @@ or LEGACY_POWER (the original generation curve, which the floor and erosion mult
         }
     },
 
-    // Caves dug through the decorated floor
-    "caves": {
-        "noise": {
-            "step1": 0.00247,                   // Horizontal frequency of the first cave octave (the second octave swaps X and Z frequencies)
-            "yStep1": 0.0079,                   // Vertical frequency of the first cave octave
-            "step2": 0.00283,                   // Horizontal frequency of the second cave octave
-            "yStep2": 0.0071,                   // Vertical frequency of the second cave octave
-            "spread": 4.1                       // Spreads the cave values back to a roughly uniform -1 to 1
-        },
-        "maskStep": 0.0363,                     // Horizontal frequency of the cave mask, which decides where caves may be dug
-        "maskYStep": 0.01721,                   // Vertical frequency of the cave mask
-        "maskThreshold": 0,                     // Caves are only dug where the mask is above this. Higher makes fewer cave regions
-        "lowerLimit": 0,                        // Voxels whose cave value is between lowerLimit and upperLimit are dug. A wider range makes bigger caves
-        "upperLimit": 0.1,                      // Upper end of the dug cave values
+    /*
+    NoiseCaves dug through the decorated floor (see GenerateNoiseCavesJob): a voxel is dug when any carver says so.
+        cheese:     chambers where an fBm noise (spread to -1..1) is above a threshold that changes with height
+        spaghetti:  tubes where two noises are both close to 0. Up to 4 carvers, like wide tunnels and thin noodles.
+                    A tube reaches about width / step blocks from its center sideways, and width / yStep blocks up and down
+    Every carver is scaled by a weight from 0 to 1: the cave region (as much as its regionInfluence), depthFade and heightFade.
+    Lower weights make narrower tubes and fewer chambers, and at 0 nothing is dug, so caves taper out instead of ending in flat cuts.
+    Noises vary slower than 4 blocks, since they are sampled every 4 blocks and interpolated: keep every step below about 0.05
+    */
+    "noiseCaves": {
+        "fromGround": true,                     // Caves start at the top of the floor (false: at the top of the layer)
+        "topOffset": 0,                        // Caves start this many blocks from the top of the floor (negative is below it)
         "bottomLimit": 1,                       // Caves never dig at or below this height
-        "topOffset": -1,                        // Caves start this many blocks from the top of the floor (negative is below it)
         "updateHeightMap": false,               // Whether the height map is recalculated after digging
-        "keepAwayFrom": ["BASE_Water", "BASE_Lava"]     // Caves never dig into these voxels or right below them, so lava lakes don't drain into caves
+        "keepAwayFrom": ["BASE_Water", "BASE_Lava"],    // Voxels caves never dig into, right below or next to, so lava lakes don't drain into caves
+        "depthFade": {                          // Blocks below the top of the floor -> weight of every carver
+            "x": [0, 3, 10],
+            "y": [0.4, 0.6, 1]
+        },
+        "heightFade": {                         // Height -> weight of every carver
+            "x": [1, 6],
+            "y": [0, 1]
+        },
+        "region": {
+            "step": 0.005,                      // Horizontal frequency of the cave regions (the cave mask)
+            "yStep": 0.007,                     // Vertical frequency of the cave regions
+            "threshold": 0.2,                   // Roughly the share of the layer outside the cave regions, where carvers fade to 0
+            "fade": 0.25                        // How far above the threshold carvers reach their full weight. Higher makes softer region edges
+        },
+        "cheese": {
+            "enabled": true,                    // Whether chambers are dug
+            "step": 0.017,                      // Horizontal frequency of the chambers. Lower makes bigger chambers
+            "yStep": 0.034,                     // Vertical frequency of the chambers. Higher than step makes them wider than tall
+            "octaves": 3,                       // Octaves of the fBm (1 to 5). More makes rougher chamber walls
+            "spread": 5,                        // Spreads the fBm values back to a roughly uniform -1 to 1
+            "regionInfluence": 1,               // How much the cave regions fade the chambers (0: chambers ignore them)
+            "threshold": {                      // Height -> cheese value above which chambers are dug. Lower makes more and bigger chambers
+                "x": [0, 64, 255],
+                "y": [0.55, 0.45, 0.6]
+            }
+        },
+        "spaghetti": [
+            {                                   // Tunnels: wide, long tubes that link the chambers
+                "step": 0.0075,                 // Horizontal frequency of the tubes. Lower makes longer, straighter tubes that are further apart
+                "yStep": 0.011,                 // Vertical frequency of the tubes. Higher than step keeps them flatter
+                "width": [0.018, 0.045],        // Narrowest and widest tubes, in noise units (see above)
+                "widthStep": 0.02,              // Horizontal frequency of the width changes along the tubes
+                "widthYStep": 0.02,             // Vertical frequency of the width changes
+                "regionInfluence": 0.6          // How much the cave regions narrow the tubes (0: tubes run everywhere at full width)
+            },
+            {                                   // Noodles: thin, winding crawlways
+                "step": 0.014,
+                "yStep": 0.014,
+                "width": [0.016, 0.026],
+                "widthStep": 0.03,
+                "widthYStep": 0.03,
+                "regionInfluence": 0.8
+            }
+        ]
     }
 }

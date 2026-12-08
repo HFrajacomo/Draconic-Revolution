@@ -6,10 +6,11 @@ Every biome is a commented JSON profile in *Resources/World Generation/Biomes*. 
 
 A biome profile defines:
 - Where the biome generates (its layer and climate boxes)
-- How its terrain is decorated (decoration rules)
+- How its terrain is decorated (decoration rules), and how its caves are covered (cave decoration rules)
 - Which structures spawn in it
 - How much of its stone becomes deposits of other rocks
 - Which rock outcrops rise above its ground, and how often
+- How often each kind of PerlinWormCave (worm tunnels like cave entrances) starts in it
 - How it looks and sounds (its ambience and its name, which is used for the biome music)
 
 The shape of the terrain itself (heights, mountains, caves) is not part of the biome. It comes from the layer's generation profile in *Resources/World Generation/Generation* (see [World_Generation.md](../Game%20Details/World_Generation.md)).
@@ -99,7 +100,7 @@ The rules run in order, after the terrain is built out of the layer's fill block
 - Any rule can have `"patch": [min, max]` and `"patchStep"`, so that it only applies where the patch noise (-1 to 1) is within the range. `patchYStep` adds a vertical frequency for `REPLACE` rules. This is how highlands get patches of bare stone. `LAYERS_RANDOM` also uses `patchStep` and `patchYStep` to pick its blocks.
 - `where` (Surface only) is `ANY`, `ABOVE_SEA`, `BELOW_SEA` or `ABOVE_HEIGHT`. `ABOVE_HEIGHT` limits the rule to columns whose ground (top voxel) is at or above its `height` field (1 to 255), like mountain tops. It works on `LAYERS`, `LAYERS_RANDOM` and `REPLACE`. Surface ground reaches up to 240, and heights above 210 are compressed, so values like 220 only reach the highest peaks.
 - `skipFluid` makes fluid voxels count as part of the layers without being replaced.
-- `exposedOnly` limits `REPLACE` to voxels with air right above or below them.
+- `exposedOnly` limits `REPLACE` to voxels with air right above or below them. It never reaches cave walls, and on the Surface the caves are dug after the decoration. To cover caves, use `caveDecoration` (see *Cave decoration*).
 - `maxDepth` limits `REPLACE` to the voxels at most that many blocks below the top voxel of the column (0 is the top voxel only). Missing or -1 has no limit, so the rule reaches the bottom of the chunk. Depth follows each column, so on a cliff where one column drops more than `maxDepth` below its neighbour, the bottom of that face isn't replaced.
 - `onlyAtBorders` limits `FLUID_FILL` to chunks touching another biome. Fluid rims ignore fills with it.
 - `barrier` keeps an `ALL_AIR` fill (like flooded caves) from ending in a wall of fluid where its tunnels cross into a biome without it: those neighbouring chunks turn their air near the border into the `barrier` block, below the fill's level. `barrierWidth` is `[min, max]` from 1 to 16, how far into the neighbour the barrier reaches. Voxels within `min` are always sealed, and the others pick their width with the noise of `patchStep` and `patchYStep` (needed when min < max), so the barrier is an uneven rock wall. Only the first fill of the layer's fluid can have one, and it must be `ALL_AIR` without `onlyAtBorders`. See *Fluid Barriers* in `Game Details/World_Generation.md`.
@@ -213,6 +214,41 @@ To add a new outcrop, like one made of another voxel:
 4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
 
 Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. Rock deposits of `ROCKS` don't reach above the ground of the terrain, so an outcrop made of the voxel they replace (Stone) stays pure, while the ground under it can still have deposits.
+
+## PerlinWormCaves
+
+`perlinWormCaves` sets how often each type of *Generation/PERLIN_WORM_CAVES.json* starts in the biome. PerlinWormCaves are tunnels that wander through the ground, with branches and rooms (see the PerlinWormCaves section of [World_Generation.md](../Game%20Details/World_Generation.md)). They are a separate system from the layer's NoiseCaves, which the biome doesn't control.
+
+```json
+"perlinWormCaves": [
+    {"type": "CAVE_ENTRANCES", "chance": 0.5}
+]
+```
+
+- `type` must be a type whose `layer` is the biome's layer. The loader checks it. `CAVE_ENTRANCES` starts on the Surface ground and may lead into the Underground, and `WINDING_PASSAGES` is an Underground network.
+- `chance` is the chance, from 0 to 1, that a worm of that type exists when it starts in the biome. Each cell of the type's grid (its `cellSize`) rolls its own `count` of worms, and each worm rolls the chance of the biome at its start. Once started, a worm crosses biome borders freely.
+- Each type rolls on its own, so the chances don't need to add up to 1 or less. Types that aren't listed never start in the biome, and the section can be left out.
+- Cave Entrances never start at or below the sea, so ocean biomes don't need them.
+
+## Cave decoration
+
+`caveDecoration` covers the floors, walls and ceilings of the biome's caves (NoiseCaves and PerlinWormCaves). Its rules run after the caves are dug, in any layer but the Core, so they work on the Surface too, where the normal decoration runs before the caves. The snowy Surface biomes and the Ice Caves use it for their snow and ice:
+
+```json
+"caveDecoration": [
+    {"faces": ["FLOOR", "WALL", "CEILING"], "replace": ["BASE_Stone", "BASE_Dirt"], "block": "BASE_Ice", "patch": [0.1, 0.18], "patchStep": 0.0799, "patchYStep": 1.279},
+    {"faces": ["FLOOR", "WALL", "CEILING"], "replace": ["BASE_Stone", "BASE_Dirt"], "block": "BASE_Snow", "patch": [0, 0.28], "patchStep": 0.0799, "patchYStep": 1.279}
+]
+```
+
+- `faces` is any of `FLOOR` (cave air above the voxel), `CEILING` (cave air below it) and `WALL` (cave air on one of its sides).
+- `depth` (1 to 4, default 1) is how many voxels deep floors and ceilings are covered. Walls are always one voxel deep.
+- `replace` lists the voxels that are covered, and `block` is what they become. `patch`, `patchStep` and `patchYStep` work like in the decoration rules. Without a patch, every face is covered.
+- The first matching rule wins, so list the rarer voxel first (the ice above sits in the middle of the snow patches).
+- **Keep Stone the main voxel of the caves.** Patch values aren't spread evenly: [0, 0.28] covers about 23% of the faces, [0.1, 0.18] about 9%, and [-0.33, 1] about 85% (see `PatchNoiseDistribution`). Aim for about a third in total.
+- On the Surface, only air with ground above it counts as cave air, so cave entrances keep their natural ground up to where the cave gets a roof. Fluids never count, so flooded caves stay bare.
+- Walls only see the air inside their chunk. Where a wall lies flat against a chunk border, a small spot of it can stay bare.
+- Rock deposits run afterwards on the Surface and in the Underground, so they never replace the cover.
 
 ## Plateau
 

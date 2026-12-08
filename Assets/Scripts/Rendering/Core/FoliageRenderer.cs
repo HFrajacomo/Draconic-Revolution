@@ -69,7 +69,6 @@ public class FoliageRenderer{
 	private static readonly int VISIBLE_ID = Shader.PropertyToID("_VisibleFoliage");
 	private static readonly int TEXTURE_ARRAY_ID = Shader.PropertyToID("_TextureArray");
 	private static readonly int PBR_ARRAY_ID = Shader.PropertyToID("_PBRArray");
-	private static readonly int FULLBRIGHT_ID = Shader.PropertyToID("_Fullbright");
 
 	// Compute bindings
 	private static readonly int INSTANCES_ID = Shader.PropertyToID("_FoliageInstances");
@@ -184,11 +183,6 @@ public class FoliageRenderer{
 		this.renderParams.motionVectorMode = MotionVectorGenerationMode.ForceNoMotion;
 		this.renderParams.lightProbeUsage = LightProbeUsage.Off;
 		this.renderParams.reflectionProbeUsage = ReflectionProbeUsage.Off;
-	}
-
-	public void SetFullbright(float fullbright){
-		if(this.material != null)
-			this.material.SetFloat(FULLBRIGHT_ID, fullbright);
 	}
 
 	/*

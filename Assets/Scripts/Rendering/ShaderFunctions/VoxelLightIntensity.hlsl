@@ -18,6 +18,8 @@ float4 _VoxelShaftLight;
 float4 _VoxelShaftDirection;
 // Set by AmbientHandler from the Ambience Preset. Shaft Ambient: rgb = brightness (nits) of the sky's ambient light that comes down shafts. It lights every face by its Natural Light
 float4 _VoxelShaftAmbient;
+// Set by ChunkLoader from Configurations (the Fullbright option). 1 = every surface is lit as if its natural and extra light were level 15
+float _VoxelFullbright;
 
 static const float VOXEL_LIGHT_DEFAULT_FALLOFF = 0.8;
 static const float DARK_ADAPTATION_EDGE_ON = 0.35;
@@ -100,7 +102,13 @@ float3 GetShaftLight(float3 fragPos, float naturalLight){
 // Inside caves, unlit surfaces near the camera also get Dark Adaptation, so a very dark outline of the cave is visible
 // Every surface also glows by the ambience's _VoxelLightAmbient, so faces no light reaches are not pitch black
 // Underground, surfaces that see the sky through a shaft are also lit by the Shaft Light, and every face reached by Natural Light by the Shaft Ambient
+// Fullbright treats every surface as natural and extra level 15: the Extra Light emission lights it even where the ambience gives no light (caves)
 void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 albedo, out float albedoMask, out float3 extraEmission, out float skyOcclusion){
+    if(_VoxelFullbright > 0.5){
+        natural = 1;
+        extra = 1;
+    }
+
     float extraLight = VoxelLightCurve(max(extra, GetMovingVoxelLight(fragPos)));
     float naturalLight = VoxelLightCurve(natural);
     float floorRoot = sqrt(saturate(_VoxelLightFloor));
@@ -115,7 +123,7 @@ void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 al
 // Ground Emission: up-facing blocks glow by their natural light (multiplied by _SkyLightMultiplier in the graph).
 // Goes through the same curve, so dim cave floors barely glow
 void VoxelLightGround_float(float natural, out float groundLight){
-    groundLight = VoxelLightCurve(natural);
+    groundLight = _VoxelFullbright > 0.5 ? 1 : VoxelLightCurve(natural);
 }
 // Same as VoxelLightShade, reading the raw Light UV of chunk meshes (x = natural level, y = extra level)
 void VoxelLightShadeUV_float(float4 lightUV, float3 fragPos, float3 albedo, out float albedoMask, out float3 extraEmission, out float skyOcclusion){

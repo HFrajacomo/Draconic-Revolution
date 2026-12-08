@@ -473,7 +473,11 @@ public class AmbientHandler : MonoBehaviour
 
         this.caveSampleTimer -= Time.deltaTime;
 
-        if(this.caveSampleTimer <= 0f){
+        // Fullbright lights every voxel as level 15, so the camera is never in a cave (exposure, fog and Dark Adaptation)
+        if(Configurations.FULLBRIGHT){
+            this.caveTarget = 0f;
+        }
+        else if(this.caveSampleTimer <= 0f){
             this.caveSampleTimer = CAVE_SAMPLE_INTERVAL;
 
             int level = Mathf.Max(

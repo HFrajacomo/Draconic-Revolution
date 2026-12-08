@@ -40,9 +40,6 @@
             "m_Id": "005c85b8dfc44388be3e97bb2ce18640"
         },
         {
-            "m_Id": "2a67cdc35a8740d58e7ee072729a498e"
-        },
-        {
             "m_Id": "0d617713f3484d469066400a7dad32dc"
         },
         {
@@ -1144,51 +1141,6 @@
     "m_Property": {
         "m_Id": "005c85b8dfc44388be3e97bb2ce18640"
     }
-}
-
-{
-    "m_SGVersion": 1,
-    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
-    "m_ObjectId": "2a67cdc35a8740d58e7ee072729a498e",
-    "m_Guid": {
-        "m_GuidSerialized": "14c9caea-6fc5-4ee1-90cb-c1a0acd2fc4d"
-    },
-    "promotedFromAssetID": "",
-    "promotedFromCategoryName": "",
-    "promotedOrdering": -1,
-    "m_Name": "_Fullbright",
-    "m_DefaultRefNameVersion": 1,
-    "m_RefNameGeneratedByDisplayName": "_Fullbright",
-    "m_DefaultReferenceName": "_Fullbright",
-    "m_OverrideReferenceName": "",
-    "m_GeneratePropertyBlock": true,
-    "m_UseCustomSlotLabel": false,
-    "m_CustomSlotLabel": "",
-    "m_DismissedVersion": 0,
-    "m_Precision": 0,
-    "overrideHLSLDeclaration": false,
-    "hlslDeclarationOverride": 0,
-    "hideConnector": false,
-    "m_Hidden": true,
-    "m_PerRendererData": false,
-    "m_customAttributes": [],
-    "m_Value": 0.0,
-    "m_FloatType": 0,
-    "m_LiteralFloatMode": false,
-    "m_RangeValues": {
-        "x": 0.0,
-        "y": 1.0
-    },
-    "m_SliderType": 0,
-    "m_SliderPower": 3.0,
-    "m_EnumType": 0,
-    "m_CSharpEnumString": "",
-    "m_EnumNames": [
-        "Default"
-    ],
-    "m_EnumValues": [
-        0
-    ]
 }
 
 {
@@ -2586,9 +2538,6 @@
         },
         {
             "m_Id": "005c85b8dfc44388be3e97bb2ce18640"
-        },
-        {
-            "m_Id": "2a67cdc35a8740d58e7ee072729a498e"
         },
         {
             "m_Id": "0d617713f3484d469066400a7dad32dc"

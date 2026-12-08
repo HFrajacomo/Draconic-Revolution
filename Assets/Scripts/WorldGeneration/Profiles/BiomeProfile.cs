@@ -14,8 +14,10 @@ public class BiomeProfile{
 	public string[] structureGroups;
 	public ClimateBoxProfile[] climate;
 	public DecorationRuleProfile[] decoration;
+	public CaveDecorationRuleProfile[] caveDecoration;
 	public BiomeRockProfile[] rocks;
 	public BiomeOutcropProfile[] outcrops;
+	public BiomePerlinWormCaveProfile[] perlinWormCaves;
 	public PlateauProfile plateau;
 	public FoliageRuleProfile[] foliage;
 	// Colors ("#RRGGBB") of the Foliage grass blades of the biome, from their root (base) to their tip. Client only, missing ones use defaults (see BiomeLoader)
@@ -52,6 +54,13 @@ public class BiomeRockProfile{
 [Serializable]
 public class BiomeOutcropProfile{
 	public string outcrop;
+	public float chance;
+}
+
+// Chance, from 0 to 1, that a worm of a PerlinWormCave type of PERLIN_WORM_CAVES.json exists when it starts in the biome (see PerlinWormSite)
+[Serializable]
+public class BiomePerlinWormCaveProfile{
+	public string type;
 	public float chance;
 }
 
@@ -103,4 +112,19 @@ public class DecorationRuleProfile{
 	public float[] width;
 	public int above;
 	public int below;
+}
+
+/*
+A rule of the biome's caveDecoration (see DecorateCavesJob): swaps the "replace" voxels on the listed "faces" of caves (FLOOR, CEILING and WALL) for "block".
+"depth" is how many voxels deep floors and ceilings are covered (1 to 4). "patch" works like in the decoration rules
+*/
+[Serializable]
+public class CaveDecorationRuleProfile{
+	public string[] faces;
+	public string[] replace;
+	public string block;
+	public int depth = 1;
+	public float[] patch;
+	public float patchStep;
+	public float patchYStep;
 }

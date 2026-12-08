@@ -115,32 +115,92 @@ public struct Noise3DData{
 	public float spread;
 }
 
-// Noise tunnels that carve the Underground
-public struct TunnelData{
-	public Noise3DData cave;
-	public float maskStep;
-	public float maskYStep;
-	public float maskThreshold;
-	public Noise3DData peak;
-	public float peakLogBase;
-	public float bandCenter;
-	public float bandWidth;
+// NoiseCaves of a layer: cheese chambers and spaghetti tubes, faded by the cave regions, depth and height (see GenerateNoiseCavesJob)
+public struct NoiseCaveData{
+	public bool fromGround;				// The top of a column is its height map (Surface, Hell) or the top of the layer (Underground)
+	public int topOffset;				// Caves start this many blocks from the top (negative is below it)
+	public int bottomLimit;				// Caves never dig at or below this height
+	public bool updateHeightMap;
+	public int keepAwayOffset;			// Blocks caves never dig into or next to, in the generation block buffer
+	public int keepAwayCount;
+
+	public bool hasDepthFade;
+	public SplineRef depthFade;			// Blocks below the top of the column -> weight of every carver
+	public bool hasHeightFade;
+	public SplineRef heightFade;		// Height -> weight of every carver
+
+	public float regionStep;			// Cave regions: where the cave mask fades the carvers in and out
+	public float regionYStep;
+	public float regionThreshold;
+	public float regionFade;
+
+	public bool hasCheese;
+	public float cheeseStep;
+	public float cheeseYStep;
+	public int cheeseOctaves;
+	public float cheeseSpread;
+	public float cheeseRegionInfluence;
+	public SplineRef cheeseThreshold;	// Height -> cheese value above which chambers are dug
+
+	public int spaghettiOffset;			// Spaghetti carvers of the layer, in WorldGenerationLoader.noiseCaveSpaghetti
+	public int spaghettiCount;
 }
 
-// Caves dug after decoration on Surface and Hell
-public struct CaveData{
-	public bool enabled;
-	public Noise3DData cave;
-	public float maskStep;
-	public float maskYStep;
-	public float maskThreshold;
-	public float lowerLimit;
-	public float upperLimit;
-	public int bottomLimit;
-	public int topOffset;
-	public bool updateHeightMap;
-	public int keepAwayOffset;		// Blocks caves never dig into or below, in the generation block buffer
+// A spaghetti carver of the NoiseCaves: tubes where two noises are both close to 0 (see GenerateNoiseCavesJob)
+public struct NoiseCaveSpaghettiData{
+	public float step;
+	public float yStep;
+	public float widthMin;
+	public float widthMax;
+	public float widthStep;
+	public float widthYStep;
+	public float regionInfluence;
+}
+
+// Where the worms of a PerlinWormCave type start
+public enum PerlinWormStart : byte{
+	GROUND,							// On the predicted Surface ground, diving into it (Surface only)
+	VOLUME							// At a random height inside the start layer
+}
+
+/*
+A type of PerlinWormCaves (see PERLIN_WORM_CAVES.json and SimulatePerlinWormsJob). Ranges are (min, max) and angles are in radians.
+Heights of VOLUME types are counted from the bottom of the start layer (negative ones are in the layer below), and the bounds of GROUND types from the start height
+*/
+public struct PerlinWormCaveData{
+	public ChunkDepthID layer;		// Layer the worms start in
+	public bool canDescend;			// Whether the worms may go into the layer below
+	public PerlinWormStart start;
+	public int cellSize;			// Side of the square cells of this type's grid, in blocks
+	public int2 count;				// Worms per cell, before the biome chance
+	public float2 startHeight;		// VOLUME only
+	public float2 bounds;			// Heights the worms are steered back between
+	public float2 length;			// Length of the path, in blocks
+	public float2 radius;
+	public float radiusStep;		// Frequency of the radius changes along the path
+	public float yScale;			// Height of the tunnel as a share of its width
+	public float floor;				// Share of the lower half of the tunnel that is dug. Lower makes flatter floors
+	public float diveAngle;			// GROUND only
+	public float diveLength;		// GROUND only
+	public float turn;				// Largest turn per block
+	public float turnStep;			// Frequency of the turns along the path
+	public float pitchTurn;			// Largest change of slope per block
+	public float pitchDamping;		// Share of the slope lost per block, which levels the worms out
+	public float maxPitch;
+	public float taper;				// Blocks over which the ends narrow
+	public float roughness;			// How far the noise moves the walls, as a share of the radius
+	public int2 branches;			// Branches per path
+	public int branchDepth;			// How many times branches may branch again
+	public float branchLengthScale;	// Length of a branch, as a share of the rest of its parent
+	public float branchRadiusScale;
+	public float roomEndChance;		// Chance of a room at the end of each path
+	public float roomJunctionChance;// Chance of a room where a branch starts
+	public float2 roomRadius;
+	public float roomYScale;
+	public float roomFloor;
+	public int keepAwayOffset;		// Voxels the worms never dig into or next to, in the generation block buffer
 	public int keepAwayCount;
+	public int maxReach;			// Farthest a voxel of a worm can be from its start, horizontally (see PerlinWormCaveProfile)
 }
 
 // A rock that replaces stone in deposits (see GenerateRocksJob)

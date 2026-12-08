@@ -396,8 +396,12 @@ public struct BuildChunkJob : IJobParallelFor{
     	else
     		neighborSeamless = objectSeamless[ushort.MaxValue-neighborBlock];
 
-    	if(thisBlock != neighborBlock || !thisSeamless || !neighborSeamless)
+    	if(!thisSeamless || !neighborSeamless)
     		return false;
+
+    	// Different leaves join like the same leaves: both would draw a face on the shared plane, and the wind moves both the same way, so they'd z-fight
+    	if(thisBlock != neighborBlock)
+    		return IsLeaves(thisBlock) && IsLeaves(neighborBlock);
 
     	// The state only splits seams between liquids, where it's the fluid level. The state of other seamless blocks (leaves, ice) isn't drawn,
     	// like the opt-out bit of leaves, and border voxels always read state 0
@@ -405,6 +409,11 @@ public struct BuildChunkJob : IJobParallelFor{
     		return thisState == neighborState;
 
     	return true;
+    }
+
+    // Blocks drawn with the Leaves material. Objects never are
+    private bool IsLeaves(int block){
+    	return block <= ushort.MaxValue/2 && blockMaterial[block] == ShaderIndex.LEAVES;
     }
 
     private bool Boolean(byte a){

@@ -47,6 +47,9 @@ public class ChunkLoader : MonoBehaviour
     private static readonly byte BUILD_UPDATE = 2;
     private static readonly byte BUILD_UPDATE_NOLIGHT = 4;
 
+    // Global of every voxel shader (see VoxelLightShade in VoxelLightIntensity.hlsl)
+    private static readonly int FULLBRIGHT_ID = Shader.PropertyToID("_VoxelFullbright");
+
     // Received from Server
     public float playerX;
     public float playerZ;
@@ -97,10 +100,11 @@ public class ChunkLoader : MonoBehaviour
     public FoliageRenderer foliage;
 
     // Anchor voxels of every chunk and their levels around the camera (see AnchorHandler)
+    // Only the Particle Emitters use them, so it's null while the Particles option is off
     [System.NonSerialized]
     public AnchorHandler anchors;
 
-    // Particles spawned from the Anchors near the camera (see ParticleEmissionHandler)
+    // Particles spawned from the Anchors near the camera (see ParticleEmissionHandler). Null while the Particles option is off
     private ParticleEmissionHandler particleEmission;
 
     // Chunk Building
@@ -161,8 +165,11 @@ public class ChunkLoader : MonoBehaviour
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
         this.foliage = new FoliageRenderer(this);
-        this.anchors = new AnchorHandler(this);
-        this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+        // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
+        if(Configurations.particlesOn){
+            this.anchors = new AnchorHandler(this);
+            this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+        }
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -245,6 +252,9 @@ public class ChunkLoader : MonoBehaviour
         DisposeItemShadows();
         DisposeFoliage();
         DisposeParticles();
+
+        // Globals outlive the scene, so the menus (character previews) are never fullbright
+        Shader.SetGlobalFloat(FULLBRIGHT_ID, 0f);
     }
 
     // Light calculations are also finished and started at the end of the frame, so more of them run per frame
@@ -396,8 +406,10 @@ public class ChunkLoader : MonoBehaviour
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions
-            this.anchors.Update();
-            this.particleEmission.Update();
+            if(this.particleEmission != null){
+                this.anchors.Update();
+                this.particleEmission.Update();
+            }
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();
@@ -438,11 +450,8 @@ public class ChunkLoader : MonoBehaviour
     }
 
     public void InitConfigurationFunctions(){
-        this.rend.rend.sharedMaterials[0].SetFloat("_Fullbright", Configurations.GetFullbright());
-        this.rend.rend.sharedMaterials[7].SetFloat("_Fullbright", Configurations.GetFullbright());
-
-        if(this.foliage != null)
-            this.foliage.SetFullbright(Configurations.GetFullbright());
+        // A global reaches every voxel, entity and particle shader at once, and never changes the material assets
+        Shader.SetGlobalFloat(FULLBRIGHT_ID, Configurations.GetFullbright());
     }
 
     // Moves all entities with SmoothMovement
@@ -638,7 +647,8 @@ public class ChunkLoader : MonoBehaviour
 
         // Animated Objects are referenced by their in-chunk position, so they're registered as soon as the voxels exist
         this.animatedObjects.OnChunkLoaded(chunk);
-        this.anchors.OnChunkLoaded(chunk);
+        if(this.anchors != null)
+            this.anchors.OnChunkLoaded(chunk);
 
         if(this.vfx.data.ContainsKey(cp))
             this.vfx.RemoveChunk(cp);

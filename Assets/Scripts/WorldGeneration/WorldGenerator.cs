@@ -45,6 +45,15 @@ public class WorldGenerator
     private Dictionary<int3, OutcropSite> outcropCache = new Dictionary<int3, OutcropSite>();
     private static readonly int OUTCROP_CACHE_LIMIT = 1024;          // Per outcrop
 
+    // PerlinWormCaves: worms of the cells that were already drawn, keyed by (type, cell x, cell z), since each type has its own grid (see PerlinWormSite)
+    private LruCache<int3, PerlinWormCell> perlinWormCache;
+    private List<int>[] perlinWormTypesByLayer;                      // Types whose worms may reach the chunks of each layer
+    private List<int3> perlinWormMissing = new List<int3>();
+    private HashSet<int3> perlinWormMissingSet = new HashSet<int3>();
+    private List<int3> perlinWormSingle = new List<int3>();
+    private List<PerlinWormSite> perlinWormSites = new List<PerlinWormSite>();
+    private List<int> perlinWormSiteCells = new List<int>();          // Index in the built list of the cell of every site
+
     // Native Noise Maps
     private NativeArray<byte> baseMap;
     private NativeArray<byte> erosionMap;
@@ -90,6 +99,22 @@ public class WorldGenerator
             this.slots[i] = new GenerationSlot();
 
         this.planner = new StructurePlanner(this.worldSeed, this.blendMap);
+
+        // A type reaches its start layer, and the layer below it when it can descend
+        PerlinWormCaveData[] types = WorldGenerationLoader.perlinWormCaveTypes;
+
+        this.perlinWormCache = new LruCache<int3, PerlinWormCell>(Constants.SERVER_PERLIN_WORM_CACHE_CELLS);
+        this.perlinWormTypesByLayer = new List<int>[Chunk.chunkMaxY+1];
+
+        for(int i=0; i < this.perlinWormTypesByLayer.Length; i++)
+            this.perlinWormTypesByLayer[i] = new List<int>();
+
+        for(int i=0; i < types.Length; i++){
+            this.perlinWormTypesByLayer[(int)types[i].layer].Add(i);
+
+            if(types[i].canDescend && (int)types[i].layer > 0)
+                this.perlinWormTypesByLayer[(int)types[i].layer - 1].Add(i);
+        }
     }
 
     /*
@@ -160,6 +185,9 @@ public class WorldGenerator
 
         for(int start=0; start < positions.Count; start += this.slots.Length){
             count = Mathf.Min(this.slots.Length, positions.Count - start);
+
+            // The worms of every cell the round needs are drawn together, before any chunk gathers them
+            PreparePerlinWormCells(positions, start, count);
 
             for(int i=0; i < count; i++)
                 ScheduleTerrain(this.slots[i], positions[start+i]);
@@ -596,7 +624,9 @@ public class WorldGenerator
                 job = NewOutcropsJob(slot, pos, site).Schedule(Chunk.chunkWidth, 1, job);
         }
 
-        job = NewCaveJob(slot, pos, ChunkDepthID.SURFACE, WorldGenerationLoader.surfaceCaves).Schedule(Chunk.chunkWidth, 2, job);
+        job = NewNoiseCavesJob(slot, pos, ChunkDepthID.SURFACE, in WorldGenerationLoader.surfaceNoiseCaves).Schedule(Chunk.chunkWidth/GenerateNoiseCavesJob.CELL, 1, job);
+        job = SchedulePerlinWormCaves(slot, pos, ChunkDepthID.SURFACE, WorldGenerationLoader.surfaceNoiseCaves.updateHeightMap, job);
+        job = ScheduleCaveDecoration(slot, pos, ChunkDepthID.SURFACE, job);
         slot.handle = NewRocksJob(slot, pos, ChunkDepthID.SURFACE).Schedule(Chunk.chunkWidth/GenerateRocksJob.CELL, 1, job);
     }
 
@@ -605,18 +635,16 @@ public class WorldGenerator
         PrepareBiomes(slot, pos, ChunkDepthID.UNDERGROUND);
 
         GenerateUndergroundChunkJob gucj = new GenerateUndergroundChunkJob{
-            pos = pos,
             blockData = slot.voxels,
             heightMap = slot.heightMap,
-            caveNoise = caveMap,
-            cavemaskNoise = maskMap,
-            peakNoise = peakMap,
-            tunnels = WorldGenerationLoader.tunnels,
             blocks = WorldGenerationLoader.GetBlocks(ChunkDepthID.UNDERGROUND)
         };
-        JobHandle job = gucj.Schedule(Chunk.chunkWidth, 2);
+        JobHandle job = gucj.Schedule(Chunk.chunkWidth, 4);
 
+        job = NewNoiseCavesJob(slot, pos, ChunkDepthID.UNDERGROUND, in WorldGenerationLoader.undergroundNoiseCaves).Schedule(Chunk.chunkWidth/GenerateNoiseCavesJob.CELL, 1, job);
+        job = SchedulePerlinWormCaves(slot, pos, ChunkDepthID.UNDERGROUND, WorldGenerationLoader.undergroundNoiseCaves.updateHeightMap, job);
         job = NewDecorationJob(slot, pos, ChunkDepthID.UNDERGROUND).Schedule(Chunk.chunkWidth, 4, job);
+        job = ScheduleCaveDecoration(slot, pos, ChunkDepthID.UNDERGROUND, job);
         slot.handle = NewRocksJob(slot, pos, ChunkDepthID.UNDERGROUND).Schedule(Chunk.chunkWidth/GenerateRocksJob.CELL, 1, job);
     }
 
@@ -633,8 +661,6 @@ public class WorldGenerator
             baseNoise = baseMap,
             erosionNoise = erosionMap,
             peakNoise = peakMap,
-            caveNoise = caveMap,
-            cavemaskNoise = maskMap,
             temperatureNoise = temperatureMap,
             warpNoise = warpMap,
             terrain = WorldGenerationLoader.hell,
@@ -646,7 +672,9 @@ public class WorldGenerator
         JobHandle job = ghcj.Schedule();
 
         job = NewDecorationJob(slot, pos, ChunkDepthID.HELL, buildRim).Schedule(Chunk.chunkWidth, 4, job);
-        slot.handle = NewCaveJob(slot, pos, ChunkDepthID.HELL, WorldGenerationLoader.hellCaves).Schedule(Chunk.chunkWidth, 2, job);
+        job = NewNoiseCavesJob(slot, pos, ChunkDepthID.HELL, in WorldGenerationLoader.hellNoiseCaves).Schedule(Chunk.chunkWidth/GenerateNoiseCavesJob.CELL, 1, job);
+        job = SchedulePerlinWormCaves(slot, pos, ChunkDepthID.HELL, WorldGenerationLoader.hellNoiseCaves.updateHeightMap, job);
+        slot.handle = ScheduleCaveDecoration(slot, pos, ChunkDepthID.HELL, job);
     }
 
     // Generates chunks for the Core Layer
@@ -696,6 +724,46 @@ public class WorldGenerator
         return rim && fluid;
     }
 
+    /*
+    Covers the floors, walls and ceilings of the chunk's caves with its biomes' caveDecoration (see DecorateCavesJob). Runs after both cave systems.
+    Returns the dependency unchanged when no biome the chunk's columns can have has cave rules
+    */
+    private JobHandle ScheduleCaveDecoration(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, JobHandle dependency){
+        bool blend = WorldGenerationLoader.BlendsBiomeBorders(layer);
+
+        if(!HasCaveDecoration(in slot.neighborhood, blend))
+            return dependency;
+
+        return new DecorateCavesJob{
+            blockData = slot.voxels,
+            patchNoise = patchMap,
+            blendNoise = blendMap,
+            rules = BiomeLoader.rules,
+            biomeCaveRules = BiomeLoader.biomeCaveRules,
+            ruleBlocks = BiomeLoader.ruleBlocks,
+            pos = pos,
+            biomes = slot.neighborhood,
+            blendBiomes = blend,
+            requireCover = layer == ChunkDepthID.SURFACE,
+            fluid = WorldGenerationLoader.GetBlocks(layer).fluid
+        }.Schedule(Chunk.chunkWidth, 4, dependency);
+    }
+
+    // Whether any biome the chunk's columns can have has cave rules: the 3x3 biomes when the layer blends its borders, else the chunk's own
+    private bool HasCaveDecoration(in BiomeNeighborhood n, bool blend){
+        if(!blend)
+            return BiomeLoader.HasCaveDecoration(n.xz);
+
+        for(int dx=-1; dx <= 1; dx++){
+            for(int dz=-1; dz <= 1; dz++){
+                if(BiomeLoader.HasCaveDecoration(n.Get(dx, dz)))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     // Decorates a chunk with its biomes' decoration rules (see DecorateChunkJob)
     private DecorateChunkJob NewDecorationJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, bool buildRim=false){
         return new DecorateChunkJob{
@@ -743,8 +811,9 @@ public class WorldGenerator
         };
     }
 
-    private GenerateCaveJob NewCaveJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, CaveData caves){
-        return new GenerateCaveJob{
+    // Digs the NoiseCaves of a chunk (see GenerateNoiseCavesJob). Schedule it with Chunk.chunkWidth/GenerateNoiseCavesJob.CELL indices
+    private GenerateNoiseCavesJob NewNoiseCavesJob(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, in NoiseCaveData caves){
+        return new GenerateNoiseCavesJob{
             pos = pos,
             blockData = slot.voxels,
             heightMap = slot.heightMap,
@@ -752,8 +821,283 @@ public class WorldGenerator
             cavemaskNoise = maskMap,
             caves = caves,
             blocks = WorldGenerationLoader.GetBlocks(layer),
-            blockBuffer = WorldGenerationLoader.blockBuffer
+            spaghetti = WorldGenerationLoader.noiseCaveSpaghetti,
+            blockBuffer = WorldGenerationLoader.blockBuffer,
+            splines = WorldGenerationLoader.splines
         };
+    }
+
+    /*
+    Digs the PerlinWormCaves that reach a chunk (see CarvePerlinWormCavesJob). Returns the dependency unchanged when no worm reaches it.
+    updateHeightMap is the layer's noiseCaves.updateHeightMap, the setting of whether its height map follows its caves
+    */
+    private JobHandle SchedulePerlinWormCaves(GenerationSlot slot, ChunkPos pos, ChunkDepthID layer, bool updateHeightMap, JobHandle dependency){
+        GatherPerlinWormSegments(pos, slot.perlinWormSegments);
+
+        if(slot.perlinWormSegments.Length == 0)
+            return dependency;
+
+        return new CarvePerlinWormCavesJob{
+            pos = pos,
+            blockData = slot.voxels,
+            heightMap = slot.heightMap,
+            segments = slot.perlinWormSegments.AsArray(),
+            types = WorldGenerationLoader.perlinWormCaves,
+            blockBuffer = WorldGenerationLoader.blockBuffer,
+            caveNoise = caveMap,
+            blocks = WorldGenerationLoader.GetBlocks(layer),
+            updateHeightMap = updateHeightMap
+        }.Schedule(Chunk.chunkWidth, 1, dependency);
+    }
+
+    // Draws the worms of every cell that the chunks of a terrain round need and that aren't cached yet, all in one job
+    private void PreparePerlinWormCells(List<ChunkPos> positions, int start, int count){
+        ChunkPos pos;
+        int4 range;
+        int3 key;
+
+        if(WorldGenerationLoader.perlinWormCaveTypes.Length == 0)
+            return;
+
+        this.perlinWormMissing.Clear();
+        this.perlinWormMissingSet.Clear();
+
+        for(int i=start; i < start+count; i++){
+            pos = positions[i];
+
+            foreach(int type in this.perlinWormTypesByLayer[pos.y]){
+                range = PerlinWormCellRange(pos, type);
+
+                for(int x=range.x; x <= range.z; x++){
+                    for(int z=range.y; z <= range.w; z++){
+                        key = new int3(type, x, z);
+
+                        if(!this.perlinWormCache.Contains(key) && this.perlinWormMissingSet.Add(key))
+                            this.perlinWormMissing.Add(key);
+                    }
+                }
+            }
+        }
+
+        if(this.perlinWormMissing.Count > 0)
+            BuildPerlinWormCells(this.perlinWormMissing);
+    }
+
+    // Cells of a type's grid (min x, min z, max x, max z) whose worms may reach a chunk
+    private int4 PerlinWormCellRange(ChunkPos pos, int type){
+        PerlinWormCaveData data = WorldGenerationLoader.perlinWormCaveTypes[type];
+        int x0 = pos.x*Chunk.chunkWidth;
+        int z0 = pos.z*Chunk.chunkWidth;
+
+        return new int4(FloorDiv(x0 - data.maxReach, data.cellSize), FloorDiv(z0 - data.maxReach, data.cellSize),
+                        FloorDiv(x0 + Chunk.chunkWidth-1 + data.maxReach, data.cellSize), FloorDiv(z0 + Chunk.chunkWidth-1 + data.maxReach, data.cellSize));
+    }
+
+    // Worms of a cell, drawing them if they aren't cached. Cells are drawn again after being evicted, which gives the same worms
+    private PerlinWormCell GetPerlinWormCell(int3 key){
+        PerlinWormCell cell;
+
+        if(this.perlinWormCache.TryGet(key, out cell))
+            return cell;
+
+        this.perlinWormSingle.Clear();
+        this.perlinWormSingle.Add(key);
+        BuildPerlinWormCells(this.perlinWormSingle);
+
+        this.perlinWormCache.TryGet(key, out cell);
+        return cell ?? PerlinWormCell.EMPTY;
+    }
+
+    /*
+    Draws the worms of a list of cells (keyed by type, cell x and cell z) and caches them. The sites are found here, since they need the biomes
+    and the predicted ground, and their paths are drawn by the SimulatePerlinWormsJob
+    */
+    private void BuildPerlinWormCells(List<int3> keys){
+        PerlinWormCaveData data;
+        PerlinWormSite site;
+        uint cellSeed;
+        int count;
+
+        this.perlinWormSites.Clear();
+        this.perlinWormSiteCells.Clear();
+
+        for(int k=0; k < keys.Count; k++){
+            data = WorldGenerationLoader.perlinWormCaveTypes[keys[k].x];
+            cellSeed = PerlinWormSite.CellSeed(keys[k].yz, keys[k].x, this.worldSeed);
+            count = PerlinWormSite.Count(cellSeed, in data);
+
+            for(int i=0; i < count; i++){
+                if(!CreatePerlinWormSite(keys[k], cellSeed, i, in data, out site))
+                    continue;
+
+                this.perlinWormSites.Add(site);
+                this.perlinWormSiteCells.Add(k);
+            }
+        }
+
+        if(this.perlinWormSites.Count == 0){
+            for(int k=0; k < keys.Count; k++)
+                this.perlinWormCache.Put(keys[k], PerlinWormCell.EMPTY);
+            return;
+        }
+
+        NativeArray<PerlinWormSite> sites = new NativeArray<PerlinWormSite>(this.perlinWormSites.ToArray(), Allocator.TempJob);
+        NativeArray<int2> ranges = new NativeArray<int2>(sites.Length, Allocator.TempJob);
+        NativeList<PerlinWormSegment> segments = new NativeList<PerlinWormSegment>(sites.Length*256, Allocator.TempJob);
+
+        new SimulatePerlinWormsJob{
+            sites = sites,
+            types = WorldGenerationLoader.perlinWormCaves,
+            caveNoise = caveMap,
+            segments = segments,
+            ranges = ranges
+        }.Run();
+
+        // Sites were added cell by cell, so the worms of a cell are next to each other
+        int siteIndex = 0;
+
+        for(int k=0; k < keys.Count; k++){
+            int first = siteIndex;
+
+            while(siteIndex < this.perlinWormSiteCells.Count && this.perlinWormSiteCells[siteIndex] == k)
+                siteIndex++;
+
+            this.perlinWormCache.Put(keys[k], first == siteIndex ? PerlinWormCell.EMPTY : NewPerlinWormCell(segments, ranges, first, siteIndex));
+        }
+
+        sites.Dispose();
+        ranges.Dispose();
+        segments.Dispose();
+    }
+
+    // Copies the worms of sites [first, end) into a cache entry, with the box around each worm
+    private PerlinWormCell NewPerlinWormCell(NativeList<PerlinWormSegment> segments, NativeArray<int2> ranges, int first, int end){
+        int total = 0;
+        int offset = 0;
+        int2[] worms = new int2[end - first];
+        float3[] boundsMin = new float3[end - first];
+        float3[] boundsMax = new float3[end - first];
+        PerlinWormSegment[] cellSegments;
+        PerlinWormSegment segment;
+        float2 extent;
+        float3 reach;
+
+        for(int i=first; i < end; i++)
+            total += ranges[i].y;
+
+        cellSegments = new PerlinWormSegment[total];
+
+        for(int i=first; i < end; i++){
+            NativeArray<PerlinWormSegment>.Copy(segments.AsArray(), ranges[i].x, cellSegments, offset, ranges[i].y);
+            worms[i-first] = new int2(offset, ranges[i].y);
+            boundsMin[i-first] = new float3(float.MaxValue);
+            boundsMax[i-first] = new float3(float.MinValue);
+
+            for(int s=offset; s < offset + ranges[i].y; s++){
+                segment = cellSegments[s];
+                extent = segment.Extent(WorldGenerationLoader.perlinWormCaveTypes[segment.type].roughness);
+                reach = new float3(extent.x, extent.y, extent.x);
+
+                boundsMin[i-first] = math.min(boundsMin[i-first], segment.center - reach);
+                boundsMax[i-first] = math.max(boundsMax[i-first], segment.center + reach);
+            }
+
+            offset += ranges[i].y;
+        }
+
+        return new PerlinWormCell(cellSegments, worms, boundsMin, boundsMax);
+    }
+
+    /*
+    Start of a worm of a cell, or false if it doesn't exist: when it fails the chance of the biome at its start, or when a GROUND worm would start
+    at or below the sea. Everything comes from the world seed, the cell, the biomes and the predicted ground, never from generated chunks
+    */
+    private bool CreatePerlinWormSite(int3 key, uint cellSeed, int index, in PerlinWormCaveData data, out PerlinWormSite site){
+        uint seed = PerlinWormSite.WormSeed(cellSeed, index);
+        float x = key.y*data.cellSize + PerlinWormSite.Random(seed, PerlinWormSite.SALT_X)*data.cellSize;
+        float z = key.z*data.cellSize + PerlinWormSite.Random(seed, PerlinWormSite.SALT_Z)*data.cellSize;
+        float layerBase = (int)data.layer * Chunk.chunkDepth;
+        byte biome = GetBiome(FloorDiv((int)math.floor(x), Chunk.chunkWidth), FloorDiv((int)math.floor(z), Chunk.chunkWidth), data.layer);
+        float[] chances = BiomeLoader.GetBiome(biome).perlinWormCaveChances;
+        float startHeight, low, high;
+
+        site = new PerlinWormSite();
+
+        if(chances == null || PerlinWormSite.Random(seed, PerlinWormSite.SALT_ROLL) >= chances[key.x])
+            return false;
+
+        if(data.start == PerlinWormStart.GROUND){
+            // The top voxel of the ground, like the outcrops read it (see IsDryGround)
+            startHeight = math.ceil(SurfaceGround(x, z)) - 1f;
+
+            if(startHeight <= WorldGenerationLoader.surface.seaLevel)
+                return false;
+
+            low = layerBase + startHeight + data.bounds.x;
+            high = layerBase + startHeight + data.bounds.y;
+        }
+        else{
+            startHeight = math.lerp(data.startHeight.x, data.startHeight.y, PerlinWormSite.Random(seed, PerlinWormSite.SALT_HEIGHT));
+            low = layerBase + data.bounds.x;
+            high = layerBase + data.bounds.y;
+        }
+
+        site = new PerlinWormSite{
+            type = key.x,
+            seed = seed,
+            start = new float3(x, layerBase + startHeight, z),
+            yaw = 2f*math.PI*PerlinWormSite.Random(seed, PerlinWormSite.SALT_YAW),
+            length = math.lerp(data.length.x, data.length.y, PerlinWormSite.Random(seed, PerlinWormSite.SALT_LENGTH)),
+            low = low,
+            high = high,
+            minY = data.canDescend ? layerBase - Chunk.chunkDepth : layerBase,
+            maxY = layerBase + Chunk.chunkDepth
+        };
+
+        return true;
+    }
+
+    // Segments of every worm that reach a chunk, from the boxes of the worms and then of their segments
+    private void GatherPerlinWormSegments(ChunkPos pos, NativeList<PerlinWormSegment> output){
+        float3 boxMin = new float3(pos.x*Chunk.chunkWidth, pos.y*Chunk.chunkDepth, pos.z*Chunk.chunkWidth);
+        float3 boxMax = boxMin + new float3(Chunk.chunkWidth, Chunk.chunkDepth, Chunk.chunkWidth);
+        PerlinWormCell cell;
+        PerlinWormSegment segment;
+        float2 extent;
+        float3 reach;
+        float roughness;
+        int4 range;
+
+        output.Clear();
+
+        foreach(int type in this.perlinWormTypesByLayer[pos.y]){
+            range = PerlinWormCellRange(pos, type);
+            roughness = WorldGenerationLoader.perlinWormCaveTypes[type].roughness;
+
+            for(int x=range.x; x <= range.z; x++){
+                for(int z=range.y; z <= range.w; z++){
+                    cell = GetPerlinWormCell(new int3(type, x, z));
+
+                    for(int w=0; w < cell.worms.Length; w++){
+                        if(!Overlaps(cell.boundsMin[w], cell.boundsMax[w], boxMin, boxMax))
+                            continue;
+
+                        for(int s=cell.worms[w].x; s < cell.worms[w].x + cell.worms[w].y; s++){
+                            segment = cell.segments[s];
+                            extent = segment.Extent(roughness);
+                            reach = new float3(extent.x, extent.y, extent.x);
+
+                            if(Overlaps(segment.center - reach, segment.center + reach, boxMin, boxMax))
+                                output.Add(segment);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool Overlaps(float3 minA, float3 maxA, float3 minB, float3 maxB){
+        return math.all(minA < maxB) && math.all(maxA > minB);
     }
 
     // Turns stone into rock deposits (see GenerateRocksJob). Surface chunks also need the Underground biomes, since their bottom blends into them

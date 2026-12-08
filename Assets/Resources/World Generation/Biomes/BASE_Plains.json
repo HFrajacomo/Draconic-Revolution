@@ -97,5 +97,10 @@ Its biome code is 0, its position in BIOME_LIST. Chunks save and send that code,
         {"outcrop": "LIMESTONE_TOWERS", "chance": 0.25},
         {"outcrop": "GABBRO_TOR", "chance": 0.08},
         {"outcrop": "STONE_BOULDER", "chance": 0.5}
+    ],
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "CAVE_ENTRANCES", "chance": 0.4}
     ]
 }

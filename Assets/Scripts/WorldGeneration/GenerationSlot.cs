@@ -14,6 +14,7 @@ public class GenerationSlot{
 	public NativeArray<float> heightMap;
 	public NativeArray<float> auxMap; // Ceiling Map in Hell, Bottom Map in Core and Ground Map in Surface (see ProtoChunk.groundMap)
 	public NativeArray<float> rimHeightMap; // Heights around a Hell chunk, for fluid rims (see HellRim)
+	public NativeList<PerlinWormSegment> perlinWormSegments; // PerlinWormCave segments that reach the chunk (see WorldGenerator.GatherPerlinWormSegments)
 
 	public JobHandle handle;
 	public ChunkPos pos;
@@ -27,6 +28,7 @@ public class GenerationSlot{
 		this.heightMap = new NativeArray<float>(MAP_SIZE, Allocator.Persistent);
 		this.auxMap = new NativeArray<float>(MAP_SIZE, Allocator.Persistent);
 		this.rimHeightMap = new NativeArray<float>(HellRim.MapSize(), Allocator.Persistent);
+		this.perlinWormSegments = new NativeList<PerlinWormSegment>(256, Allocator.Persistent);
 	}
 
 	// Prepares the slot to generate the terrain of a chunk
@@ -38,6 +40,7 @@ public class GenerationSlot{
 		Clear(this.heightMap);
 		Clear(this.auxMap);
 		Clear(this.rimHeightMap);
+		this.perlinWormSegments.Clear();
 	}
 
 	// Waits for the terrain jobs and copies the result into a ProtoChunk
@@ -64,6 +67,7 @@ public class GenerationSlot{
 		this.heightMap.Dispose();
 		this.auxMap.Dispose();
 		this.rimHeightMap.Dispose();
+		this.perlinWormSegments.Dispose();
 	}
 
 	private static unsafe void Clear<T>(NativeArray<T> array) where T : struct{

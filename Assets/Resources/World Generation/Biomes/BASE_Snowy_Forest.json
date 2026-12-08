@@ -89,6 +89,33 @@ Its biome code is 8, its position in BIOME_LIST. Chunks save and send that code,
     ],
 
     /*
+    Cave decoration: rules applied after the caves are dug (NoiseCaves and PerlinWormCaves), on the voxels that touch cave air. The first matching rule wins.
+        "faces":    FLOOR (cave air above), CEILING (cave air below) and WALL (cave air on a side). On the Surface, air open to the sky isn't cave air, so entrance mouths keep their ground
+        "depth":    how many voxels deep floors and ceilings are covered (1 to 4, default 1). Walls are always one voxel deep
+        "replace":  voxels that are covered, and "block" is the voxel they become
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max], like the decoration rules. Rules without it cover every face.
+    Stone should stay the main voxel of the caves, so these patches cover about a third of the cave faces
+    */
+    "caveDecoration": [
+        {
+            "faces": ["FLOOR", "WALL", "CEILING"],      // Faces of the caves that are covered
+            "replace": ["BASE_Stone", "BASE_Dirt"],     // Voxels that are covered
+            "block": "BASE_Ice",                        // Voxel they become
+            "patch": [0.1, 0.18],                       // About 9% of the cave faces, in the middle of the snow patches
+            "patchStep": 0.0799,                        // Frequency of the patch noise. Higher makes smaller patches
+            "patchYStep": 1.279                         // How much the patch noise changes with height
+        },
+        {
+            "faces": ["FLOOR", "WALL", "CEILING"],      // Faces of the caves that are covered
+            "replace": ["BASE_Stone", "BASE_Dirt"],     // Voxels that are covered
+            "block": "BASE_Snow",                       // Voxel they become
+            "patch": [0, 0.28],                         // About 23% of the cave faces, around the ice
+            "patchStep": 0.0799,                        // Frequency of the patch noise. Higher makes smaller patches
+            "patchYStep": 1.279                         // How much the patch noise changes with height
+        }
+    ],
+
+    /*
     Foliage rules, tried in order after the structures (see FoliageGenerator). Each one places "block" on top of the column's top ground voxel
     when that voxel is listed in "on" and the voxel above it is air, so gravel patches, trunks and seas never get any. The first rule that places its block wins.
         density:        share of that ground that gets the block, the same everywhere. Rules with patches use the four values below instead
@@ -117,5 +144,10 @@ Its biome code is 8, its position in BIOME_LIST. Chunks save and send that code,
     // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
     "outcrops": [
         {"outcrop": "STONE_BOULDER", "chance": 0.53}
+    ],
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "CAVE_ENTRANCES", "chance": 0.5}
     ]
 }

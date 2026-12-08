@@ -47,24 +47,32 @@ Its biome code is 12, its position in BIOME_LIST. Chunks save and send that code
                         Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
     "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
     */
-    "decoration": [
+    "decoration": [],                                       // Snow and ice cover the caves with the caveDecoration below, which also reaches the walls
+
+    /*
+    Cave decoration: rules applied after the caves are dug (NoiseCaves and PerlinWormCaves), on the voxels that touch cave air. The first matching rule wins.
+        "faces":    FLOOR (cave air above), CEILING (cave air below) and WALL (cave air on a side). On the Surface, air open to the sky isn't cave air, so entrance mouths keep their ground
+        "depth":    how many voxels deep floors and ceilings are covered (1 to 4, default 1). Walls are always one voxel deep
+        "replace":  voxels that are covered, and "block" is the voxel they become
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max], like the decoration rules. Rules without it cover every face.
+    Stone should stay the main voxel of the caves, so these patches cover about a third of the cave faces
+    */
+    "caveDecoration": [
         {
-            "type": "REPLACE",                              // Swaps the replaced voxels for the block
-            "patch": [0.1, 0.2],                            // Only where the patch noise is within [min, max]
-            "patchStep": 0.0799,                            // Frequency of the patch noise. Higher makes smaller patches
-            "patchYStep": 1.279,                            // How much the patch noise changes with height
-            "replace": ["BASE_Stone"],                      // Voxels that are replaced
-            "block": "BASE_Ice",                            // Voxel they become
-            "exposedOnly": true                             // Whether only voxels touching air above or below are replaced
+            "faces": ["FLOOR", "WALL", "CEILING"],      // Faces of the caves that are covered
+            "replace": ["BASE_Stone"],                  // Voxels that are covered
+            "block": "BASE_Ice",                        // Voxel they become
+            "patch": [0.1, 0.18],                       // About 9% of the cave faces, in the middle of the snow patches
+            "patchStep": 0.0799,                        // Frequency of the patch noise. Higher makes smaller patches
+            "patchYStep": 1.279                         // How much the patch noise changes with height
         },
         {
-            "type": "REPLACE",                              // Swaps the replaced voxels for the block
-            "patch": [-0.33, 1],                            // Only where the patch noise is within [min, max]
-            "patchStep": 0.0799,                            // Frequency of the patch noise. Higher makes smaller patches
-            "patchYStep": 1.279,                            // How much the patch noise changes with height
-            "replace": ["BASE_Stone"],                      // Voxels that are replaced
-            "block": "BASE_Snow",                           // Voxel they become
-            "exposedOnly": true                             // Whether only voxels touching air above or below are replaced
+            "faces": ["FLOOR", "WALL", "CEILING"],      // Faces of the caves that are covered
+            "replace": ["BASE_Stone"],                  // Voxels that are covered
+            "block": "BASE_Snow",                       // Voxel they become
+            "patch": [0, 0.28],                         // About 23% of the cave faces, around the ice
+            "patchStep": 0.0799,                        // Frequency of the patch noise. Higher makes smaller patches
+            "patchYStep": 1.279                         // How much the patch noise changes with height
         }
     ],
 
@@ -72,5 +80,10 @@ Its biome code is 12, its position in BIOME_LIST. Chunks save and send that code
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.04},
         {"block": "BASE_Limestone", "amount": 0.03}
+    ],
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "WINDING_PASSAGES", "chance": 0.8}
     ]
 }

@@ -19,6 +19,7 @@ Both are loaded only by the client (`AnchorLoader` and `ParticleEmissionLoader`)
   - For each particle, 8 random spawn points are compared and the best one is used: the one the player will see best when the particle reaches about eye level, taking into account where the camera will be by then (inside the horizontal view first, then at a distance of 4 to 14 blocks).
   - Particles fall, so each one starts just under the bottom of the column of Anchor voxels its spawn point is part of. A leaf sampled in the middle of a canopy falls from the canopy's underside, never from inside the leaves. `exposedFace` only decides which voxels *count*.
   - Particles only spawn from voxels in chunks of the emitter's biomes.
+- **Particles option.** The Video option **Particles** (`Configurations.particlesOn`, on by default) is read when a game session starts. When it's off, the `ChunkLoader` creates neither the `AnchorHandler` nor the `ParticleEmissionHandler`, so no chunk is scanned for Anchors and nothing is emitted. Code that uses `ChunkLoader.anchors` must handle it being null.
 - **Cost.** Each level has its own rate and particle cap, so a huge forest costs no more than the top level allows. While an emitter has 60% or more of its cap alive, particles behind the camera and further than `radius` are faded out early, so the cap goes to particles in view.
 
 ## Step 1: Register and create the Anchor

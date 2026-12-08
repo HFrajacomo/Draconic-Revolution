@@ -72,6 +72,8 @@ public class ShaderLoader : BaseLoader {
 		Shader.SetGlobalVector("_VoxelShaftDirection", Vector3.up);
 		Shader.SetGlobalVector("_VoxelShaftAmbient", Vector4.zero);
 		Shader.SetGlobalFloat("_ExtraLightIntensity", EXTRA_LIGHT_INTENSITY);
+		// Driven by ChunkLoader from Configurations when the game starts, so the menus are never fullbright
+		Shader.SetGlobalFloat("_VoxelFullbright", 0f);
 	}
 
 	private void InitDamageDecals(){

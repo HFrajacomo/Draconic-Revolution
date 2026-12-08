@@ -393,7 +393,8 @@ public class Client
 				c.metadata.SetHP(x, y, z, hp);
 				c.data.CalculateHeightMap(x, z);
 				this.cl.animatedObjects.OnVoxelChanged(c, x, y, z, blockCode, state);
-				this.cl.anchors.OnVoxelChanged(c);
+				if(this.cl.anchors != null)
+					this.cl.anchors.OnVoxelChanged(c);
 				this.cl.AddToUpdate(pos);
 				ReloadNeighbors(pos, GetReloadMask(pos, x, y, z));
 				break;
@@ -402,7 +403,8 @@ public class Client
 				c.metadata.Reset(x,y,z);
 				c.data.CalculateHeightMap(x, z);
 				this.cl.animatedObjects.OnVoxelChanged(c, x, y, z, 0, ushort.MaxValue);
-				this.cl.anchors.OnVoxelChanged(c);
+				if(this.cl.anchors != null)
+					this.cl.anchors.OnVoxelChanged(c);
 				this.cl.AddToUpdate(pos);
 				ReloadNeighbors(pos, GetReloadMask(pos, x, y, z));
 				break;
@@ -411,7 +413,8 @@ public class Client
 				c.metadata.SetState(x, y, z, state);
 				c.metadata.SetHP(x, y, z, hp);
 				this.cl.animatedObjects.OnVoxelChanged(c, x, y, z, blockCode, state);
-				this.cl.anchors.OnVoxelChanged(c);
+				if(this.cl.anchors != null)
+					this.cl.anchors.OnVoxelChanged(c);
 				this.cl.AddToUpdate(pos);
 				break;
 			default:
@@ -441,7 +444,8 @@ public class Client
 			c.metadata.SetState(x, y, z, NetDecoder.ReadUshort(data, offset+4));
 			c.metadata.SetHP(x, y, z, NetDecoder.ReadUshort(data, offset+6));
 			this.cl.animatedObjects.OnVoxelChanged(c, x, y, z, NetDecoder.ReadUshort(data, offset+2), NetDecoder.ReadUshort(data, offset+4));
-			this.cl.anchors.OnVoxelChanged(c);
+			if(this.cl.anchors != null)
+				this.cl.anchors.OnVoxelChanged(c);
 
 			this.cachedColumns[x*Chunk.chunkWidth+z] = true;
 			reloadMask |= GetReloadMask(pos, x, y, z);

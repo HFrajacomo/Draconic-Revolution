@@ -196,7 +196,8 @@ public static class Compression{
 
 		PinnedArray<ushort> blocks = PinnedArray<ushort>.Pin(c.data.GetData());
 
-		// Uniform metadata is expanded into the scratch buffers instead of the chunk
+		// Uniform metadata is expanded into the scratch buffers instead of the chunk.
+		// Full HP is written as a single value, so HP compresses to a single run when no voxel is damaged
 		c.metadata.CopyHPTo(hpScratch);
 		c.metadata.CopyStateTo(stateScratch);
 
@@ -223,7 +224,11 @@ public static class Compression{
 			writtenBytes = stateWritten
 		};
 
-		JobHandle.CombineDependencies(blockJob.Schedule(), hpJob.Schedule(), stateJob.Schedule()).Complete();
+		NormalizeHPJob hpNormalize = new NormalizeHPJob{
+			data = hpScratch
+		};
+
+		JobHandle.CombineDependencies(blockJob.Schedule(), hpJob.Schedule(hpNormalize.Schedule()), stateJob.Schedule()).Complete();
 
 		blocks.Release();
 
@@ -278,7 +283,12 @@ public static class Compression{
 			result = stateUniform
 		};
 
-		JobHandle hpHandle = hpCheck.Schedule(hpJob.Schedule());
+		NormalizeHPJob hpNormalize = new NormalizeHPJob{
+			data = hpScratch
+		};
+
+		// Older saves mix both values of full HP. Normalized, an undamaged chunk keeps a uniform HP
+		JobHandle hpHandle = hpCheck.Schedule(hpNormalize.Schedule(hpJob.Schedule()));
 		JobHandle stateHandle = stateCheck.Schedule(stateJob.Schedule());
 
 		JobHandle.CombineDependencies(blockJob.Schedule(), hpHandle, stateHandle).Complete();
@@ -647,6 +657,23 @@ public struct CompressionJob : IJob{
 	private void WriteShort(ushort data, int pos){
 		buffer[pos] = (byte)(data >> 8);
 		buffer[pos+1] = (byte)data;
+	}
+}
+
+
+/*
+Full HP is ushort.MaxValue, but 0 also means full HP (a voxel at 0 HP breaks, so it's never a live value). Older saves and structure files use 0,
+so both are turned into ushort.MaxValue: an undamaged chunk then has a single HP value, which compresses to a single run
+*/
+[BurstCompile]
+public struct NormalizeHPJob : IJob{
+	public NativeArray<ushort> data;
+
+	public void Execute(){
+		for(int i=0; i < data.Length; i++){
+			if(data[i] == 0)
+				data[i] = ushort.MaxValue;
+		}
 	}
 }
 

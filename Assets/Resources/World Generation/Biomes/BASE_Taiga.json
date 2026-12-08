@@ -102,5 +102,10 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
     // Chance, from 0 to 1, that each cell of an outcrop's grid (its cellSize in Generation/OUTCROPS) has one, when it falls in this biome. Each outcrop rolls on its own, so they don't need to add up to 1 or less
     "outcrops": [
         {"outcrop": "STONE_BOULDER", "chance": 0.5}
+    ],
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "CAVE_ENTRANCES", "chance": 0.5}
     ]
 }

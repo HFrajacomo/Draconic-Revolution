@@ -50,6 +50,8 @@ Instead of storing every single individual block in memory, **we check if a bloc
 
 The blocks, HP and States of a chunk are compressed (and decompressed) in parallel, straight from the chunk data, and are stored one after the other right after the chunk header.
 
+**Full HP is always `65535` (`ushort.MaxValue`).** Every run costs 4 bytes, so an undamaged chunk must have a single HP value to compress into a single run. Generation starts every chunk at full HP. Structures place full HP too: structure files store it as 0, which `Structure.SetupAfterSerialize` turns into `65535`. Broken and replaced voxels go back to full HP (`VoxelMetadata.Reset`). 0 still reads as full HP, since a voxel at 0 HP breaks, so older saves load normally. `NormalizeHPJob` turns their 0s into `65535` when a chunk is compressed or decompressed, so their chunks shrink the next time they are saved. Before this, every ore vein, patch and tree left 0s among the `65535`s, and HP took about 40% of every chunk. The same compression is used to send chunks to the clients, so this also applies to the network.
+
 ## Write-Behind Saving
 
 Saving a chunk (`RegionFileHandler.SaveChunk`) doesn't write it to disk right away. The chunk is queued and the Server writes queued chunks every tick, under the `SERVER_CHUNK_SAVE_BUDGET_MS` time budget. A chunk saved many times before being written is only written once, with its latest data, since it's only compressed when written.

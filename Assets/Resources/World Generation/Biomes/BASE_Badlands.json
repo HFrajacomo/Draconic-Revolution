@@ -140,5 +140,10 @@ Its biome code is 22, its position in BIOME_LIST. Chunks save and send that code
     "plateau": {
         "height": 205,
         "ease": 8
-    }
+    },
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "CAVE_ENTRANCES", "chance": 0.6}
+    ]
 }

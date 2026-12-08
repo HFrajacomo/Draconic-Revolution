@@ -53,5 +53,10 @@ Its biome code is 9, its position in BIOME_LIST. Chunks save and send that code,
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.06},
         {"block": "BASE_Limestone", "amount": 0.03}
+    ],
+
+    // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
+    "perlinWormCaves": [
+        {"type": "WINDING_PASSAGES", "chance": 1.0}
     ]
 }

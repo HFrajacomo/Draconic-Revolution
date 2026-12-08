@@ -30,6 +30,10 @@ public class BiomeLoader : BaseLoader{
 	public static NativeArray<int2> biomeRules;
 	public static NativeArray<ushort> ruleBlocks;
 
+	// CAVE_COVER rules of every biome's caveDecoration, in rules too. biomeCaveRules[code] is the (offset, count) of a biome's cave rules (see DecorateCavesJob)
+	public static NativeArray<int2> biomeCaveRules;
+	private static bool[] caveRuleBiomes;       // Whether a biome has any cave rule
+
 	// Layers and entries of the LAYERS_RANDOM rules, and the patch noise distribution that turns their noise into uniform rolls
 	public static NativeArray<RandomLayer> randomLayers;
 	public static NativeArray<RandomLayerEntry> randomEntries;
@@ -58,6 +62,7 @@ public class BiomeLoader : BaseLoader{
 		List<RandomLayer> layerList = new List<RandomLayer>();
 		List<RandomLayerEntry> entryList = new List<RandomLayerEntry>();
 		int2[] ranges = new int2[names.Count];
+		int2[] caveRanges = new int2[names.Count];
 		float[] rockAmounts = isClient ? null : new float[names.Count * WorldGenerationLoader.rocks.Length];
 		PlateauData[] plateaus = isClient ? null : new PlateauData[names.Count];
 		GenerationBuilder builder = new GenerationBuilder();
@@ -71,6 +76,7 @@ public class BiomeLoader : BaseLoader{
 		if(!isClient){
 			fluidRuleList = new int[names.Count];
 			rimBiomes = new bool[names.Count];
+			caveRuleBiomes = new bool[names.Count];
 
 			for(int i=0; i < names.Count; i++)
 				fluidRuleList[i] = -1;
@@ -104,8 +110,13 @@ public class BiomeLoader : BaseLoader{
 					BuildRules(biome, profile.decoration, ruleList, layerList, entryList, builder);
 					ranges[i].y = ruleList.Count - ranges[i].x;
 					ReadFluidRules(biome, ruleList, ranges[i], builder);
+					caveRanges[i] = new int2(ruleList.Count, 0);
+					BuildCaveRules(biome, profile.caveDecoration, ruleList, builder);
+					caveRanges[i].y = ruleList.Count - caveRanges[i].x;
+					caveRuleBiomes[i] = caveRanges[i].y > 0;
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
+					BuildPerlinWormCaves(biome, profile.perlinWormCaves, builder);
 					BuildFoliage(biome, profile.foliage, builder);
 					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
 				}
@@ -138,6 +149,7 @@ public class BiomeLoader : BaseLoader{
 
 			rules = new NativeArray<DecorationRule>(ruleList.ToArray(), Allocator.Persistent);
 			biomeRules = new NativeArray<int2>(ranges, Allocator.Persistent);
+			biomeCaveRules = new NativeArray<int2>(caveRanges, Allocator.Persistent);
 			ruleBlocks = builder.BuildBlocks();
 			randomLayers = new NativeArray<RandomLayer>(layerList.ToArray(), Allocator.Persistent);
 			randomEntries = new NativeArray<RandomLayerEntry>(entryList.ToArray(), Allocator.Persistent);
@@ -170,6 +182,7 @@ public class BiomeLoader : BaseLoader{
 	// Server only (see fluidRules)
 	public static bool HasFluidRim(byte code){return code < rimBiomes.Length && rimBiomes[code];}
 	public static bool FillsFluid(byte code){return code < fluidRuleList.Length && fluidRuleList[code] >= 0;}
+	public static bool HasCaveDecoration(byte code){return code < caveRuleBiomes.Length && caveRuleBiomes[code];}
 
 	public static AmbientPreset GetAmbience(byte code){
 		if(code < biomes.Count)
@@ -221,6 +234,7 @@ public class BiomeLoader : BaseLoader{
 
 		rules.Dispose();
 		biomeRules.Dispose();
+		biomeCaveRules.Dispose();
 		ruleBlocks.Dispose();
 		randomLayers.Dispose();
 		randomEntries.Dispose();
@@ -408,6 +422,35 @@ public class BiomeLoader : BaseLoader{
 		biome.outcropChances = chances;
 	}
 
+	// PerlinWormCave types that aren't listed keep a chance of 0. A worm rolls the chance of the biome at its start, so a type is listed in the biomes of its start layer
+	private static void BuildPerlinWormCaves(Biome biome, BiomePerlinWormCaveProfile[] profiles, GenerationBuilder builder){
+		if(profiles == null || profiles.Length == 0)
+			return;
+
+		float[] chances = new float[WorldGenerationLoader.perlinWormCaveTypes.Length];
+		int type;
+
+		for(int i=0; i < profiles.Length; i++){
+			type = System.Array.IndexOf(WorldGenerationLoader.perlinWormCaveNames, profiles[i].type);
+
+			if(type < 0){
+				builder.Error($"perlinWormCaves[{i}].type: '{profiles[i].type}' isn't a type of Generation/PERLIN_WORM_CAVES");
+				continue;
+			}
+			if(WorldGenerationLoader.perlinWormCaveTypes[type].layer != biome.layer){
+				builder.Error($"perlinWormCaves[{i}].type: '{profiles[i].type}' starts in the {WorldGenerationLoader.perlinWormCaveTypes[type].layer} layer, not in this biome's {biome.layer} layer");
+				continue;
+			}
+			// Each type rolls on its own grid, so the chances of a biome don't share a total
+			if(profiles[i].chance < 0f || profiles[i].chance > 1f)
+				builder.Error($"perlinWormCaves[{i}].chance: must be from 0 to 1");
+
+			chances[type] = profiles[i].chance;
+		}
+
+		biome.perlinWormCaveChances = chances;
+	}
+
 	// Biomes without foliage rules keep a null list (see FoliageRule)
 	private static void BuildFoliage(Biome biome, FoliageRuleProfile[] profiles, GenerationBuilder builder){
 		if(profiles == null || profiles.Length == 0)
@@ -469,21 +512,7 @@ public class BiomeLoader : BaseLoader{
 			if(!builder.ParseEnum(p.type, $"{field}.type", out rule.type))
 				continue;
 
-			// Patch condition
-			if(p.patch == null || p.patch.Length == 0){
-				rule.patchMin = float.MinValue;
-				rule.patchMax = float.MaxValue;
-			}
-			else if(p.patch.Length != 2 || p.patch[0] > p.patch[1] || p.patchStep <= 0f){
-				builder.Error($"{field}.patch: needs [min, max] with min not above max, and a positive 'patchStep'");
-			}
-			else{
-				rule.hasPatch = true;
-				rule.patchMin = p.patch[0];
-				rule.patchMax = p.patch[1];
-				rule.patchStep = p.patchStep;
-				rule.patchYStep = p.patchYStep;
-			}
+			BuildPatch(p.patch, p.patchStep, p.patchYStep, ref rule, field, builder);
 
 			if(string.IsNullOrEmpty(p.where))
 				rule.where = DecorationWhere.ANY;
@@ -587,6 +616,10 @@ public class BiomeLoader : BaseLoader{
 					BuildFluidRim(biome, p, ref rule, field, builder);
 					break;
 
+				case DecorationRuleType.CAVE_COVER:
+					builder.Error($"{field}.type: CAVE_COVER rules go in the biome's caveDecoration, which runs after the caves are dug");
+					break;
+
 				case DecorationRuleType.FLUID_BARRIER:
 					if(hasBarrier)
 						builder.Error($"{field}.type: a biome has at most one FLUID_BARRIER rule");
@@ -602,6 +635,78 @@ public class BiomeLoader : BaseLoader{
 	}
 
 	// Voxels near the layer's fluid become the rim block. The reach of each voxel is picked between the width range with the patch noise (see HellRim)
+	// Patch condition of a rule: it only applies where the patch noise is within [min, max]. Without a patch it always applies
+	private static void BuildPatch(float[] patch, float patchStep, float patchYStep, ref DecorationRule rule, string field, GenerationBuilder builder){
+		if(patch == null || patch.Length == 0){
+			rule.patchMin = float.MinValue;
+			rule.patchMax = float.MaxValue;
+		}
+		else if(patch.Length != 2 || patch[0] > patch[1] || patchStep <= 0f){
+			builder.Error($"{field}.patch: needs [min, max] with min not above max, and a positive 'patchStep'");
+		}
+		else{
+			rule.hasPatch = true;
+			rule.patchMin = patch[0];
+			rule.patchMax = patch[1];
+			rule.patchStep = patchStep;
+			rule.patchYStep = patchYStep;
+		}
+	}
+
+	/*
+	CAVE_COVER rules of a biome's caveDecoration (see DecorateCavesJob). They run after the caves are dug, on the voxels that touch cave air,
+	so they can cover floors, walls and ceilings of the caves of any layer that has them
+	*/
+	private static void BuildCaveRules(Biome biome, CaveDecorationRuleProfile[] profiles, List<DecorationRule> ruleList, GenerationBuilder builder){
+		if(profiles == null || profiles.Length == 0)
+			return;
+
+		if(biome.layer == ChunkDepthID.CORE){
+			builder.Error("caveDecoration: the Core has no caves");
+			return;
+		}
+
+		DecorationRule rule;
+		CaveDecorationRuleProfile p;
+		CaveFace face;
+		string field;
+
+		for(int i=0; i < profiles.Length; i++){
+			p = profiles[i];
+			field = $"caveDecoration[{i}]";
+			rule = new DecorationRule();
+			rule.type = DecorationRuleType.CAVE_COVER;
+			rule.where = DecorationWhere.ANY;
+			rule.maxDepth = -1;
+
+			BuildPatch(p.patch, p.patchStep, p.patchYStep, ref rule, field, builder);
+			WarnIfOnLattice(p.patchStep, $"{field}.patchStep", builder);
+			WarnIfOnLattice(p.patchYStep, $"{field}.patchYStep", builder);
+
+			if(p.faces == null || p.faces.Length == 0)
+				builder.Error($"{field}.faces: needs at least one of FLOOR, CEILING or WALL");
+			else{
+				for(int f=0; f < p.faces.Length; f++){
+					if(builder.ParseEnum(p.faces[f], $"{field}.faces[{f}]", out face))
+						rule.caveFaces |= (byte)face;
+				}
+			}
+
+			if(p.replace == null || p.replace.Length == 0)
+				builder.Error($"{field}.replace: needs at least one voxel to replace");
+
+			rule.blockOffset = builder.AddBlocks(p.replace, $"{field}.replace");
+			rule.blockCount = p.replace == null ? 0 : p.replace.Length;
+			rule.block = builder.Block(p.block, $"{field}.block");
+
+			if(p.depth < 1 || p.depth > DecorateCavesJob.MAX_DEPTH)
+				builder.Error($"{field}.depth: must be from 1 to {DecorateCavesJob.MAX_DEPTH}");
+			rule.caveDepth = math.clamp(p.depth, 1, DecorateCavesJob.MAX_DEPTH);
+
+			ruleList.Add(rule);
+		}
+	}
+
 	private static void BuildFluidRim(Biome biome, DecorationRuleProfile p, ref DecorationRule rule, string field, GenerationBuilder builder){
 		if(biome.layer != ChunkDepthID.HELL)
 			builder.Error($"{field}.type: only Hell biomes have rims around their fluid");

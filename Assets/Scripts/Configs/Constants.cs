@@ -26,6 +26,10 @@ public static class Constants
     public static readonly int DECAL_STAGE_SIZE = 4;
     public static readonly float DECAL_OFFSET = 0.001f;
 
+    // Block Damage
+    // Damage sent by the Break All admin option. The Server breaks any block hit by it at once, indestructible ones included
+    public static readonly ushort BREAK_ALL_DAMAGE = ushort.MaxValue;
+
     // Chunk Loading
     public static readonly int CHUNK_LOADING_VERTICAL_CHUNK_DISTANCE = 50;
 
@@ -39,6 +43,7 @@ public static class Constants
     public static readonly int SERVER_TERRAIN_SLOTS = 8; // Terrain generations run in parallel by the Server, for requested chunks and the neighbors whose structures reach them
     public static readonly int SERVER_PROTO_CACHE_CHUNKS = 128; // Terrain of chunks that weren't requested yet, kept since they're usually requested next (128 KB each)
     public static readonly int SERVER_PLACEMENT_CACHE_CHUNKS = 4096; // Structure placements of chunks, kept so neighbors don't need to regenerate their terrain
+    public static readonly int SERVER_PERLIN_WORM_CACHE_CELLS = 512; // Cells of PerlinWormCave grids whose worm paths are kept, so the chunks around them don't draw them again (tens of KB each)
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;

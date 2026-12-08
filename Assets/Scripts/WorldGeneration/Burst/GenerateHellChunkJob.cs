@@ -21,10 +21,6 @@ public struct GenerateHellChunkJob: IJob{
     [ReadOnly]
     public NativeArray<byte> peakNoise;
     [ReadOnly]
-    public NativeArray<byte> caveNoise;
-    [ReadOnly]
-    public NativeArray<byte> cavemaskNoise;
-    [ReadOnly]
     public NativeArray<byte> temperatureNoise;
     [ReadOnly]
     public NativeArray<byte> warpNoise;

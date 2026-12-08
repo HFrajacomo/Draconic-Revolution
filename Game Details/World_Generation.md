@@ -79,13 +79,72 @@ Priorities make it easy to lay biomes over each other. On the Surface, the seas,
 
 **Plateaus:** a Surface biome can flatten its peaks into a flat bed (`plateau`, like the mesas of the Badlands), with `SurfacePlateau`. Heights up to `height - ease` are kept, the next `2*ease` blocks are squeezed into the last `ease` blocks with a slope that eases from 1 to 0, and anything higher is exactly `height`. The eased height of the 4 nearest chunk centers is blended bilinearly, so the plateau ramps into the biomes around it over about a chunk, and neighbor chunks always agree. It shapes the terrain height itself, before decoration, outcrops and caves, and the predicted height maps and the ground of the outcrops use it too, so nothing floats over the old peaks.
 
-### The Underground
+### The Caves
 To dig out caves, lots of techniques were planned: **simple 3D perlin subtraction, Topology Analysis State Machine Cluster™** (TASMC, which was discarded, but deserved a Game Detail document of its own!) **and Conditional Noise Slices**. None of them achieved the desired result.
 
-So the solution was simpler than all of those complex solutions... just add another noise map!
-So now, to dig out caves, we use the **Cave** and **Cave Mask** maps.
+Caves are dug by two systems with distinct names:
+- **NoiseCaves**: every voxel decides on its own from 3D noise whether it is air. They dig the caves of the Surface, Underground and Hell.
+- **PerlinWormCaves**: tunnels that follow a path steered by noise and are carved along it, on top of the NoiseCaves. They have a start, an end, branches and rooms, and the Cave Entrances lead from the Surface ground into the Underground.
 
-Noise Maps are 2D, but the caves are dug in a 3D fashion. It works nicely because both of these noises are the only ones that accept an *(x, y, z)* input. While the Cave Noise shapes the caves, the Cave Mask Noise drives the digging towards a certain, procedually chosen, area.
+#### NoiseCaves
+The NoiseCaves use the **Cave** and **Cave Mask** maps, which are the only noise maps sampled in 3D. The `GenerateNoiseCavesJob` digs them, with the settings of the `noiseCaves` section of each layer's generation profile.
+
+The old caves kept the voxels where a single noise was inside a narrow band. The voxels close to one value of a noise form a thin, curved shell, so those caves were sheets and crevices instead of tunnels, and the cave mask cut them with flat faces. NoiseCaves are made of **carvers** instead, and a voxel is dug when any carver says so:
+
+ 1. **Cheese** (chambers): an fBm of 3D noise, with every octave rotated around the Y axis (`CaveNoise.Fbm3D`) and spread back to a roughly uniform -1 to 1. Voxels above a threshold are dug. The threshold is a spline of the height, so chambers can be common deep down and rare near the top. A `yStep` higher than the `step` makes chambers wider than they are tall.
+ 2. **Spaghetti** (tubes): two independent 3D noises, `a` and `b`. Each one is 0 on a curved sheet, and two sheets meet along a curve, so the voxels where `sqrt(a² + b²)` is below a width form a round tube. `b` reads the Cave Mask table on a rotated grid, so the two noises never share axes. A third noise changes the width along the tube. A layer has up to 4 spaghetti carvers, like wide tunnels and thin noodles. A tube reaches about `width / step` blocks from its center sideways, and `width / yStep` blocks up and down.
+
+Every carver is scaled by a **weight** from 0 to 1, which is the product of:
+- **The cave region**: the Cave Mask noise, spread to a roughly uniform 0 to 1, goes through a `smoothstep` from the region's `threshold` to `threshold + fade`. Each carver has a `regionInfluence`, so tunnels can run between the regions while chambers stay inside them.
+- **depthFade**: a spline of the blocks below the top of the column (the ground on the Surface and in Hell, the top of the layer in the Underground). On the Surface, it narrows the tubes near the ground, so only the widest ones break through and become cave entrances.
+- **heightFade**: a spline of the height, so caves fade out above the bottom of the layer instead of ending on a flat floor.
+
+A lower weight makes the tubes narrower and raises the cheese threshold towards 1, and at 0 nothing is dug. So caves taper out at the edge of the regions instead of ending in flat cuts.
+
+**Speed:** the noises change much slower than a block, so they are sampled on a lattice of 4×4×4 voxels and interpolated, like the rock deposits. Only the comparisons run per voxel, so the walls stay sharp. Each job index is a slab of 4 X columns, and it only samples the rows between the lowest voxel that can be dug and the highest top of its columns. A chunk samples about ten times less noise than the old caves, which sampled every voxel, and the splines are evaluated once per height and depth in each slab instead of once per voxel. Since the noises are interpolated every 4 blocks, every `step` must stay below about 0.05.
+
+**Safety:** caves never dig into, right below or next to (inside the chunk) the voxels of `keepAwayFrom`, so seas, oases and lava lakes don't drain into them. With `updateHeightMap`, the height map is recalculated after digging, so structures spawn on the real ground. Everything only depends on world coordinates and the seed, so tunnels continue across chunk borders, whatever order the chunks are generated in.
+
+**Where:** on the Surface the NoiseCaves are dug after decoration and outcrops, and in Hell after decoration. The Underground has no terrain shape: the `GenerateUndergroundChunkJob` fills it with stone, the NoiseCaves are dug through it, and its biomes then decorate it (like the fluids of the Submerged Caves). The snow and ice of the Ice Caves come from their Cave Decoration (see below).
+
+#### PerlinWormCaves
+NoiseCaves are decided voxel by voxel, so they can't make a cave with a start and an end, a branch, a room or a passage that is sure to connect. PerlinWormCaves are **worms**: paths that wander through the ground, each leaving a chain of ellipsoids that are then dug out. Every type is an entry of `Generation/PERLIN_WORM_CAVES.json`, and the biome profiles set how often each one spawns (`perlinWormCaves`). The current types are:
+- `CAVE_ENTRANCES` (Surface): starts on dry ground, dives in at an angle, and then levels out deep down. It may continue into the Underground (`canDescend`), so some entrances lead to the cave biomes.
+- `WINDING_PASSAGES` (Underground): starts anywhere in the layer, and branches into a network that ends in rooms.
+
+**Sites** (`PerlinWormSite`): every type splits its start layer into its own grid of cells (`cellSize`), and every cell rolls how many worms it has (`count`). The position, yaw and length of a worm are hashes of the world seed, the type, the cell and the worm. The worm only exists if it passes the chance of the biome **at its start**. `GROUND` worms start on the top voxel of the ground predicted by the terrain sampler (the one the outcrops use), and are dropped at or below the sea, so entrances never start underwater. `VOLUME` worms start at a height in `startHeight`. Nothing depends on generated voxels, so a worm is the same whatever order the chunks are generated in.
+
+**Paths** (`SimulatePerlinWormsJob`): a worm walks in steps of half its radius. At every step:
+- Its **yaw** turns by `turn` degrees per block, times 1D Perlin noise read along the path (`turnStep` is its frequency). Its **pitch** turns the same way (`pitchTurn`), is pulled back towards horizontal (`pitchDamping`), and never passes `maxPitch`.
+- Past the **soft bounds** (`bounds`), the pitch is steered back towards them. For `GROUND` types they are relative to the start height, and for `VOLUME` types they are heights in the start layer. `GROUND` worms first hold a fixed slope (`dive`).
+- The **hard bounds** are the layers the type may dig: its own, plus the one below with `canDescend`. Every ellipsoid is kept inside them, so a worm is never cut flat at the border of a layer it can't reach.
+- The **radius** follows another noise between `radius` [min, max], and narrows over the last `taper` blocks. `VOLUME` worms also narrow at their start, and `GROUND` worms keep a full mouth.
+- **Branches** (`branches` [min, max]) split off between 20% and 80% of the path, turned 45° to 120° away. They are `branchLengthScale` times as long as what is left of their parent and `branchRadiusScale` times as wide, and branch again up to `branchDepth` levels.
+- **Rooms** are single big ellipsoids (`rooms`): with `endChance` at the end of each path, and with `junctionChance` where a branch splits off. They have their own radius, `yScale` and `floor`.
+
+**Shape:** every ellipsoid reaches `radius` sideways, `radius * yScale` up, and `radius * yScale * floor` down, so a `floor` below 1 flattens the bottom of the tunnels into walkable floors. `roughness` bumps the radius with noise, which roughens the walls.
+
+**Speed:** worms are drawn once per cell, not per chunk. The `WorldGenerator` keeps the drawn cells in an LRU cache (`Constants.SERVER_PERLIN_WORM_CACHE_CELLS`) keyed by type and cell. Before every terrain round, the cells that the round's chunks need and that aren't cached yet are drawn together in one job. A path never ends farther from its start than its length, so the loader computes how far each type can reach (`maxReach`) and a chunk only looks at the cells in that range. That reach can be at most 4 cells. A chunk then gathers the ellipsoids whose boxes touch it, after testing the box of each worm, and the `CarvePerlinWormCavesJob` digs them. It runs one X column per index, and finds the part of each column inside each ellipsoid directly, with one square root and one noise sample, without testing voxels one by one. Chunks that no worm reaches don't schedule it.
+
+**Safety:** like the NoiseCaves, worms never dig bedrock, nor into, right below or next to (inside the chunk) the voxels of their type's `keepAwayFrom` (`CaveCarving`), so the Cave Entrances never drain a sea or an oasis. The height map follows the worms when the layer's `noiseCaves.updateHeightMap` is on. Ellipsoids use global heights (`layer * 256 + height`), so a worm that crosses from the Surface into the Underground is dug by the chunks of both layers, without a seam.
+
+**Where:** on the Surface after the NoiseCaves, in the Underground after the NoiseCaves and before decoration (so the cave biomes decorate, flood and seal the worms like any other cave), and in Hell after the NoiseCaves (Hell has no types yet).
+
+#### Cave Decoration
+Biomes can cover the floors, walls and ceilings of their caves with the rules of their `caveDecoration` (`CAVE_COVER` rules). The normal decoration can't do it: on the Surface it runs before the caves are dug, and a `REPLACE` rule with `exposedOnly` only looks up and down, so it never reaches the walls. The `DecorateCavesJob` runs once, **after both cave systems**, so it sees their final shape: a worm that crosses a cheese chamber is covered the same way as the chamber, and nothing is covered twice.
+
+A voxel listed in a rule's `replace` becomes its `block` when it touches **cave air** on one of the rule's `faces`, inside its `patch`:
+- `FLOOR`: cave air above it, within `depth` voxels (1 to 4) through solid voxels, so floors can get a thick layer.
+- `CEILING`: the same, below it.
+- `WALL`: cave air on one of its 4 sides. Walls are one voxel deep.
+
+The first matching rule of the column's biome wins, like `REPLACE` rules, and biome borders blend like the rest of the decoration. On the Surface, cave air is air below the top voxel of its column: shafts and skylights open to the sky aren't covered, so cave entrances keep their natural ground and the cover starts where the cave gets a roof. In the other layers, all air is cave air. Fluids are never cave air, so the flooded passages of the Submerged Caves stay bare.
+
+The snowy Surface biomes (Snowy Plains, Snowy Forest and Snowy Highlands) and the Ice Caves cover about a third of their cave faces with snow and ice patches, so Stone stays the main voxel of the caves.
+
+**Where:** Surface: after the PerlinWormCaves, before the rock deposits (so deposits only replace the stone the cover left). Underground: after decoration, so after the fluid fills. Hell: after the PerlinWormCaves. Chunks whose biomes have no cave rules don't schedule the job.
+
+**Limit:** a wall only sees the air inside its own chunk, like the cave `keepAwayFrom` checks. Where a wall lies flat against a chunk border, its air is in the neighbour chunk, so a small spot of it can stay bare. Walls that cross a border at an angle are covered normally. Only solid voxels are swapped for solid voxels, so the result doesn't depend on timing and the height map doesn't change.
 
 ### The Structures
 Structures don't use a noise map. Where they go is decided by a hash of the world seed and the chunk position (see *Generating Structures*), so neighboring chunks get unrelated placements. The **Patch** Map is used by the biome decoration rules instead.
@@ -105,7 +164,7 @@ In order to make the terrain more interesting and have more variation and more *
 
 ## Octaves and Sigmoid Approximation Transformation
 Sampling multiple Noise Maps that apply different traits to a terrain can generate interesting terrain. But having multiple different samplings from the same map can add even more detail. These additional samplings are called ***Octaves***.
-The Surface, Hell and Core terrain use fBm (see *The Surface*): 3 to 5 rotated octaves, each with half the weight of the previous one. The Underground and the climate maps still use the base sampling and one octave.
+The Surface, Hell and Core terrain use fBm (see *The Surface*): 3 to 5 rotated octaves, each with half the weight of the previous one. The cheese chambers of the NoiseCaves use a 3D fBm (see *NoiseCaves*). The climate maps still use the base sampling and one octave.
 
 Since we use the weighted mean of the samples, the Random() function's distribution goes from Uniform to Normal. To transform the octave sum result back to a Uniform distribution, we use Sigmoid Approximation, which is the computationally fastest and closest we can get to a Normal transformation. More octaves give a narrower bell, so every fBm map has its own sigmoid gain (`spread`) in its generation profile.
 
@@ -159,7 +218,7 @@ For each column, the `DecorateChunkJob` records the distance to the nearest lava
 
 ### Fluid Barriers
 
-An `ALL_AIR` fill floods every air voxel up to its level, and the Underground's noise tunnels cross chunk borders freely. Without anything else, every tunnel that runs from a Submerged Caves chunk into a dry chunk would end in a flat, vertical wall of water on the chunk line. Water doesn't flow during generation, so the wall would stay.
+An `ALL_AIR` fill floods every air voxel up to its level, and the Underground's NoiseCaves cross chunk borders freely. Without anything else, every tunnel that runs from a Submerged Caves chunk into a dry chunk would end in a flat, vertical wall of water on the chunk line. Water doesn't flow during generation, so the wall would stay.
 
 Real flooded caves (sumps) only hold their water because rock closes them off below their surface. A fill with a `barrier` copies that: **the neighbouring chunks seal themselves**. When a side neighbour's biome fills the layer's fluid higher than a chunk does (its fill rule is found through `BiomeLoader.fluidRules`), the `DecorateChunkJob` of that chunk turns the air of its columns near the border into the `barrier` block (limestone around the Submerged Caves), from above its own fluid level up to the neighbour's level. The flooded side keeps its flat surface, and the water always meets rock. Above the level, tunnels stay open, so the water surface can be seen where a tunnel crosses it. Digging through a barrier lets the water out through the liquid simulation, like a real breach.
 
@@ -209,8 +268,8 @@ Every number, block and biome of the world generation lives in commented JSON fi
 
 |Folder|Loader|Contents|
 |--|--|--|
-|`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, caves, tunnels, the fluid floor and the climate noises. `ROCKS` has the shape of the rock deposits of the Surface and Underground, and `OUTCROPS` has the rock outcrops of the Surface|
-|`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, rock amounts, outcrop chances, structure groups, ambience, rain, compression palette, foliage rules and the grass gradient (`grassBaseColor` and `grassTipColor`, `"#RRGGBB"`, the root and tip colors of Foliage like grass blades, see the Foliage section of [Chunk_Renderer.md](Chunk_Renderer.md))|
+|`Generation/`|`WorldGenerationLoader` (Server)|One generation profile per layer: `SURFACE`, `UNDERGROUND`, `HELL` and `CORE`. Terrain noises, warps and splines, sea level, fill and fluid blocks, bedrock, the NoiseCaves (`noiseCaves`), the fluid floor and the climate noises. `ROCKS` has the shape of the rock deposits of the Surface and Underground, `OUTCROPS` has the rock outcrops of the Surface, and `PERLIN_WORM_CAVES` has the PerlinWormCave types|
+|`Biomes/`|`BiomeLoader` (Client and Server)|One profile per biome, registered in `BIOME_LIST.txt`: name, layer, climate boxes, decoration rules, cave decoration rules (`caveDecoration`), rock amounts, outcrop chances, PerlinWormCave chances (`perlinWormCaves`), structure groups, ambience, rain, compression palette, foliage rules and the grass gradient (`grassBaseColor` and `grassTipColor`, `"#RRGGBB"`, the root and tip colors of Foliage like grass blades, see the Foliage section of [Chunk_Renderer.md](Chunk_Renderer.md))|
 |`Ambience/`|`AmbientLoader` (Client)|One ambient profile per ambience, registered in `AMBIENT_LIST.txt`: sky, fog, clouds, color grading, lighting, sun, moon and rain look. Several biomes can share one|
 |`Structures/`|`StructureLoader` (Server)|`Standalone/`: one JSON per structure (voxels, pivot, write condition), registered in `STRUCTURE_LIST.txt`. `Group/STRUCTUREGROUPS.json`: the structure groups that biomes spawn, with the amount, chance and height of each structure|
 
@@ -218,7 +277,7 @@ The loaders are `BaseLoader`s run by `GameLoader` after the `StructureLoader`, i
 
 A biome's code is its position in `BIOME_LIST`, and chunks save and send that code, so new biomes must go at the end of the list. The first biome is the default one.
 
-Burst jobs can't read managed objects, so the loaders convert the profiles into blittable structs (`SurfaceTerrainData`, `CaveData`, ...) and `NativeArray`s: all spline knots go into one `splines` buffer (`TerrainSpline` evaluates them), the referenced blocks into a `blockBuffer`, and the decoration rules into `BiomeLoader.rules`, indexed per biome code (the layers and weighted blocks of `LAYERS_RANDOM` rules go into `randomLayers` and `randomEntries`).
+Burst jobs can't read managed objects, so the loaders convert the profiles into blittable structs (`SurfaceTerrainData`, `NoiseCaveData`, ...) and `NativeArray`s: all spline knots go into one `splines` buffer (`TerrainSpline` evaluates them), the referenced blocks into a `blockBuffer`, and the decoration rules into `BiomeLoader.rules`, indexed per biome code (the layers and weighted blocks of `LAYERS_RANDOM` rules go into `randomLayers` and `randomEntries`).
 
 Spline modes:
 - `MONOTONE`: smooth curve through the knots that never overshoots them. Used by the Surface.

@@ -58,6 +58,9 @@ public class Biome{
 	// Chance of every outcrop of OUTCROPS.json in the biome. Null if it has none. Only filled in the server
 	public float[] outcropChances;
 
+	// Chance of every PerlinWormCave type of PERLIN_WORM_CAVES.json in the biome. Null if it has none. Only filled in the server
+	public float[] perlinWormCaveChances;
+
 	// Foliage rules, like grass blades, in the order they're tried (see FoliageGenerator). Null if it has none. Only filled in the server
 	public FoliageRule[] foliage;
 

@@ -12,7 +12,7 @@ its transparent pixels are cut out (alpha clipping), so a blade drawn over the b
 
 Uses these properties of the graph's Blackboard:
 	_TextureArray, _PBRArray (FOLIAGE texture arrays, set by the FoliageRenderer)
-	_Tint_Jitter, _Gradient_Bias, _Wind_Speed, _Wind_Wavelength, _MaxDisplacement, _Wind_Height, _Rain_Color, _Blend_Opacity, _Fullbright
+	_Tint_Jitter, _Gradient_Bias, _Wind_Speed, _Wind_Wavelength, _MaxDisplacement, _Wind_Height, _Rain_Color, _Blend_Opacity
 	_Global_Wind_And_Rain, _Total_Rain_Ticks (globals set by GlobalWindHandler)
 */
 
@@ -195,7 +195,7 @@ float FoliageMipLevel(float2 uv){
 Surface of a Foliage fragment. fragPos is the Absolute World position.
 The texture is grayscale: its luminance multiplies the grass gradient of the biome, from baseColor at the root (v = 0) to tipColor at the tip (v = 1).
 The PBR texture works like the other voxels: R = smoothness, G = color multiplier on rain, B = smoothness added on rain.
-Voxel light, rain and Fullbright work like in the Leaves graph
+Voxel light (Fullbright included, see VoxelLightShade) and rain work like in the Leaves graph
 */
 void FoliageSurface_float(float4 foliageUV, float4 foliageLight, float3 baseColor, float3 tipColor, float3 fragPos,
 	out float3 color, out float3 emission, out float occlusion, out float smoothness, out float alpha){
@@ -215,7 +215,7 @@ void FoliageSurface_float(float4 foliageUV, float4 foliageLight, float3 baseColo
 
 	VoxelLightShade_float(foliageLight.x / 15.0, foliageLight.y / 15.0, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
 
-	float3 shaded = albedo * (_Fullbright == 1 ? 1.0 : albedoMask);
+	float3 shaded = albedo * albedoMask;
 	float rainProgress = saturate(_Global_Wind_And_Rain.z / max(_Total_Rain_Ticks, 1.0));
 	bool wet = foliageLight.z > 0.5 && (_Global_Wind_And_Rain.w == 1 || _Global_Wind_And_Rain.z != 0);
 

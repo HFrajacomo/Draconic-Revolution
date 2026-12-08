@@ -71,7 +71,7 @@ public class SurfaceTerrainProfile{
 public class SurfaceGenerationProfile : GenerationProfile{
 	public int seaLevel;
 	public SurfaceTerrainProfile terrain;
-	public CaveProfile caves;
+	public NoiseCaveProfile noiseCaves;
 	public FluidFloorProfile fluidFloor;
 
 	public SurfaceTerrainData BuildTerrain(GenerationBuilder builder){
@@ -112,31 +112,6 @@ public class SurfaceGenerationProfile : GenerationProfile{
 	}
 }
 
-[Serializable]
-public class TunnelProfile{
-	public Noise3DProfile cave;
-	public float maskStep;
-	public float maskYStep;
-	public float maskThreshold;
-	public Noise3DProfile peak;
-	public float peakLogBase;
-	public float bandCenter;
-	public float bandWidth;
-
-	public TunnelData ToData(){
-		return new TunnelData{
-			cave = this.cave.ToData(),
-			maskStep = this.maskStep,
-			maskYStep = this.maskYStep,
-			maskThreshold = this.maskThreshold,
-			peak = this.peak.ToData(),
-			peakLogBase = this.peakLogBase,
-			bandCenter = this.bandCenter,
-			bandWidth = this.bandWidth
-		};
-	}
-}
-
 // Biome values of layers without a terrain sampler: each one is two octaves of Perlin noise.
 // With followSurface, Base, Temperature and Humidity are the values of the Surface above instead, so the layer's biomes can follow the surface biomes
 [Serializable]
@@ -150,7 +125,7 @@ public class BiomeValuesProfile{
 
 [Serializable]
 public class UndergroundGenerationProfile : GenerationProfile{
-	public TunnelProfile tunnels;
+	public NoiseCaveProfile noiseCaves;
 	public BiomeValuesProfile biomeValues;
 }
 
@@ -185,7 +160,7 @@ public class HellTerrainProfile{
 public class HellGenerationProfile : GenerationProfile{
 	public BedrockProfile bedrock;
 	public HellTerrainProfile terrain;
-	public CaveProfile caves;
+	public NoiseCaveProfile noiseCaves;
 
 	public HellTerrainData BuildTerrain(GenerationBuilder builder){
 		HellTerrainProfile t = this.terrain;

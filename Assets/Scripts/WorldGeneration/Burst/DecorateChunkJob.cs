@@ -253,13 +253,13 @@ public struct DecorateChunkJob : IJobParallelFor{
 			for(int i=range.x; i < range.x+range.y; i++){
 				rule = rules[i];
 
-				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged, height) || !Replaces(in rule, block))
+				if(rule.type != DecorationRuleType.REPLACE || !IsWhere(in rule, submerged, height) || !DecorationHelper.Replaces(in rule, block, ruleBlocks))
 					continue;
 				if(rule.maxDepth >= 0 && height-1-y > rule.maxDepth)
 					continue;
 				if(rule.exposedOnly && !IsExposed(index, y))
 					continue;
-				if(!InVoxelPatch(in rule, x, y, z))
+				if(!DecorationHelper.InVoxelPatch(in rule, pos, x, y, z, patchNoise))
 					continue;
 
 				blockData[index] = rule.block;
@@ -408,9 +408,9 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 			index = x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z;
 
-			if(!Replaces(in rule, blockData[index]))
+			if(!DecorationHelper.Replaces(in rule, blockData[index], ruleBlocks))
 				continue;
-			if(!InVoxelPatch(in rule, x, y, z))
+			if(!DecorationHelper.InVoxelPatch(in rule, pos, x, y, z, patchNoise))
 				continue;
 			// Within the smallest width is always rim, so the reach noise is only sampled at the frayed edge
 			if(d > rule.rimMinWidth && d > RimReach(in rule, x, y, z))
@@ -557,23 +557,6 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
 		return value >= rule.patchMin && value <= rule.patchMax;
-	}
-
-	// The Y position shifts the patch noise along X, so patches change with depth too
-	private bool InVoxelPatch(in DecorationRule rule, int x, int y, int z){
-		if(!rule.hasPatch)
-			return true;
-
-		float value = NoiseMaker.PatchNoise2D((pos.x*Chunk.chunkWidth+x)*rule.patchStep + (pos.y*Chunk.chunkDepth+y)*rule.patchYStep, (pos.z*Chunk.chunkWidth+z)*rule.patchStep, patchNoise);
-		return value >= rule.patchMin && value <= rule.patchMax;
-	}
-
-	private bool Replaces(in DecorationRule rule, ushort block){
-		for(int i=0; i < rule.blockCount; i++){
-			if(ruleBlocks[rule.blockOffset + i] == block)
-				return true;
-		}
-		return false;
 	}
 
 	// Whether the voxel touches air right above or below it

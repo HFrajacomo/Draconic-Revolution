@@ -8,6 +8,6 @@ These trees are small and sparse: a coconut palm exposes ~30 voxels, a date palm
     "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
     "radius": 20,                                           // Horizontal range around the camera, in blocks (at most 64)
     "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128)
-    "levels": [60, 320, 750],                               // A single tree is level 1, a few are level 2, a dense grove is level 3
+    "levels": [40, 200, 450],                               // A single tree is level 1, a few are level 2, a dense grove is level 3
     "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
 }

@@ -56,6 +56,7 @@ public class Structure
 
         this.blocks = Compression.DecompressStructureBlocks(blockdata_raw, this.sizeX, this.sizeY, this.sizeZ);
         this.hps = Compression.DecompressStructureMetadata(hpdata_raw, this.sizeX, this.sizeY, this.sizeZ);
+        NormalizeHP(this.hps);
         this.states = Compression.DecompressStructureMetadata(statedata_raw, this.sizeX, this.sizeY, this.sizeZ);
         this.turnedStates = TurnStates();
 
@@ -265,6 +266,17 @@ public class Structure
         }
 
         return sx*this.sizeZ*this.sizeY + y*this.sizeZ + sz;
+    }
+
+    /*
+    Full HP is ushort.MaxValue everywhere, but structure files store it as 0 (the structure exporter writes unassigned HP as 0).
+    Placed voxels must match the terrain around them, or every structure voxel breaks the HP runs of the chunk compression
+    */
+    private static void NormalizeHP(ushort[] hps){
+        for(int i=0; i < hps.Length; i++){
+            if(hps[i] == 0)
+                hps[i] = ushort.MaxValue;
+        }
     }
 
     // Swaps the X and Z axis of the rotatable blocks (see BlockAxis)

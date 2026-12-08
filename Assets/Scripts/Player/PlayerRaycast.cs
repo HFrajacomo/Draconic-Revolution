@@ -293,8 +293,11 @@ public class PlayerRaycast : MonoBehaviour
 		ushort state = loader.Get(toUpdate).metadata.GetState(current.blockX, current.blockY, current.blockZ);
 		ushort hp = loader.Get(toUpdate).metadata.GetHP(current.blockX, current.blockY, current.blockZ);
 
+		// Break All (admin option) sends the damage the Server reads as "break at once"
+		ushort damage = Configurations.BREAK_ALL ? Constants.BREAK_ALL_DAMAGE : this.blockDamage;
+
 		NetMessage message = new NetMessage(NetCode.BLOCKDAMAGE);
-		message.BlockDamage(current.GetChunkPos(), current.blockX, current.blockY, current.blockZ, this.blockDamage);
+		message.BlockDamage(current.GetChunkPos(), current.blockX, current.blockY, current.blockZ, damage);
 		this.loader.client.Send(message);
 	}
 
