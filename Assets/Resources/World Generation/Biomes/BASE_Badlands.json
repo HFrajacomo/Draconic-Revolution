@@ -12,7 +12,8 @@ Its biome code is 22, its position in BIOME_LIST. Chunks save and send that code
         "BASE_Desert_Trees",
         "BASE_Surface_Many_Ores",
         "BASE_Gravel_Patches",
-        "BASE_AuraFew"
+        "BASE_AuraFew",
+        "BASE_Cacti_Few"
     ],
 
     /*

@@ -78,3 +78,4 @@ BASE_Desert_Log
 BASE_Desert_Leaves
 BASE_Desert_Planks
 BASE_Grass_Blade
+BASE_Cactus

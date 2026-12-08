@@ -113,3 +113,7 @@ BASE_FossilManta
 BASE_FossilFish
 BASE_FossilCurledFish
 BASE_FossilEel
+BASE_CactusSmallA
+BASE_CactusSmallB
+BASE_CactusMediumA
+BASE_CactusBigA

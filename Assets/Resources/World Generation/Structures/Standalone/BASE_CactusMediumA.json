@@ -1,0 +1,18 @@
+{
+	"name": "BASE_CactusMediumA",
+	"blockdata_raw": [0,2,73,0,4,73,0,4,73,0,4,73,73,73,73,73,73,0,1,73,73,0,1,73,0,1,73,73,0,1,73,0,4,73,0,2],
+	"hpdata_raw": [0,40],
+	"statedata_raw": [0,40],
+	"sizeX": 5,
+	"sizeY": 8,
+	"sizeZ": 1,
+	"offsetX": 2,
+	"offsetZ": 0,
+	"considerAir": false,
+	"type": 1,
+	"overwriteBlocks": [],
+	"needsBase": true,
+	"randomStates": false,
+	"crossLayer": false,
+	"acceptableBaseBlocks": ["BASE_Sand", "BASE_Dry_Grass"]
+}

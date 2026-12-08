@@ -24,3 +24,4 @@ BASE_Sandstone_Bricks	1.4
 BASE_Sandstone_Bricks_Tiled	1.4
 BASE_White_Marble_Bricks	1.4
 BASE_Black_Marble_Bricks	1.4
+BASE_Cactus_Side	1.3

@@ -16,7 +16,8 @@ Its biome code is 4, its position in BIOME_LIST. Chunks save and send that code,
         "BASE_Gravel_Patches",
         "BASE_AuraFew",
         "BASE_Oasis_Trees",
-        "BASE_Bushes_Sparse"
+        "BASE_Bushes_Sparse",
+        "BASE_Cacti"
     ],
 
     /*

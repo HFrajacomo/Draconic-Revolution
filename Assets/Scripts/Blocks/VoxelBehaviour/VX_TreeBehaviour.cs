@@ -12,6 +12,7 @@ Breaks the wood of a tree that lost its support when one of its logs is broken
 	or a chunk that isn't loaded, so trees never fall because of what the server can't see
 	Unsupported groups are broken. If more than maxAnalysedBlocks logs need to be scanned, nothing breaks
 	Every leaf touching the broken wood receives a single DECAY, spread between minDecayTime and maxDecayTime ticks
+	Trees without an assignedLeaf (like cacti) skip the leaf decay
 */
 [Serializable]
 public class VX_TreeBehaviour : VoxelBehaviour{
@@ -28,6 +29,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 
 	private ushort assignedLeafCode;
 	private ushort thisCode;
+	private bool hasLeaf;
 
 	// Wood search
 	private VoxelReader_Server reader = new VoxelReader_Server();
@@ -72,7 +74,11 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 
 
 	public override void PostDeserializationSetup(bool isClient){
-		this.assignedLeafCode = VoxelLoader.GetBlockID(assignedLeaf);
+		this.hasLeaf = !string.IsNullOrEmpty(this.assignedLeaf);
+
+		if(this.hasLeaf)
+			this.assignedLeafCode = VoxelLoader.GetBlockID(this.assignedLeaf);
+
 		this.thisCode = VoxelLoader.GetBlockID(thisWood);
 		this.item = ItemLoader.GetCopy(this.droppedItem);
 	}
@@ -216,7 +222,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 			if(!this.reader.TryRead(neighbor, out block, out state) || block == 0)
 				continue;
 
-			if(block == this.assignedLeafCode){
+			if(this.hasLeaf && block == this.assignedLeafCode){
 				if(IsNaturalLeaf(state))
 					this.leaves.Add(neighbor);
 				continue;
@@ -229,6 +235,9 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 	private void CollectLeavesAround(int3 origin){
 		int3 neighbor;
 		ushort block, state;
+
+		if(!this.hasLeaf)
+			return;
 
 		for(int i=0; i < FACE_OFFSETS.Length; i++){
 			neighbor = origin + FACE_OFFSETS[i];

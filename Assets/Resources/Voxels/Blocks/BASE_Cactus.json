@@ -1,0 +1,38 @@
+﻿{
+    "codename": "BASE_Cactus",
+    "name":  "Cactus",
+    "shaderIndex": 0,
+    "solid":  true,
+    "transparent": false,
+    "invisible":  false,
+    "affectLight":  true,
+    "liquid":  false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": false,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP":  100,
+    "indestructible": false,
+    "tileTop":  "BASE_Cactus_Top",
+    "tileSide":  "BASE_Cactus_Side",
+    "tileBottom":  "BASE_Cactus_Top"
+}
+--->Behaviours
+{
+    "onPlace": "VX_PlaceSetStateBehaviour",
+    "onBreak": "VX_TreeBehaviour"
+}
+--->VX_PlaceSetStateBehaviour
+{
+    "changeToState": 1
+}
+--->VX_TreeBehaviour
+{
+    "droppedItem": "BASE_Cactus",
+    "maxAnalysedBlocks": 512,
+    "thisWood": "BASE_Cactus"
+}

@@ -2112,6 +2112,79 @@
 					"minHeight": 0
 				}
 			]
+		},
+		{
+			"name": "BASE_Cacti",
+			"structData": [
+				{
+					"structName": "BASE_CactusSmallA",
+					"quantity": 2,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CactusSmallB",
+					"quantity": 2,
+					"chance": 0.06,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CactusMediumA",
+					"quantity": 2,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CactusBigA",
+					"quantity": 2,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
+		},
+		{
+			"name": "BASE_Cacti_Few",
+			"structData": [
+				{
+					"structName": "BASE_CactusSmallA",
+					"quantity": 1,
+					"chance": 0.04,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CactusSmallB",
+					"quantity": 1,
+					"chance": 0.03,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_CactusMediumA",
+					"quantity": 1,
+					"chance": 0.02,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0
+				}
+			]
 		}
 	]
 }
