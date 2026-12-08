@@ -1,0 +1,48 @@
+/*
+Falling pine needles: small, stiff clusters that drop faster and flutter less than broad leaves, beneath pine canopies.
+See BASE_Falling_Leaves for the description of every field
+*/
+{
+    "anchor": "BASE_Pine_Leaves",
+    "biomes": [],
+    "minLevel": 1,
+    "maxLevel": 3,
+    "transitionSeconds": 2,
+
+    "particle": {
+        "texture": "Falling_Pine_Leaf",
+        "sheetColumns": 1,
+        "sheetRows": 1,
+        "maxParticles": 25,
+        "rate": 1,                                          // Pines shed less than broadleaf trees
+        "size": [0.12, 0.22],
+        "fallSpeed": [1, 1.6],                              // Needles are heavier for their size
+        "lifetimeMode": "UNTIL_GROUND",
+        "lifetime": [2, 10],
+        "maxDropScan": 32,
+        "rotationSpeed": [-140, 140],                       // Spin while falling
+        "noiseStrength": 0.3,
+        "noiseFrequency": 0.7,
+        "fadeIn": 0.08,
+        "fadeOut": 0.15
+    },
+
+    "blockVariants": [],
+
+    "wind": {
+        "affectsMovement": true,
+        "movementInfluence": 2.5,
+        "affectsRate": true,
+        "rateAtMaxWind": 2.5,                               // Mostly shed in strong wind
+        "affectsNoise": true,
+        "noiseAtMaxWind": 1.5
+    },
+    "rainRateMultiplier": 1.3,
+
+    "levelModifiers": [
+        {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2.5},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 35},
+        {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 4.5},
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 50}
+    ]
+}

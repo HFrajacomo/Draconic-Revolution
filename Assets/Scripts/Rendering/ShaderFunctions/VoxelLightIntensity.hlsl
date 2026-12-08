@@ -122,4 +122,18 @@ void VoxelLightShadeUV_float(float4 lightUV, float3 fragPos, float3 albedo, out 
     VoxelLightShade_float(lightUV.x / 15, (lightUV.y - 1) / 15, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
 }
 
+// Particles (ParticleLit graph): the voxel light of their spawn point comes in TEXCOORD0.zw (natural, extra), mapped like
+// _EntityLightNatural and _EntityLightExtra (see ParticleEmissionHandler.GetVoxelLight). TEXCOORD0.xy is the texture sheet UV.
+// The texture is tinted and faded by the vertex color (block variant tint and color over lifetime).
+// normalWS faces up, like the top of a block, so camera-facing particles are lit the same from every view angle
+void VoxelLightShadeParticle_float(float4 uv0, float4 texColor, float4 vertexColor, float3 fragPos, out float3 baseColor, out float alpha, out float3 extraEmission, out float skyOcclusion, out float3 normalWS){
+    float3 albedo = texColor.rgb * vertexColor.rgb;
+    float albedoMask;
+
+    VoxelLightShade_float(uv0.z, uv0.w, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
+    baseColor = albedo * albedoMask;
+    alpha = texColor.a * vertexColor.a;
+    normalWS = float3(0, 1, 0);
+}
+
 #endif

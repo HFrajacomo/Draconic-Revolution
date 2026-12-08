@@ -1,0 +1,6 @@
+# Anchors of this folder (see AnchorProfile). At most 32. Particle emitters listen to them by name
+BASE_Leaves
+BASE_Silverwood_Leaves
+BASE_Pine_Leaves
+BASE_Beach_Leaves
+BASE_Desert_Leaves

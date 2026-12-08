@@ -33,7 +33,7 @@ public class FoliageRenderer{
 	private static readonly int INSTANCE_STRIDE = sizeof(uint) * 2;
 	private static readonly int CHUNK_STRIDE = sizeof(int) * 4 + sizeof(uint) * 8;
 	private static readonly int PAGE_ENTRY_STRIDE = sizeof(uint) * 2;
-	private static readonly int VISIBLE_STRIDE = sizeof(float) * 8;
+	public static readonly int VISIBLE_STRIDE = sizeof(float) * 8;
 	private static readonly int MAX_DISPATCH_GROUPS = 65535;
 
 	private static readonly int INITIAL_PAGES = 512;

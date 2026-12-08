@@ -43,6 +43,7 @@ public class MainControllerManager : MonoBehaviour {
     private bool LOCK_MOUSE2 = false;
     private bool LOCK_INTERACT = false;
     private bool LOCK_DROP = false;
+    private bool leaving = false; // Leaving the world, waiting for the frame of the world screenshot (see LeaveWorld)
     public static bool DEBUG = false;
     private static readonly byte EQUIPMENT_INVENTORY_CODE = 3; // Position of the equipment in PlayerInventoryManager's inventories
 
@@ -150,8 +151,31 @@ public class MainControllerManager : MonoBehaviour {
     }
 
     public void OnDebugKey(){
+        if(this.leaving)
+            return;
+
+        this.leaving = true;
+        StartCoroutine(LeaveWorld());
+    }
+
+    /*
+    The world screenshot is taken from the frame the player actually saw, captured once it's fully drawn (see PlayerRaycast.SaveWorldScreenshot).
+    A camera rendered by hand misses whatever is queued for the frame's cameras, like the grass of the FoliageRenderer,
+    which is only queued later in the frame than input runs. So the UI is hidden first and the capture waits for the end of the frame
+    */
+    private IEnumerator LeaveWorld(){
         if(World.isClient){
-            this.raycast.TakeWorldScreenshot();
+            this.raycast.HideGameUI();
+
+            yield return new WaitForEndOfFrame();
+
+            // Disconnected during the frame (the session was already cleaned up)
+            if(this.cl == null)
+                yield break;
+
+            Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
+            this.raycast.SaveWorldScreenshot(frame);
+            Destroy(frame);
         }
 
         this.cl.Cleanup();

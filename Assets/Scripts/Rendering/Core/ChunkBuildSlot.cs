@@ -64,6 +64,7 @@ public class ChunkBuildSlot{
 	private NativeList<Vector3> hitboxVerts;
 	private NativeList<Vector3> hitboxNormals;
 	private NativeList<int> hitboxTris;
+	private NativeList<int2> hitboxOwners; // First raycast triangle and voxel of each Object (see Chunk.GetRaycastOwner)
 
 	// Animated Objects (their geometry is built by AnimatedMeshBuildSlot)
 	private NativeList<Vector3> solidHitboxVerts;
@@ -144,6 +145,7 @@ public class ChunkBuildSlot{
 		this.hitboxVerts = new NativeList<Vector3>(Allocator.Persistent);
 		this.hitboxNormals = new NativeList<Vector3>(Allocator.Persistent);
 		this.hitboxTris = new NativeList<int>(Allocator.Persistent);
+		this.hitboxOwners = new NativeList<int2>(Allocator.Persistent);
 
 		this.solidHitboxVerts = new NativeList<Vector3>(Allocator.Persistent);
 		this.solidHitboxTris = new NativeList<int>(Allocator.Persistent);
@@ -281,6 +283,7 @@ public class ChunkBuildSlot{
 			hitboxVerts = this.hitboxVerts,
 			hitboxNormals = this.hitboxNormals,
 			hitboxTriangles = this.hitboxTris,
+			hitboxOwners = this.hitboxOwners,
 			solidHitboxVerts = this.solidHitboxVerts,
 			solidHitboxTris = this.solidHitboxTris,
 			animatedLight = this.animatedLight,
@@ -433,6 +436,7 @@ public class ChunkBuildSlot{
 	public void FinishBake(){
 		this.bakeHandle.Complete();
 		this.chunk.SwapColliders(this.hasCollider, this.hasRaycast, this.hasRain);
+		this.chunk.SetRaycastOwners(this.hitboxOwners);
 		this.chunk.SetColliderSnapshot(this.snapshotID);
 		Release();
 	}
@@ -495,6 +499,7 @@ public class ChunkBuildSlot{
 		this.hitboxVerts.Dispose();
 		this.hitboxNormals.Dispose();
 		this.hitboxTris.Dispose();
+		this.hitboxOwners.Dispose();
 
 		this.solidHitboxVerts.Dispose();
 		this.solidHitboxTris.Dispose();
@@ -620,6 +625,7 @@ public class ChunkBuildSlot{
 		this.hitboxVerts.Clear();
 		this.hitboxNormals.Clear();
 		this.hitboxTris.Clear();
+		this.hitboxOwners.Clear();
 
 		this.solidHitboxVerts.Clear();
 		this.solidHitboxTris.Clear();

@@ -187,6 +187,10 @@ An unlit voxel keeps `_VoxelLightFloor` of the sky ambient (split between albedo
 
 Players and dropped items don't have voxel vertices. `EntityVoxelLight` (client only, added by `ChunkLoader` and `EntityHandler`) samples the light of the block an entity is in a few times per second, smooths it, and sends it to the `_EntityLightNatural` and `_EntityLightExtra` properties of its renderers through MaterialPropertyBlocks. It reads light through `ChunkLoader.GetLight`, which never forces a light calculation and returns -1 while a chunk's light isn't ready. Renderers without the component (like the character creation menu) use the property defaults, which are fully lit.
 
+### Particles
+
+Particle emitters (see `SOPs/add_new_particle_emitter.md`) can't use MaterialPropertyBlocks, since every particle of a system shares one renderer. Instead, when a particle spawns, `ParticleEmissionHandler.GetVoxelLight` reads the light at its spawn point through `ChunkLoader.GetLight`, maps it like `EntityVoxelLight` (natural / 15, (extra - 1) / 15, open sky while the light isn't ready), and `ParticleEmitter` writes it into the particle's Custom1 data. The renderer streams Custom1XY to TEXCOORD0.zw, after the texture sheet UV in TEXCOORD0.xy, and the `ParticleLit` Shader Graph passes it to `VoxelLightShadeParticle`, which calls `VoxelLightShade`. The light is read once per particle, at spawn. Particles face up (`normalWS` of the function), like the tops of blocks.
+
 ### Exposure
 
 The camera uses HDRP's Automatic Histogram exposure, but `AmbientHandler` only lets it move in a small window around the biome's base exposure (`GetExposureBase`, in EV100): `EXPOSURE_ADAPT_BRIGHTEN` below and `EXPOSURE_ADAPT_DARKEN` above. Normal auto-exposure brings every scene back to mid-gray, which lit up caves and nights and made torches blow out to white. Now darkness comes from the light itself, and the camera only adds a small "eyes adjusting" effect.

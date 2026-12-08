@@ -1,0 +1,15 @@
+/*
+Leaves Anchor: the undersides of natural oak and beech canopies around the camera.
+Registered in ANCHOR_LIST and used by particle emitters through their "anchor" field.
+Chunks are scanned when received and when their voxels change. The amount of voxels in range is estimated from samples of every chunk.
+For reference, a small oak exposes ~45 voxels, a medium oak ~90, a beech ~150 and a big oak ~350
+*/
+{
+    "blocks": ["BASE_Leaves"],                              // Block codenames watched by this Anchor. Objects can't be Anchors
+    "exposedFace": "DOWN",                                  // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE. Open is a non-solid block not watched by this Anchor
+    "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
+    "radius": 20,                                           // Horizontal range around the camera, in blocks (at most 64)
+    "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128)
+    "levels": [80, 500, 1000],                               // Ascending thresholds: at least 60 canopy voxels in range is level 1, 300 is level 2, 700 is level 3
+    "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
+}

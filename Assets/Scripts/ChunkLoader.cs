@@ -96,6 +96,13 @@ public class ChunkLoader : MonoBehaviour
     [System.NonSerialized]
     public FoliageRenderer foliage;
 
+    // Anchor voxels of every chunk and their levels around the camera (see AnchorHandler)
+    [System.NonSerialized]
+    public AnchorHandler anchors;
+
+    // Particles spawned from the Anchors near the camera (see ParticleEmissionHandler)
+    private ParticleEmissionHandler particleEmission;
+
     // Chunk Building
     private ChunkBuildSlot[] drawSlots;
     private ChunkBuildSlot[] updateSlots;
@@ -154,6 +161,8 @@ public class ChunkLoader : MonoBehaviour
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
         this.foliage = new FoliageRenderer(this);
+        this.anchors = new AnchorHandler(this);
+        this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -223,6 +232,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeLighting();
         DisposeItemShadows();
         DisposeFoliage();
+        DisposeParticles();
         WorldOrigin.Reset();
 
         Destroy(this);
@@ -234,6 +244,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeLighting();
         DisposeItemShadows();
         DisposeFoliage();
+        DisposeParticles();
     }
 
     // Light calculations are also finished and started at the end of the frame, so more of them run per frame
@@ -278,6 +289,19 @@ public class ChunkLoader : MonoBehaviour
 
         this.foliage.Dispose();
         this.foliage = null;
+    }
+
+    // Chunks tell the AnchorHandler when they're destroyed, so they must be destroyed first
+    private void DisposeParticles(){
+        if(this.particleEmission != null){
+            this.particleEmission.Dispose();
+            this.particleEmission = null;
+        }
+
+        if(this.anchors != null){
+            this.anchors.Dispose();
+            this.anchors = null;
+        }
     }
 
     void Update(){
@@ -371,6 +395,9 @@ public class ChunkLoader : MonoBehaviour
             this.itemShadows.Render(this.client.entityHandler.GetDroppedItems());
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
+            // After the floating origin, so particles spawn at this frame's positions
+            this.anchors.Update();
+            this.particleEmission.Update();
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();
@@ -611,6 +638,7 @@ public class ChunkLoader : MonoBehaviour
 
         // Animated Objects are referenced by their in-chunk position, so they're registered as soon as the voxels exist
         this.animatedObjects.OnChunkLoaded(chunk);
+        this.anchors.OnChunkLoaded(chunk);
 
         if(this.vfx.data.ContainsKey(cp))
             this.vfx.RemoveChunk(cp);

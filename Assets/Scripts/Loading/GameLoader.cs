@@ -21,6 +21,8 @@ public class GameLoader : MonoBehaviour {
 	private AmbientLoader ambientLoader;
 	private WorldGenerationLoader worldGenerationLoader;
 	private BiomeLoader biomeLoader;
+	private AnchorLoader anchorLoader;
+	private ParticleEmissionLoader particleEmissionLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -45,16 +47,22 @@ public class GameLoader : MonoBehaviour {
         this.ambientLoader = new AmbientLoader(this.isClient);
         this.worldGenerationLoader = new WorldGenerationLoader(this.isClient);
         this.biomeLoader = new BiomeLoader(this.isClient);
+        this.anchorLoader = new AnchorLoader(this.isClient);
+        this.particleEmissionLoader = new ParticleEmissionLoader(this.isClient);
 		
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
 		this.voxelLoader.Load();
+		// Anchors read block names
+		this.anchorLoader.Load();
 		this.audioLoader.Load();
 		this.structureLoader.Load();
 		// Biomes read voxels, structure groups and ambiences, so they load after them
 		this.ambientLoader.Load();
 		this.worldGenerationLoader.Load();
 		this.biomeLoader.Load();
+		// Particle emitters read Anchors and biome codenames
+		this.particleEmissionLoader.Load();
 		this.animationLoader.Load();
 		this.inventoryLoader.Load();
 		this.actionLoader.Load();

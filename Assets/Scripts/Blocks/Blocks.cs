@@ -24,6 +24,7 @@ public class Blocks
 	public bool drawLiquid = false;
 	public ushort maxHP;
 	public bool indestructible;
+	public VoxelHitbox[] hitbox; // Boxes hit by the player's raycast (see VoxelShape). None means a full 1x1x1 block
 	
 	// Texture tile code
 	public string tileTop;

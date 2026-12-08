@@ -154,6 +154,8 @@ public class VoxelLoader : BaseLoader {
             BlockEncyclopediaECS.blockLiquid[i] = blockBook[i].liquid;
         }
 
+        VoxelShape.Build(blockBook);
+
         // Loads all object meshes
         for(int i=0; i < objectBook.Length; i++){
             BlockEncyclopediaECS.objectHP[i] = objectBook[i].maxHP;

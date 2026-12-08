@@ -6,6 +6,7 @@ Some problems only happen while developing in the Unity Editor and look like eng
 
  - Server Profile Active in the Editor
  - Lens Flare Debug View Errors
+ - Missing Buffer Warnings on Previews
 
 ## Server Profile Active in the Editor
 
@@ -51,3 +52,15 @@ InvalidOperationException: [AddUnsafePass] This API cannot be called when Render
 ```
 
 This is a bug in HDRP 17.6 itself: `LensFlareDataDrivenPass` (in `HDRenderPipeline.PostProcess.cs`) pushes the debug texture while it's still recording its own pass. It isn't caused by the project and doesn't affect the normal lens flare. That debug mode can't be used in this HDRP version, so set it back to **None**.
+
+## Missing Buffer Warnings on Previews
+
+Reimporting shaders, or browsing their materials in the Project window, used to log D3D12 warnings like:
+
+```
+d3d12: Vertex Shader "Shader Graphs/Foliage" requires a buffer (SRV) "_VisibleFoliage" at index 0, but none provided. Skipping draw calls to avoid crashing.
+```
+
+The game always binds these buffers at runtime: `FoliageRenderer`, `ItemShadowRenderer` and `ChunkAnimatedObjects` draw with their own material copies and call `SetBuffer` on them. But the Editor also draws the bare material assets for Project window and Inspector previews (`AssetPreviewUpdater`, also inside asset import workers like `[Worker2]`) and Shader Graph previews, and those have no buffers. Editing a shared include (like `VoxelLightIntensity.hlsl`) reimports every shader that uses it and regenerates those previews, so the warnings appear in bursts.
+
+`ShaderBufferFallback` (in `Scripts/Editor`, editor only) binds a tiny zeroed global buffer for every StructuredBuffer the game's shaders read. A material's own buffer always wins over a global, so runtime rendering is unchanged. **A shader that reads a new StructuredBuffer must add it to `ShaderBufferFallback`**, with the stride of its runtime buffer, or its previews will log this warning again.

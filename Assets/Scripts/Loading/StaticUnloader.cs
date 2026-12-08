@@ -19,5 +19,6 @@ public class StaticUnloader : MonoBehaviour{
 	void OnDestroy(){
 		WorldGenerationLoader.Destroy();
 		BiomeLoader.Destroy();
+		AnchorLoader.Destroy();
 	}
 }

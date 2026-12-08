@@ -528,6 +528,22 @@ public class AmbientHandler : MonoBehaviour
 
     public float GetLightVolumetricMultiplier(){return this.lightVolumetricMultiplier;}
 
+    // Global wind divided by its maximum power: its direction, with a length from 0 to 1
+    public Vector2 GetNormalizedWind(){
+        if(this.windHandler == null)
+            return Vector2.zero;
+
+        return Vector2.ClampMagnitude(this.windHandler.GetGlobalWind() / this.windHandler.GetMaxWindPower(), 1f);
+    }
+
+    // Rain strength from 0 to 1. Always 0 in ambiences without sky
+    public float GetSurfaceRainStrength(){
+        if(this.currentPreset == null || !this.currentPreset.IsSurface())
+            return 0f;
+
+        return this.weatherCast.GetRainStrength();
+    }
+
     // Weather fog only exists on surface presets (see AddFog), so caves keep the full volumetrics while it rains outside
     private void UpdateLightVolumetricMultiplier(){
         float target = 1f;

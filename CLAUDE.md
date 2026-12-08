@@ -47,7 +47,7 @@ Deep-dive technical docs (read them before changing these systems):
 
 ## Adding Content
 
-Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes and ambient profiles. Content is **only imported if registered** in its list file:
+Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes, ambient profiles and particle emitters. Content is **only imported if registered** in its list file:
 - `Assets/Resources/Voxels/Blocks/BLOCK_LIST.txt`, plus `NORMAL_INTENSITY.txt`
 - `Assets/Resources/Voxels/Objects/OBJECT_LIST.txt`
 - `Assets/Resources/Items/ITEM_LIST.txt`
@@ -55,6 +55,7 @@ Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, batt
 - `Assets/Resources/World Generation/Structures/Standalone/STRUCTURE_LIST.txt`, plus the structure groups in `Assets/Resources/World Generation/Structures/Group/STRUCTUREGROUPS.json`
 - `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
 - `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`
+- `Assets/Resources/Particles/Anchors/ANCHOR_LIST.txt` (block-driven Anchors, at most 32) and `Assets/Resources/Particles/Emitters/EMITTER_LIST.txt` (ambient particle emitters that listen to Anchors). Client only, see `SOPs/add_new_particle_emitter.md`
 
 All world generation data is in commented JSON under `Assets/Resources/World Generation/`: one generation profile per layer in `Generation/` (terrain noises, splines, sea level, caves) plus the rock deposits (`ROCKS.json`) and the rock outcrops above the ground (`OUTCROPS.json`), one profile per biome in `Biomes/`, one ambient profile per ambience in `Ambience/`, and structures and structure groups in `Structures/`. Voxels are referenced by name. Tune terrain there, not in code.
 

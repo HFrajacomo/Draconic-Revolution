@@ -453,7 +453,7 @@ public struct BuildChunkJob : IJobParallelFor{
 
     /*
     The leaf wind only moves vertices sideways, so a leaf face slides flat over the faces of the blocks next to it and z-fights with them.
-    Corners that touch a block other than leaves are kept still (bit i = vertex i of the face).
+    Corners that touch a block drawn as cube faces are kept still (bit i = vertex i of the face, see IsLeafAnchor).
     Every voxel is centered on integer coordinates, so vertex i of the face is at its position + v*0.5, and the 8 voxels around that corner are position + (a*v.x, b*v.y, c*v.z), with a, b and c being 0 or 1.
     It only depends on the corner, so every face sharing a corner agrees, also across chunk borders, since the padded snapshot has all neighbors
     */
@@ -486,14 +486,21 @@ public struct BuildChunkJob : IJobParallelFor{
     	return false;
     }
 
-    // Blocks whose faces leaves could slide over. Air, invisible blocks, other leaves and Objects (models) don't hold leaves still
+    // Blocks drawn as cube faces of the chunk mesh, which a swaying leaf face could slide over and z-fight with.
+    // Air, invisible blocks, other leaves, Foliage (grass blades) and Objects (models) don't hold leaves still
     private bool IsLeafAnchor(ushort block){
     	if(block == 0 || block > ushort.MaxValue/2)
     		return false;
     	if(blockInvisible[block])
     		return false;
 
-    	return blockMaterial[block] != ShaderIndex.LEAVES;
+    	return DrawsCubeFaces(blockMaterial[block]);
+    }
+
+    // Materials whose blocks are drawn as cube faces of the chunk mesh. Any other material (leaves, foliage, models) has no flat faces for leaves to z-fight with
+    private bool DrawsCubeFaces(ShaderIndex material){
+    	return material == ShaderIndex.OPAQUE || material == ShaderIndex.SPECULAR || material == ShaderIndex.ICE
+    		|| material == ShaderIndex.WATER || material == ShaderIndex.LAVA;
     }
 
     /*

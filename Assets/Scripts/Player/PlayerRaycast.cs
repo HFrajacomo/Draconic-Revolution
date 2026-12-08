@@ -15,10 +15,8 @@ public class PlayerRaycast : MonoBehaviour
 	private static readonly string WORLD_SCREENSHOT_NAME = "world_screenshot.png";
 
 	public ChunkLoader loader;
-	private Vector3 cachePos;
 	[System.NonSerialized]
 	public CastCoord current;
-	private CastCoord previousCoord;
 	private CastCoord lastCoord;
 	private const int objectLayerMask = 1 << 11;
 
@@ -27,11 +25,11 @@ public class PlayerRaycast : MonoBehaviour
 	// Unity space (see WorldOrigin). Block coordinates come from WorldOrigin.ToCastCoord
 	private Vector3 position;
 	private Vector3 direction;
+	private Vector3 hitPoint;
 	public float reach = 4.0f;
-	public float step = 0.025f;
 
-	// Optimization Set
-	private HashSet<CastCoord> alreadyVisited = new HashSet<CastCoord>();
+	// Nudge used to find the voxel behind an Object hit point when its owner is unknown
+	private static readonly float OWNER_NUDGE = 0.001f;
 
 	// Decal Specifics Test
 	private ushort blockDamage = 65534;
@@ -62,7 +60,19 @@ public class PlayerRaycast : MonoBehaviour
 	public int facing;
 
 
+	/*
+	Finds what the player aims at, up to reach. Two searches run and the closest hit wins:
+		- Voxels: a cell by cell walk along the ray (voxel DDA) that visits each voxel once. Full blocks are hit where the ray enters them,
+		  blocks with a hitbox (see VoxelShape) only where the ray meets one of their boxes, so the ray goes through their empty part. Liquids are skipped.
+		- Objects: one physics raycast against the Raycast Collider of the chunks (the hitbox meshes of the Objects' models)
+	current is the voxel hit, lastCoord the voxel across the face that was hit (where a block is placed) and facing the side, as before
+	*/
 	public bool Raycast(){
+		CastCoord voxelCell, objectCell;
+		int3 voxelNormal, objectNormal, normal;
+		float voxelDistance, objectDistance, distance;
+		bool voxelHit, objectHit;
+
 		if(!loader.WORLD_GENERATED)
 			return false;
 
@@ -71,71 +81,187 @@ public class PlayerRaycast : MonoBehaviour
 		this.playerBody = WorldOrigin.ToCastCoord(cam.position);
 		this.playerBody.blockY -= 1;
 
-		float traveledDistance = 0f;
-		ushort blockCode = 0;
-		lastCoord = new CastCoord(false);
-		previousCoord = new CastCoord(false);
-		bool FOUND = false;
-
-		// Raycast Detection
 		position = cam.position;
 		direction = Vector3.Normalize(cam.forward);
-		cachePos = position;
 
-		// Shoots Raycast
-		while(traveledDistance <= reach){
-			cachePos = cachePos + (direction*step);
-			traveledDistance += step;
-			current = WorldOrigin.ToCastCoord(cachePos);
-			blockCode = loader.GetBlock(current);
+		voxelHit = CastVoxels(out voxelCell, out voxelNormal, out voxelDistance);
+		objectHit = CastObjects(voxelHit ? voxelDistance : reach, out objectCell, out objectNormal, out objectDistance);
 
-			if(alreadyVisited.Contains(current) && blockCode <= ushort.MaxValue/2){
-				continue;
-			}
-
-			// Out of bounds control
-			if(current.blockY >= Chunk.chunkDepth || current.blockY < 0f){
-				return false;
-			}
-
-			// Checks for solid block hit
-			// Checks for hit
-			if(HitNonLiquid(current, traveledDistance)){
-				FOUND = true;
-				break;
-			}
-
-			if(previousCoord.active){
-				if(!CastCoord.Eq(previousCoord, current)){
-					lastCoord = previousCoord;
-				}
-			}
-
-			previousCoord = current;
-
-			alreadyVisited.Add(current);
+		if(objectHit){
+			current = objectCell;
+			normal = objectNormal;
+			distance = objectDistance;
 		}
-
-		alreadyVisited.Clear();
-
-		if(!FOUND){
-			current = new CastCoord(false);
-			return false;
+		else if(voxelHit){
+			current = voxelCell;
+			normal = voxelNormal;
+			distance = voxelDistance;
 		}
 		else{
-			if(blockCode <= ushort.MaxValue/2)
-				lastCoord = previousCoord;
+			current = new CastCoord(false);
+			lastCoord = new CastCoord(false);
+			return false;
 		}
-		
+
+		hitPoint = position + direction * distance;
+		lastCoord = current.Add(normal.x, normal.y, normal.z);
 		facing = current - lastCoord;
 
 		return true;
+	}
+
+	/*
+	Voxel DDA (Amanatides & Woo). Voxel v spans [v - 0.5, v + 0.5], so the walk runs on position + 0.5, where voxels span [v, v + 1].
+	Runs in Unity space, near the origin, and turns cells into block coordinates with the WorldOrigin offset
+	*/
+	private bool CastVoxels(out CastCoord cell, out int3 normal, out float distance){
+		float3 origin = (float3)position + 0.5f;
+		float3 dir = (float3)direction;
+		int3 voxel = (int3)math.floor(origin);
+		int3 step = new int3(dir.x > 0f ? 1 : (dir.x < 0f ? -1 : 0), dir.y > 0f ? 1 : (dir.y < 0f ? -1 : 0), dir.z > 0f ? 1 : (dir.z < 0f ? -1 : 0));
+		float3 tDelta = new float3(GetDelta(dir.x), GetDelta(dir.y), GetDelta(dir.z));
+		float3 tMax = new float3(GetFirstBoundary(origin.x, voxel.x, dir.x), GetFirstBoundary(origin.y, voxel.y, dir.y), GetFirstBoundary(origin.z, voxel.z, dir.z));
+		int3 entryNormal = int3.zero;
+		int offsetX = WorldOrigin.GetOffsetX();
+		int offsetZ = WorldOrigin.GetOffsetZ();
+		int worldHeight = Chunk.chunkDepth * (Chunk.chunkMaxY + 1);
+		float t = 0f;
+		float boxDistance;
+		int3 boxNormal;
+		CastCoord coord;
+		ChunkPos chunk;
+		ushort block;
+
+		cell = new CastCoord(false);
+		normal = int3.zero;
+		distance = 0f;
+
+		while(t <= reach){
+			if(voxel.y < 0 || voxel.y >= worldHeight)
+				return false;
+
+			coord = new CastCoord(new Vector3(voxel.x + offsetX, voxel.y, voxel.z + offsetZ));
+			chunk = coord.GetChunkPos();
+
+			if(loader.Contains(chunk)){
+				block = loader.Get(chunk).data.GetCell(coord.blockX, coord.blockY, coord.blockZ);
+
+				// Objects are found by CastObjects
+				if(block != 0 && block <= ushort.MaxValue/2 && !VoxelLoader.CheckLiquid(block)){
+					// Full block: hit where the ray enters it. A camera inside one hits it right away, facing the camera
+					if(VoxelShape.IsFullBlock(block)){
+						cell = coord;
+						normal = math.all(entryNormal == int3.zero) ? -VoxelShape.DominantAxis(dir) : entryNormal;
+						distance = t;
+						return true;
+					}
+
+					// Shaped block: the ray must meet one of its boxes, in the voxel space of this cell
+					if(VoxelShape.Raycast(block, origin - (float3)voxel, dir, reach, out boxDistance, out boxNormal)){
+						cell = coord;
+						normal = boxNormal;
+						distance = boxDistance;
+						return true;
+					}
+				}
+			}
+
+			// Steps into the next voxel through the closest boundary
+			if(tMax.x < tMax.y && tMax.x < tMax.z){
+				t = tMax.x;
+				voxel.x += step.x;
+				tMax.x += tDelta.x;
+				entryNormal = new int3(-step.x, 0, 0);
+			}
+			else if(tMax.y < tMax.z){
+				t = tMax.y;
+				voxel.y += step.y;
+				tMax.y += tDelta.y;
+				entryNormal = new int3(0, -step.y, 0);
+			}
+			else{
+				t = tMax.z;
+				voxel.z += step.z;
+				tMax.z += tDelta.z;
+				entryNormal = new int3(0, 0, -step.z);
+			}
+		}
+
+		return false;
+	}
+
+	// Distance along the ray between two boundaries of an axis
+	private float GetDelta(float dir){
+		return dir == 0f ? float.PositiveInfinity : math.abs(1f / dir);
+	}
+
+	// Distance along the ray to the first boundary of an axis
+	private float GetFirstBoundary(float origin, int voxel, float dir){
+		if(dir > 0f)
+			return (voxel + 1 - origin) / dir;
+		if(dir < 0f)
+			return (voxel - origin) / dir;
+		return float.PositiveInfinity;
+	}
+
+	/*
+	Physics raycast against the Object hitboxes, up to maxDistance.
+	The Object is the owner of the triangle that was hit (see Chunk.GetRaycastOwner), so parts of a hitbox that stick out of their voxel still find it.
+	A hit on a collider that wasn't rebuilt yet after its Object was removed is ignored
+	*/
+	private bool CastObjects(float maxDistance, out CastCoord cell, out int3 normal, out float distance){
+		Chunk chunk;
+		int x, y, z;
+
+		cell = new CastCoord(false);
+		normal = int3.zero;
+		distance = 0f;
+
+		if(!Physics.Raycast(position, direction, out cachedHit, maxDistance:maxDistance, layerMask:objectLayerMask))
+			return false;
+
+		chunk = GetRaycastChunk(cachedHit.collider);
+
+		if(chunk != null && chunk.GetRaycastOwner(cachedHit.triangleIndex, out x, out y, out z))
+			cell = new CastCoord(chunk.pos, x, y, z);
+		else
+			cell = WorldOrigin.ToCastCoord(cachedHit.point - cachedHit.normal * OWNER_NUDGE);
+
+		if(loader.GetBlock(cell) <= ushort.MaxValue/2)
+			return false;
+
+		normal = VoxelShape.DominantAxis((float3)cachedHit.normal);
+		distance = cachedHit.distance;
+		return true;
+	}
+
+	// Chunk whose Raycast Collider is the given one. Every vertical layer of a column shares the same position, so each one is checked
+	private Chunk GetRaycastChunk(Collider collider){
+		CastCoord column = WorldOrigin.ToCastCoord(collider.transform.position);
+		ChunkPos pos;
+		Chunk chunk;
+
+		for(int y=0; y <= Chunk.chunkMaxY; y++){
+			pos = new ChunkPos(column.chunkX, column.chunkZ, y);
+
+			if(!loader.Contains(pos))
+				continue;
+
+			chunk = loader.Get(pos);
+
+			if(chunk.meshColliderRaycast == collider)
+				return chunk;
+		}
+
+		return null;
 	}
 
 	public CastCoord GetPlayerHeadCoords(){return this.playerHead;}
 	public CastCoord GetPlayerBodyCoords(){return this.playerBody;}
 	public CastCoord GetCurrentHitCoords(){return this.current;}
 	public CastCoord GetLastHitCoords(){return this.lastCoord;}
+	// Unity position where the last Raycast hit
+	public Vector3 GetHitPoint(){return this.hitPoint;}
 
 	// Detects hit of solid block
 	public bool HitSolid(CastCoord coords){
@@ -153,65 +279,6 @@ public class PlayerRaycast : MonoBehaviour
 			}
 		}
 		
-		return false;
-	}
-
-	// Detects hit of solid block
-	public bool HitNonLiquid(CastCoord coords, float traveledDistance){
-		ChunkPos ck = new ChunkPos(coords.chunkX, coords.chunkZ, coords.chunkY);
-
-		if(!loader.Contains(ck))
-			return false;
-
-		ushort blockID = loader.Get(ck).data.GetCell(coords.blockX, coords.blockY, coords.blockZ);
-
-		// If hits a full block
-		if(loader.Contains(ck)){
-			if(!VoxelLoader.CheckLiquid(blockID) && blockID != 0 && blockID <= ushort.MaxValue/2){
-				return true;
-			}
-			else if(blockID > ushort.MaxValue/2){
-				CastCoord castedCoord;
-				if(Physics.Raycast(position, direction, out cachedHit, maxDistance:traveledDistance, layerMask:objectLayerMask)){
-					castedCoord = WorldOrigin.ToCastCoord(cachedHit.point);
-					if(CastCoord.Eq(coords, castedCoord)){
-						return true;
-					}
-				}
-			}
-		}
-		
-		return false;
-	}
-
-	// Detects hit in any block except air
-	public bool HitAll(CastCoord coords, float traveledDistance){
-		ChunkPos ck = new ChunkPos(coords.chunkX, coords.chunkZ, coords.chunkY);
-
-		// Exception
-		if(!loader.Contains(ck)){
-			return false;
-		}
-
-		ushort blockID = loader.Get(ck).data.GetCell(coords.blockX, coords.blockY, coords.blockZ);
-
-		// If hits something
-		if(blockID != VoxelLoader.GetBlockID("BASE_Air") && (ushort)blockID <= ushort.MaxValue/2){
-			if(loader.Contains(ck)){ 
-				return true;
-			}
-		}
-		// If is an objects, raycast against its hitbox
-		else if((ushort)blockID > ushort.MaxValue/2){
-			CastCoord castedCoord;
-			if(Physics.Raycast(position, direction, out cachedHit, maxDistance:traveledDistance, layerMask:objectLayerMask)){
-				castedCoord = WorldOrigin.ToCastCoord(cachedHit.point);
-				if(CastCoord.Eq(coords, castedCoord)){
-					return true;
-				}
-			}
-		}
-
 		return false;
 	}
 
@@ -279,25 +346,25 @@ public class PlayerRaycast : MonoBehaviour
 		this.playerCamera.fieldOfView = Configurations.fieldOfView;
 	}
 	
-	public void TakeWorldScreenshot(){
+	// The world screenshot is taken in the next frame drawn (see MainControllerManager.LeaveWorld), which must not show the UI
+	public void HideGameUI(){
 		loader.gameUI.SetActive(false);
+	}
 
-        RenderTexture renderTexture = new RenderTexture(Screen.width, (int)(Screen.height/2), 24);
-        this.playerCamera.targetTexture = renderTexture;
+	/*
+	Saves the world screenshot shown in the World Selection menu: the middle band (half the height) of a captured frame,
+	from ScreenCapture.CaptureScreenshotAsTexture at the end of a frame drawn without the UI
+	*/
+	public void SaveWorldScreenshot(Texture2D frame){
+		int width = frame.width;
+		int height = frame.height / 2;
+		Texture2D screenshot = new Texture2D(width, height, TextureFormat.RGB24, false);
 
-        Texture2D screenshotTexture = new Texture2D(Screen.width, (int)(Screen.height/2), TextureFormat.RGB24, false);
-        this.playerCamera.Render();
-        RenderTexture.active = renderTexture;
+		screenshot.SetPixels(frame.GetPixels(0, (frame.height - height) / 2, width, height));
+		screenshot.Apply();
 
-        screenshotTexture.ReadPixels(new Rect(0, 0, Screen.width, (int)(Screen.height/2)), 0, 0);
-        screenshotTexture.Apply();
-
-        this.playerCamera.targetTexture = null;
-        RenderTexture.active = null;
-        Destroy(renderTexture);
-
-        byte[] bytes = screenshotTexture.EncodeToPNG();
-        System.IO.File.WriteAllBytes(EnvironmentVariablesCentral.saveDir + World.worldName + "/" + WORLD_SCREENSHOT_NAME, bytes);
+		File.WriteAllBytes(EnvironmentVariablesCentral.saveDir + World.worldName + "/" + WORLD_SCREENSHOT_NAME, screenshot.EncodeToPNG());
+		Destroy(screenshot);
 	}
 
 	// Runs Prefab read and returns the arrays needed to create the prefab

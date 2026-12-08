@@ -22,6 +22,7 @@ public class BiomeLoader : BaseLoader{
 	private static bool isClient;
 	private static bool hasNativeData = false;
 	private static List<Biome> biomes = new List<Biome>();
+	private static Dictionary<string, byte> codenameToCode = new Dictionary<string, byte>(); // BIOME_LIST codename -> biome code
 	private static List<Biome>[] biomesByLayer = new List<Biome>[4];
 
 	// Decoration rules of every biome (see DecorationRule). biomeRules[code] is the (offset, count) of a biome's rules
@@ -95,6 +96,7 @@ public class BiomeLoader : BaseLoader{
 			try{
 				biome = BuildBiome(names[i], (byte)i, profile, builder);
 				biomes.Add(biome);
+				codenameToCode[names[i]] = (byte)i;
 				biomesByLayer[(int)biome.layer].Add(biome);
 
 				if(!isClient){
@@ -150,6 +152,8 @@ public class BiomeLoader : BaseLoader{
 	}
 
 	public static int Count(){return biomes.Count;}
+	public static bool HasCodename(string codename){return codenameToCode.ContainsKey(codename);}
+	public static byte GetCode(string codename){return codenameToCode[codename];}
 	public static Biome GetBiome(byte code){return biomes[code];}
 	public static string GetName(byte code){return code < biomes.Count ? biomes[code].name : "Unknown";}
 	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}

@@ -1,0 +1,48 @@
+/*
+Falling Silverwood leaves: light, magical leaves that drift slowly and flutter a lot beneath Silverwood canopies.
+See BASE_Falling_Leaves for the description of every field
+*/
+{
+    "anchor": "BASE_Silverwood_Leaves",
+    "biomes": [],
+    "minLevel": 1,
+    "maxLevel": 3,
+    "transitionSeconds": 2.5,
+
+    "particle": {
+        "texture": "Falling_Silver_Leaf",
+        "sheetColumns": 1,
+        "sheetRows": 1,
+        "maxParticles": 25,
+        "rate": 2.5,                                        // One tree already spawns plenty: Silverwoods are meant to stand out
+        "size": [0.15, 0.3],
+        "fallSpeed": [0.35, 0.7],                           // Slower than any other leaf
+        "lifetimeMode": "UNTIL_GROUND",
+        "lifetime": [5, 16],
+        "maxDropScan": 40,
+        "rotationSpeed": [-60, 60],
+        "noiseStrength": 0.9,                               // Floaty, swirling flight
+        "noiseFrequency": 0.35,
+        "fadeIn": 0.1,
+        "fadeOut": 0.2
+    },
+
+    "blockVariants": [],
+
+    "wind": {
+        "affectsMovement": true,
+        "movementInfluence": 3.5,
+        "affectsRate": true,
+        "rateAtMaxWind": 1.6,
+        "affectsNoise": true,
+        "noiseAtMaxWind": 1.4
+    },
+    "rainRateMultiplier": 1.2,
+
+    "levelModifiers": [
+        {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 40},
+        {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 3.5},
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 50}
+    ]
+}

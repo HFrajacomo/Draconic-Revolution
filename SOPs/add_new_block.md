@@ -53,3 +53,15 @@ Blocks like logs can point along the Y, X or Z axis. To do that, in the block's 
 When placed, the block points up if the player is looking at least `uprightPitch` degrees up or down. Otherwise, it lies along their view (X or Z). The clicked face doesn't matter.
 
 The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Leaves use the first bit the same way: on, they opt out of tree felling and leaf decay (leaves placed by a player, and the leaves of bushes). Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.
+
+## Custom Hitbox (Optional)
+
+By default, a block is hit by the player's aim (breaking, placing, interacting) as a full 1x1x1 block. **A block without `"hitbox"` in its JSON is always a full block.**
+
+Blocks that don't fill their voxel, like grass blades, slabs or stairs, can list the boxes that are hit instead. Each box goes from `"min"` to `"max"`, in voxel units from 0 to 1, where `[0, 0, 0]` is the corner of the voxel with the lowest X, Y and Z:
+
+```
+"hitbox": [{"min": [0.1, 0, 0.1], "max": [0.9, 0.45, 0.9]}]
+```
+
+A slab would be `[{"min": [0, 0, 0], "max": [1, 0.5, 1]}]`, and a block can list several boxes. Aiming at the empty part of the voxel goes through it, to whatever is behind. Boxes outside 0 to 1, or with a min not smaller than its max, are ignored with an error in the console. The hitbox only changes the aim for now: it doesn't rotate with `needsRotation` and doesn't change the collision. Objects don't use it, since their hitbox is the `Hitbox` mesh of their model.
