@@ -51,6 +51,16 @@ public class BiomeLoader : BaseLoader{
 	private static int[] fluidRuleList;
 	private static bool[] rimBiomes;            // Whether a biome has a FLUID_RIM rule
 
+	// Shape and bed of every river type of RIVERS.json in every biome, the type's defaults with the biome's overrides, indexed by biome*riverTypes + type.
+	// Their splines are in riverSplines. riverShapeList is the same shapes for the main thread, which blends them along the rivers (see WorldGenerator.ShapeRiverPlans)
+	public static NativeArray<RiverShapeData> biomeRiverShapes;
+	public static NativeArray<RiverBedData> biomeRiverBeds;
+	public static NativeArray<RiverIceData> biomeRiverIce;			// Ice of every river type in every biome, biome*types + type (see CarveRiversJob.FreezeWater)
+	public static NativeArray<float> riverSplines;
+	private static RiverShapeData[] riverShapeList;
+	// Lakes of every river type in every biome, indexed the same way. Only the main thread decides lakes (see WorldGenerator.DecideRiverLake)
+	private static RiverLakeData[] riverLakeList;
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -65,6 +75,12 @@ public class BiomeLoader : BaseLoader{
 		int2[] caveRanges = new int2[names.Count];
 		float[] rockAmounts = isClient ? null : new float[names.Count * WorldGenerationLoader.rocks.Length];
 		PlateauData[] plateaus = isClient ? null : new PlateauData[names.Count];
+		int riverTypeCount = isClient ? 0 : WorldGenerationLoader.riverTypes.Length;
+		RiverShapeData[] riverShapes = isClient ? null : new RiverShapeData[math.max(1, names.Count * riverTypeCount)];
+		RiverBedData[] riverBeds = isClient ? null : new RiverBedData[math.max(1, names.Count * riverTypeCount)];
+		RiverLakeData[] riverLakes = isClient ? null : new RiverLakeData[math.max(1, names.Count * riverTypeCount)];
+		RiverIceData[] riverIce = isClient ? null : new RiverIceData[math.max(1, names.Count * riverTypeCount)];
+		float2[] riverExtents = isClient ? null : new float2[riverTypeCount];		// Widest half width and valley width (rivers and lakes) of every type
 		GenerationBuilder builder = new GenerationBuilder();
 		TextAsset textAsset;
 		BiomeProfile profile;
@@ -117,6 +133,7 @@ public class BiomeLoader : BaseLoader{
 					BuildRocks(biome, profile.rocks, rockAmounts, builder);
 					BuildOutcrops(biome, profile.outcrops, builder);
 					BuildPerlinWormCaves(biome, profile.perlinWormCaves, builder);
+					BuildRivers(biome, profile.rivers, riverShapes, riverBeds, riverLakes, riverIce, riverExtents, builder);
 					BuildFoliage(biome, profile.foliage, builder);
 					plateaus[i] = BuildPlateau(biome, profile.plateau, builder);
 				}
@@ -132,6 +149,9 @@ public class BiomeLoader : BaseLoader{
 				failed = true;
 			}
 		}
+
+		if(!isClient && !builder.failed)
+			FinishRivers(plateaus, riverExtents, builder);
 
 		if(failed || builder.failed){
 			Application.Quit();
@@ -157,6 +177,19 @@ public class BiomeLoader : BaseLoader{
 			biomeRocks = new NativeArray<float>(rockAmounts, Allocator.Persistent);
 			biomePlateaus = new NativeArray<PlateauData>(plateaus, Allocator.Persistent);
 			fluidRules = new NativeArray<int>(fluidRuleList, Allocator.Persistent);
+			biomeRiverShapes = new NativeArray<RiverShapeData>(riverShapes, Allocator.Persistent);
+			biomeRiverBeds = new NativeArray<RiverBedData>(riverBeds, Allocator.Persistent);
+			biomeRiverIce = new NativeArray<RiverIceData>(riverIce, Allocator.Persistent);
+			riverSplines = builder.BuildSplines();
+			riverShapeList = riverShapes;
+			riverLakeList = riverLakes;
+
+			// Jobs can't take empty buffers
+			if(riverSplines.Length == 0){
+				riverSplines.Dispose();
+				riverSplines = new NativeArray<float>(1, Allocator.Persistent);
+			}
+
 			hasNativeData = true;
 		}
 
@@ -178,6 +211,12 @@ public class BiomeLoader : BaseLoader{
 		baseColor = biome.grassBaseColor;
 		tipColor = biome.grassTipColor;
 	}
+
+	// Shape of a river type in a biome, for the main thread (see biomeRiverShapes). Server only
+	public static RiverShapeData GetRiverShape(byte code, int type){return riverShapeList[code*WorldGenerationLoader.riverTypes.Length + type];}
+
+	// Lakes of a river type whose lowest pivot is in a biome. Server only
+	public static RiverLakeData GetRiverLake(byte code, int type){return riverLakeList[code*WorldGenerationLoader.riverTypes.Length + type];}
 
 	// Server only (see fluidRules)
 	public static bool HasFluidRim(byte code){return code < rimBiomes.Length && rimBiomes[code];}
@@ -242,6 +281,10 @@ public class BiomeLoader : BaseLoader{
 		biomeRocks.Dispose();
 		biomePlateaus.Dispose();
 		fluidRules.Dispose();
+		biomeRiverShapes.Dispose();
+		biomeRiverBeds.Dispose();
+		biomeRiverIce.Dispose();
+		riverSplines.Dispose();
 		hasNativeData = false;
 	}
 
@@ -449,6 +492,143 @@ public class BiomeLoader : BaseLoader{
 		}
 
 		biome.perlinWormCaveChances = chances;
+	}
+
+	/*
+	Shape, bed and lakes of every river type in the biome: the type's defaults, with the overrides of the biome's entry of that type merged over them field by field.
+	Every biome gets them, even without an entry, since rivers that start elsewhere still flow through it. Types without an entry keep a chance of 0.
+	A source rolls the chances of the biome at its start, so a type is listed in the biomes of its layer
+	*/
+	private static void BuildRivers(Biome biome, BiomeRiverProfile[] profiles, RiverShapeData[] shapes, RiverBedData[] beds, RiverLakeData[] lakes, RiverIceData[] ices, float2[] extents, GenerationBuilder builder){
+		RiverTypeData[] types = WorldGenerationLoader.riverTypes;
+		RiverTypeProfile[] typeProfiles = WorldGenerationLoader.riversProfile.rivers;
+		int[] entries = new int[types.Length];
+		RiverShapeProfile shape;
+		RiverBedProfile bed;
+		RiverLakeProfile lake;
+		RiverIceProfile ice;
+		string field;
+		int type;
+		int index;
+
+		for(int t=0; t < types.Length; t++)
+			entries[t] = -1;
+
+		if(profiles != null && profiles.Length > 0){
+			if(biome.layer != ChunkDepthID.SURFACE){
+				builder.Error("rivers: only Surface biomes have rivers for now");
+				return;
+			}
+
+			biome.riverChances = new float[types.Length];
+			biome.springChances = new float[types.Length];
+			biome.gorgeChances = new float[types.Length];
+			biome.lakeChances = new float[types.Length];
+			biome.outletChances = new float[types.Length];
+
+			for(int i=0; i < profiles.Length; i++){
+				type = System.Array.IndexOf(WorldGenerationLoader.riverNames, profiles[i].type);
+
+				if(type < 0){
+					builder.Error($"rivers[{i}].type: '{profiles[i].type}' isn't a type of Generation/RIVERS");
+					continue;
+				}
+				if(types[type].layer != biome.layer){
+					builder.Error($"rivers[{i}].type: '{profiles[i].type}' runs in the {types[type].layer} layer, not in this biome's {biome.layer} layer");
+					continue;
+				}
+				if(entries[type] >= 0){
+					builder.Error($"rivers[{i}].type: '{profiles[i].type}' is listed more than once");
+					continue;
+				}
+				// Each type rolls on its own grid, so the chances of a biome don't share a total
+				if(profiles[i].chance < 0f || profiles[i].chance > 1f)
+					builder.Error($"rivers[{i}].chance: must be from 0 to 1");
+				if(profiles[i].springChance < 0f || profiles[i].gorgeChance < 0f || profiles[i].springChance + profiles[i].gorgeChance > 1f)
+					builder.Error($"rivers[{i}]: 'springChance' and 'gorgeChance' can't be negative and must add up to at most 1");
+				if(profiles[i].lakeChance < 0f || profiles[i].lakeChance > 1f)
+					builder.Error($"rivers[{i}].lakeChance: must be from 0 to 1");
+				if(profiles[i].outletChance < 0f || profiles[i].outletChance > 1f)
+					builder.Error($"rivers[{i}].outletChance: must be from 0 to 1");
+				if(profiles[i].lakeChance > 0f && types[type].lakeMaxPerRiver == 0)
+					builder.Error($"rivers[{i}].lakeChance: '{profiles[i].type}' has lakes turned off (lakes.maxPerRiver is 0)");
+
+				entries[type] = i;
+				biome.riverChances[type] = profiles[i].chance;
+				biome.springChances[type] = profiles[i].springChance;
+				biome.gorgeChances[type] = profiles[i].gorgeChance;
+				biome.lakeChances[type] = profiles[i].lakeChance;
+				biome.outletChances[type] = profiles[i].outletChance;
+			}
+		}
+
+		for(int t=0; t < types.Length; t++){
+			index = biome.code*types.Length + t;
+			shape = typeProfiles[t].shape;
+			bed = typeProfiles[t].bed;
+			lake = typeProfiles[t].lakes;
+			ice = typeProfiles[t].ice;
+			field = $"(defaults of river type '{WorldGenerationLoader.riverNames[t]}')";
+
+			if(entries[t] >= 0){
+				field = $"rivers[{entries[t]}]";
+
+				// JsonUtility creates the sections a JSON leaves out, with every field unset
+				if(profiles[entries[t]].shape != null)
+					shape = profiles[entries[t]].shape.Merge(shape);
+				if(profiles[entries[t]].bed != null)
+					bed = profiles[entries[t]].bed.Merge(bed);
+				if(profiles[entries[t]].lake != null && lake != null)
+					lake = profiles[entries[t]].lake.Merge(lake);
+				if(profiles[entries[t]].ice != null && ice != null)
+					ice = profiles[entries[t]].ice.Merge(ice);
+			}
+
+			shapes[index] = shape.ToData(builder, $"{field}.shape");
+			beds[index] = bed.ToData(builder, $"{field}.bed", WorldGenerationLoader.surfaceFluidFloor.floorBlock);
+
+			// A missing "lakes" or "ice" was already reported by the type
+			if(lake != null)
+				lakes[index] = lake.ToData(builder, $"{field}.lake");
+			if(ice != null)
+				ices[index] = ice.ToData(builder, $"{field}.ice");
+
+			if(lakes[index].area.x > types[t].lakeMaxPivots*types[t].lakeMaxPivots*16f)
+				builder.Error($"{field}.lake.area: no lake of '{WorldGenerationLoader.riverNames[t]}' can be that big, since lakes.maxSize is {types[t].lakeMaxPivots*4}");
+
+			if(biome.layer == types[t].layer)
+				extents[t] = math.max(extents[t], new float2(shapes[index].width.y*0.5f + shapes[index].shoreWander, math.max(shapes[index].valleyWidth, lakes[index].valleyWidth)));
+		}
+	}
+
+	/*
+	Finishes every river type once all biomes are known: its widest shape, which sets its reach, and its highest surface, which keeps every river below the
+	easing of every plateau. Plateaus only lower the ground above their easing, so rivers can then ignore them (see WorldGenerator.CreateRiverSite)
+	*/
+	private static void FinishRivers(PlateauData[] plateaus, float2[] extents, GenerationBuilder builder){
+		RiverTypeData[] types = WorldGenerationLoader.riverTypes;
+		int maxSurface = (int)WorldGenerationLoader.surface.maxHeight - 2;
+
+		for(int i=0; i < plateaus.Length; i++){
+			if(plateaus[i].enabled)
+				maxSurface = math.min(maxSurface, (int)math.floor(plateaus[i].height - plateaus[i].ease) - 2);
+		}
+
+		builder.file = "RIVERS";
+
+		for(int t=0; t < types.Length; t++){
+			types[t].maxHalfWidth = extents[t].x;
+			types[t].maxValleyWidth = extents[t].y;
+			types[t].maxSurface = maxSurface;
+
+			if(maxSurface <= types[t].endLevel)
+				builder.Error($"rivers[{t}]: the plateaus of the biomes leave no room for rivers above their endLevel ({types[t].endLevel})");
+
+			RiverTypeProfile.FinishReach(ref types[t], $"rivers[{t}]", builder);
+		}
+
+		if(!builder.failed)
+			WorldGenerationLoader.BuildRiverNatives();
 	}
 
 	// Biomes without foliage rules keep a null list (see FoliageRule)

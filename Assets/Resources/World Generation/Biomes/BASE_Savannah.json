@@ -103,5 +103,34 @@ Its biome code is 21, its position in BIOME_LIST. Chunks save and send that code
     // Chance, from 0 to 1, that a worm of each PerlinWormCave type of Generation/PERLIN_WORM_CAVES exists when it starts in this biome. Each type rolls on its own, so they don't need to add up to 1 or less
     "perlinWormCaves": [
         {"type": "CAVE_ENTRANCES", "chance": 0.4}
+    ],
+
+    // Rivers of each type of Generation/RIVERS that start in or flow through this biome. Types left out never start here, and keep their default shape and bed where they flow through
+    "rivers": [
+        {
+            "type": "SURFACE_RIVERS",           // Name of the river type in Generation/RIVERS
+            "chance": 0.6,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
+            "lakeChance": 0.075,                // Chance, from 0 to 1, that a source of this type here is a standalone lake instead: it fills the basin around it, and is dropped when there is none
+            "outletChance": 0.4,                // Chance, from 0 to 1, that a standalone lake started here overflows into a river from its spill point. The rest keep their water, with no outlet
+
+            // Wide, shallow rivers that look like they shrink in the dry season. Any field left out keeps the type's value
+            "shape": {
+                "width": [8, 24],               // [min, max] width of the water here (1 to 32). The max is the widest a river ever gets in this biome
+                "depth": [2, 3],                // [min, max] depth of the water in the middle of the channel here (1 to 32). Never deeper than the max
+                "depthNoise": 0.5,              // Blocks the river noise adds to or removes from the depth here. 0 for a smooth bed
+                "bankSlope": 0.3,               // Blocks the banks rise per block away from the water here, right next to it. Higher gives steeper banks, lower gives wide, gentle shores
+                "bankCurve": 0.03,              // Extra blocks the banks rise per squared block away from the water here, so they start gentle and steepen towards the terrain. 0 gives straight slopes. With a bankHeight of 1, a bank here is 3 blocks over the water at 6 blocks from it and 17 at 20
+                "valleyWidth": 20               // Farthest from the water the banks can cut into the terrain here (1 to 32). Past it, higher ground stays as a cliff
+            },
+
+            // Fewer, shallow lakes, like watering holes. Any field left out keeps the type's value (see "lakes" in Generation/RIVERS)
+            "lake": {
+                "chance": 0.5,                  // Chance, from 0 to 1, that a basin a river stalls in becomes a lake when its lowest point is here, instead of the river cutting through its rim
+                "area": [64, 4000],             // [min, max] blocks of water a lake can have here. Basins outside the range don't become lakes
+                "depth": [2, 6],                // [min, max] blocks of water over the lowest point of a lake here (1 to 64)
+                "maxErosion": 0.5,              // Most erosion (-1 flat to 1 rugged) at the lowest point of a lake here, so lakes stay on flat land
+                "bankSlope": 0.12               // Blocks the shore rises per block away from the water here. Lower gives wide, gentle beaches
+            }
+        }
     ]
 }

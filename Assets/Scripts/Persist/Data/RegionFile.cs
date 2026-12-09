@@ -80,6 +80,10 @@ public struct RegionFile{
 		if(isLoaded){
 			LoadIndex();
 			LoadHoles();
+
+			// The end of the data file is always free, so a lost end of file hole is rebuilt there. Chunks written after the last save of the holes become dead space
+			if(this.fragHandler.EnsureInfiniteHole(this.fileSize))
+				Debug.LogWarning($"Region file {name}{fileFormat}: its hole file ({holeFormat}) was empty or incomplete, so its free space was rebuilt from the end of the file");
 		}
 	}
 

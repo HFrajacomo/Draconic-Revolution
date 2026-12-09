@@ -8,7 +8,8 @@ Decorates a chunk with the decoration rules of its biomes (see DecorationRule an
 	1. Column rules use the column's own biome, which blends the biome borders on layers that blend them (see BiomeBlend).
 	   The first matching LAYERS or LAYERS_RANDOM rule and the first matching CEILING_LAYERS rule apply, every matching SEA_SURFACE rule applies,
 	   and REPLACE rules run last, where the first matching rule replaces a voxel
-	2. The fluid floor of the layer (sand and clay under seas and lakes)
+	2. The fluid floor of the layer (sand and clay under seas and lakes), or the riverbed of the column's biome under rivers (see RiverBed).
+	   Columns under a river count as submerged for the column rules, but only columns under the sea get SEA_SURFACE rules
 	3. FLUID_FILL rules use the chunk's own biome, so fluid bodies don't get walls where a column without the fluid meets them
 	   3b. Fluid barriers: when a side neighbour fills the layer's fluid higher than this chunk, and this chunk's biome has a FLUID_BARRIER rule or the
 	       neighbour's fill has a barrier, the air of this chunk's columns near that border becomes the barrier block, from above this chunk's own level
@@ -54,6 +55,14 @@ public struct DecorateChunkJob : IJobParallelFor{
 	public ushort fluid;
 	public FluidFloorData fluidFloor;
 
+	// Rivers carved into the chunk (see CarveRiversJob): surface+1 of the open river water over every column (0 for none) and its river type, indexed by x*Chunk.chunkWidth + z,
+	// and the riverbed of every river type in every biome, indexed by biome*riverTypeCount + type
+	[ReadOnly]
+	public NativeArray<int2> riverMap;
+	[ReadOnly]
+	public NativeArray<RiverBedData> biomeRiverBeds;
+	public int riverTypeCount;
+
 	// Fluid rims (see HellRim): whether the chunk has any and the heights around the chunk
 	public bool buildRim;
 	[ReadOnly]
@@ -93,7 +102,9 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 			DecorateColumn(x, z, biomeRules[columnBiome]);
 
-			if(this.fluidFloor.enabled)
+			if(riverMap[x*Chunk.chunkWidth+z].x > 0)
+				ApplyRiverBed(x, z, columnBiome, riverMap[x*Chunk.chunkWidth+z].y);
+			else if(this.fluidFloor.enabled)
 				ApplyFluidFloor(x, z);
 
 			FillFluids(x, z, chunkRules);
@@ -111,7 +122,8 @@ public struct DecorateChunkJob : IJobParallelFor{
 
 	private void DecorateColumn(int x, int z, int2 range){
 		int height = (int)heightMap[x*(Chunk.chunkWidth+1)+z];
-		bool submerged = height-1 < this.seaLevel;
+		bool underSea = height-1 < this.seaLevel;
+		bool submerged = underSea || height-1 < riverMap[x*Chunk.chunkWidth+z].x - 1;
 		bool layersDone = false;
 		bool ceilingDone = false;
 		bool hasReplace = false;
@@ -147,7 +159,8 @@ public struct DecorateChunkJob : IJobParallelFor{
 					break;
 
 				case DecorationRuleType.SEA_SURFACE:
-					if(submerged && InColumnPatch(in rule, x, z))
+					// River water whose surface isn't the sea's is frozen by the rivers themselves (see CarveRiversJob.FreezeWater)
+					if(underSea && (riverMap[x*Chunk.chunkWidth+z].x == 0 || riverMap[x*Chunk.chunkWidth+z].x - 1 == this.seaLevel) && InColumnPatch(in rule, x, z))
 						blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+this.seaLevel*Chunk.chunkWidth+z] = rule.block;
 					break;
 
@@ -296,6 +309,18 @@ public struct DecorateChunkJob : IJobParallelFor{
 			if(depth == fluidFloor.depth)
 				break;
 		}
+	}
+
+	// Bed of the column's biome under the open water of a river, which CarveRiversJob dug down to the column's height
+	private void ApplyRiverBed(int x, int z, byte columnBiome, int type){
+		int height = (int)heightMap[x*(Chunk.chunkWidth+1)+z];
+
+		if(height <= 0 || height >= Chunk.chunkDepth)
+			return;
+		if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+height*Chunk.chunkWidth+z] != this.fluid)
+			return;
+
+		RiverBed.Apply(blockData, x, z, height-1, pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, biomeRiverBeds[columnBiome*this.riverTypeCount + type], in this.fluidFloor, patchNoise, this.fluid);
 	}
 
 	private void FillFluids(int x, int z, int2 range){

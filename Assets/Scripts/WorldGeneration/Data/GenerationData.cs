@@ -310,3 +310,115 @@ public struct FluidFloorData{
 	public float clayVoxelStep;
 	public float clayVoxelThreshold;
 }
+
+// How a river starts (see RiverSite and the Rivers section of World_Generation.md)
+public enum RiverSourceMode : byte{
+	NORMAL,							// On the ground, one voxel under it
+	SPRING,							// In a flooded chamber deep inside a mountain, flowing out through a closed tunnel
+	GORGE,							// On top of a mountain, cutting an open canyon down through it
+	LAKE							// A standalone lake in a basin near the source, which may overflow into a river from its spill point
+}
+
+/*
+A type of rivers (see RIVERS.json and SimulateRiverPathsJob). Ranges are (min, max), distances are in blocks and angles in radians.
+Heights are water surface heights of the layer: the row of the top water voxel
+*/
+public struct RiverTypeData{
+	public ChunkDepthID layer;
+	public ushort fluid;
+	public int endLevel;			// Surface height of the sea the rivers flow into
+	public int cellSize;
+	public int2 count;
+	public float2 sourceHeight;		// Blocks above endLevel the top voxel of a NORMAL source's ground must be
+	public float2 length;
+	public float step;				// Blocks between two nodes of a path
+	public float lookahead;
+	public int candidates;
+	public float maxTurn;
+	public float momentum;
+	public float meanderTurn;
+	public float meanderStep;
+	public float maxClimb;
+	public float maxDrop;			// Most blocks the surface drops per block of path. At most 0.25, so steps are at least 4 blocks apart
+	public int mouthExtension;
+	public float sourceWidth;		// Share of the width rivers have at their source. It grows to the full width over sourceTaper blocks
+	public float sourceTaper;
+	public bool mustReachSea;		// Rivers that reach neither the sea nor another river end in their last lake, or are dropped (see WorldGenerator.PlanRiver)
+	public float joinDistance;		// Blocks from the path of a river that outranks it where a river joins it
+	public float bankStep;			// Frequency of the noise that picks the height of the banks at the water, between the shape's bankHeight
+	public float shoreStep;			// Frequency of the noise that moves each shore in and out by the shape's shoreWander
+	public float sourceSink;		// Most blocks the water of a NORMAL source can be deeper than 2 under its ground. The head of the path past it is left out (see ShapeRiversJob)
+	public int maxNodes;			// Most nodes a path can have
+	public float mountainMinGround;
+	public float2 mountainDepth;
+	public float2 tunnelHeadroom;
+	public float tunnelRoof;
+	public float2 chamberRadius;
+	public float gorgeWallSlope;
+	public int lakeMaxPerRiver;		// Lakes a river can fill on its way. 0 turns lakes off (see SimulateRiverPathsJob)
+	public float lakeTrigger;		// Blocks the ground ahead must rise over the lowest ground passed before a stalled river tries to fill the basin
+	public int lakeMaxPivots;		// Widest lake, in terrain pivots (4 blocks each), without its ring
+	public int lakeBudget;			// Pivots of the box of the widest lake with its ring: entries every lake gets in the pivot buffers
+	public float lakeMaxOutletDrop;	// Most blocks the river leaving a lake can start below it. The lake is lowered to keep it (see ShapeRiversJob)
+	public float lakeSearch;		// Standalone lakes: blocks around the source where the lowest pivot is looked for
+	public float lakeMinArea;		// Smallest basin, in blocks of water, that can become a lake at all
+	public float lakeMinDepth;		// Shallowest basin, in blocks of water over its lowest pivot, that can become a lake at all
+	public int maxSurface;			// Highest water surface, below every plateau, whose easing rivers never look at (see WorldGenerator.CreateRiverSite)
+	public float maxHalfWidth;		// Widest half width and valley width of the type's default shape and of every biome's override
+	public float maxValleyWidth;
+	public int pad;					// Blocks around a chunk whose river water changes it (see CarveRiversJob)
+	public int maxReach;			// Farthest a changed column can be from the source of its river, horizontally
+}
+
+// Shape of the rivers of a type in a biome: the type's "shape" with the biome's overrides (see BiomeLoader.BuildRivers)
+public struct RiverShapeData{
+	public float2 width;
+	public float widthStep;
+	public SplineRef widthByErosion;	// In BiomeLoader.riverSplines
+	public float widthGrowth;
+	public float2 depth;
+	public float depthNoise;
+	public float bankSlope;
+	public float bankCurve;
+	public float2 bankHeight;		// [min, max] blocks the banks stand over the water at the shore
+	public float levelShore;		// Share of the shore (0 to 1, roughly) that stands at bankHeight's min. The rest rises in patches between min+1 and max
+	public float bedFlatness;		// 0 digs the bed as a round bowl, 1 keeps it flat across the channel down to its edges
+	public float fillSlope;			// Blocks the filled ground drops per block away from the bank, where the terrain behind it is lower. 0 fills nothing
+	public float shoreWander;		// Most blocks each shore moves out from the half width by noise. It moves in by as much, but never past half the half width
+	public float fallHeight;		// Smallest drop that becomes a waterfall. Under ShapeRiversJob.MIN_FALL_HEIGHT there are no waterfalls
+	public float fallSlope;			// Blocks the terrain must drop per block under a segment for it to become a waterfall
+	public float valleyWidth;
+}
+
+// Lakes of a type in a biome: the type's "lakes" with the biome's "lake" overrides (see BiomeLoader.BuildRivers). Decided at the lowest pivot of each lake
+public struct RiverLakeData{
+	public float chance;			// Chance that a stalled river fills the basin instead of cutting through
+	public float2 area;				// [min, max] blocks of water
+	public float2 depth;			// [min, max] blocks of water over the lowest pivot
+	public float maxErosion;		// Most erosion at the lowest pivot, so lakes stay on flat land
+	public float2 bankHeight;		// Shores, like the river banks (see RiverShapeData)
+	public float levelShore;
+	public float fillSlope;
+	public float bankSlope;
+	public float bankCurve;
+	public float valleyWidth;
+}
+
+// Riverbed of the rivers of a type in a biome: the type's "bed" with the biome's overrides (see RiverBed)
+// Ice over the calm water of a type in a biome: the type's "ice" with the biome's overrides (see RiverIceProfile). Read per column biome, like the bed
+public struct RiverIceData{
+	public bool enabled;
+	public ushort block;
+	public float2 riverPatch;		// [min, max] of the patch noise where river water freezes
+	public float2 lakePatch;		// [min, max] of the patch noise where lake water freezes
+	public float patchStep;
+}
+
+public struct RiverBedData{
+	public ushort floorBlock;
+	public int depth;
+	public bool hasClay;
+	public ushort clayBlock;
+	public float clayPatchThreshold;
+	public float clayVoxelThreshold;
+}

@@ -61,6 +61,14 @@ public class Biome{
 	// Chance of every PerlinWormCave type of PERLIN_WORM_CAVES.json in the biome. Null if it has none. Only filled in the server
 	public float[] perlinWormCaveChances;
 
+	// Chances of every river type of RIVERS.json in the biome: that a source exists, that a source high enough is a spring or a gorge, that a source is a standalone
+	// lake, and that such a lake overflows into a river. Null if it has none. Only filled in the server
+	public float[] riverChances;
+	public float[] springChances;
+	public float[] gorgeChances;
+	public float[] lakeChances;
+	public float[] outletChances;
+
 	// Foliage rules, like grass blades, in the order they're tried (see FoliageGenerator). Null if it has none. Only filled in the server
 	public FoliageRule[] foliage;
 

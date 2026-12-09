@@ -27,6 +27,8 @@ public static class GenerationSeed
     // Rock deposits of the Surface and Underground (see GenerateRocksJob)
     public static byte[] rockNoise = new byte[257];
     public static byte[] weatherNoise = new byte[257];
+    // River Noise: width, depth and meanders of the rivers (see SimulateRiverPathsJob and ShapeRiversJob)
+    public static byte[] riverNoise = new byte[257];
 
     // Climate offsets, so temperature and humidity don't line up with the other noise maps
     public static readonly float[] temperatureOffsetX = new float[1];
@@ -151,5 +153,12 @@ public static class GenerationSeed
             warpNoise[i] = (byte)World.NextRandom(0, 256);
         }
         warpNoise[256] = warpNoise[0];
+
+        // River Noise. Last, with its own seed, so none of the tables above change
+        World.SetRNG(seed ^ 0x1B873593);
+        for(int i=0; i < 256; i++){
+            riverNoise[i] = (byte)World.NextRandom(0, 256);
+        }
+        riverNoise[256] = riverNoise[0];
     }
 }

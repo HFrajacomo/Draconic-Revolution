@@ -5,7 +5,8 @@ using Unity.Mathematics;
 /*
 Finds where new players spawn: the column closest to the world origin, within SPAWN_SEARCH_RADIUS blocks, whose top is solid ground.
 Columns are scanned from the top down: air and voxels that don't add to the collider (grass, flowers, leaves) are skipped,
-the column is rejected if a liquid comes first and accepted on the first voxel that adds to the collider.
+the column is rejected if a liquid comes first and accepted on the first voxel that adds to the collider. Columns within WATER_MARGIN blocks of
+river or lake water are rejected too, so players never start on a bank or on frozen water (see WorldGenerator.IsNearWater).
 
 The column found is the world spawn. It's kept in world.wdat and checked again whenever a new player is created, searching again if it
 stopped being solid ground. If no column is found, players spawn over the topmost voxel of the world origin.
@@ -14,6 +15,8 @@ Chunks that weren't generated yet only get generated if their predicted terrain 
 so the search doesn't generate whole oceans
 */
 public class SpawnFinder{
+	private static readonly int WATER_MARGIN = 3;		// Blocks from river and lake water where players never spawn
+
 	private ChunkLoader_Server cl;
 
 	// Surface chunks that have a column inside the search radius, closest first
@@ -94,6 +97,9 @@ public class SpawnFinder{
 						continue;
 					if(!FindSolidTop(chunk, x, z, out y))
 						continue;
+					// Rivers and lakes are carved after the prediction, and frozen water is solid
+					if(this.cl.worldGen.IsNearWater(new int2(worldX, worldZ), WATER_MARGIN))
+						continue;
 
 					best = distance;
 					spawn = new int2(worldX, worldZ);
@@ -144,7 +150,8 @@ public class SpawnFinder{
 		if(chunk == null)
 			return false;
 
-		return FindSolidTop(chunk, column.x - pos.x*Chunk.chunkWidth, column.y - pos.z*Chunk.chunkWidth, out topY);
+		// A spawn saved before rivers reached it searches again
+		return FindSolidTop(chunk, column.x - pos.x*Chunk.chunkWidth, column.y - pos.z*Chunk.chunkWidth, out topY) && !this.cl.worldGen.IsNearWater(column, WATER_MARGIN);
 	}
 
 	// Whether the top of a column is solid ground, skipping voxels that don't add to the collider. Liquids reject the column

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Unity.Mathematics;
+
 /*
 Terrain of a chunk before structures: terrain, decoration and caves (see WorldGenerator.ScheduleTerrain).
 Used to decide the structures of a chunk and as the base of its final voxels. Pooled by the StructurePlanner
@@ -10,6 +13,8 @@ public class ProtoChunk{
 	public ChunkPos pos;
 	public byte biome;
 	public BiomeNeighborhood neighborhood;
+	// Voxel index and liquid state of the flowing voxels of the rivers, the only voxels whose state isn't 0 before structures (see CarveRiversJob)
+	public List<int2> fluidStates = new List<int2>();
 
 	// Ground that belowGround structures can't go above (see Structure.belowGround). Null outside of the Surface, which has no open ground to protect
 	public float[] GetGroundMap(){

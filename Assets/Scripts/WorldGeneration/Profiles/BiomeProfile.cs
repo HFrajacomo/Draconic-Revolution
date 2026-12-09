@@ -18,6 +18,7 @@ public class BiomeProfile{
 	public BiomeRockProfile[] rocks;
 	public BiomeOutcropProfile[] outcrops;
 	public BiomePerlinWormCaveProfile[] perlinWormCaves;
+	public BiomeRiverProfile[] rivers;
 	public PlateauProfile plateau;
 	public FoliageRuleProfile[] foliage;
 	// Colors ("#RRGGBB") of the Foliage grass blades of the biome, from their root (base) to their tip. Client only, missing ones use defaults (see BiomeLoader)
@@ -62,6 +63,26 @@ public class BiomeOutcropProfile{
 public class BiomePerlinWormCaveProfile{
 	public string type;
 	public float chance;
+}
+
+/*
+Rivers of a river type of RIVERS.json in the biome (see BiomeLoader.BuildRivers). "chance" is the chance, from 0 to 1, that a source of the type exists when it is in the biome,
+and springChance and gorgeChance turn sources high enough into mountain sources. lakeChance makes a source a standalone lake instead, and outletChance is the chance
+such a lake overflows into a river. "shape", "bed" and "ice" override the type's defaults where its rivers flow through the biome, and "lake" overrides the type's
+"lakes" for the lakes whose lowest pivot is in the biome: any field they leave out keeps the type's value
+*/
+[Serializable]
+public class BiomeRiverProfile{
+	public string type;
+	public float chance;
+	public float springChance;
+	public float gorgeChance;
+	public float lakeChance;
+	public float outletChance;
+	public RiverShapeProfile shape;
+	public RiverBedProfile bed;
+	public RiverLakeProfile lake;
+	public RiverIceProfile ice;
 }
 
 // A box of the biome selection space. Missing ranges cover the whole [-1, 1]

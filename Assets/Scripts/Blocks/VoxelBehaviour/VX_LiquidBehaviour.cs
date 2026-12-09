@@ -79,88 +79,45 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 	public override void PostDeserializationSetup(bool isClient){
 		this.liquidCode = VoxelLoader.GetBlockID(liquidName);
 
-		// Water Spawn Directions
+		// The state tables live in LiquidStateRules, which the world generation shares (see CarveRiversJob), so both always agree
 		if(spawnDirections.Count == 0){
-			spawnDirections.Add(3, new List<int>(new int[]{6,0,2}));
-			spawnDirections.Add(5, new List<int>(new int[]{0,2,4}));
-			spawnDirections.Add(7, new List<int>(new int[]{2,4,6}));
-			spawnDirections.Add(9, new List<int>(new int[]{4,6,0}));
-			spawnDirections.Add(4, new List<int>(new int[]{0,2}));
-			spawnDirections.Add(6, new List<int>(new int[]{2,4}));
-			spawnDirections.Add(8, new List<int>(new int[]{4,6}));
-			spawnDirections.Add(10, new List<int>(new int[]{6,0}));
-			spawnDirections.Add(11, new List<int>(new int[]{2,6}));
-			spawnDirections.Add(13, new List<int>(new int[]{4,0}));
-			spawnDirections.Add(15, new List<int>(new int[]{6,2}));
-			spawnDirections.Add(17, new List<int>(new int[]{0,4}));
+			for(ushort state=3; state <= 18; state++){
+				List<int> directions = new List<int>();
+
+				for(int i=0; i < 3; i++){
+					if(LiquidStateRules.SPAWN_DIRECTIONS[state*3 + i] >= 0)
+						directions.Add(LiquidStateRules.SPAWN_DIRECTIONS[state*3 + i]);
+				}
+
+				if(directions.Count > 0)
+					spawnDirections.Add(state, directions);
+			}
 		}
 
 		// Water states priority
 		if(statePriority.Count == 0){
-			statePriority.Add(0, 9);
-			statePriority.Add(1, 3);
-			statePriority.Add(2, 0);
-			statePriority.Add(3, 5);
-			statePriority.Add(4, 4);
-			statePriority.Add(5, 5);
-			statePriority.Add(6, 4);
-			statePriority.Add(7, 5);
-			statePriority.Add(8, 4);
-			statePriority.Add(9, 5);
-			statePriority.Add(10, 4);
-			statePriority.Add(11, 2);
-			statePriority.Add(12, 1);
-			statePriority.Add(13, 2);
-			statePriority.Add(14, 1);
-			statePriority.Add(15, 2);
-			statePriority.Add(16, 1);
-			statePriority.Add(17, 2);
-			statePriority.Add(18, 1);
-			statePriority.Add(19, 8);
-			statePriority.Add(20, 7);
-			statePriority.Add(21, 6);
-			statePriority.Add(22, 7);
-			statePriority.Add(23, 6);
+			for(ushort state=0; state < LiquidStateRules.STATE_COUNT; state++)
+				statePriority.Add(state, LiquidStateRules.PRIORITY[state]);
 		}
 
 		// Adds to CameFrom dictionary
 		if(cameFromDir.Count == 0){
-			cameFromDir.Add(3, new int3(4,5,3));
-			cameFromDir.Add(4, new int3(4,6,-1));
-			cameFromDir.Add(5, new int3(6,5,7));
-			cameFromDir.Add(6, new int3(0,6,-1));
-			cameFromDir.Add(7, new int3(0,7,1));
-			cameFromDir.Add(8, new int3(0,2,-1));
-			cameFromDir.Add(9, new int3(2,1,3));
-			cameFromDir.Add(10, new int3(2,4,-1));
-			cameFromDir.Add(11, new int3(4,5,3));
-			cameFromDir.Add(12, new int3(4,6,-1));
-			cameFromDir.Add(13, new int3(6,5,7));
-			cameFromDir.Add(14, new int3(0,6,-1));
-			cameFromDir.Add(15, new int3(0,7,1));
-			cameFromDir.Add(16, new int3(0,2,-1));
-			cameFromDir.Add(17, new int3(2,1,3));
-			cameFromDir.Add(18, new int3(2,4,-1));
+			for(ushort state=3; state <= 18; state++)
+				cameFromDir.Add(state, new int3(LiquidStateRules.CAME_FROM_DIRECTIONS[state*3], LiquidStateRules.CAME_FROM_DIRECTIONS[state*3 + 1], LiquidStateRules.CAME_FROM_DIRECTIONS[state*3 + 2]));
 		}
 
 		// Adds to CameFromState dict
 		if(cameFromState.Count == 0){
-			cameFromState.Add(3, new HashSet<ushort>(){0,19});
-			cameFromState.Add(4, new HashSet<ushort>(){0,19,3,5});
-			cameFromState.Add(5, new HashSet<ushort>(){0,19});
-			cameFromState.Add(6, new HashSet<ushort>(){0,19,5,7});
-			cameFromState.Add(7, new HashSet<ushort>(){0,19});
-			cameFromState.Add(8, new HashSet<ushort>(){0,19,7,9});
-			cameFromState.Add(9, new HashSet<ushort>(){0,19});
-			cameFromState.Add(10, new HashSet<ushort>(){0,19,9,3});
-			cameFromState.Add(11, new HashSet<ushort>(){10,3,4,22,1});
-			cameFromState.Add(12, new HashSet<ushort>(){22,1,11,13});
-			cameFromState.Add(13, new HashSet<ushort>(){4,5,6,22,1});
-			cameFromState.Add(14, new HashSet<ushort>(){22,1,13,15});
-			cameFromState.Add(15, new HashSet<ushort>(){6,7,8,22,1});
-			cameFromState.Add(16, new HashSet<ushort>(){22,1,15,17});
-			cameFromState.Add(17, new HashSet<ushort>(){8,9,10,22,1});
-			cameFromState.Add(18, new HashSet<ushort>(){22,1,11,17});
+			for(ushort state=3; state <= 18; state++){
+				HashSet<ushort> feeders = new HashSet<ushort>();
+				int offset = LiquidStateRules.CAME_FROM_RANGES[state*2];
+				int count = LiquidStateRules.CAME_FROM_RANGES[state*2 + 1];
+
+				for(int i=0; i < count; i++)
+					feeders.Add(LiquidStateRules.CAME_FROM_STATES[offset + i]);
+
+				cameFromState.Add(state, feeders);
+			}
 		}
 
 		this.penaltyDrag = new MathOperation{code = (ushort)MovementModifierCode.LIQUID, operation = '*', number = onBodyMovementMultiplierDrag};
@@ -1168,118 +1125,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 	// Get state of new propagation of water
 	// Returns ushort.MaxValue if failed
 	private ushort GetNewState(ushort state, int dir){
-		if(state == 0 || state == 19){
-			return (ushort)(3 + dir);
-		}
-		if(state == 1 || state == 22){
-			return (ushort)(11 + dir);
-		}
-		else if(state == 3){
-			switch(dir){
-				case 6:
-					return 10;
-				case 0:
-					return 11;
-				case 2:
-					return 4;
-			}
-		}
-		else if(state == 5){
-			switch(dir){
-				case 0:
-					return 4;
-				case 2:
-					return 13;
-				case 4:
-					return 6;
-			}
-		}
-		else if(state == 7){
-			switch(dir){
-				case 2:
-					return 6;
-				case 4:
-					return 15;
-				case 6:
-					return 8;
-			}
-		}
-		else if(state == 9){
-			switch(dir){
-				case 4:
-					return 8;
-				case 6:
-					return 17;
-				case 0:
-					return 10;
-			}
-		}
-		else if(state == 4){
-			switch(dir){
-				case 0:
-					return 11;
-				case 2:
-					return 13;
-			}
-		}
-		else if(state == 6){
-			switch(dir){
-				case 2:
-					return 13;
-				case 4:
-					return 15;
-			}
-		}
-		else if(state == 8){
-			switch(dir){
-				case 4:
-					return 15;
-				case 6:
-					return 17;
-			}
-		}
-		else if(state == 10){
-			switch(dir){
-				case 6:
-					return 17;
-				case 0:
-					return 11;
-			}
-		}
-		else if(state == 11){
-			switch(dir){
-				case 2:
-					return 12;
-				case 6:
-					return 18;
-			}
-		}
-		else if(state == 13){
-			switch(dir){
-				case 4:
-					return 14;
-				case 0:
-					return 12;
-			}
-		}
-		else if(state == 15){
-			switch(dir){
-				case 2:
-					return 14;
-				case 6:
-					return 16;
-			}
-		}
-		else if(state == 17){
-			switch(dir){
-				case 4:
-					return 16;
-				case 0:
-					return 18;
-			}
-		}
-
-		return ushort.MaxValue;
+		return LiquidStateRules.GetNewState(state, dir);
 	}
 
 	// Sets the CachedPos to the coord of the direction given

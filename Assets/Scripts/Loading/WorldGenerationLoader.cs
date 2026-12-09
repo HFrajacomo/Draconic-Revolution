@@ -3,7 +3,7 @@ using Unity.Collections;
 using UnityEngine;
 
 /*
-Loads the generation profile of every layer, the rock deposits (ROCKS), the rock outcrops (OUTCROPS) and the PerlinWormCaves (PERLIN_WORM_CAVES) from "Resources/World Generation/Generation/" and builds the blittable data the Burst
+Loads the generation profile of every layer, the rock deposits (ROCKS), the rock outcrops (OUTCROPS), the PerlinWormCaves (PERLIN_WORM_CAVES) and the rivers (RIVERS) from "Resources/World Generation/Generation/" and builds the blittable data the Burst
 generation jobs read. Only the server generates chunks, so the client skips it
 */
 public class WorldGenerationLoader : BaseLoader{
@@ -42,6 +42,14 @@ public class WorldGenerationLoader : BaseLoader{
 	public static string[] perlinWormCaveNames;
 	public static NativeArray<PerlinWormCaveData> perlinWormCaves;
 
+	// River types and their names, in the same order (see SimulateRiverPathsJob). Their profile is kept for the BiomeLoader, which merges the biomes' shapes and beds over
+	// the type's defaults and only then finishes the types' reach (see RiverTypeProfile.FinishReach) and builds rivers, which is for the jobs and always has at least one entry
+	public static RiverTypeData[] riverTypes;
+	public static string[] riverNames;
+	public static RiversProfile riversProfile;
+	public static NativeArray<RiverTypeData> rivers;
+	private static bool hasRiverNatives = false;
+
 	// Knots of every spline and the block lists of every layer (see SplineRef and NoiseCaveData)
 	public static NativeArray<float> splines;
 	public static NativeArray<ushort> blockBuffer;
@@ -63,6 +71,7 @@ public class WorldGenerationLoader : BaseLoader{
 		RocksProfile rocksProfile = Read<RocksProfile>("ROCKS", builder);
 		OutcropsProfile outcropsProfile = Read<OutcropsProfile>("OUTCROPS", builder);
 		PerlinWormCavesProfile perlinWormCavesProfile = Read<PerlinWormCavesProfile>("PERLIN_WORM_CAVES", builder);
+		RiversProfile riversFile = Read<RiversProfile>("RIVERS", builder);
 
 		if(builder.failed){
 			Application.Quit();
@@ -108,6 +117,11 @@ public class WorldGenerationLoader : BaseLoader{
 			builder.file = "PERLIN_WORM_CAVES";
 			perlinWormCaveNames = perlinWormCavesProfile.BuildNames(builder);
 			perlinWormCaveTypes = perlinWormCavesProfile.BuildTypes(builder);
+
+			builder.file = "RIVERS";
+			riversProfile = riversFile;
+			riverNames = riversFile.BuildNames(builder);
+			riverTypes = riversFile.BuildTypes(builder);
 		}
 		catch(System.Exception e){
 			builder.Error($"is missing a section or value: {e.Message}");
@@ -140,7 +154,22 @@ public class WorldGenerationLoader : BaseLoader{
 	public static LayerBlockData GetBlocks(ChunkDepthID layer){return blocks[(int)layer];}
 	public static bool BlendsBiomeBorders(ChunkDepthID layer){return profiles[(int)layer].blendBiomeBorders;}
 
+	// Called by the BiomeLoader once every type's reach is final
+	public static void BuildRiverNatives(){
+		if(riverTypes.Length == 0)
+			rivers = new NativeArray<RiverTypeData>(1, Allocator.Persistent);
+		else
+			rivers = new NativeArray<RiverTypeData>(riverTypes, Allocator.Persistent);
+
+		hasRiverNatives = true;
+	}
+
 	public static void Destroy(){
+		if(hasRiverNatives){
+			rivers.Dispose();
+			hasRiverNatives = false;
+		}
+
 		if(!isLoaded)
 			return;
 

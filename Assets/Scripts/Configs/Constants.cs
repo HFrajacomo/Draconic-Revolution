@@ -44,6 +44,9 @@ public static class Constants
     public static readonly int SERVER_PROTO_CACHE_CHUNKS = 128; // Terrain of chunks that weren't requested yet, kept since they're usually requested next (128 KB each)
     public static readonly int SERVER_PLACEMENT_CACHE_CHUNKS = 4096; // Structure placements of chunks, kept so neighbors don't need to regenerate their terrain
     public static readonly int SERVER_PERLIN_WORM_CACHE_CELLS = 512; // Cells of PerlinWormCave grids whose worm paths are kept, so the chunks around them don't draw them again (tens of KB each)
+    public static readonly int SERVER_RIVER_CACHE_CELLS = 256; // Cells of river grids whose finished rivers are kept, so the chunks around them don't walk them again (tens of KB each)
+    public static readonly int SERVER_RIVER_WALK_CACHE_CELLS = 384; // Cells of river grids whose walked rivers are kept, which every river that may flow into them reads to find where it joins them (tens of KB each)
+    public static readonly int SERVER_RIVER_SHAPE_CACHE_RIVERS = 1024; // Shaped rivers kept, which the rivers flowing into them read for their surface (about 30 KB each)
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
