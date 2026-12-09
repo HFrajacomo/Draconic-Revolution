@@ -29,6 +29,7 @@ public class ChunkBuildSlot{
 	private NativeArray<ushort> blocks;
 	private NativeArray<byte> light;
 	private NativeArray<byte> heights;
+	private NativeArray<ushort> paddedState; // State of the chunk and its border voxels, for liquids to compare their surfaces (see BuildChunkJob.LiquidFaceFloor)
 	private NativeArray<ushort> state;
 	private NativeArray<ushort> hp;
 	private NativeArray<byte> renderMap;
@@ -114,6 +115,7 @@ public class ChunkBuildSlot{
 		this.blocks = new NativeArray<ushort>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.light = new NativeArray<byte>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.heights = new NativeArray<byte>(PaddedChunk.MAP_SIZE, Allocator.Persistent);
+		this.paddedState = new NativeArray<ushort>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.state = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent);
 		this.hp = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent);
 		this.renderMap = new NativeArray<byte>(Chunk.chunkWidth*Chunk.chunkWidth, Allocator.Persistent);
@@ -208,7 +210,7 @@ public class ChunkBuildSlot{
 			blocks = this.blocks,
 			light = this.light,
 			heights = this.heights,
-			state = this.state,
+			paddedState = this.paddedState,
 			hp = this.hp,
 			renderMap = this.renderMap,
 
@@ -468,6 +470,7 @@ public class ChunkBuildSlot{
 		this.blocks.Dispose();
 		this.light.Dispose();
 		this.heights.Dispose();
+		this.paddedState.Dispose();
 		this.state.Dispose();
 		this.hp.Dispose();
 		this.renderMap.Dispose();
@@ -567,25 +570,30 @@ public class ChunkBuildSlot{
 		ushort[] sourceBlocks = source.data.GetData();
 		byte[] sourceLight = source.data.GetLightMap(source.metadata);
 		byte[] sourceHeight = source.data.GetHeightMap();
+		ushort[] sourceState = source.metadata.PeekStateData(); // null while uniform, so it's never made dense here
 
 		fixed(ushort* blockPtr = sourceBlocks)
 		fixed(byte* lightPtr = sourceLight)
-		fixed(byte* heightPtr = sourceHeight){
+		fixed(byte* heightPtr = sourceHeight)
+		fixed(ushort* statePtr = sourceState){
 			CopyPaddedRegionJob job = new CopyPaddedRegionJob{
 				srcBlocks = blockPtr,
 				srcLight = lightPtr,
 				srcHeight = heightPtr,
+				srcState = statePtr,
+				stateUniform = source.metadata.GetStateUniform(),
 				offset = offset,
 				blocks = this.blocks,
 				light = this.light,
-				heights = this.heights
+				heights = this.heights,
+				state = this.paddedState
 			};
 
 			job.Run();
 		}
 	}
 
-	// Fills a horizontal layer of the snapshot with air and no light
+	// Fills a horizontal layer of the snapshot with air, no light and state 0
 	private void ClearLayer(int y){
 		int index;
 
@@ -594,6 +602,7 @@ public class ChunkBuildSlot{
 				index = PaddedChunk.Index(x, y, z);
 				this.blocks[index] = 0;
 				this.light[index] = 0;
+				this.paddedState[index] = 0;
 			}
 		}
 	}

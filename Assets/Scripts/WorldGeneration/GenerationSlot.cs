@@ -18,6 +18,7 @@ public class GenerationSlot{
 	public NativeList<PerlinWormSegment> perlinWormSegments; // PerlinWormCave segments that reach the chunk (see WorldGenerator.GatherPerlinWormSegments)
 	public NativeList<RiverNode> riverNodes; // River nodes that reach the chunk, and the first node and node count of every stretch of them (see WorldGenerator.GatherRiverNodes)
 	public NativeList<int2> riverRuns;
+	public NativeList<int3> riverJoins; // Per stretch: its river among the gathered ones, the river it flows into and the lake it flows into (-1 for none)
 	public NativeList<RiverLake> riverLakes; // Lakes that reach the chunk, with the heights and mask of the pivots of their boxes (see WorldGenerator.GatherRiverNodes)
 	public NativeList<ushort> lakePivots;
 	public NativeList<byte> lakeMask;
@@ -39,6 +40,7 @@ public class GenerationSlot{
 		this.perlinWormSegments = new NativeList<PerlinWormSegment>(256, Allocator.Persistent);
 		this.riverNodes = new NativeList<RiverNode>(256, Allocator.Persistent);
 		this.riverRuns = new NativeList<int2>(8, Allocator.Persistent);
+		this.riverJoins = new NativeList<int3>(8, Allocator.Persistent);
 		this.riverLakes = new NativeList<RiverLake>(4, Allocator.Persistent);
 		this.lakePivots = new NativeList<ushort>(1024, Allocator.Persistent);
 		this.lakeMask = new NativeList<byte>(1024, Allocator.Persistent);
@@ -58,6 +60,7 @@ public class GenerationSlot{
 		this.perlinWormSegments.Clear();
 		this.riverNodes.Clear();
 		this.riverRuns.Clear();
+		this.riverJoins.Clear();
 		this.riverLakes.Clear();
 		this.lakePivots.Clear();
 		this.lakeMask.Clear();
@@ -96,6 +99,7 @@ public class GenerationSlot{
 		this.perlinWormSegments.Dispose();
 		this.riverNodes.Dispose();
 		this.riverRuns.Dispose();
+		this.riverJoins.Dispose();
 		this.riverLakes.Dispose();
 		this.lakePivots.Dispose();
 		this.lakeMask.Dispose();

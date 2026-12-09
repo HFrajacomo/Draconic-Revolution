@@ -124,6 +124,9 @@ public struct MergeChunkMeshJob : IJob{
 		if(renderThread == ShaderIndex.WATER || renderThread == ShaderIndex.LAVA){
 			BuildChunkJob.VertsByState(cacheCubeVert, dir, state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z], position);
 			LiquidTexture(cacheCubeUV, x, z);
+
+			if(record.floor != 0)
+				ClipLiquidFace(cacheCubeVert, record.floor, position.y - 0.5f);
 		}
 		else{
 			BuildChunkJob.faceVertices(cacheCubeVert, dir, 0.5f, position);
@@ -284,6 +287,39 @@ public struct MergeChunkMeshJob : IJob{
 	}
 
 	// Gets UV Map for Liquid blocks
+	/*
+	Cuts a liquid side face down to the part above the surface of the same liquid next to it (see BuildChunkJob.LiquidFaceFloor).
+	Vertices 0 and 1 are the top corners, vertex 3 is below vertex 0 and vertex 2 is below vertex 1. floor has the other surface's height under
+	corners 0 and 1, in quarters of a block above bottom.
+	When the face is above the other surface at both corners, the bottom vertices move up to that surface.
+	When the edges cross (the face is above at one corner only), the visible part is a triangle that ends where both edges meet.
+	The other corner's 2 vertices both move to that point, so the face keeps its 4 vertices and its winding
+	*/
+	private void ClipLiquidFace(NativeArray<Vector3> v, byte floor, float bottom){
+		float floor0 = bottom + (floor & 0x0F) * 0.25f;
+		float floor1 = bottom + (floor >> 4) * 0.25f;
+		float above0 = v[0].y - floor0;
+		float above1 = v[1].y - floor1;
+		Vector3 cross;
+
+		if(above0 > 0f && above1 > 0f){
+			v[3] = new Vector3(v[3].x, floor0, v[3].z);
+			v[2] = new Vector3(v[2].x, floor1, v[2].z);
+		}
+		else if(above0 > 0f){
+			cross = Vector3.Lerp(v[0], v[1], above0 / (above0 - above1));
+			v[3] = new Vector3(v[3].x, floor0, v[3].z);
+			v[1] = cross;
+			v[2] = cross;
+		}
+		else if(above1 > 0f){
+			cross = Vector3.Lerp(v[0], v[1], above0 / (above0 - above1));
+			v[2] = new Vector3(v[2].x, floor1, v[2].z);
+			v[0] = cross;
+			v[3] = cross;
+		}
+	}
+
 	private void LiquidTexture(NativeArray<Vector3> array, int x, int z){
 		int size = Chunk.chunkWidth;
 		float tileSize = 1f/size;

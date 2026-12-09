@@ -14,4 +14,7 @@ public class RiverPlan{
 	public ushort[] lakePivots;
 	public byte[] lakeMask;
 	public int joinLevel;					// Surface of the river or lake it flows into at its last node, or ShapeRiversJob.NO_JOIN
+	public int4 joinKey;					// Key of the river it flows into, or w = -1 when it joins none
+	public bool joinsLake;					// Whether it flows into one of that river's lakes, the one at joinPit
+	public int2 joinPit;
 }

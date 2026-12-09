@@ -46,6 +46,9 @@ public class RiversProfile{
 public class RiverTunnelProfile{
 	public float[] headroom;
 	public float roof;
+	public float mouthLength;
+	public float mouthRoof;
+	public float mouthJitter;
 	public float[] chamberRadius;
 }
 
@@ -547,15 +550,17 @@ public class RiverTypeProfile{
 	/*
 	Farthest a changed column can be from its river's source, and the pad around a chunk whose water changes it, from the widest shape of any biome.
 	A gorge's walls must reach the top of the canyon, so its valley is at least as wide as the deepest start over the gorge's wall slope.
-	A lake's lowest pivot is at most maxSize from the node that found it, and its box at most maxSize wide around it, with a pivot of ring on each side
+	A lake's lowest pivot is at most maxSize from the node that found it, and its box at most maxSize wide around it, with a pivot of ring on each side.
+	joinDistance is measured from the water of the river joined, so a node can join the middle line of a river joinReach away, and its last node moves there
 	*/
 	public static void FinishReach(ref RiverTypeData data, string field, GenerationBuilder builder){
 		float valley = math.max(data.maxValleyWidth, data.mountainDepth.y/math.max(data.gorgeWallSlope, 0.01f) + 1f);
 
 		data.pad = (int)math.ceil(valley) + 2 + STATE_MARGIN;
+		data.joinReach = data.joinDistance + data.maxHalfWidth + RiverShapeProfile.MAX_SHORE_WANDER;
 		float lakeReach = data.lakeMaxPerRiver > 0 ? 2f*data.lakeMaxPivots*4f + 8f : 0f;
 
-		data.maxReach = (int)math.ceil(data.length.y + data.mouthExtension*data.step + data.joinDistance + math.max(math.max(data.maxHalfWidth, data.chamberRadius.y), lakeReach)) + data.pad + 1;
+		data.maxReach = (int)math.ceil(data.length.y + data.mouthExtension*data.step + data.joinReach + math.max(math.max(data.maxHalfWidth, data.chamberRadius.y), lakeReach)) + data.pad + 1;
 
 		if(data.cellSize > 0 && data.maxReach > data.cellSize*MAX_REACH_CELLS)
 			builder.Error($"{field}: rivers can change columns {data.maxReach} blocks from their source, more than {MAX_REACH_CELLS} cells ({data.cellSize*MAX_REACH_CELLS} blocks). Use bigger cells or shorter rivers");
@@ -573,6 +578,12 @@ public class RiverTypeProfile{
 			builder.Error($"{field}.mountain.minGround: can't be negative");
 		if(m.tunnel.roof < 1f)
 			builder.Error($"{field}.mountain.tunnel.roof: must be at least 1");
+		if(m.tunnel.mouthLength < 0f || m.tunnel.mouthLength > 32f)
+			builder.Error($"{field}.mountain.tunnel.mouthLength: must be from 0 to 32");
+		if(m.tunnel.mouthRoof < 1f || m.tunnel.mouthRoof > m.tunnel.roof)
+			builder.Error($"{field}.mountain.tunnel.mouthRoof: must be from 1 to roof");
+		if(m.tunnel.mouthJitter < 0f || m.tunnel.mouthJitter > 2f)
+			builder.Error($"{field}.mountain.tunnel.mouthJitter: must be from 0 to 2");
 		if(m.gorge.wallSlope <= 0f)
 			builder.Error($"{field}.mountain.gorge.wallSlope: must be above 0");
 
@@ -580,6 +591,9 @@ public class RiverTypeProfile{
 		data.mountainDepth = Range(m.depth, 2f, Chunk.chunkDepth, $"{field}.mountain.depth", builder);
 		data.tunnelHeadroom = Range(m.tunnel.headroom, 1f, 16f, $"{field}.mountain.tunnel.headroom", builder);
 		data.tunnelRoof = m.tunnel.roof;
+		data.tunnelMouthLength = m.tunnel.mouthLength;
+		data.tunnelMouthRoof = m.tunnel.mouthRoof;
+		data.tunnelMouthJitter = m.tunnel.mouthJitter;
 		data.chamberRadius = Range(m.tunnel.chamberRadius, 0f, 16f, $"{field}.mountain.tunnel.chamberRadius", builder);
 		data.gorgeWallSlope = m.gorge.wallSlope;
 	}

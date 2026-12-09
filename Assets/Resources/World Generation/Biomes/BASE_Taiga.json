@@ -113,7 +113,7 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
     "rivers": [
         {
             "type": "SURFACE_RIVERS",           // Name of the river type in Generation/RIVERS
-            "chance": 0.8,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
+            "chance": 0.9,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
             "lakeChance": 0.1,                  // Chance, from 0 to 1, that a source of this type here is a standalone lake instead: it fills the basin around it, and is dropped when there is none
             "outletChance": 0.5,                // Chance, from 0 to 1, that a standalone lake started here overflows into a river from its spill point. The rest keep their water, with no outlet
 

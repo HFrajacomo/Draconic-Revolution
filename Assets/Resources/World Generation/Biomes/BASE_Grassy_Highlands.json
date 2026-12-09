@@ -151,11 +151,11 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
     "rivers": [
         {
             "type": "SURFACE_RIVERS",           // Name of the river type in Generation/RIVERS
-            "chance": 0.9,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
+            "chance": 0.95,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
             "lakeChance": 0.025,                // Chance, from 0 to 1, that a source of this type here is a standalone lake instead: it fills the basin around it, and is dropped when there is none
             "outletChance": 0.7,                // Chance, from 0 to 1, that a standalone lake started here overflows into a river from its spill point. The rest keep their water, with no outlet
             "springChance": 0.4,                // Chance, from 0 to 1, that a source high enough for a mountain start (mountain.minGround) begins in a spring tunnel
-            "gorgeChance": 0.15,                // Chance, from 0 to 1, that such a source begins as a gorge instead. springChance + gorgeChance must be at most 1, and the rest are normal sources
+            "gorgeChance": 0.25,                // Chance, from 0 to 1, that such a source begins as a gorge instead. springChance + gorgeChance must be at most 1, and the rest are normal sources
 
             // Narrow mountain rivers with steep banks in deep valleys. Any field left out keeps the type's value
             "shape": {

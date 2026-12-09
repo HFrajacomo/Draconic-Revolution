@@ -9,21 +9,29 @@ biomes' layers and riverbeds their sand and clay. Works over a window of the chu
 	1. Field: every column inside the channel of a river segment gets its water surface, interpolated along the segment, in quarter blocks. Each shore wanders
 	   in and out of the half width by a noise of the column's own position (shoreWander), so the two sides of a river never mirror each other. Segments never join
 	   the last node of a reach to the next node, which is on the rim of the lake it flows into. Lakes add their water at their level (see StampLake). Where water
-	   overlaps, the lowest surface wins. The source of a spring adds its flooded chamber.
+	   overlaps, the lowest surface wins, but the bed of every column comes from the channel it is most central to, so the beds of overlapping segments and rivers
+   join into one smooth bed. The source of a spring adds its flooded chamber.
+   A spring tunnel ends at its mouth: a line across the segment from its last tunnel node to the first open one, through its middle, moved in and out by a
+   noise (mouthJitter) so its edge is uneven. The tunnel keeps to its side of the line and the open river to the other
 	   Waterfalls (RiverNode.FALL) split a river into tiers: a fall segment has no interpolated surface, but the top's surface upstream of its fall line (across
-	   its middle) and the bottom's past it, and the segments near a fall stay on their own side of its line, so wide channels never reach over the cliff
-	2. Dams: a river column next to water more than COUPLE_LIMIT quarters lower (where two rivers meet at different heights) stays dry, so it walls the higher one
-	   off. Lake columns are never dammed: their ground is the bed of the basin, which would leave a hole in the lake. Never across a waterfall
+	   its middle) and the bottom's past it, and the segments near a fall stay on their own side of its line, so wide channels never reach over the cliff.
+	   A river that joins another one, or a lake, by a waterfall falls into that water: it counts as the water below its last fall (see AboveFall)
+	2. Spills and dams: open or lake water more than COUPLE_LIMIT quarters above open or lake water next to it falls into it (see Spills): two rivers, a river
+	   and a lake, or two stretches of one river that touch at different heights merge by a waterfall instead of being walled off. Only where a tunnel meets
+	   water more than COUPLE_LIMIT lower does the higher river column stay dry, walling the tunnel off. Lake columns are never dammed: their ground is the bed of
+	   the basin, which would leave a hole in the lake
 	3. Envelope: a water column is at most a quarter block above any water column next to it, so the rows of the surface drop one at a time and at least
 	   4 columns apart. Only lowers surfaces, and the cap of every node keeps the banks at least 2 voxels over the water, so lowering never spills. Never across
-	   a waterfall: the water upstream of it keeps its height.
-	   Falls: a water column right below a waterfall (next to water of the tier above, 2 rows or more higher) holds its curtain (see BuildFalls and WriteFalls)
+	   a waterfall or a spill: the water above it keeps its height.
+	   Falls: a water column right below a waterfall or a spill (next to water above the fall, 2 rows or more higher) holds its curtain (see BuildFalls and WriteFalls)
 	4. Steps: where the surface drops a row, the top water voxel of the upper column flows towards the lower one (Level 2), and the voxels the liquid simulation
 	   would spread from the steps (see LiquidStateRules) are found, so the river is already settled and a block update next to a step changes nothing.
 	   A directional voxel needs one Still 3 voxel behind it and no second one beside it, or the simulation would turn it back into Still 3.
 	   They only depend on the field, so they're found before the carve, which keeps room for them
 	5. Carve: open water is dug down to its bed, which is flat across the channel and only gets shallower near its sides (bedPower). Lake water fills its basin
-	   from the terrain up, and only digs where the envelope lowered it under the terrain. Tunnel water gets an arch of air with rock kept above it.
+	   from the terrain up, and only digs where the envelope lowered it under the terrain, or where it covers the channel of a river, whose bed it keeps.
+   A river level with the sea digs its bed into the columns of the sea too, so the sea floor never stands in its channel. Tunnel water gets an arch of air with rock kept above it, which flares
+   into a cave mouth over the last mouthLength blocks before the open river.
 	   The banks are cut by the bowl of the nearest water, which stands at its lip over it at the shore (see Lip: mostly level with the water, with ledges in
 	   patches) and rises bankSlope per block plus bankCurve per squared block from it, out to the valley width, so banks start gentle at the water and get
 	   steeper as they climb to the terrain. Lakes cast the bowls of their own shores. Columns next to water never go below the voxel over it, or 2 voxels next to
@@ -49,6 +57,10 @@ public struct CarveRiversJob : IJob{
 	private const int CALM_RADIUS = 5;				// Blocks around a step where water never freezes: the flow placed around a step reaches 4 voxels from it
 	private const float BANK_NOISE_OFFSET = 57.31f;	// Moves the bank noise away from the clay patches, which read the same table
 	private const float SHORE_NOISE_OFFSET = 131.73f;	// Moves the shore noise away from the bank noise and the clay patches
+	private const float MOUTH_NOISE_OFFSET = 211.19f;	// Moves the noise of the edge of tunnel mouths away from the other noises
+	private const float CEILING_NOISE_OFFSET = 307.43f;	// Moves the noise of the ceiling of tunnel mouths away from the other noises
+	private const float MOUTH_STEP = 0.2f;			// Frequency of the noises of tunnel mouths: lower makes longer bulges
+	private const float MOUTH_FLARE = 1f;			// How much higher than its headroom the vault of a tunnel gets at its mouth: 1 doubles it, where the rock allows
 
 	public ChunkPos pos;
 	public int pad;
@@ -58,6 +70,8 @@ public struct CarveRiversJob : IJob{
 	public NativeArray<RiverNode> nodes;
 	[ReadOnly]
 	public NativeArray<int2> runs;					// First node and node count of every stretch of river that reaches the window
+	[ReadOnly]
+	public NativeArray<int3> runJoins;				// Per stretch: its river, and the river and the lake (index into lakes) it flows into, -1 for none (see AboveFall)
 	[ReadOnly]
 	public NativeArray<RiverLake> lakes;			// Lakes whose box and shores reach the window
 	[ReadOnly]
@@ -94,8 +108,9 @@ public struct CarveRiversJob : IJob{
 		public int originX;
 		public int originZ;
 		public NativeArray<int> surface;			// Water surface in quarter blocks
+		public NativeArray<int> raw;				// Water surface as the segments and lakes stamped it, before the envelope lowers it. Decides the spills (see Spills)
 		public NativeArray<byte> kind;
-		public NativeArray<float> ratio;			// Distance to the middle of the channel, as a share of its half width
+		public NativeArray<float> ratio;			// Distance to the middle of the channel the column is most central to, as a share of its half width. With depth and bedPower, the bed
 		public NativeArray<float> depth;
 		public NativeArray<float> slope;
 		public NativeArray<float> curve;
@@ -111,6 +126,9 @@ public struct CarveRiversJob : IJob{
 		public NativeArray<int> run;				// Stretch of river the column's water comes from (-1 for lakes), and its tier: the waterfalls before it along the stretch
 		public NativeArray<int> tier;
 		public NativeArray<int> fallTop;			// Columns under a waterfall: row of the top water voxel of the fall over them. int.MinValue elsewhere
+		public NativeArray<float> mouth;			// Tunnel columns near the mouth of their tunnel: blocks from them to its edge. -1 elsewhere
+		public NativeArray<int> lake;				// Lake of the column's water (index into lakes), -1 for rivers
+		public NativeArray<int> runTiers;			// Per stretch: its waterfalls, so the tier of its water past the last one
 	}
 
 	public void Execute(){
@@ -123,6 +141,7 @@ public struct CarveRiversJob : IJob{
 		int cells = f.size*f.size;
 
 		f.surface = new NativeArray<int>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+		f.raw = new NativeArray<int>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 		f.kind = new NativeArray<byte>(cells, Allocator.Temp);
 		f.ratio = new NativeArray<float>(cells, Allocator.Temp);
 		f.depth = new NativeArray<float>(cells, Allocator.Temp);
@@ -140,17 +159,24 @@ public struct CarveRiversJob : IJob{
 		f.run = new NativeArray<int>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 		f.tier = new NativeArray<int>(cells, Allocator.Temp);
 		f.fallTop = new NativeArray<int>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+		f.mouth = new NativeArray<float>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+		f.lake = new NativeArray<int>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+		f.runTiers = new NativeArray<int>(math.max(1, runs.Length), Allocator.Temp);
 
 		for(int i=0; i < cells; i++){
 			f.surface[i] = int.MaxValue;
 			f.run[i] = -1;
 			f.fallTop[i] = int.MinValue;
+			f.mouth[i] = -1f;
+			f.lake[i] = -1;
+			f.ratio[i] = float.MaxValue;
 		}
 
 		NativeArray<sbyte> direction = new NativeArray<sbyte>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 		NativeArray<ushort> lips = new NativeArray<ushort>(cells, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 
 		BuildField(ref f);
+		f.raw.CopyFrom(f.surface);
 		RemoveDams(ref f);
 		BuildEnvelope(ref f);
 		BuildFalls(ref f);
@@ -164,6 +190,7 @@ public struct CarveRiversJob : IJob{
 		lips.Dispose();
 
 		f.surface.Dispose();
+		f.raw.Dispose();
 		f.kind.Dispose();
 		f.ratio.Dispose();
 		f.depth.Dispose();
@@ -181,6 +208,9 @@ public struct CarveRiversJob : IJob{
 		f.run.Dispose();
 		f.tier.Dispose();
 		f.fallTop.Dispose();
+		f.mouth.Dispose();
+		f.lake.Dispose();
+		f.runTiers.Dispose();
 	}
 
 	/*
@@ -190,36 +220,52 @@ public struct CarveRiversJob : IJob{
 	private void BuildField(ref Field f){
 		int2 run;
 		RiverNode a, b;
-		int tier;
+		int tier, mouth;
 
 		for(int r=0; r < runs.Length; r++){
 			run = runs[r];
 			tier = 0;
+			mouth = MouthNode(run);
 
 			for(int k=0; k < run.y; k++){
 				a = nodes[run.x + k];
 				b = nodes[run.x + math.min(k+1, run.y-1)];
 
 				if(run.y == 1 || (k < run.y-1 && (a.flags & RiverNode.REACH_END) == 0))
-					StampSegment(ref f, in a, in b, run, k, r, tier);
+					StampSegment(ref f, in a, in b, run, k, r, tier, mouth);
 				if(a.chamberRadius > 0f)
 					StampChamber(ref f, in a, r, tier);
 
 				if((a.flags & RiverNode.FALL) != 0 && k < run.y-1)
 					tier++;
 			}
+
+			f.runTiers[r] = tier;
 		}
 
 		for(int l=0; l < lakes.Length; l++)
-			StampLake(ref f, lakes[l]);
+			StampLake(ref f, lakes[l], l);
+	}
+
+	// First open node of a stretch after a tunnel node: its tunnel's mouth is on the segment before it. -1 when the stretch has none
+	private int MouthNode(int2 run){
+		for(int k=1; k < run.y; k++){
+			if((nodes[run.x + k-1].flags & RiverNode.TUNNEL) != 0 && (nodes[run.x + k].flags & RiverNode.TUNNEL) == 0)
+				return k;
+		}
+
+		return -1;
 	}
 
 	/*
 	Segment k of a stretch of river, whose nodes come before it in its tier. A fall segment gives the top's surface to the columns upstream of its fall line and
 	the bottom's to the rest. Every segment keeps to the columns past the line of the fall that starts its tier and before the line of the fall that ends it,
-	when those falls are near enough for its channel to reach them, so the round ends of wide channels never reach over a cliff
+	when those falls are near enough for its channel to reach them, so the round ends of wide channels never reach over a cliff.
+	Near the mouth of a tunnel (on the segment before node "mouth"), tunnel segments keep to the columns before its edge and open ones to the columns past it,
+	and the segment of the mouth is tunnel before the edge and open past it. The edge is a line across that segment, through its middle, moved in and out by
+	mouthJitter blocks of noise, so the hillside around the mouth breaks unevenly
 	*/
-	private void StampSegment(ref Field f, in RiverNode a, in RiverNode b, int2 run, int k, int r, int tier){
+	private void StampSegment(ref Field f, in RiverNode a, in RiverNode b, int2 run, int k, int r, int tier, int mouth){
 		float reach = math.max(a.halfWidth + a.shoreWander, b.halfWidth + b.shoreWander) + 1f;
 		bool open = ((a.flags | b.flags) & RiverNode.TUNNEL) == 0;
 		float shoreStep = types[a.type].shoreStep;
@@ -228,6 +274,11 @@ public struct CarveRiversJob : IJob{
 		int startFall = -1;
 		int endFall = -1;
 		float2 startPos = float2.zero, startDir = float2.zero, endPos = float2.zero, endDir = float2.zero, fallPos = float2.zero, fallDir = float2.zero;
+		bool nearMouth = mouth > 0 && k >= mouth-1-span && k <= mouth-1+span;
+		float2 mouthPos = float2.zero, mouthDir = float2.zero;
+		float mouthJitter = types[a.type].tunnelMouthJitter;
+		float edge = 0f;
+		bool tunnel;
 		bool upper = true;
 		int columnTier;
 		float surface;
@@ -248,6 +299,8 @@ public struct CarveRiversJob : IJob{
 			FallLine(run, endFall, out endPos, out endDir);
 		if(fall)
 			FallLine(run, k, out fallPos, out fallDir);
+		if(nearMouth)
+			FallLine(run, mouth-1, out mouthPos, out mouthDir);
 		float2 ab = b.pos - a.pos;
 		float length2 = math.dot(ab, ab);
 		int x0 = math.max(0, (int)math.floor(math.min(a.pos.x, b.pos.x) - reach) - f.originX);
@@ -255,7 +308,7 @@ public struct CarveRiversJob : IJob{
 		int z0 = math.max(0, (int)math.floor(math.min(a.pos.y, b.pos.y) - reach) - f.originZ);
 		int z1 = math.min(f.size-1, (int)math.ceil(math.max(a.pos.y, b.pos.y) + reach) - f.originZ);
 		float2 p;
-		float t, d, width, wander;
+		float t, d, width, wander, central;
 		int quarters, i;
 		bool nearA;
 
@@ -291,21 +344,41 @@ public struct CarveRiversJob : IJob{
 				if((!fall || !upper) && endFall >= 0 && math.dot(p - endPos, endDir) >= 0f)
 					continue;
 
+				// Blocks past the edge of the tunnel's mouth (negative before it). The tunnel keeps to its side and the open river to the other
+				if(nearMouth){
+					edge = math.dot(p - mouthPos, mouthDir) + mouthJitter*math.clamp(TerrainNoise.Perlin2D(p.x*MOUTH_STEP + MOUTH_NOISE_OFFSET, p.y*MOUTH_STEP + MOUTH_NOISE_OFFSET, patchNoise)*1.5f, -1f, 1f);
+
+					if(k < mouth-1 && edge >= 0f)
+						continue;
+					if(k >= mouth && edge < 0f)
+						continue;
+				}
+
+				i = x*f.size + z;
+				central = width > 0f ? d/width : 0f;
+
+				// The bed follows the channel the column is most central to, whichever segment gives it its surface. The surface drops along the river, so the
+				// round edge of the next segment wins the surface of the middle of every bend, and its bed would stand there as a spike, shallow like its edge
+				if(central < f.ratio[i]){
+					f.ratio[i] = central;
+					f.depth[i] = math.lerp(a.depth, b.depth, t);
+					f.bedPower[i] = math.lerp(a.bedPower, b.bedPower, t);
+				}
+
 				surface = fall ? (upper ? a.surface : b.surface) : math.lerp(a.surface, b.surface, t);
 				quarters = (int)math.floor(surface*4f);
-				i = x*f.size + z;
 
 				// The lowest surface wins, and ties keep the first segment, which every chunk gathers in the same order
 				if(quarters >= f.surface[i])
 					continue;
 
-				nearA = fall ? upper : t < 0.5f;
+				nearA = fall ? upper : (nearMouth && k == mouth-1 ? edge < 0f : t < 0.5f);
+				tunnel = ((nearA ? a.flags : b.flags) & RiverNode.TUNNEL) != 0;
 
 				f.surface[i] = quarters;
-				f.kind[i] = ((nearA ? a.flags : b.flags) & RiverNode.TUNNEL) != 0 ? TUNNEL : OPEN;
-				f.ratio[i] = width > 0f ? d/width : 0f;
-				f.depth[i] = math.lerp(a.depth, b.depth, t);
-				f.bedPower[i] = math.lerp(a.bedPower, b.bedPower, t);
+				f.kind[i] = tunnel ? TUNNEL : OPEN;
+				f.mouth[i] = tunnel && nearMouth ? -edge : -1f;
+				f.lake[i] = -1;
 				f.slope[i] = math.lerp(a.bankSlope, b.bankSlope, t);
 				f.curve[i] = math.lerp(a.bankCurve, b.bankCurve, t);
 				f.bankMin[i] = math.lerp(a.bankHeightMin, b.bankHeightMin, t);
@@ -337,7 +410,7 @@ public struct CarveRiversJob : IJob{
 	1/16 and the pivots are whole numbers, so the sum is exact and every chunk predicts the height the column has. The lowest surface wins, and ties keep the
 	river, which is stamped first. Shores come from the biome at the lake's lowest pivot
 	*/
-	private void StampLake(ref Field f, in RiverLake lake){
+	private void StampLake(ref Field f, in RiverLake lake, int index){
 		int quarters = lake.level*4;
 		int x0 = math.max(lake.boxMin.x*4, f.originX);
 		int x1 = math.min((lake.boxMin.x + lake.boxSize.x - 1)*4 - 1, f.originX + f.size - 1);
@@ -365,11 +438,16 @@ public struct CarveRiversJob : IJob{
 				if(height > lake.level)
 					continue;
 
+				// Over the channel of a river, the lake keeps the river's bed, so the channel runs on through the lake's shallows. Otherwise every column whose
+				// ground is at the lake's level would keep it, as pillars between the river's columns, which are dug to its bed
+				if(f.kind[i] != OPEN){
+					f.ratio[i] = 0f;
+					f.depth[i] = 0f;
+					f.bedPower[i] = 2f;
+				}
+
 				f.surface[i] = quarters;
 				f.kind[i] = LAKE;
-				f.ratio[i] = 0f;
-				f.depth[i] = 0f;
-				f.bedPower[i] = 2f;
 				f.slope[i] = lake.bankSlope;
 				f.curve[i] = lake.bankCurve;
 				f.bankMin[i] = lake.bankHeightMin;
@@ -378,6 +456,8 @@ public struct CarveRiversJob : IJob{
 				f.fillSlope[i] = lake.fillSlope;
 				f.run[i] = -1;
 				f.tier[i] = 0;
+				f.mouth[i] = -1f;
+				f.lake[i] = index;
 				f.valley[i] = lake.valleyWidth;
 				f.headroom[i] = 0f;
 				f.chamber[i] = 0f;
@@ -429,6 +509,8 @@ public struct CarveRiversJob : IJob{
 				f.fillSlope[i] = 0f;
 				f.run[i] = r;
 				f.tier[i] = tier;
+				f.mouth[i] = -1f;
+				f.lake[i] = -1;
 				f.valley[i] = a.valleyWidth;
 				f.riverType[i] = a.type;
 			}
@@ -439,6 +521,7 @@ public struct CarveRiversJob : IJob{
 	Dams and envelope
 	*/
 
+	// A river column next to water more than COUPLE_LIMIT lower stays dry, unless it falls into it (see AboveFall), which only leaves the tunnels
 	private void RemoveDams(ref Field f){
 		NativeArray<bool> dams = new NativeArray<bool>(f.size*f.size, Allocator.Temp);
 		int i, n;
@@ -513,9 +596,43 @@ public struct CarveRiversJob : IJob{
 		return true;
 	}
 
-	// Whether column i is upstream of a waterfall from column n: both of the same stretch, i of an earlier tier. Its water keeps its height over the fall
+	/*
+	Whether column i is upstream of a waterfall from column n, so its water keeps its height over the fall: both of the same stretch, i of an earlier tier, or n
+	the water of the river or lake that i's stretch flows into, with i above the last fall of its stretch. So a river that joins another one (or a lake) by a
+	waterfall falls into it, instead of being dammed off from it as a still pool. Any other water that spills into n falls into it too (see Spills).
+	Callers check that n is water
+	*/
 	private bool AboveFall(ref Field f, int i, int n){
-		return f.run[i] >= 0 && f.run[i] == f.run[n] && f.tier[i] < f.tier[n];
+		int r = f.run[i];
+		int3 join;
+
+		if(Spills(ref f, i, n))
+			return true;
+		if(r < 0)
+			return false;
+		if(r == f.run[n])
+			return f.tier[i] < f.tier[n];
+		if(f.tier[i] >= f.runTiers[r])
+			return false;
+
+		join = runJoins[r];
+
+		if(f.run[n] >= 0)
+			return join.y >= 0 && runJoins[f.run[n]].x == join.y;
+
+		return join.z >= 0 && f.kind[n] == LAKE && f.lake[n] == join.z;
+	}
+
+	/*
+	Whether open or lake water column i spills into open or lake water column n next to it: it was stamped more than COUPLE_LIMIT quarters above it, so the
+	envelope can't even them out. Where waters touch at different heights without a waterfall planned between them (a river that outranks the lower one and
+	so can't join it, a lake that isn't the one a river joins, a join whose drop was too small to plan a fall, a river bending back into its own lower stretch),
+	the higher one falls into the lower one instead of being walled off by a dam. It reads the stamped surfaces, which every chunk computes the same, so the
+	envelope stays a plain lowering and neighbouring chunks agree. Where the envelope lowers the higher water by a row or more anyway, the drop left is a step
+	(1 row) or a smaller fall (2 rows or more, see BuildFalls). Tunnels never spill: their water has rock over it
+	*/
+	private bool Spills(ref Field f, int i, int n){
+		return (f.kind[i] == OPEN || f.kind[i] == LAKE) && (f.kind[n] == OPEN || f.kind[n] == LAKE) && f.raw[n] < f.raw[i] - COUPLE_LIMIT;
 	}
 
 	/*
@@ -532,7 +649,8 @@ public struct CarveRiversJob : IJob{
 			for(int z=1; z < f.size-1; z++){
 				i = x*f.size + z;
 
-				if(f.kind[i] != OPEN || f.run[i] < 0)
+				// Lakes too, where a river joins them by a waterfall
+				if(f.kind[i] != OPEN && f.kind[i] != LAKE)
 					continue;
 
 				row = Row(ref f, i);
@@ -541,7 +659,8 @@ public struct CarveRiversJob : IJob{
 				for(int d=0; d < 8; d+=2){
 					n = (x + LiquidStateRules.DIRECTION_X[d])*f.size + z + LiquidStateRules.DIRECTION_Z[d];
 
-					if(f.kind[n] == OPEN && AboveFall(ref f, n, i) && Row(ref f, n) >= row + 2)
+					// Lakes can be above a fall too, where they spill into lower water
+					if((f.kind[n] == OPEN || f.kind[n] == LAKE) && AboveFall(ref f, n, i) && Row(ref f, n) >= row + 2)
 						top = math.max(top, Row(ref f, n));
 				}
 
@@ -608,8 +727,9 @@ public struct CarveRiversJob : IJob{
 
 				// Lake water has no depth, so it fills the basin from the terrain up
 				if(f.kind[i] == OPEN || f.kind[i] == LAKE){
-					// Columns of the sea already hold water at the river's surface
-					if(height-1 >= this.seaLevel)
+					// Columns of the sea hold water up to its surface already. A river level with the sea still digs its bed into them (CarveOpen only digs), or
+					// the sea floor would stand in its channel as pillars wherever the coast dips under the sea level column by column
+					if(height-1 >= this.seaLevel || Row(ref f, i) == this.seaLevel)
 						CarveOpen(ref f, x, z, i, height);
 				}
 				else if(f.kind[i] == TUNNEL){
@@ -652,10 +772,17 @@ public struct CarveRiversJob : IJob{
 	This keeps every water column contained even where the bowl of lower water nearby would cut deeper (steps, dams).
 	Fills: slopes falling from the bank at the shore (its lip over the water), fillSlope per block, out to the valley width. They're combined with max, and the
 	walls still cut them, so the filled ground never rises over a bank. Land lower than them is filled up, so where the terrain behind a bank dips (past the
-	rim the cap of the river keeps), it eases up into the bank instead of leaving a ridge with a hollow behind it
+	rim the cap of the river keeps), it eases up into the bank instead of leaving a ridge with a hollow behind it.
+	Waterfalls: the water below a fall casts no walls or fills on land whose nearest water is above the fall (see BuildNearest). Its bowl would cut the land
+	beside the upper water down to its own, many blocks lower, and leave only the floors standing as thin walls around the upper water. So the land follows the
+	bowl of the water nearest to it, and the drop is a cliff across the valley, between the land of the two.
+	Tunnel mouths: open water casts no walls or fills on land whose nearest water is the tunnel of its own stretch either, so the open river never cuts the
+	hillside around and over the tunnel. The valley ends in a cliff at the mouth, with the tunnel opening in it like a cave
 	*/
 	private void BuildBanks(ref Field f, NativeArray<int> walls, NativeArray<int> floors, NativeArray<int> fills, NativeArray<sbyte> direction, NativeArray<ushort> lips){
 		NativeArray<float> rise = BuildBankNoise();
+		NativeArray<int> nearest = new NativeArray<int>(Chunk.chunkWidth*Chunk.chunkWidth, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+		bool search = BuildNearest(ref f, nearest);
 		int i, row, wx, wz, reach, column, freeboard, lip;
 		float d, e, limit;
 
@@ -697,6 +824,11 @@ public struct CarveRiversJob : IJob{
 							continue;
 
 						column = lx*Chunk.chunkWidth + lz;
+
+						// Land nearest to the water above a fall from this one keeps the bank of that water, and land nearest to its tunnel keeps the hillside
+						if(search && nearest[column] >= 0 && Shelters(ref f, nearest[column], i))
+							continue;
+
 						e = math.max(d - 1f, 0f);
 						lip = Lip(ref f, i, rise[f.riverType[i]*Chunk.chunkWidth*Chunk.chunkWidth + column]);
 						walls[column] = math.min(walls[column], row + 1 + lip + (int)(f.slope[i]*e + f.curve[i]*e*e));
@@ -709,6 +841,78 @@ public struct CarveRiversJob : IJob{
 		}
 
 		rise.Dispose();
+		nearest.Dispose();
+	}
+
+	/*
+	Field index of the water nearest to every column of the chunk (open, lake or tunnel), within the valley width of that water, or -1. Of waters at the same
+	distance, the one that shelters the other's land wins (see Shelters), so the land keeps its height. Only needed with waterfalls, spills or tunnel mouths in
+	the field: false, and nothing is searched, without them
+	*/
+	private bool BuildNearest(ref Field f, NativeArray<int> nearest){
+		NativeArray<float> distances;
+		bool needed = false;
+		int i, wx, wz, reach, column;
+		float d, limit;
+
+		for(i=0; i < runs.Length && !needed; i++)
+			needed = f.runTiers[i] > 0;
+		for(i=0; i < f.mouth.Length && !needed; i++)
+			needed = f.mouth[i] >= 0f;
+		// Spills have no tier, but their curtains mark them
+		for(i=0; i < f.fallTop.Length && !needed; i++)
+			needed = f.fallTop[i] != int.MinValue;
+
+		if(!needed)
+			return false;
+
+		distances = new NativeArray<float>(nearest.Length, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+
+		for(i=0; i < nearest.Length; i++){
+			nearest[i] = -1;
+			distances[i] = float.MaxValue;
+		}
+
+		for(int x=0; x < f.size; x++){
+			for(int z=0; z < f.size; z++){
+				i = x*f.size + z;
+
+				if(f.kind[i] == DRY)
+					continue;
+
+				wx = x - this.pad;
+				wz = z - this.pad;
+				limit = math.max(f.valley[i], 1.5f);
+				reach = (int)math.ceil(limit);
+
+				if(wx + reach < 0 || wx - reach >= Chunk.chunkWidth || wz + reach < 0 || wz - reach >= Chunk.chunkWidth)
+					continue;
+
+				for(int lx=math.max(0, wx-reach); lx <= math.min(Chunk.chunkWidth-1, wx+reach); lx++){
+					for(int lz=math.max(0, wz-reach); lz <= math.min(Chunk.chunkWidth-1, wz+reach); lz++){
+						d = math.sqrt((lx-wx)*(lx-wx) + (lz-wz)*(lz-wz));
+
+						if(d > limit)
+							continue;
+
+						column = lx*Chunk.chunkWidth + lz;
+
+						if(d < distances[column] || (d == distances[column] && Shelters(ref f, i, nearest[column]))){
+							distances[column] = d;
+							nearest[column] = i;
+						}
+					}
+				}
+			}
+		}
+
+		distances.Dispose();
+		return true;
+	}
+
+	// Whether land nearest to water column n keeps out the walls and fills of water column i: n is above a fall (or spill) into i, or the tunnel i comes out of
+	private bool Shelters(ref Field f, int n, int i){
+		return AboveFall(ref f, n, i) || (f.kind[n] == TUNNEL && f.kind[i] != TUNNEL && f.run[n] == f.run[i]);
 	}
 
 	/*
@@ -825,13 +1029,16 @@ public struct CarveRiversJob : IJob{
 	/*
 	Water under a vault of air, with at least "roof" voxels of rock kept under the ground. Where the rock is thinner, the vault gets lower instead of breaking
 	through, down to water right under the rock, so a tunnel never opens single columns to the sky: it only opens where its nodes do (see ShapeRiversJob).
-	The cap of the nodes keeps the ground at least 2 voxels over the water, so the water itself is always covered
+	The cap of the nodes keeps the ground at least 2 voxels over the water, so the water itself is always covered.
+	Over the last mouthLength blocks before its mouth, the vault flares like a cave mouth: it gets up to MOUTH_FLARE higher than its headroom, with a ceiling
+	made uneven by mouthJitter blocks of noise, and the rock kept over it thins from roof to mouthRoof
 	*/
 	private void CarveTunnel(ref Field f, int x, int z, int i, int height){
 		RiverTypeData type = types[f.riverType[i]];
 		int row = Row(ref f, i);
 		int roof = (int)math.ceil(type.tunnelRoof);
 		int waterDepth, arch, bottom, top;
+		float vault, flare;
 		int worldX = pos.x*Chunk.chunkWidth + x;
 		int worldZ = pos.z*Chunk.chunkWidth + z;
 		byte biome;
@@ -842,8 +1049,17 @@ public struct CarveRiversJob : IJob{
 		}
 		else{
 			waterDepth = WaterDepth(ref f, i);
+			vault = f.headroom[i];
+
+			// Near the mouth: from 0 deep in the tunnel to 1 at its edge
+			if(f.mouth[i] >= 0f && f.mouth[i] < type.tunnelMouthLength){
+				flare = 1f - f.mouth[i]/type.tunnelMouthLength;
+				vault = vault*(1f + MOUTH_FLARE*flare) + flare*type.tunnelMouthJitter*math.clamp(TerrainNoise.Perlin2D(worldX*MOUTH_STEP + CEILING_NOISE_OFFSET, worldZ*MOUTH_STEP + CEILING_NOISE_OFFSET, patchNoise)*1.5f, -1f, 1f);
+				roof = (int)math.ceil(math.lerp(type.tunnelRoof, type.tunnelMouthRoof, flare));
+			}
+
 			// A flat vault: nearly full height across most of the channel, curving down at its walls
-			arch = math.max(1, (int)math.round(f.headroom[i]*math.sqrt(math.max(0f, 1f - f.ratio[i]*f.ratio[i]*f.ratio[i]*f.ratio[i]))));
+			arch = math.max(1, (int)math.round(vault*math.sqrt(math.max(0f, 1f - f.ratio[i]*f.ratio[i]*f.ratio[i]*f.ratio[i]))));
 		}
 
 		bottom = math.max(1, row - waterDepth + 1);

@@ -14,9 +14,9 @@ public class RiverWalkCell{
 	public RiverLake[][] lakes;				// Lakes of every river. Their dataOffset is into the river's own lakePivots and lakeMask
 	public ushort[][] lakePivots;
 	public byte[][] lakeMask;
-	public float2[] boundsMin;				// Box around the path and lakes of every river, with the type's joinDistance around it
+	public float2[] boundsMin;				// Box around the path and lakes of every river, with the type's joinReach around it
 	public float2[] boundsMax;
-	public Dictionary<int2, List<int>>[] segments;	// Segments of every path (node j to j+1, within a reach), by the squares of WorldGenerator.RIVER_JOIN_BUCKET they come within joinDistance of
+	public Dictionary<int2, List<int>>[] segments;	// Segments of every path (node j to j+1, within a reach), by the squares of WorldGenerator.RIVER_JOIN_BUCKET they come within joinReach of
 
 	public static RiverWalkCell Empty(int3 key){
 		return new RiverWalkCell{

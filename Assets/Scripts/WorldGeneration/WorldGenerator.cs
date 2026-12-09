@@ -60,6 +60,9 @@ public class WorldGenerator
     private LruCache<int4, ShapedRiver> riverShapeCache;             // Finished rivers, keyed by (type, cell x, cell z, index in the cell) (see GetShapedRiver)
     private HashSet<int4> riverResolving = new HashSet<int4>();       // Rivers being planned, which guards against a river waiting on itself
     public static readonly float RIVER_JOIN_BUCKET = 32f;            // Size of the squares the segments of walked paths are kept by, to find joins (see RiverWalkCell.segments)
+    public static readonly float RIVER_FALL_JOIN = 0.25f;            // Share of a waterfall segment, from either end, where rivers that join it end: away from its fall line (see JoinsChannel)
+    private Dictionary<int4, int> riverIds = new Dictionary<int4, int>();   // Rivers gathered for a chunk, by key, and the river or lake every stretch flows into (see GatherRiverNodes)
+    private List<RiverRunJoin> riverRunJoins = new List<RiverRunJoin>();
     private List<int>[] riverTypesByLayer;                           // River types of each layer
     private int[] riverPadByLayer;                                   // Widest pad of the river types of each layer (see CarveRiversJob)
     private List<int3> riverMissing = new List<int3>();
@@ -1173,6 +1176,7 @@ public class WorldGenerator
             seaLevel = WorldGenerationLoader.surface.seaLevel,
             nodes = slot.riverNodes.AsArray(),
             runs = slot.riverRuns.AsArray(),
+            runJoins = slot.riverJoins.AsArray(),
             lakes = slot.riverLakes.AsArray(),
             lakePivots = slot.lakePivots.AsArray(),
             lakeMask = slot.lakeMask.AsArray(),
@@ -1496,7 +1500,7 @@ public class WorldGenerator
     private RiverWalkCell NewWalkCell(int3 key, NativeArray<RiverSite> sites, NativeArray<RiverPathNode> paths, NativeArray<int> counts, NativeArray<byte> reachedSea, NativeArray<RiverLake> lakes, NativeArray<int> lakeCounts, NativeArray<ushort> lakePivots, NativeArray<byte> lakeMask, int first, int end, int stride, int lakeStride){
         RiverWalkCell cell = new RiverWalkCell();
         int rivers = end - first;
-        float reach = WorldGenerationLoader.riverTypes[key.x].joinDistance;
+        float reach = WorldGenerationLoader.riverTypes[key.x].joinReach;
         RiverPathNode[] path;
         RiverLake lake;
         int size, offset, s;
@@ -1591,11 +1595,12 @@ public class WorldGenerator
     }
 
     /*
-    Confluences: a walked river is cut at the first node of its path within joinDistance of the channel of a river that outranks it (see Outranks), or in a quad
-    under the water of one of its lakes, if that river still has its channel or lake there once it is finished itself. The river then ends on the other one's
+    Confluences: a walked river is cut at the first node of its path within joinDistance of the water of a river that outranks it (see Outranks), or of the
+    water of one of its lakes, if that river still has its channel or lake there once it is finished itself. joinDistance is measured from the other river's
+    water, not its middle, so two rivers whose channels run side by side join before a ridge of land is left between them. The river then ends on the other one's
     middle line (or its closest lake pivot), level with its surface there (joinLevel), like it would end in a lake: so the smaller river flows into the bigger
     one, and of two crossing rivers the smaller one ends at the crossing. Two rivers that share a lake keep only one copy of it, since the smaller one ends in the
-    bigger one's copy. Rivers only join rivers of their own type, never through a tunnel, and never a channel whose water is above their own ground.
+    bigger one's copy. Rivers only join rivers of their own type, never through a tunnel, and never a channel or lake whose water is above their own ground.
     A river that joins nothing and doesn't reach the sea, with mustReachSea, ends in its last lake, which then has no outlet, or is dropped
     */
     private RiverPlan PlanRiver(RiverWalkCell cell, int river){
@@ -1613,6 +1618,7 @@ public class WorldGenerator
         plan.lakePivots = cell.lakePivots[river];
         plan.lakeMask = cell.lakeMask[river];
         plan.joinLevel = ShapeRiversJob.NO_JOIN;
+        plan.joinKey = new int4(-1);
 
         if(plan.count >= 2){
             this.riverResolving.Add(plan.key);
@@ -1652,8 +1658,10 @@ public class WorldGenerator
         List<JoinCandidate> candidates = GatherJoinCandidates(cell, river, in data);
         RiverPathNode node;
         int2 bucket;
+        int2 pit = int2.zero;
         float2 pos;
         int level;
+        bool channel;
 
         if(candidates.Count == 0)
             return false;
@@ -1667,7 +1675,9 @@ public class WorldGenerator
             bucket = (int2)math.floor(node.pos/RIVER_JOIN_BUCKET);
 
             for(int c=0; c < candidates.Count; c++){
-                if(!JoinsChannel(candidates[c], in node, data.joinDistance, bucket, out level, out pos) && !JoinsLake(candidates[c], in node, out level, out pos))
+                channel = JoinsChannel(candidates[c], in node, data.joinDistance, data.joinReach, bucket, out level, out pos);
+
+                if(!channel && !JoinsLake(candidates[c], in node, data.joinDistance, out level, out pos, out pit))
                     continue;
 
                 // A source that starts at a bigger river is no river at all
@@ -1684,6 +1694,9 @@ public class WorldGenerator
                 plan.nodes[k] = node;
                 plan.count = k+1;
                 plan.joinLevel = level;
+                plan.joinKey = candidates[c].key;
+                plan.joinsLake = !channel;
+                plan.joinPit = pit;
 
                 // Lakes are in the order of the path, so the ones past the cut are the last ones
                 while(plan.lakes.Count > 0 && plan.lakes[plan.lakes.Count-1].inletNode >= k)
@@ -1753,15 +1766,19 @@ public class WorldGenerator
         return ra > rb;
     }
 
-    // Whether a node comes within reach of an open segment the candidate keeps once finished. Gives the surface there and the closest point of its middle line
-    private bool JoinsChannel(JoinCandidate candidate, in RiverPathNode node, float reach, int2 bucket, out int level, out float2 pos){
+    /*
+    Whether a node comes within distance (joinDistance) of the water of an open segment the candidate keeps once finished. Gives the surface there and the
+    closest point of its middle line. The walked path only finds the segments that may be in reach (within joinReach of their middle line), and the finished
+    river's half width and shore wander there decide, so the candidate is only shaped once a node comes near it
+    */
+    private bool JoinsChannel(JoinCandidate candidate, in RiverPathNode node, float distance, float reach, int2 bucket, out int level, out float2 pos){
         RiverPathNode[] path = candidate.cell.paths[candidate.river];
         List<int> segments;
-        ShapedRiver target;
+        ShapedRiver target = null;
         RiverNode a, b;
         float2 ab;
-        float t, d, surface;
-        float bestDistance = float.MaxValue;
+        float t, d, gap, surface;
+        float bestGap = float.MaxValue;
         float bestT = 0f;
         int best = -1;
         int local;
@@ -1777,35 +1794,52 @@ public class WorldGenerator
             t = math.saturate(math.dot(node.pos - path[segments[i]].pos, ab)/math.max(math.dot(ab, ab), 1e-6f));
             d = math.distance(node.pos, path[segments[i]].pos + ab*t);
 
-            if(d <= reach && d < bestDistance){
-                bestDistance = d;
+            if(d > reach)
+                continue;
+
+            if(target == null){
+                target = GetShapedRiver(candidate.key);
+
+                if(target == null)
+                    return false;
+            }
+
+            // The finished river may have lost its head, and be cut where it joins another one itself
+            local = segments[i] - target.rawHead;
+
+            if(local < 0 || local+1 >= target.nodes.Length)
+                continue;
+
+            a = target.nodes[local];
+            b = target.nodes[local+1];
+
+            if((a.flags & (RiverNode.REACH_END | RiverNode.TUNNEL)) != 0 || (b.flags & RiverNode.TUNNEL) != 0)
+                continue;
+
+            // Blocks from the water of the segment, with its shore moved out as far as it goes
+            gap = d - math.lerp(a.halfWidth + a.shoreWander, b.halfWidth + b.shoreWander, t);
+
+            if(gap <= distance && gap < bestGap){
+                bestGap = gap;
                 bestT = t;
-                best = segments[i];
+                best = local;
             }
         }
 
         if(best < 0)
             return false;
 
-        target = GetShapedRiver(candidate.key);
+        a = target.nodes[best];
+        b = target.nodes[best+1];
 
-        if(target == null)
-            return false;
-
-        // The finished river may have lost its head, and be cut where it joins another one itself
-        local = best - target.rawHead;
-
-        if(local < 0 || local+1 >= target.nodes.Length)
-            return false;
-
-        a = target.nodes[local];
-        b = target.nodes[local+1];
-
-        // A waterfall has no surface between its top and its bottom
-        if((a.flags & (RiverNode.REACH_END | RiverNode.TUNNEL | RiverNode.FALL)) != 0 || (b.flags & RiverNode.TUNNEL) != 0)
-            return false;
-
-        surface = math.lerp(a.surface, b.surface, bestT);
+        // A waterfall has no surface between its top and its bottom: the river joins the pool on its side of the fall line, away from the line
+        if((a.flags & RiverNode.FALL) != 0){
+            bestT = bestT < 0.5f ? math.min(bestT, RIVER_FALL_JOIN) : math.max(bestT, 1f - RIVER_FALL_JOIN);
+            surface = bestT < 0.5f ? a.surface : b.surface;
+        }
+        else{
+            surface = math.lerp(a.surface, b.surface, bestT);
+        }
 
         // Water above the ground here would need a river that rises
         if(surface > node.ground - 2f)
@@ -1817,28 +1851,43 @@ public class WorldGenerator
         return true;
     }
 
-    // Whether a node is in a quad with a corner under the water of a lake the candidate keeps once finished. Gives its level and its closest pivot under water
-    private bool JoinsLake(JoinCandidate candidate, in RiverPathNode node, out int level, out float2 pos){
+    /*
+    Whether a node is in a quad with a corner under the water of a lake the candidate keeps once finished, or within distance (joinDistance) of a pivot under
+    its water. Gives its level, its closest pivot under water and its lowest pivot. A node outside the water never joins a lake above its own ground
+    */
+    private bool JoinsLake(JoinCandidate candidate, in RiverPathNode node, float distance, out int level, out float2 pos, out int2 pit){
         RiverLake[] lakes = candidate.cell.lakes[candidate.river];
         byte[] mask = candidate.cell.lakeMask[candidate.river];
         int2 pivot = (int2)math.floor(node.pos/4f);
+        int radius = (int)math.ceil(distance/4f) + 1;
+        float limit = distance*distance;
         ShapedRiver target;
         RiverLake lake;
-        int2 local;
+        int2 near;
         float2 corner;
         float d;
         float bestDistance = float.MaxValue;
+        bool inside = false;
         int hit = -1;
 
         level = 0;
         pos = float2.zero;
+        pit = int2.zero;
 
         for(int l=0; l < lakes.Length && hit < 0; l++){
-            for(int dx=0; dx <= 1 && hit < 0; dx++){
-                for(int dz=0; dz <= 1 && hit < 0; dz++){
-                    local = pivot + new int2(dx, dz) - lakes[l].boxMin;
+            // Lakes whose box is out of reach are skipped whole
+            if(math.any(pivot + radius + 1 < lakes[l].boxMin) || math.any(pivot - radius >= lakes[l].boxMin + lakes[l].boxSize))
+                continue;
 
-                    if(math.all(local >= 0) && math.all(local < lakes[l].boxSize) && mask[lakes[l].dataOffset + local.x*lakes[l].boxSize.y + local.y] != 0)
+            for(int dx=-radius; dx <= radius+1 && hit < 0; dx++){
+                for(int dz=-radius; dz <= radius+1 && hit < 0; dz++){
+                    near = pivot + new int2(dx, dz);
+
+                    if(!IsLakeWater(in lakes[l], mask, near))
+                        continue;
+
+                    // A corner of the node's own quad, or a pivot under water within reach
+                    if((dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1) || math.distancesq((float2)(near*4), node.pos) <= limit)
                         hit = l;
                 }
             }
@@ -1846,6 +1895,11 @@ public class WorldGenerator
 
         if(hit < 0)
             return false;
+
+        for(int dx=0; dx <= 1 && !inside; dx++){
+            for(int dz=0; dz <= 1 && !inside; dz++)
+                inside = IsLakeWater(in lakes[hit], mask, pivot + new int2(dx, dz));
+        }
 
         target = GetShapedRiver(candidate.key);
 
@@ -1859,6 +1913,11 @@ public class WorldGenerator
                 continue;
 
             level = lake.level;
+            pit = lake.pit;
+
+            // Water above the ground here would need a river that rises
+            if(!inside && level > node.ground - 2f)
+                return false;
 
             for(int x=0; x < lake.boxSize.x; x++){
                 for(int z=0; z < lake.boxSize.y; z++){
@@ -1879,6 +1938,13 @@ public class WorldGenerator
         }
 
         return false;
+    }
+
+    // Whether a terrain pivot (4 blocks) is under the water of a walked lake, by its mask
+    private static bool IsLakeWater(in RiverLake lake, byte[] mask, int2 pivot){
+        int2 local = pivot - lake.boxMin;
+
+        return math.all(local >= 0) && math.all(local < lake.boxSize) && mask[lake.dataOffset + local.x*lake.boxSize.y + local.y] != 0;
     }
 
     /*
@@ -1987,6 +2053,10 @@ public class WorldGenerator
         RiverLake lake;
         float reach;
 
+        river.key = plan.key;
+        river.joinKey = plan.joinKey;
+        river.joinsLake = plan.joinsLake;
+        river.joinPit = plan.joinPit;
         river.nodes = new RiverNode[count];
         river.rawHead = plan.count - count;
         river.lakes = new RiverLake[plan.lakes.Count];
@@ -2141,6 +2211,10 @@ public class WorldGenerator
         int2[] rivers;
         float2[] boundsMin;
         float2[] boundsMax;
+        int4[] keys;
+        int4[] joinKeys;
+        bool[] joinsLake;
+        int2[] joinPits;
         RiverNode[] cellNodes;
         RiverLake[] cellLakes;
         ushort[] cellPivots;
@@ -2172,6 +2246,10 @@ public class WorldGenerator
         rivers = new int2[riverCount];
         boundsMin = new float2[riverCount];
         boundsMax = new float2[riverCount];
+        keys = new int4[riverCount];
+        joinKeys = new int4[riverCount];
+        joinsLake = new bool[riverCount];
+        joinPits = new int2[riverCount];
         cellNodes = new RiverNode[total];
         cellLakes = new RiverLake[lakeCount];
         cellPivots = new ushort[pivotCount];
@@ -2203,11 +2281,15 @@ public class WorldGenerator
             rivers[r] = new int2(offset, river.nodes.Length);
             boundsMin[r] = river.boundsMin;
             boundsMax[r] = river.boundsMax;
+            keys[r] = river.key;
+            joinKeys[r] = river.joinKey;
+            joinsLake[r] = river.joinsLake;
+            joinPits[r] = river.joinPit;
             offset += river.nodes.Length;
             r++;
         }
 
-        return new RiverCell(cellNodes, rivers, boundsMin, boundsMax, cellLakes, cellPivots, cellMask);
+        return new RiverCell(cellNodes, rivers, boundsMin, boundsMax, keys, joinKeys, joinsLake, joinPits, cellLakes, cellPivots, cellMask);
     }
 
     /*
@@ -2272,7 +2354,9 @@ public class WorldGenerator
     Stretches of every river whose channel reaches the window of a chunk: the chunk and the pad around it (see CarveRiversJob).
     Each stretch runs from the node before the first one that reaches the window to the node after the last one, so every segment over the window is whole.
     Segments into and out of lakes can be longer than a step, so they are tested whole too.
-    Lakes whose box and shores reach the window are gathered with the heights and mask of their boxes
+    Lakes whose box and shores reach the window are gathered with the heights and mask of their boxes.
+    Every stretch that reaches the end of its river also gets the river or lake it flows into, when it was gathered too, so a river that joins another one by a
+    waterfall gets its curtain (see CarveRiversJob.AboveFall)
     */
     private void GatherRiverNodes(ChunkPos pos, GenerationSlot slot){
         int pad = this.riverPadByLayer[pos.y];
@@ -2285,12 +2369,17 @@ public class WorldGenerator
         RiverLake lake;
         int2 river;
         int4 range;
-        int firstHit, lastHit, a, b, offset, size, fallSpan;
+        int firstHit, lastHit, a, b, offset, size, fallSpan, id;
         float reach, step;
         bool hit;
+        RiverRunJoin join;
+        int3 entry;
 
         nodes.Clear();
         runs.Clear();
+        slot.riverJoins.Clear();
+        this.riverIds.Clear();
+        this.riverRunJoins.Clear();
         slot.riverLakes.Clear();
         slot.lakePivots.Clear();
         slot.lakeMask.Clear();
@@ -2341,6 +2430,15 @@ public class WorldGenerator
 
                         for(int k=a; k <= b; k++)
                             nodes.Add(cell.nodes[k]);
+
+                        if(!this.riverIds.TryGetValue(cell.keys[r], out id)){
+                            id = this.riverIds.Count;
+                            this.riverIds.Add(cell.keys[r], id);
+                        }
+
+                        // Only a stretch that reaches the end of its river flows into anything
+                        slot.riverJoins.Add(new int3(id, -1, -1));
+                        this.riverRunJoins.Add(new RiverRunJoin{key = b == river.x + river.y - 1 ? cell.joinKeys[r] : new int4(-1), lake = cell.joinsLake[r], pit = cell.joinPits[r]});
                     }
 
                     for(int l=0; l < cell.lakes.Length; l++){
@@ -2364,6 +2462,36 @@ public class WorldGenerator
                 }
             }
         }
+
+        for(int s=0; s < this.riverRunJoins.Count; s++){
+            join = this.riverRunJoins[s];
+
+            if(join.key.w < 0)
+                continue;
+
+            entry = slot.riverJoins[s];
+
+            if(join.lake){
+                for(int l=0; l < slot.riverLakes.Length; l++){
+                    if(slot.riverLakes[l].pit.Equals(join.pit)){
+                        entry.z = l;
+                        break;
+                    }
+                }
+            }
+            else if(this.riverIds.TryGetValue(join.key, out id)){
+                entry.y = id;
+            }
+
+            slot.riverJoins[s] = entry;
+        }
+    }
+
+    // The river or lake a gathered stretch flows into: the key of the river, and the lowest pivot of its lake when it flows into one
+    private struct RiverRunJoin{
+        public int4 key;
+        public bool lake;
+        public int2 pit;
     }
 
     /*

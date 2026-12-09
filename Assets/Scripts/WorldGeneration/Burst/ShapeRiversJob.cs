@@ -9,7 +9,8 @@ Turns the walked paths of rivers into finished rivers (see the Rivers section of
 	   the erosion spline and the growth along the river scale it, the source taper narrows the first reach (not one that starts in a lake), and the max width
 	   caps it. Wider parts are deeper, and the river noise makes the bed uneven
 	2. Lakes split the river into reaches (see SimulateRiverPathsJob). Each one ends at its "end level": the level of the lake it flows into, the surface of
-	   the river it joins (joinLevels, see WorldGenerator.PlanRiver), or endLevel.
+	   the river it joins (joinLevels, see WorldGenerator.PlanRiver), or endLevel. The last node of a river that joins another one is at that river's surface,
+	   whatever its cap, so it meets the water (see JoinTail).
 	   They are shaped from the last one up, since the reach leaving a lake can lower it, which lowers the end of the reach before it. The surface of every node
 	   of a reach, the height of its top water voxel:
 		- Cap: two blocks under groundMin, the lowest terrain pivot under the node's channel and its rim. Generated columns interpolate the pivots, so they are never
@@ -29,7 +30,7 @@ Turns the walked paths of rivers into finished rivers (see the Rivers section of
 	   Narrower channels and the same downstream nodes can only raise the caps, so the new head still fits. When the whole first reach would be left out, the
 	   river starts at the outlet of its first lake instead, which no river flows into anymore
 	4. Mountain sources: SPRING nodes are tunnels while the rock above the water is more than roof + 2 voxels of air, and open from the first node where it isn't,
-	   so the tunnel comes out of the hillside through a low portal (its vault gets lower as the rock thins, see CarveRiversJob.CarveTunnel).
+	   so the tunnel comes out of the hillside through a cave mouth (its vault gets lower as the rock thins and flares at the mouth, see CarveRiversJob.CarveTunnel).
 	   GORGE nodes get the gorge's wall slope (and no bank curve) where the canyon is deep, easing into the shape's bank slope and curve as it gets shallower,
 	   with a valley wide enough for the walls to reach the top
 	5. Waterfalls whose drop ended up under fallHeight, or that touch a tunnel, lose their FALL flag
@@ -40,7 +41,7 @@ public struct ShapeRiversJob : IJobParallelFor{
 	public const int NO_JOIN = int.MinValue;				// joinLevels of a river that doesn't flow into another one
 	public const float FLAT_BED_POWER = 16f;				// bedPower of a bedFlatness of 1. A flatness of 0 gives 2, a round bowl
 	public const float MIN_FALL_HEIGHT = 3f;				// Smallest drop a waterfall can have. A shape's fallHeight under it turns waterfalls off
-	private const float PORTAL_AIR = 2f;					// Voxels of air a spring tunnel keeps over its water up to its portal, where it opens
+	private const float PORTAL_AIR = 2f;					// Voxels of air a spring tunnel keeps over its water up to its mouth, where it opens
 
 	private static readonly float RIM = 2f;					// Blocks around the channel whose pivots set groundMin: its 1 block rim, and 1 more for the rounding of positions
 	private static readonly float2 DEPTH_NOISE_OFFSET = new float2(91.37f, 37.11f);
@@ -117,6 +118,7 @@ public struct ShapeRiversJob : IJobParallelFor{
 				a--;
 
 			BuildCaps(in site, in data, first, lakeFirst, a, b, tailLevel, false, surfaces, capUp, own, pivots);
+			JoinTail(index, b, count, surfaces);
 			LimitDrops(in data, first, a, b, surfaces, capUp, own);
 			BuildSurfaces(in site, in data, first, lakeFirst, a, b, tailLevel, false, surfaces);
 			b = a-1;
@@ -124,6 +126,7 @@ public struct ShapeRiversJob : IJobParallelFor{
 
 		// The first reach, whose head may be left out
 		BuildCaps(in site, in data, first, lakeFirst, 0, firstEnd, tailLevel, true, surfaces, capUp, own, pivots);
+		JoinTail(index, firstEnd, count, surfaces);
 		LimitDrops(in data, first, 0, firstEnd, surfaces, capUp, own);
 
 		if(site.mode == RiverSourceMode.NORMAL){
@@ -132,6 +135,7 @@ public struct ShapeRiversJob : IJobParallelFor{
 			if(head > 0 && firstEnd - head + 1 >= 2){
 				BuildShape(in site, in data, first, head, firstEnd+1, firstEnd+1);
 				BuildCaps(in site, in data, first, lakeFirst, head, firstEnd, tailLevel, true, surfaces, capUp, own, pivots);
+				JoinTail(index, firstEnd, count, surfaces);
 				LimitDrops(in data, first, head, firstEnd, surfaces, capUp, own);
 			}
 			else if(head > 0){
@@ -177,6 +181,16 @@ public struct ShapeRiversJob : IJobParallelFor{
 		surfaces.Dispose();
 		capUp.Dispose();
 		own.Dispose();
+	}
+
+	/*
+	A river that joins another one (or its lake) ends level with that water: its last node sits on the other river's middle line, where the pivots are the ground
+	the other river was cut into, so its cap can be far over the water there when that river runs in a trench. The drops before it then step down, or fall
+	(see LimitDrops), to meet the water instead of ending over it, where the CarveRiversJob would dam it off
+	*/
+	private void JoinTail(int index, int b, int count, NativeArray<float> surfaces){
+		if(b == count-1 && this.joinLevels[index] != NO_JOIN)
+			surfaces[b] = this.joinLevels[index];
 	}
 
 	// Last node of the reach that starts at a node: the first one flowing into a lake, or the last one

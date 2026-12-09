@@ -5,7 +5,8 @@ using Unity.Jobs;
 using Unity.Mathematics;
 
 /*
-Copies the voxels of a chunk that touch the padded snapshot of another chunk (see PaddedChunk).
+Copies the voxels of a chunk that touch the padded snapshot of another chunk (see PaddedChunk), with their light and state.
+The state of the border voxels lets liquids compare their surface with the liquid of the neighbor chunk (see BuildChunkJob.LiquidFaceFloor).
 offset is the position of the source chunk relative to the snapshot chunk, being -1, 0 or 1 in each axis.
 Runs synchronously while the source arrays are pinned
 */
@@ -17,12 +18,17 @@ public unsafe struct CopyPaddedRegionJob : IJob{
 	public byte* srcLight;
 	[NativeDisableUnsafePtrRestriction]
 	public byte* srcHeight; // Only read when the source is in the same layer
+	[NativeDisableUnsafePtrRestriction]
+	public ushort* srcState; // VoxelMetadata state, null while it's uniform
+	[ReadOnly]
+	public ushort stateUniform; // State of every voxel when srcState is null
 	[ReadOnly]
 	public int3 offset;
 
 	public NativeArray<ushort> blocks;
 	public NativeArray<byte> light;
 	public NativeArray<byte> heights;
+	public NativeArray<ushort> state;
 
 	public void Execute(){
 		int xStart, xEnd, yStart, yEnd, zStart, zEnd;
@@ -43,6 +49,7 @@ public unsafe struct CopyPaddedRegionJob : IJob{
 				for(int z=zStart; z < zEnd; z++){
 					blocks[dstIndex+z] = srcBlocks[srcIndex+z];
 					light[dstIndex+z] = srcLight[srcIndex+z];
+					state[dstIndex+z] = srcState == null ? stateUniform : srcState[srcIndex+z];
 				}
 			}
 		}

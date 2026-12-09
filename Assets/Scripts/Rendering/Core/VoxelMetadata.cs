@@ -245,6 +245,11 @@ public class VoxelMetadata {
 		return this.state;
 	}
 
+	// Returns the State array without making it dense: null while the State is uniform (see GetStateUniform)
+	public ushort[] PeekStateData(){
+		return this.state;
+	}
+
 	// Clears all Metadata
 	public void Clear(){
 		ReleaseHP();

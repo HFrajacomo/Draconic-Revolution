@@ -344,7 +344,7 @@ public struct RiverTypeData{
 	public float sourceWidth;		// Share of the width rivers have at their source. It grows to the full width over sourceTaper blocks
 	public float sourceTaper;
 	public bool mustReachSea;		// Rivers that reach neither the sea nor another river end in their last lake, or are dropped (see WorldGenerator.PlanRiver)
-	public float joinDistance;		// Blocks from the path of a river that outranks it where a river joins it
+	public float joinDistance;		// Blocks from the water of a river that outranks it to the middle of a river, where that river joins it (see WorldGenerator.JoinsChannel)
 	public float bankStep;			// Frequency of the noise that picks the height of the banks at the water, between the shape's bankHeight
 	public float shoreStep;			// Frequency of the noise that moves each shore in and out by the shape's shoreWander
 	public float sourceSink;		// Most blocks the water of a NORMAL source can be deeper than 2 under its ground. The head of the path past it is left out (see ShapeRiversJob)
@@ -353,6 +353,9 @@ public struct RiverTypeData{
 	public float2 mountainDepth;
 	public float2 tunnelHeadroom;
 	public float tunnelRoof;
+	public float tunnelMouthLength;	// Blocks before the mouth of a tunnel over which its vault flares into a cave mouth (see CarveRiversJob.CarveTunnel)
+	public float tunnelMouthRoof;		// Fewest voxels of rock kept over the mouth of a tunnel
+	public float tunnelMouthJitter;	// Blocks the edge and the ceiling of a tunnel's mouth move in and out by noise
 	public float2 chamberRadius;
 	public float gorgeWallSlope;
 	public int lakeMaxPerRiver;		// Lakes a river can fill on its way. 0 turns lakes off (see SimulateRiverPathsJob)
@@ -368,6 +371,7 @@ public struct RiverTypeData{
 	public float maxValleyWidth;
 	public int pad;					// Blocks around a chunk whose river water changes it (see CarveRiversJob)
 	public int maxReach;			// Farthest a changed column can be from the source of its river, horizontally
+	public float joinReach;			// Farthest a node can be from the middle line of a river and still join it: joinDistance past its widest water (see RiverTypeProfile.FinishReach)
 }
 
 // Shape of the rivers of a type in a biome: the type's "shape" with the biome's overrides (see BiomeLoader.BuildRivers)
