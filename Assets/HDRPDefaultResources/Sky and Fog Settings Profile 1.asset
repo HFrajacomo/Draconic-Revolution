@@ -30,7 +30,7 @@ MonoBehaviour:
     m_Value: 0.571
   m_SmoothnessFadeStart:
     m_OverrideState: 1
-    m_Value: 0.857
+    m_Value: 0.931
   reflectSky:
     m_OverrideState: 1
     m_Value: 0
@@ -39,7 +39,7 @@ MonoBehaviour:
     m_Value: 1
   depthBufferThickness:
     m_OverrideState: 1
-    m_Value: 0.05
+    m_Value: 0.001
   screenFadeDistance:
     m_OverrideState: 1
     m_Value: 0.4
@@ -236,10 +236,10 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: 17
+    m_Value: 20
   tint:
     m_OverrideState: 1
-    m_Value: -4
+    m_Value: 0
 --- !u!114 &-6683036473405100237
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -539,7 +539,7 @@ MonoBehaviour:
   active: 1
   indirectDiffuseLightingMultiplier:
     m_OverrideState: 1
-    m_Value: 0.4987758
+    m_Value: 1
   indirectDiffuseLightingLayers:
     m_OverrideState: 1
     m_Value: 65535
@@ -602,7 +602,7 @@ MonoBehaviour:
   active: 1
   opacity:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 0.09262128
   upperHemisphereOnly:
     m_OverrideState: 1
     m_Value: 1
@@ -648,7 +648,7 @@ MonoBehaviour:
       m_Value: 0
     tint:
       m_OverrideState: 1
-      m_Value: {r: 0.043133423, g: 0.04771114, b: 0.075177446, a: 1}
+      m_Value: {r: 0.22460179, g: 0.1808302, b: 0.1029583, a: 1}
     exposure:
       m_OverrideState: 1
       m_Value: 0
@@ -659,14 +659,14 @@ MonoBehaviour:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 196.68724
+        customValue: 207.48926
         additiveValue: 0
         multiplyValue: 1
     scrollSpeed:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 85.05199
+        customValue: 56.215908
         additiveValue: 0
         multiplyValue: 1
     flowmap:
@@ -722,14 +722,14 @@ MonoBehaviour:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 236.68724
+        customValue: 247.48926
         additiveValue: 0
         multiplyValue: 1
     scrollSpeed:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 76.54678
+        customValue: 50.594315
         additiveValue: 0
         multiplyValue: 1
     flowmap:
@@ -1160,16 +1160,16 @@ MonoBehaviour:
     m_Value: 920
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 3.6687922
+    m_Value: 3.5097535
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 1
   albedo:
     m_OverrideState: 1
-    m_Value: {r: 0.9, g: 0.9, b: 0.9, a: 0}
+    m_Value: {r: 0.87, g: 0.87, b: 0.7, a: 0}
   globalLightProbeDimmer:
     m_OverrideState: 1
-    m_Value: 0.088066034
+    m_Value: 0.25
   depthExtent:
     m_OverrideState: 1
     m_Value: 1000
@@ -1327,10 +1327,10 @@ MonoBehaviour:
     m_Value: {fileID: 8900000, guid: 956d1ebbce92f7244a3c827fe1c11afd, type: 3}
   spaceEmissionMultiplier:
     m_OverrideState: 1
-    m_Value: 0.8854075
+    m_Value: 0
   spaceRotation:
     m_OverrideState: 1
-    m_Value: {x: 28.976974, y: 0, z: 0}
+    m_Value: {x: 0, y: 0, z: 0}
   colorSaturation:
     m_OverrideState: 1
     m_Value: 1
@@ -1342,10 +1342,10 @@ MonoBehaviour:
     m_Value: 1
   horizonTint:
     m_OverrideState: 1
-    m_Value: {r: 0.13052179, g: 0.07, b: 0.20350726, a: 1}
+    m_Value: {r: 0.864429, g: 0.343287, b: 0.0582006, a: 1}
   zenithTint:
     m_OverrideState: 1
-    m_Value: {r: 0.40365222, g: 0.25023186, b: 0.26168114, a: 1}
+    m_Value: {r: 0.44588283, g: 0.542145, b: 0.5934598, a: 1}
   horizonZenithShift:
     m_OverrideState: 1
     m_Value: 1
@@ -1444,10 +1444,10 @@ MonoBehaviour:
     m_Value: 1
   limitMin:
     m_OverrideState: 1
-    m_Value: -0.19999999
+    m_Value: 0.100000024
   limitMax:
     m_OverrideState: 1
-    m_Value: 1.55
+    m_Value: 1.85
   curveMap:
     m_OverrideState: 1
     m_Value:
@@ -2629,7 +2629,7 @@ MonoBehaviour:
     m_Value: {x: 1, y: 1, z: 1, w: -0.07100592}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 0.5526924, y: 0.49431702, z: 0.5660146, w: 0}
+    m_Value: {x: 0.783609, y: 0.6124597, z: 0.2926209, w: 0}
 --- !u!114 &7797046825499312120
 MonoBehaviour:
   m_ObjectHideFlags: 3

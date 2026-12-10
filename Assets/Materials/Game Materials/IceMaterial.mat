@@ -8,8 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: IceMaterial
-  m_Shader: {fileID: -6465566751694194690, guid: d26ba3afd5ae26b4fa542736966b45c1,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: d26ba3afd5ae26b4fa542736966b45c1, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -259,7 +258,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColorMap_MipInfo: {r: 0, g: 0, b: 0, a: 0}
-    - _Color: {r: 0.5449003, g: 0.68568206, b: 0.745283, a: 0.74509805}
+    - _Color: {r: 0.5990566, g: 0.8245872, b: 1, a: 0.74509805}
     - _DiffusionProfileAsset: {r: 0, g: 0, b: 0, a: 0}
     - _DoubleSidedConstants: {r: -1, g: -1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}

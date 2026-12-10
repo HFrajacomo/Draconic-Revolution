@@ -45,7 +45,7 @@ public class ParticleEmissionHandler{
 		if(this.emitters.Length == 0)
 			return;
 
-		this.root = new GameObject("Particle Emitters");
+		this.root = new GameObject("----- ParticleEmitters -----");
 
 		for(int i=0; i < this.emitters.Length; i++)
 			this.emitters[i] = new ParticleEmitter(ParticleEmissionLoader.Get(i), this.root.transform);

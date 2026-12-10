@@ -120,6 +120,40 @@ void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 al
     extraEmission = albedo * (extraLight * _ExtraLightIntensity + darkness * GetDarkAdaptation(fragPos) + _VoxelLightAmbient + shaftLight);
 }
 
+/*
+Ambient light of the sky for the Override Baked GI of the opaque voxel graphs (Baked GI and Baked Back GI blocks).
+Reads HDRP's GPU ambient probe (_AmbientProbeData), which HDRP computes from the sky every frame and Unity's legacy environment never touches.
+Why the graphs override Baked GI: with the Light Probe System on Adaptive Probe Volumes (which stopped the sky flicker of standalone builds),
+Deferred only keeps a material's Ambient Occlusion on pixels without emission. The voxel shaders gate the sky ambient through AO (skyOcclusion)
+and emit in caves, so caves got the full sky ambient. Overriding Baked GI marks the pixel as lightmapped, so HDRP stores ambient * AO in the
+GBuffer as it did before APV. normalWS is the normal-mapped normal; the back GI (transmission) uses the flipped one, like HDRP's APV fallback.
+The SH is evaluated here instead of through SampleSH9, so it doesn't depend on SphericalHarmonics.hlsl being included in every pass
+*/
+float3 EvaluateVoxelAmbientProbe(float3 n){
+#if defined(AMBIENT_PROBE_BUFFER) && !defined(SHADERGRAPH_PREVIEW)
+    float4 vA = float4(n, 1);
+    float4 vB = n.xyzz * n.yzzx;
+    float vC = n.x * n.x - n.y * n.y;
+
+    float3 result;
+    result.r = dot(_AmbientProbeData[0], vA) + dot(_AmbientProbeData[3], vB);
+    result.g = dot(_AmbientProbeData[1], vA) + dot(_AmbientProbeData[4], vB);
+    result.b = dot(_AmbientProbeData[2], vA) + dot(_AmbientProbeData[5], vB);
+    result += _AmbientProbeData[6].rgb * vC;
+
+    return result;
+#else
+    return float3(0, 0, 0);
+#endif
+}
+
+void VoxelAmbientGI_float(float3 normalWS, out float3 bakedGI, out float3 backBakedGI){
+    float3 n = normalWS * rsqrt(max(dot(normalWS, normalWS), 1e-6));
+
+    bakedGI = EvaluateVoxelAmbientProbe(n);
+    backBakedGI = EvaluateVoxelAmbientProbe(-n);
+}
+
 // Ground Emission: up-facing blocks glow by their natural light (multiplied by _SkyLightMultiplier in the graph).
 // Goes through the same curve, so dim cave floors barely glow
 void VoxelLightGround_float(float natural, out float groundLight){

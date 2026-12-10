@@ -36,6 +36,37 @@ public class GlobalWindHandler{
 	private static readonly double NOISE_PERIOD = 256.0;
 
 	private static readonly float MAX_GLOBAL_WIND_POWER = 20f;
+
+	// Direction: game minutes per noise cell of the octave that turns the wind (one game minute is 2 real seconds, so ~2 real minutes) and its swing in degrees
+	private static readonly double WIND_DIRECTION_MINUTES = 60.0;
+	private static readonly float WIND_DIRECTION_SWING = 270f;
+	// Direction: slow octave that moves the prevailing heading around the whole circle (~16 real minutes per noise cell)
+	private static readonly double WIND_DRIFT_MINUTES = 480.0;
+	private static readonly float WIND_DRIFT_SWING = 540f;
+	// Sustained strength: game minutes per noise cell (~7.5 real minutes) and the share of MAX_GLOBAL_WIND_POWER left in the calmest moments
+	private static readonly double WIND_STRENGTH_MINUTES = 225.0;
+	private static readonly float MIN_WIND_STRENGTH = 0.1f;
+	// Keeps the noise rows off whole numbers, where the noise would return to 0 (and the wind to the same heading) at every cell
+	private static readonly double WIND_ROW_OFFSET = 0.5;
+
+	/*
+	Gusts: real time is cut into slots of GUST_SLOT_SECONDS, and every slot rolls (from the World Seed) whether it holds a gust,
+	so all clients see the same gusts. The chance makes them come every GUST_INTERVAL_CALM seconds on average in weak wind
+	and every GUST_INTERVAL_STRONG seconds in strong wind or rain. A gust always ends inside its slot
+	*/
+	private static readonly float GUST_SLOT_SECONDS = 5f;
+	private static readonly float GUST_INTERVAL_CALM = 15f;
+	private static readonly float GUST_INTERVAL_STRONG = 10f;
+	// Seconds the gust takes to build up and to fade away
+	private static readonly float GUST_RISE = 1f;
+	private static readonly float GUST_FALL = 2f;
+	private static readonly float GUST_DURATION = GUST_RISE + GUST_FALL;
+	// Strength a full gust adds, as a share of the sustained strength. Each gust rolls its own power between GUST_MIN_POWER and 1 of it
+	private static readonly float GUST_POWER = 0.6f;
+	private static readonly float GUST_MIN_POWER = 0.7f;
+	// Most degrees a gust turns the wind away from its heading
+	private static readonly float GUST_VEER = 20f;
+
 	private static readonly int CLOUD_LAYER_ANGLE_DIFF = 40;
 	private static readonly int MAX_CLOUD_MOVEMENT = 300;
 
@@ -68,14 +99,12 @@ public class GlobalWindHandler{
 
 	/*
 	Runs every frame. worldMinutes is TimeOfDay.GetWorldMinutes(), a continuous clock that never steps, so the wind (and the clouds) can never jump.
-	The noise rows only depend on the World Seed: a new day doesn't swap the wind field, the clock simply keeps moving along it
+	The noise rows only depend on the World Seed: a new day doesn't swap the wind field, the clock simply keeps moving along it.
+	The wind is a direction, a sustained strength and gusts on top of it, each with its own pace. Rain doubles the strength, gusts included
 	*/
 	public void UpdateWind(double worldMinutes, float deltaTime, bool isRaining){
-		float x, z, cloudSpeed, cloudAngle;
-		double windTicks = worldMinutes * TimeOfDay.tickRate;
+		float cloudSpeed, cloudAngle;
 
-		x = NoiseMaker.WeatherNoise(WrapNoise(windTicks * GenerationSeed.windNoiseStep1), WrapNoise((double)World.worldSeed * GenerationSeed.windNoiseStep2)) * MAX_GLOBAL_WIND_POWER;
-		z = NoiseMaker.WeatherNoise(WrapNoise(windTicks * GenerationSeed.windNoiseStep3), WrapNoise((double)World.worldSeed * GenerationSeed.windNoiseStep4)) * MAX_GLOBAL_WIND_POWER;
 		cloudSpeed = NoiseMaker.NormalizedWeatherNoise1D(WrapNoise(worldMinutes * GenerationSeed.windCloudStep + (double)World.worldSeed * GenerationSeed.windNoiseStep3)) * MAX_CLOUD_MOVEMENT/2;
 		cloudAngle = Mathf.Lerp(0, 360, NoiseMaker.NormalizedWeatherNoise1D(WrapNoise(worldMinutes * GenerationSeed.windCloudOrientStep)));
 
@@ -91,11 +120,15 @@ public class GlobalWindHandler{
 
 		// Rain Modifier. Follows the rain transition both ways, so the wind calms down as the rain fades instead of at once
 		float rainWind = Mathf.Lerp(1, 2, this.currentTick/RAIN_TICKS);
-		x *= rainWind;
-		z *= rainWind;
 		cloudSpeed *= rainWind;
 
-		Vector2 targetWind = new Vector2(x, z);
+		float gustEnvelope, gustVeer, gustPower;
+		GetGust(worldMinutes, rainWind, out gustEnvelope, out gustVeer, out gustPower);
+
+		float angle = GetDirection(worldMinutes) + gustVeer * gustEnvelope;
+		float strength = GetSustainedStrength(worldMinutes) * (1f + GUST_POWER * gustPower * gustEnvelope) * MAX_GLOBAL_WIND_POWER * rainWind;
+
+		Vector2 targetWind = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * strength;
 
 		if(this.snapWind){
 			this.globalWind = targetWind;
@@ -118,6 +151,61 @@ public class GlobalWindHandler{
 		SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
 		SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
 		SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
+	}
+
+	// Heading of the wind in radians: a fast octave that turns it and a slow one that moves the prevailing heading
+	private float GetDirection(double minutes){
+		float fast = NoiseMaker.WeatherNoise(WrapNoise(minutes / WIND_DIRECTION_MINUTES), GetSeedRow(GenerationSeed.windDirectionSeedStep));
+		float drift = NoiseMaker.WeatherNoise(WrapNoise(minutes / WIND_DRIFT_MINUTES), GetSeedRow(GenerationSeed.windDriftSeedStep));
+
+		return (fast * WIND_DIRECTION_SWING + drift * WIND_DRIFT_SWING) * Mathf.Deg2Rad;
+	}
+
+	// Strength of the wind without gusts and rain, from MIN_WIND_STRENGTH to 1
+	private float GetSustainedStrength(double minutes){
+		float noise = NoiseMaker.WeatherNoise(WrapNoise(minutes / WIND_STRENGTH_MINUTES), GetSeedRow(GenerationSeed.windStrengthSeedStep));
+
+		return Mathf.Lerp(MIN_WIND_STRENGTH, 1f, Mathf.Clamp01(0.5f + noise));
+	}
+
+	/*
+	Gust of the current slot. envelope goes from 0 to 1 and back over the gust, veer (radians) turns the heading and power scales GUST_POWER.
+	The strength that sets the chance is read at the start of the slot, so a slot never changes its mind while the sustained strength moves
+	*/
+	private void GetGust(double minutes, float rainWind, out float envelope, out float veer, out float power){
+		envelope = 0f;
+		veer = 0f;
+		power = 0f;
+
+		double seconds = minutes * TimeOfDay.MINUTE_SECONDS;
+		double slotIndex = System.Math.Floor(seconds / GUST_SLOT_SECONDS);
+		double slotStartSeconds = slotIndex * GUST_SLOT_SECONDS;
+		int slot = (int)(long)slotIndex;
+
+		float strength = GetSustainedStrength(slotStartSeconds / TimeOfDay.MINUTE_SECONDS) * rainWind;
+		float interval = Mathf.Lerp(GUST_INTERVAL_CALM, GUST_INTERVAL_STRONG, Mathf.Clamp01(strength));
+
+		if(NoiseMaker.WindRoll(slot, 0) >= GUST_SLOT_SECONDS / interval)
+			return;
+
+		float start = NoiseMaker.WindRoll(slot, 1) * (GUST_SLOT_SECONDS - GUST_DURATION);
+		float t = (float)(seconds - slotStartSeconds) - start;
+
+		if(t <= 0f || t >= GUST_DURATION)
+			return;
+
+		if(t < GUST_RISE)
+			envelope = Mathf.SmoothStep(0f, 1f, t / GUST_RISE);
+		else
+			envelope = Mathf.SmoothStep(1f, 0f, (t - GUST_RISE) / GUST_FALL);
+
+		power = Mathf.Lerp(GUST_MIN_POWER, 1f, NoiseMaker.WindRoll(slot, 2));
+		veer = (NoiseMaker.WindRoll(slot, 3) * 2f - 1f) * GUST_VEER * Mathf.Deg2Rad;
+	}
+
+	// Row of a wind noise, picked by the World Seed
+	private float GetSeedRow(float seedStep){
+		return WrapNoise((double)World.worldSeed * seedStep + WIND_ROW_OFFSET);
 	}
 
 	// Brings a noise input into [0, NOISE_PERIOD) in double precision, where the weather noise gives the same result, so float never loses precision in old worlds

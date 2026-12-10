@@ -67,6 +67,21 @@ public static class NoiseMaker
         }
     }
 
+    // Deterministic uniform roll in [0, 1) for a wind gust slot (see GlobalWindHandler). Its own salt keeps it apart from the rain windows of WeatherRoll
+    public static float WindRoll(int slot, int channel){
+        unchecked{
+            uint h = ((uint)World.worldSeed * 0x9E3779B1u) ^ 0x57A1D5EDu;
+            h ^= (uint)slot * 0x85EBCA77u;
+            h ^= (uint)channel * 0xC2B2AE3Du;
+            h ^= h >> 16;
+            h *= 0x7FEB352Du;
+            h ^= h >> 15;
+            h *= 0x846CA68Bu;
+            h ^= h >> 16;
+            return (h >> 8) * (1f/16777216f);
+        }
+    }
+
     public static float PatchNoise2D(float x, float y, NativeArray<byte> noiseMap){
         int X = Mathf.FloorToInt(x) & 0xff;
         int Y = Mathf.FloorToInt(y) & 0xff;

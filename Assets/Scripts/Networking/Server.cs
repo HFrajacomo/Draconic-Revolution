@@ -1413,8 +1413,9 @@ public class Server {
 		int faceCounter=0;
 
 		foreach(CastCoord c in neighbors){
-			// Ignores void updates
-			if(c.blockY < 0 || c.blockY > Chunk.chunkDepth-1){
+			// Ignores void updates: CastCoord snaps neighbors outside the world onto this voxel
+			if(CastCoord.Eq(c, thisPos)){
+				faceCounter++;
 				continue;
 			}
 

@@ -151,8 +151,8 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
     "rivers": [
         {
             "type": "SURFACE_RIVERS",           // Name of the river type in Generation/RIVERS
-            "chance": 0.95,                      // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
-            "lakeChance": 0.025,                // Chance, from 0 to 1, that a source of this type here is a standalone lake instead: it fills the basin around it, and is dropped when there is none
+            "chance": 0.85,                     // Chance, from 0 to 1, that a source of this type exists when it is in this biome. 0 starts no rivers here, but rivers from other biomes still flow through
+            "lakeChance": 0.25,                 // Chance, from 0 to 1, that a source of this type here is a standalone lake instead: it fills the basin around it, and is dropped when there is none. Here they become tarns between the peaks
             "outletChance": 0.7,                // Chance, from 0 to 1, that a standalone lake started here overflows into a river from its spill point. The rest keep their water, with no outlet
             "springChance": 0.4,                // Chance, from 0 to 1, that a source high enough for a mountain start (mountain.minGround) begins in a spring tunnel
             "gorgeChance": 0.25,                // Chance, from 0 to 1, that such a source begins as a gorge instead. springChance + gorgeChance must be at most 1, and the rest are normal sources
@@ -165,7 +165,8 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
                 "depthNoise": 1.5,              // Blocks the river noise adds to or removes from the depth here. 0 for a smooth bed
                 "bankSlope": 0.8,               // Blocks the banks rise per block away from the water here, right next to it. Higher gives steeper banks, lower gives wide, gentle shores
                 "bankCurve": 0.08,              // Extra blocks the banks rise per squared block away from the water here, so they start gentle and steepen towards the terrain. 0 gives straight slopes. With a bankHeight of 1, a bank here is 7 blocks over the water at 6 blocks from it and 31 at 16
-                "valleyWidth": 16               // Farthest from the water the banks can cut into the terrain here (1 to 32). Past it, higher ground stays as a cliff
+                "valleyWidth": 16,              // Farthest from the water the banks can cut into the terrain here (1 to 32). Past it, higher ground stays as a cliff
+                "fallSlope": 0.4                // Fewest blocks the ground must drop per block of path for the river to fall here. Lower than the type's, so the steep highland slopes become cascades instead of trenches, and rivers keep their heads high on the mountains instead of being cut by sourceSink
             },
 
             // Stony mountain riverbeds with little clay. Any field left out keeps the type's value
@@ -174,12 +175,12 @@ Its biome code is 1, its position in BIOME_LIST. Chunks save and send that code,
                 "clayPatchThreshold": 0.5       // Clay patches appear where their noise is above this, from -1 to 1. Higher makes fewer patches
             },
 
-            // Few, deep mountain lakes, only on the flattest valley floors. Any field left out keeps the type's value (see "lakes" in Generation/RIVERS)
+            // Deep mountain tarns in the basins between the peaks. A river that ends in a closed valley here ends in its tarn instead of being dropped (mustReachSea). Any field left out keeps the type's value (see "lakes" in Generation/RIVERS)
             "lake": {
-                "chance": 0.4,                  // Chance, from 0 to 1, that a basin a river stalls in becomes a lake when its lowest point is here, instead of the river cutting through its rim
+                "chance": 0.6,                  // Chance, from 0 to 1, that a basin a river stalls in becomes a lake when its lowest point is here, instead of the river cutting through its rim
                 "area": [64, 2000],             // [min, max] blocks of water a lake can have here. Basins outside the range don't become lakes
-                "depth": [3, 16],               // [min, max] blocks of water over the lowest point of a lake here (1 to 64)
-                "maxErosion": 0.3,              // Most erosion (-1 flat to 1 rugged) at the lowest point of a lake here, so lakes stay on flat land
+                "depth": [3, 32],               // [min, max] blocks of water over the lowest point of a lake here (1 to 64). Deep, so the basins between peaks qualify
+                "maxErosion": 1,                // Most erosion (-1 flat to 1 rugged) at the lowest point of a lake here. 1 allows rugged ground, since the whole biome is rugged and would otherwise get no lakes
                 "bankHeight": [1, 2],           // [min, max] blocks the shore stands over the water here (0 to 8), picked per column by the bank noise: 0 is level with the water
                 "bankSlope": 0.5,               // Blocks the shore rises per block away from the water here. Lower gives wide, gentle beaches
                 "bankCurve": 0.06               // Extra blocks the shore rises per squared block away from the water here, so it starts gentle and steepens towards the terrain

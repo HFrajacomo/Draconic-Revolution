@@ -13,8 +13,8 @@ See BASE_Falling_Leaves for the description of every field
         "texture": "Falling_Desert_Leaf",
         "sheetColumns": 1,
         "sheetRows": 1,
-        "maxParticles": 20,
-        "rate": 0.8,                                        // Desert trees are sparse and shed rarely
+        "maxParticles": 51,
+        "rate": 2.05,                                       // Desert trees are sparse and shed rarely
         "size": [0.12, 0.25],
         "fallSpeed": [0.8, 1.4],                            // Dry and stiff: falls a bit faster than oak leaves
         "lifetimeMode": "UNTIL_GROUND",
@@ -41,8 +41,8 @@ See BASE_Falling_Leaves for the description of every field
 
     "levelModifiers": [
         {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2},
-        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 30},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 77},
         {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 3.5},
-        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 40}
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 102}
     ]
 }

@@ -13,8 +13,8 @@ See BASE_Falling_Leaves for the description of every field
         "texture": "Falling_Silver_Leaf",
         "sheetColumns": 1,
         "sheetRows": 1,
-        "maxParticles": 25,
-        "rate": 2.5,                                        // One tree already spawns plenty: Silverwoods are meant to stand out
+        "maxParticles": 44,
+        "rate": 4.44,                                       // One tree already spawns plenty: Silverwoods are meant to stand out
         "size": [0.15, 0.3],
         "fallSpeed": [0.35, 0.7],                           // Slower than any other leaf
         "lifetimeMode": "UNTIL_GROUND",
@@ -41,8 +41,8 @@ See BASE_Falling_Leaves for the description of every field
 
     "levelModifiers": [
         {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2},
-        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 40},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 71},
         {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 3.5},
-        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 50}
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 89}
     ]
 }

@@ -13,8 +13,8 @@ See BASE_Falling_Leaves for the description of every field
         "texture": "Falling_Pine_Leaf",
         "sheetColumns": 1,
         "sheetRows": 1,
-        "maxParticles": 25,
-        "rate": 1,                                          // Pines shed less than broadleaf trees
+        "maxParticles": 64,
+        "rate": 2.56,                                       // Pines shed less than broadleaf trees
         "size": [0.12, 0.22],
         "fallSpeed": [1, 1.6],                              // Needles are heavier for their size
         "lifetimeMode": "UNTIL_GROUND",
@@ -41,8 +41,8 @@ See BASE_Falling_Leaves for the description of every field
 
     "levelModifiers": [
         {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2.5},
-        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 35},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 90},
         {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 4.5},
-        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 50}
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 128}
     ]
 }

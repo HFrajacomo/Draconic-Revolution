@@ -72,7 +72,8 @@ public struct CastCoord{
 	    else
 	      nMark.y = (int)(nMark.y - 0.5f);
 
-	    chunkY = Mathf.Clamp(Mathf.FloorToInt(nMark.y/Chunk.chunkDepth), 0, Chunk.chunkMaxY);
+	    // Not clamped here: World Boundaries snaps positions outside the world to its top/bottom voxel. Clamping first made blockY wrap around into the terrain
+	    chunkY = Mathf.FloorToInt(nMark.y/Chunk.chunkDepth);
 
 	    if(chunkY >= 0)
 	      blockY = Mathf.FloorToInt(nMark.y%Chunk.chunkDepth);
@@ -129,7 +130,8 @@ public struct CastCoord{
 	    else
 	      nMark.y = (int)(nMark.y - 0.5f);
 
-	    chunkY = Mathf.Clamp(Mathf.FloorToInt(nMark.y/Chunk.chunkDepth), 0, Chunk.chunkMaxY);
+	    // Not clamped here: World Boundaries snaps positions outside the world to its top/bottom voxel. Clamping first made blockY wrap around into the terrain
+	    chunkY = Mathf.FloorToInt(nMark.y/Chunk.chunkDepth);
 
 	    if(chunkY >= 0)
 	      blockY = Mathf.FloorToInt(nMark.y%Chunk.chunkDepth);
@@ -183,7 +185,8 @@ public struct CastCoord{
 	    else
 	      y = (int)(y - 0.5f);
 
-	    chunkY = Mathf.Clamp(Mathf.FloorToInt(y/Chunk.chunkDepth), 0, Chunk.chunkMaxY);
+	    // Not clamped here: World Boundaries snaps positions outside the world to its top/bottom voxel. Clamping first made blockY wrap around into the terrain
+	    chunkY = Mathf.FloorToInt(y/Chunk.chunkDepth);
 
 	    if(chunkY >= 0)
 	      blockY = Mathf.FloorToInt(y%Chunk.chunkDepth);

@@ -36,10 +36,10 @@ Material:
     MotionVector: User
   disabledShaderPasses:
   - RayTracingPrepass
-  - MOTIONVECTORS
+  - TransparentBackface
   - TransparentDepthPrepass
   - TransparentDepthPostpass
-  - TransparentBackface
+  - MOTIONVECTORS
   m_LockedProperties: _TextureAtlas
   m_SavedProperties:
     serializedVersion: 3

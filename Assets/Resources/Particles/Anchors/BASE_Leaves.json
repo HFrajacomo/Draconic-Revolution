@@ -8,8 +8,8 @@ For reference, a small oak exposes ~45 voxels, a medium oak ~90, a beech ~150 an
     "blocks": ["BASE_Leaves"],                              // Block codenames watched by this Anchor. Objects can't be Anchors
     "exposedFace": "DOWN",                                  // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE. Open is a non-solid block not watched by this Anchor
     "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
-    "radius": 20,                                           // Horizontal range around the camera, in blocks (at most 64)
+    "radius": 32,                                           // Horizontal range around the camera, in blocks (at most 64)
     "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128)
-    "levels": [80, 500, 1000],                               // Ascending thresholds: at least 60 canopy voxels in range is level 1, 300 is level 2, 700 is level 3
+    "levels": [205, 1025, 2050],                            // Ascending thresholds: at least 205 canopy voxels in range is level 1, 1025 is level 2, 2050 is level 3
     "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
 }
