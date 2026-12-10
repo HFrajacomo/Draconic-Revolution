@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 using Random = UnityEngine.Random;
 using Object = System.Object;
@@ -123,6 +124,10 @@ public class CharacterCreationMenu : Menu{
     public Button preset2;
     public Button preset3;
 
+    [Header("Debug")]
+    // Only shown when the "Debug Mode" Admin option is enabled
+    public Button debugButton;
+
     private CharacterBuilderMenu characterBuilder;
     private bool INIT = false;
     private bool ENABLED = false;
@@ -176,6 +181,10 @@ public class CharacterCreationMenu : Menu{
     private static readonly string DEFAULT_FACE = "Face Basic";
     private static readonly string DEFAULT_HAIR = "<No Hair>";
 
+    // Debug Character
+    private static readonly string DEBUG_NAME = "a";
+    private static readonly short DEBUG_POOLED_POINTS = 10;
+
     // Cache
     private GameObject cachedObject;
     private RectTransform cachedRect;
@@ -189,6 +198,7 @@ public class CharacterCreationMenu : Menu{
 
     public override void Enable(){
         this.mainObject.SetActive(true);
+        this.debugButton.gameObject.SetActive(Configurations.DEBUG_MODE);
 
         if(ENABLED){
             GameObject loadedModel;
@@ -937,37 +947,9 @@ public class CharacterCreationMenu : Menu{
         CharacterCreationData.SetBodyPart(ModelType.FACE, ModelHandler.GetCode(ModelType.FACE, IdentifySelectedName(ModelType.FACE)));
         CharacterCreationData.SetBodyPart(ModelType.HAIR, ModelHandler.GetCode(ModelType.HAIR, IdentifySelectedName(ModelType.HAIR)));
 
-        CharacterCreationData.SetAttribute(AttributeName.STRENGTH, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.STRENGTH));
-        CharacterCreationData.SetAttribute(AttributeName.PRECISION, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.PRECISION));
-        CharacterCreationData.SetAttribute(AttributeName.VITALITY, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.VITALITY));
-        CharacterCreationData.SetAttribute(AttributeName.EVASION, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.EVASION));
-        CharacterCreationData.SetAttribute(AttributeName.MAGIC, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.MAGIC));
-        CharacterCreationData.SetAttribute(AttributeName.CHARISMA, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.CHARISMA));
-        CharacterCreationData.SetAttribute(AttributeName.FIRE_RESISTANCE, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.FIRE_RESISTANCE));
-        CharacterCreationData.SetAttribute(AttributeName.ICE_RESISTANCE, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.ICE_RESISTANCE));
-        CharacterCreationData.SetAttribute(AttributeName.LIGHTNING_RESISTANCE, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.LIGHTNING_RESISTANCE));
-        CharacterCreationData.SetAttribute(AttributeName.POISON_RESISTANCE, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.POISON_RESISTANCE));
-        CharacterCreationData.SetAttribute(AttributeName.CURSE_RESISTANCE, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.CURSE_RESISTANCE));
-        CharacterCreationData.SetAttribute(AttributeName.SPEED, 0, AttributeIncreaseTableRace.GetAttributeIncrease(this.race, AttributeName.SPEED));
+        CharacterCreationData.SetRaceAttributes(this.race);
 
-        CharacterCreationData.SetClothesColor1(this.clothesColor1);
-        CharacterCreationData.SetClothesColor2(this.clothesColor2);
-        CharacterCreationData.SetClothesColor3(this.clothesColor3);
-        CharacterCreationData.SetLegsColor1(this.legsColor1);
-        CharacterCreationData.SetLegsColor2(this.legsColor2);
-        CharacterCreationData.SetLegsColor3(this.legsColor3);
-        CharacterCreationData.SetHatsColor1(this.hatsColor1);
-        CharacterCreationData.SetHatsColor2(this.hatsColor2);
-        CharacterCreationData.SetHatsColor3(this.hatsColor3);
-        CharacterCreationData.SetBootsColor1(this.bootsColor1);
-        CharacterCreationData.SetBootsColor2(this.bootsColor2);
-        CharacterCreationData.SetBootsColor3(this.bootsColor3);
-        CharacterCreationData.SetFaceColor1(this.faceColor1);
-        CharacterCreationData.SetFaceColor2(this.faceColor2);
-        CharacterCreationData.SetFaceColor3(this.faceColor3);
-        CharacterCreationData.SetHairColor1(this.hairColor1);
-        CharacterCreationData.SetHairColor2(this.hairColor2);
-        CharacterCreationData.SetHairColor3(this.hairColor3);
+        SaveColorsToData();
 
         CharacterCreationData.SetSkinPreset(IdentifySkinPreset(this.selectedPresetItem));
         CharacterCreationData.SetSkin(this.skinColor);
@@ -1445,24 +1427,7 @@ public class CharacterCreationMenu : Menu{
         this.faceMat3 = Instantiate(this.faceMat);
 
         this.skinColor = this.skinColorGradient.color2;
-        this.clothesColor1 = new Color(.57f, .55f, .275f);
-        this.clothesColor2 = new Color(.761f, .54f, .286f);
-        this.clothesColor3 = new Color(.87f, .81f, .39f);
-        this.legsColor1 = new Color(.447f, .49f, .37f);
-        this.legsColor2 = new Color(.588f, .43f, .2f);
-        this.legsColor3 = new Color(.624f, .77f, .337f);
-        this.bootsColor1 = new Color(.478f, .26f, .14f);
-        this.bootsColor2 = new Color(.388f, .353f, .333f);
-        this.bootsColor3 = new Color(.74f, .74f, .74f);
-        this.hatsColor1 = new Color(.51f, .396f, .27f);
-        this.hatsColor2 = new Color(.64f, .8f, .44f);
-        this.hatsColor3 = new Color(.67f, .67f, .67f);
-        this.hairColor1 = new Color(.54f, .37f, .2f);
-        this.hairColor2 = new Color(.7f, .6f, .5f);
-        this.hairColor3 = new Color(.78f, .66f, .25f);
-        this.faceColor1 = new Color(.7f, .42f, .114f);
-        this.faceColor2 = new Color(.31f, .25f, .184f);
-        this.faceColor3 = new Color(.812f, .47f, .39f);
+        SetDefaultColors();
 
         this.skinMat.SetColor("_Color", this.skinColor);
         this.skinMatDoubleSided.SetColor("_Color", this.skinColor);
@@ -1492,5 +1457,97 @@ public class CharacterCreationMenu : Menu{
             this.faceMat2.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(this.selectedFace + suffix));
             this.faceMat3.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(this.selectedFace + suffix));
         }
+    }
+
+    private void SetDefaultColors(){
+        this.clothesColor1 = new Color(.57f, .55f, .275f);
+        this.clothesColor2 = new Color(.761f, .54f, .286f);
+        this.clothesColor3 = new Color(.87f, .81f, .39f);
+        this.legsColor1 = new Color(.447f, .49f, .37f);
+        this.legsColor2 = new Color(.588f, .43f, .2f);
+        this.legsColor3 = new Color(.624f, .77f, .337f);
+        this.bootsColor1 = new Color(.478f, .26f, .14f);
+        this.bootsColor2 = new Color(.388f, .353f, .333f);
+        this.bootsColor3 = new Color(.74f, .74f, .74f);
+        this.hatsColor1 = new Color(.51f, .396f, .27f);
+        this.hatsColor2 = new Color(.64f, .8f, .44f);
+        this.hatsColor3 = new Color(.67f, .67f, .67f);
+        this.hairColor1 = new Color(.54f, .37f, .2f);
+        this.hairColor2 = new Color(.7f, .6f, .5f);
+        this.hairColor3 = new Color(.78f, .66f, .25f);
+        this.faceColor1 = new Color(.7f, .42f, .114f);
+        this.faceColor2 = new Color(.31f, .25f, .184f);
+        this.faceColor3 = new Color(.812f, .47f, .39f);
+    }
+
+    private void SaveColorsToData(){
+        CharacterCreationData.SetClothesColor1(this.clothesColor1);
+        CharacterCreationData.SetClothesColor2(this.clothesColor2);
+        CharacterCreationData.SetClothesColor3(this.clothesColor3);
+        CharacterCreationData.SetLegsColor1(this.legsColor1);
+        CharacterCreationData.SetLegsColor2(this.legsColor2);
+        CharacterCreationData.SetLegsColor3(this.legsColor3);
+        CharacterCreationData.SetHatsColor1(this.hatsColor1);
+        CharacterCreationData.SetHatsColor2(this.hatsColor2);
+        CharacterCreationData.SetHatsColor3(this.hatsColor3);
+        CharacterCreationData.SetBootsColor1(this.bootsColor1);
+        CharacterCreationData.SetBootsColor2(this.bootsColor2);
+        CharacterCreationData.SetBootsColor3(this.bootsColor3);
+        CharacterCreationData.SetFaceColor1(this.faceColor1);
+        CharacterCreationData.SetFaceColor2(this.faceColor2);
+        CharacterCreationData.SetFaceColor3(this.faceColor3);
+        CharacterCreationData.SetHairColor1(this.hairColor1);
+        CharacterCreationData.SetHairColor2(this.hairColor2);
+        CharacterCreationData.SetHairColor3(this.hairColor3);
+    }
+
+    /*
+    Debug Mode only: instantly creates a default character and joins the world without going through the Character Creation menus
+    Human Male named "a" with the default model, Alchemy and Artificing as skills, all pooled points in Strength, No Religion and Lawful Good
+    */
+    public void CreateDebugCharacter(){
+        if(!Configurations.DEBUG_MODE)
+            return;
+
+        DeselectClickedButton();
+        CharacterCreationData.Reset();
+
+        // General
+        CharacterCreationData.SetName(DEBUG_NAME);
+        CharacterCreationData.SetRace(Race.HUMAN);
+        CharacterCreationData.SetMale(true);
+
+        // Appearance
+        CharacterCreationData.SetBodyPart(ModelType.CLOTHES, ModelHandler.GetCode(ModelType.CLOTHES, DEFAULT_CLOTHES + "/M"));
+        CharacterCreationData.SetBodyPart(ModelType.LEGS, ModelHandler.GetCode(ModelType.LEGS, DEFAULT_LEGS + "/M"));
+        CharacterCreationData.SetBodyPart(ModelType.FOOTGEAR, ModelHandler.GetCode(ModelType.FOOTGEAR, DEFAULT_BOOTS + "/M"));
+        CharacterCreationData.SetBodyPart(ModelType.HEADGEAR, ModelHandler.GetCode(ModelType.HEADGEAR, DEFAULT_HAT + "/M"));
+        CharacterCreationData.SetBodyPart(ModelType.FACE, ModelHandler.GetCode(ModelType.FACE, DEFAULT_FACE + "/M"));
+        CharacterCreationData.SetBodyPart(ModelType.HAIR, ModelHandler.GetCode(ModelType.HAIR, DEFAULT_HAIR + "/M"));
+
+        SetDefaultColors();
+        SaveColorsToData();
+        CharacterCreationData.SetSkinPreset(IdentifySkinPreset(this.defaultPreset));
+        CharacterCreationData.SetSkin(RaceManager.GetSettings(Race.HUMAN).gradient1.color2);
+
+        // Attributes and Skills
+        CharacterCreationData.SetRaceAttributes(Race.HUMAN);
+        CharacterCreationData.SetPrimarySkill(SkillType.ALCHEMY);
+        CharacterCreationData.SetSecondarySkill(SkillType.ARTIFICING);
+        CharacterCreationData.SetSkillAttributes(SkillType.ALCHEMY, SkillType.ARTIFICING);
+        CharacterCreationData.SetAttribute(AttributeName.STRENGTH, 2, DEBUG_POOLED_POINTS);
+        CharacterCreationData.SetRemainingPoints("0/10");
+
+        // Religion
+        CharacterCreationData.SetReligion(Religion.NONE);
+        CharacterCreationData.SetAlignment(Alignment.LAWFUL_GOOD);
+
+        CharacterCreationData.CommitCharacter();
+
+        // Keeps the created CharacterSheet, which InfoClient sends when preloading into a Multiplayer server
+        CharacterCreationData.Reset();
+
+        // World info was already set by SelectWorldMenu (Singleplayer) or by the server connection (Multiplayer)
+        SceneManager.LoadScene("Blank");
     }
 }

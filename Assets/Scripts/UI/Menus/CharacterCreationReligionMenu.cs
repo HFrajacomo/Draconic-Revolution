@@ -231,17 +231,7 @@ public class CharacterCreationReligionMenu : Menu{
 		CharacterCreationData.SetAlignment((Alignment)this.selectedAlignment);
 		CharacterCreationData.SetReligion((Religion)this.selectedReligion);
 
-		CharacterCreationData.CreateCharacterSheet();
-
-		// Saves Character only if not trying to Preload into a Multiplayer Server
-        if(!PlayerAppearanceData.GetPreloadFlag()){
-			CharacterFileHandler characterHandler = new CharacterFileHandler(World.worldName);
-	        characterHandler.SaveCharacterSheet(Configurations.accountID, CharacterCreationData.GetCharacterSheet());
-	        characterHandler.Close();
-	    }
-
-    	PlayerAppearanceData.SetAppearance(CharacterCreationData.GetCharacterSheet().GetCharacterAppearance());
-    	PlayerAppearanceData.SetGender(CharacterCreationData.GetMale());
+		CharacterCreationData.CommitCharacter();
 
         if(this.selectedReligionToggle != null)
         	this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;

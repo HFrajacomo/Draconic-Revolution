@@ -64,6 +64,11 @@ public static class CharacterCreationData {
 		SkillType.MINING, SkillType.MOUNTING, SkillType.MUSICALITY, SkillType.NATURALISM, SkillType.SMITHING, SkillType.SORCERY, SkillType.THIEVERY,
 		SkillType.TECHNOLOGY, SkillType.TRANSMUTING, SkillType.WITCHCRAFT};
 
+	// Every attribute that receives a bonus from Skills and Races
+	private static readonly AttributeName[] BONUS_ATTRIBUTES = new AttributeName[]{AttributeName.STRENGTH, AttributeName.PRECISION, AttributeName.VITALITY,
+		AttributeName.EVASION, AttributeName.MAGIC, AttributeName.CHARISMA, AttributeName.FIRE_RESISTANCE, AttributeName.ICE_RESISTANCE,
+		AttributeName.LIGHTNING_RESISTANCE, AttributeName.POISON_RESISTANCE, AttributeName.CURSE_RESISTANCE, AttributeName.SPEED};
+
 	// Metadata
 	private static string remainingPoints;
 	private static readonly Item NULL_ITEM = ItemLoader.GetCopy("BASE_NULL");
@@ -419,6 +424,36 @@ public static class CharacterCreationData {
 		}
 
 		charSheet = sheet;
+	}
+
+	// Fills the Race bonus slot (index 0) of every attribute
+	public static void SetRaceAttributes(Race r){
+		foreach(AttributeName at in BONUS_ATTRIBUTES)
+			SetAttribute(at, 0, AttributeIncreaseTableRace.GetAttributeIncrease(r, at));
+	}
+
+	// Fills the Skill bonus slot (index 1) of every attribute: the Primary Skill counts twice, the Secondary once
+	public static void SetSkillAttributes(SkillType primary, SkillType secondary){
+		foreach(AttributeName at in BONUS_ATTRIBUTES)
+			SetAttribute(at, 1, (short)(AttributeIncreaseTable.GetAttributeIncrease(primary, at) * 2 + AttributeIncreaseTable.GetAttributeIncrease(secondary, at)));
+	}
+
+	/*
+	Builds the CharacterSheet from the current data and hands it to the game:
+	saves it to the world's character file in Singleplayer, or keeps it to be sent by InfoClient when preloading into a Multiplayer server
+	*/
+	public static void CommitCharacter(){
+		CreateCharacterSheet();
+
+		// Saves Character only if not trying to Preload into a Multiplayer Server
+		if(!PlayerAppearanceData.GetPreloadFlag()){
+			CharacterFileHandler characterHandler = new CharacterFileHandler(World.worldName);
+			characterHandler.SaveCharacterSheet(Configurations.accountID, charSheet);
+			characterHandler.Close();
+		}
+
+		PlayerAppearanceData.SetAppearance(charSheet.GetCharacterAppearance());
+		PlayerAppearanceData.SetGender(isMale);
 	}
 
 	private static short Sum(short[] a){

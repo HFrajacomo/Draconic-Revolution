@@ -123,6 +123,9 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 0
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
+    - _Fall_Normal_Strength: 0.35
+    - _Fall_Speed: 2.5
+    - _Fall_Stretch: 0.7
     - _Final_Normal_Intensity: 0.5
     - _Flow_Idle: 0.25
     - _Flow_Speed_A: 0.6
@@ -155,6 +158,8 @@ Material:
     - _RefractionThicknessScale: 0.5
     - _RenderQueueType: 4
     - _RequireSplitLighting: 0
+    - _Side_Smoothness: 0.4
+    - _Side_Thickness: 1
     - _SrcBlend: 1
     - _StencilRef: 0
     - _StencilRefDepth: 24
@@ -167,7 +172,7 @@ Material:
     - _StencilWriteMaskGBuffer: 15
     - _StencilWriteMaskMV: 41
     - _SupportDecals: 0
-    - _SurfaceColorStrength: 0.12
+    - _SurfaceColorStrength: 0.3
     - _SurfaceType: 1
     - _TEST_NORMAL: 0
     - _TestVertex: 0
@@ -191,12 +196,12 @@ Material:
     m_Colors:
     - BaseColor: {r: 0.08039216, g: 0.20980392, b: 0.46470588, a: 0.1176471}
     - Color_31C227A5: {r: 0.099480815, g: 0.09184755, b: 0.45283002, a: 0}
-    - Color_55706E16: {r: 0.60784316, g: 0.7529412, b: 0.83137256, a: 1}
-    - Color_9412C8D4: {r: 0.32941177, g: 0.32941177, b: 0.32941177, a: 1}
+    - Color_55706E16: {r: 0.60784316, g: 0.7529412, b: 0.8301887, a: 1}
+    - Color_9412C8D4: {r: 0.2783019, g: 0.6852094, b: 1, a: 1}
     - SecondaryColor: {r: 0.1344889, g: 0.2953211, b: 0.341075, a: 0}
     - Vector2_826BAFAC: {r: -0.1, g: -0.2, b: 0, a: 0}
     - Vector2_A6922FD5: {r: 0.2, g: 0.076, b: 0, a: 0}
-    - _DepthColor: {r: 0.18823427, g: 0.76933575, b: 0.8867924, a: 1}
+    - _DepthColor: {r: 0.21982911, g: 0.44493622, b: 0.49056602, a: 1}
     - _DoubleSidedConstants: {r: -1, g: -1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Emission_Color: {r: 0, g: 0, b: 0, a: 0}

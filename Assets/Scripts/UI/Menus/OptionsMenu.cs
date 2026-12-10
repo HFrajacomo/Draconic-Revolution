@@ -47,6 +47,7 @@ public class OptionsMenu : Menu
 	[Header("Admin Tab")]
 	public Toggle fullbright_toggle;
 	public Toggle breakAll_toggle;
+	public Toggle debugMode_toggle;
 
 	[Header("Other")]
 	// Materials
@@ -92,6 +93,7 @@ public class OptionsMenu : Menu
 		this.subtitles_toggle.GetComponent<Image>().material = tgMat;
 		this.fullbright_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.breakAll_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+		this.debugMode_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.particles_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 
 		// Set validations
@@ -117,10 +119,12 @@ public class OptionsMenu : Menu
 		this.subtitles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.subtitlesOn);
 		this.fullbright_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.FULLBRIGHT);
 		this.breakAll_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.BREAK_ALL);
+		this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
 		this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
 
 		this.fullbright_toggle.isOn = Configurations.FULLBRIGHT;
 		this.breakAll_toggle.isOn = Configurations.BREAK_ALL;
+		this.debugMode_toggle.isOn = Configurations.DEBUG_MODE;
 		this.particles_toggle.isOn = Configurations.particlesOn;
 		this.subtitles_toggle.isOn = Configurations.subtitlesOn;
 
@@ -162,6 +166,12 @@ public class OptionsMenu : Menu
 		if(INIT){
 			Configurations.BREAK_ALL = !Configurations.BREAK_ALL;
 			this.breakAll_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.BREAK_ALL);
+		}
+	}
+	public void ToggleDebugMode(){
+		if(INIT){
+			Configurations.DEBUG_MODE = !Configurations.DEBUG_MODE;
+			this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
 		}
 	}
 

@@ -12,6 +12,8 @@ public static class Configurations
     public static bool FULLBRIGHT = false;
     // Admin option: every click breaks the block aimed at, indestructible ones included (see Constants.BREAK_ALL_DAMAGE)
     public static bool BREAK_ALL = false;
+    // Admin option: shows the "Debug" button in Character Creation, which instantly creates a default character and joins the world (see CharacterCreationMenu.CreateDebugCharacter)
+    public static bool DEBUG_MODE = false;
     public static ulong accountID;
     public static int music2DVolume;
     public static int music3DVolume;
@@ -40,6 +42,7 @@ public static class Configurations
         Configurations.AddToDictEntry("accountID", DATATYPE.ULONG, (Object)0UL);
         Configurations.AddToDictEntry("fullbright", DATATYPE.BOOL, (Object)false);
         Configurations.AddToDictEntry("break_all", DATATYPE.BOOL, (Object)false);
+        Configurations.AddToDictEntry("debug_mode", DATATYPE.BOOL, (Object)false);
         Configurations.AddToDictEntry("render_distance", DATATYPE.INT, (Object)5);
         Configurations.AddToDictEntry("2d_music_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("3d_music_volume", DATATYPE.INT, (Object)100);
@@ -87,6 +90,7 @@ public static class Configurations
         CreateUlongField("accountID", accountID);
         CreateBoolField("fullbright", FULLBRIGHT);
         CreateBoolField("break_all", BREAK_ALL);
+        CreateBoolField("debug_mode", DEBUG_MODE);
         CreateIntField("render_distance", World.renderDistance);
         CreateIntField("2d_music_volume", music2DVolume);
         CreateIntField("3d_music_volume", music3DVolume);
@@ -183,6 +187,9 @@ public static class Configurations
             case "break_all":
                 Configurations.BREAK_ALL = (bool)defaults[entry];
                 break;
+            case "debug_mode":
+                Configurations.DEBUG_MODE = (bool)defaults[entry];
+                break;
             case "render_distance":
                 World.SetRenderDistance((int)defaults[entry]);
                 break;
@@ -232,6 +239,9 @@ public static class Configurations
                 break;
             case "break_all":
                 Configurations.BREAK_ALL = ReadBoolField(value);
+                break;
+            case "debug_mode":
+                Configurations.DEBUG_MODE = ReadBoolField(value);
                 break;
             case "render_distance":
                 World.SetRenderDistance(ReadIntField(value));
