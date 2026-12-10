@@ -6,6 +6,9 @@ using UnityEngine;
 public class GlobalWindHandler{
 	private CloudLayer clouds;
 
+	// Moves the Water shader with the wind (see WaterWind)
+	private WaterWind waterWind = new WaterWind();
+
 	private Vector2 globalWind = Vector2.zero;
 	private Vector2 globalResistantWind = Vector2.zero;
 
@@ -52,6 +55,11 @@ public class GlobalWindHandler{
 		}
 
 		this.snapWind = true;
+	}
+
+	// Material whose tuning the water wind reads (the WATER material of the chunks)
+	public void SetWaterMaterial(Material water){
+		this.waterWind.SetMaterial(water);
 	}
 
 	public float GetMaxWindPower(){return MAX_GLOBAL_WIND_POWER;}
@@ -102,6 +110,8 @@ public class GlobalWindHandler{
 		this.windShaderInformation = new Vector4(this.globalResistantWind.x, this.globalResistantWind.y, this.currentTick, ConvertBool(this.isRainOn));
 
 		Shader.SetGlobalVector("_Global_Wind_And_Rain", this.windShaderInformation);
+
+		this.waterWind.Update(this.globalResistantWind, deltaTime);
 	
 		// Sets Cloud Info
 		SetWindParameter(this.clouds.layerA.scrollSpeed, cloudSpeed);

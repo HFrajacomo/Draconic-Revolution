@@ -121,6 +121,15 @@ public class AmbientHandler : MonoBehaviour
 
     public void SetChunkLoader(ChunkLoader cl){
         this.cl = cl;
+        BindWaterMaterial();
+    }
+
+    // The water wind reads its tuning from the chunks' water material. Called from both SetChunkLoader and Start, since either may come first
+    private void BindWaterMaterial(){
+        if(this.windHandler == null || this.cl == null || this.cl.rend == null)
+            return;
+
+        this.windHandler.SetWaterMaterial(this.cl.rend.GetWaterMaterial());
     }
 
     void Start(){
@@ -139,6 +148,7 @@ public class AmbientHandler : MonoBehaviour
         this.defaultSunDiscDiameter = this.hdLight.diameterOverride;
 
         this.windHandler = new GlobalWindHandler(this.clouds);
+        BindWaterMaterial();
 
         this.currentParticleSystem = this.rainParticleSystem;
         this.psEmission = this.rainParticleSystem.emission;
