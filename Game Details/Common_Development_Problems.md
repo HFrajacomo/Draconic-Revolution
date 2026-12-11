@@ -170,7 +170,10 @@ With two lit lights, some frames are drawn with the wrong light set or scale. In
 
 HDRP's sky never sees two lit celestial lights. It has two parts.
 
-**1. Surface hand-off** (`AmbientPreset.BehaviourMoonlightIntensity`, used by `GetMoonIntensity`). The moonlight now fits into the hours when the sun is at 0 lux:
+**1. Surface hand-off.** The moonlight fits into the hours when the sun is at 0 lux.
+
+> **Update:** this first version left a dark gap at 04:00 and 20:00, with both lights at 0. An instant swap at the horizon then fixed the darkness but made the sky colour jump. Now the sun light glides into the moon during the twilight (20:00–20:45 and 03:15–04:00): it turns towards the moon, fades to its intensity and takes its colour, and the moon light takes over in one frame when they're identical. One light is always lit and never both. See "Day and Night Cycle" in [Voxel_Lighting.md](Voxel_Lighting.md). The table below is the first version.
+
 
 | Time | Sun | Moonlight (new) | Moon disc (`BehaviourMoonsetDiameter`, unchanged) |
 |---|---|---|---|
@@ -185,7 +188,7 @@ HDRP's sky never sees two lit celestial lights. It has two parts.
 
  - The moonlight reaches 0 exactly when the sun starts rising (04:00), and starts exactly when the sun reaches 0 (20:00).
  - The disc keeps its own timing. From 17:00 to 20:00 it's drawn while the sun is lit, as a 0-lux body, which is the night setup with the sun and moon swapped.
- - The surface shaft light for caves (`SurfaceShaftLight` and `SurfaceShaftLightDirection`, used by `surfaceShafts`) keeps the old overlapping curve, `BehaviourMoonsetIntensity`, so cave shafts don't get a dark dip at the handover.
+ - The surface shaft light for caves (`SurfaceShaftLight` and `SurfaceShaftLightDirection`, used by `surfaceShafts`) is a shader value, not a celestial light, so it may blend the sun and the moon freely: the sun part dims over its last 10° into the horizon (`SurfaceShaftSun`) and the moon part grows as the twilight fades (`SurfaceShaftMoon`), so cave shafts don't get a dark dip at the handover.
 
 **2. One sky light at a time** (`AmbientHandler.UpdateSkyLights`, run every frame right after `UpdateSkyCommit`). This covers every case the curves don't: Hell, Core, biome transitions that blend two presets, and the F11 Forced On test.
  - A light counts as lit when its Light component is enabled and its intensity is above 0.
@@ -206,7 +209,7 @@ What the rule does in each preset:
 | Caverns, Ice Caverns | 0 | 0 | Neither is lit |
 
 **Side effects:**
- - On the surface, the moon no longer lights 04:00–07:00 or 18:00–20:00, so the darkest moments are now around 04:00 and 20:00, when the sun and moonlight hand over.
+ - On the surface, the moon no longer lights 04:00–07:00 or 18:00–20:00. The first version made 04:00 and 20:00 the darkest moments, which the swap at the horizon fixed (see the update above).
  - Hell's sky and sky ambient come from its sun only, and Core's from its New Moon only. Their world lighting doesn't change. If Core's ambient looks too dark or the wrong tint, retune its `moon` or `sky` values in `BASE_Core.json`.
 
 **Not used:**
@@ -217,7 +220,8 @@ What the rule does in each preset:
 
 #### Rules
  - Never light the sun and the moon in the sky at the same time. A disc at 0 lux is fine.
- - A new `CYCLE` moon curve must stay inside 20:00–04:00, the hours when the sun is at 0 lux. Use `BehaviourMoonlightIntensity`.
+ - `CYCLE` suns and moons hand over through the gliding sun light (`AmbientPreset.GlideProgress`, `IsSunLightLit`): never give them curves that overlap or leave a gap, and never crossfade two lit lights.
+ - Write both lights (intensities, colours, discs, shadows, and both rotations at the hand-off) together in `AmbientHandler.CommitSky`. Writing them in different ticks leaves frames with both lit or neither.
  - Keep `UpdateSkyLights` running every frame. Don't set `interactsWithSky` anywhere else, or the two will fight.
  - A preset that wants two lit lights (like Hell or Core) is allowed. Only one of them lights the sky, so tune the sky's look with the one that stays.
 

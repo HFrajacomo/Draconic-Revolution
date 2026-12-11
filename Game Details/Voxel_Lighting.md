@@ -245,10 +245,55 @@ Presets control the moon through `GetMoonOrientation` (the full rotation of the 
 The Physically Based Sky draws the moon's disc from `diameterOverride`, not from `angularDiameter`, so `AmbientHandler.SetMoon` hides the disc itself when `GetMoonDiameter` is 0, the way `SetSunDisc` does for the sun. Without this, a fully lit moon and its flare stayed in the daytime sky and in every sky rebuild. Presets with a look of their own (Core) always show their disc, sized by the look. A moon with no light and no disc has its Light turned off, so HDRP drops it from the light loop and the sky.
 
 **One sky light at a time.** HDRP's Physically Based Sky flickers between frames in Standalone builds when the sun and the moon are both lit (intensity above 0) and both interact with the sky. See "Sky Flicker in Standalone Builds" in [Common_Development_Problems.md](Common_Development_Problems.md). Two things keep it from happening:
- - On the surface, the moonlight hands over to the sun without overlapping it (`AmbientPreset.BehaviourMoonlightIntensity`). It fades out from 03:00 to 04:00, just before the sun starts rising, and fades in from 20:00 to 21:00, once the sun is down. The disc keeps its own timing (shown from 17:00 to 04:00) and is drawn at 0 lux while the sun is up, which HDRP handles fine. The surface shaft light for caves (`SurfaceShaftLight`, `SurfaceShaftLightDirection`) keeps the old overlapping curve (`BehaviourMoonsetIntensity`), so cave shafts have no dark dip at the handover.
+ - On the surface, the sun light glides into the moon during the twilight and hands over to it in one frame (see **Day and Night Cycle** below), so exactly one of them is lit at any time. The disc keeps its own timing (shown from 17:00 to 04:00) and is drawn at 0 lux while the sun is up, which HDRP handles fine.
  - `AmbientHandler.UpdateSkyLights` catches every other case, like Hell and Core, which light both all the time. One light keeps `interactsWithSky`: the one with a visible disc, otherwise the brighter one (a tie keeps the sun). The other leaves the sky but still lights the world and casts its shadows. So Hell's sky is lit by its sun only, and Core's by its New Moon only.
 
 Core has a **New Moon**: a big eclipse hanging still in the north (North is +Z). Its lower edge sits where Core's block Y 128 would be seen 1024 blocks away (`GetMoonOrientation` receives the camera position for this parallax), so it rises in the sky the deeper the player is, and it never dips below the horizon. It uses HDRP's *Manual* celestial shading at moon phase 0, so the disc shows its dark side, faintly lit by earthshine, with a thin corona drawn by its flare. It can give a shadowless light (`moon.intensity`). Core's sky is black like deep space (black horizon and zenith tints, and a black ground below the horizon through `GetGroundTint`), with the stars always out, and kept very clear so the moon is visible: its fog is very thin and it has no clouds (`HasClouds`). In *Manual* shading the moon's brightness comes from the `sunIntensity` of the Moon's `HDAdditionalLightData` (set to 1 in the Game scene, so earthshine and flare values are in scene units), not from the light's intensity. Tune it in the `moon` section of the `BASE_Core` ambient profile.
+
+### Day and Night Cycle
+
+The surface follows real light along the day, compressed into the game's range. The sun crosses the sky on a fixed path (`AmbientPreset.SunElevation`): 0° at 04:00 and 20:00, 90° at noon, 11.25° per hour.
+
+**One gliding light through the twilight.** HDRP's sky is lit by the lit celestial lights, and two lit lights make it flicker (see "Sky Flicker in Standalone Builds" in [Common_Development_Problems.md](Common_Development_Problems.md)), so the sky can't crossfade from the sun to the moon. Swapping them in one frame made the sky colour jump (from a 4-lux sun on the western horizon to a 0.15-lux moon high in the east), and `lightDimmer` can't hide that, since the sky reads the light's intensity, not its dimmer (`PhysicallyBasedSkyRenderer.FillCelestialBodyData`). Instead, for presets whose sun and moon both cross the sky (`AmbientPreset.HasGlide`), the sun light itself turns into the moon during the twilight (`GlideProgress`):
+
+| Time | Sun light | Moon light | Sky lit by |
+|---|---|---|---|
+| 04:00–20:00 | the sun: day intensity, disc, flare and shadows | disc only, at 0 lux (from 17:00) | sun light |
+| 20:00–20:45 | glides into the moon: no disc or flare, keeps the shadows | disc only, at 0 lux | sun light |
+| 20:45 | goes out | lit, identical to the gliding light, takes the shadows | moon light |
+| 20:45–03:15 | off | the moon | moon light |
+| 03:15–04:00 | lit as the moon in one frame, then glides back to the sunrise point | disc only, at 0 lux | sun light |
+
+While gliding (`p` from 0 at the sun's end to 1 at the moon's end, smoothed into `w`):
+ - **Direction** (`GetSunOrientation`): turns from where the sun touched the horizon (`SUNSET_ORIENTATION`, `SUNRISE_ORIENTATION`) towards the moon, `Slerp(horizon, GetMoonOrientation(t), w)`. The target moves with the moon, so it arrives exactly.
+ - **Intensity** (`GetSunIntensity`, `GlideIntensity`): the sun's day value at the horizon and the moon's night value at the hand-off. In between it can't simply fade, because the sky gets much brighter the higher its light is: a light on the horizon lights the sky about 16 times less than the same light 40° up, since its light crosses far more air. A light climbing towards the moon at near-sunset intensity made the sky up to 6 times brighter than at sunset. So the glide fades the sky's brightness instead: intensity × `SkyResponse(elevation)` falls by the daylight curve (`LogLerp` by `TwilightFade`) from the sun on the horizon to the moon at the hand-off, and the intensity is whatever gives that brightness at the light's current height. `SkyResponse` follows the CIE clear-sky diffuse illuminance, `0.8 + 15.5 · sqrt(sin(elevation))` klux (`SKY_RESPONSE_HORIZON`, `SKY_RESPONSE_GAIN`). If the sky still brightens while the light climbs after sunset, raise `SKY_RESPONSE_GAIN`; if it dips, lower it. On the surface the intensity drops from 4 to under 1 lux within the first 3 game minutes, while the light leaves the horizon.
+ - **Colour** (`GetSunColor`): from the sun's colour to the moon's. `AmbientHandler` bakes the scene lights' colour temperatures into tints at start (`BakeColorTemperature`), so the gliding light can take the moon light's exact colour.
+ - **Direct light** (`GetSunDirectDimmer`, written to `lightDimmer`): starts at none, like the sun on the horizon, and grows to exactly the moon's direct light by the end. Its fog lighting follows it and takes the moon's volumetric dimmer on the way. So the shadows, which sweep with the light, stay faint until it's near the moon.
+ - **Disc and flare** (`IsSunDiscVisible`): the sun's disc, its sky flare and the lens flare only show while the sun is up, so nothing travels across the sky. The moon disc stays drawn by the moon light at 0 lux (see **The moon's disc while it gives no light** below).
+ - **Hand-off**: at the end of the glide the gliding light has the moon's direction, intensity, colour and full direct light, so the moon light takes over in one frame (`IsSunLightLit`) without any visible change. `CommitSky` writes both lights, their colours, discs, shadows and, at the hand-off, both rotations in that same commit.
+ - The bright side of the sky drifts from the sunset point towards the moon over about 90 real seconds (one game minute is 2 seconds).
+ - Ambiences without a glide (Hell, Core, the caverns) keep their own sun and moon curves (`BehaviourSunsetIntensity`, `BehaviourMoonlightIntensity`).
+
+**The moon's disc while it gives no light.** HDRP draws a celestial light whose intensity is exactly 0 as a body: disc only, no light. The scene's moon uses Emission shading, which makes the disc glow by the light's intensity, so at 0 lux the disc was invisible: through the glide and before moonrise. While the moon is a body, `AmbientHandler.ApplyMoonShading` switches it to Manual shading at moon phase 0. That draws only the earthshine term, which lights the disc evenly and doesn't depend on the light's intensity (`RenderSunDisk` in `PhysicallyBasedSkyRendering.hlsl`). The earthshine, surface tint, flare tint and flare multiplier are set so the disc and its flare look exactly like the Emission moon at `AmbientPreset.GetMoonDiscIntensity(t)` in the moon light's colour. So the disc doesn't change when the moon starts shining, and the look comes back in that same commit.
+ - The Manual shading light (`sunColor`, `sunIntensity` of the moon's `HDAdditionalLightData`) is internal to HDRP. `ReadMoonShadingLight` reads it once by reflection at start; if that fails it assumes the scene's values (white, 1). Don't change them in the scene without checking the disc.
+ - Moon looks that aren't Emission (Core's dark Manual moon) don't depend on the intensity and are left alone.
+ - The disc's brightness (`GetMoonDiscIntensity`) is the moon's full brightness from sunset on, so it doesn't change at the hand-off. While the sun is up it fades with the sky: from `MOON_DAY_DISC_FRACTION` (0.003) of it at 10° and above, to full at sunset (log-blended by `DaylightFactor`). The game's moon is far brighter next to the sun than the real one, so a full disc would glare in the afternoon sky. So from 17:00, when the diameter curve shows the disc, it's a pale daytime moon that brightens from 19:07 and is fully out at 20:00.
+
+**Twilight.** Every day/night value of a preset (`floorLighting`, `indirectDiffuse`, the fog's `ambientLight` and the shaft ambient) follows `DaylightFactor`, from 1 (day) to 0 (night), through `LogLerp`:
+ - `DaylightFactor` is the real illuminance of a clear sky against the sun's elevation, as a straight line in log10 lux between these points, rescaled to 0..1:
+
+| Sun elevation | Real illuminance | `DaylightFactor` | Time (evening, morning) |
+|---|---|---|---|
+| 10° (`DAY_EDGE_ELEVATION`) and higher | 15,000 lux | 1 | until 19:07, from 04:53 |
+| 0° (sunset) | 400 lux | 0.67 | 20:00, 04:00 |
+| −6° (end of civil twilight) | 3.4 lux | 0.24 | 20:32, 03:28 |
+| −8.5° (`TWILIGHT_END_ELEVATION`) and lower | 0.25 lux (full moon) | 0 | from 20:45, until 03:15 |
+
+ - `LogLerp` blends night into day by an even ratio per step (halfway between 0.05 and 1 is 0.22), the way light fades to the eye. A straight line, as before, kept the light high and then collapsed it at the end. Values of 0 blend linearly.
+ - So the light dims from 19:07, the period around sunset is brighter than night, and deep night is the darkest time.
+ - The four-phase colours (sky tints, cloud tints, fog attenuation and colour gain) turn sunset into night during the evening twilight (20:00 to 20:45) and night into sunrise during the morning one (03:15 to 04:00). The stars come out and fade over the same times.
+ - The surface shaft light for caves blends freely, since it's a shader value: the sun part dims over its last 10° into the horizon, and the moon part grows as the twilight fades.
+ - Ambiences without a glide still have their day/night values follow `DaylightFactor`.
 
 ### Color
 
