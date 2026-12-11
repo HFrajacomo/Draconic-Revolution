@@ -13,6 +13,7 @@ public class StructSpawn
     public int hardSetDepth;
     public bool hasRange;
     public int minHeight;
+    public bool onWater;
 
     public void AddToSpawn(Biome biome, GenerationBuilder builder){
         if(!StructureLoader.HasStructure(this.structName)){
@@ -29,6 +30,7 @@ public class StructSpawn
         entry.hardSetDepth = this.hardSetDepth;
         entry.hasRange = this.hasRange;
         entry.minHeight = this.minHeight;
+        entry.onWater = this.onWater;
         entry.salt = StructureHash.EntrySalt(this.structName, biome.structures.Count);
 
         biome.structures.Add(entry);

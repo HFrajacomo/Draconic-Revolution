@@ -10,6 +10,11 @@ public class ProtoChunk{
 	public float[] heightMap = new float[(Chunk.chunkWidth+1)*(Chunk.chunkWidth+1)];
 	// Surface only: height map of the terrain before outcrops and caves. Holds the auxiliary map of the other layers, so read it with GetGroundMap
 	public float[] groundMap = new float[(Chunk.chunkWidth+1)*(Chunk.chunkWidth+1)];
+	/*
+	Per column (x*Chunk.chunkWidth + z, not the stride of the height map): the row right over the top voxel of the open river or lake water
+	of the column, 0 for none. Set by CarveRiversJob.CarveOpen, so the sea isn't in it. Used by onWater structures (see StructureSpawnEntry)
+	*/
+	public int[] waterMap = new int[Chunk.chunkWidth*Chunk.chunkWidth];
 	public ChunkPos pos;
 	public byte biome;
 	public BiomeNeighborhood neighborhood;

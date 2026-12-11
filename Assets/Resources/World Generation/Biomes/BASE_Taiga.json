@@ -16,7 +16,8 @@ Taiga biome: cold, low to medium terrain. Water still unfrozen. Cold grass.
         "BASE_Surface_Ores",
         "BASE_Gravel_Patches",
         "BASE_AuraFew",
-        "BASE_Pine_Bushes_Dense"
+        "BASE_Pine_Bushes_Dense",
+        "BASE_Fallen_Pine_Tree_River"                       // Fallen pine trunks on rivers and lakes. Keep it last: entry salts follow the order, so the groups above keep their placements
     ],
 
     /*

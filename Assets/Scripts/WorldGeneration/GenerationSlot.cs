@@ -80,6 +80,9 @@ public class GenerationSlot{
 		proto.neighborhood = this.neighborhood;
 		proto.fluidStates.Clear();
 
+		for(int i=0; i < this.riverMap.Length; i++)
+			proto.waterMap[i] = this.riverMap[i].x;
+
 		for(int i=0; i < this.fluidStates.Length; i++)
 			proto.fluidStates.Add(this.fluidStates[i]);
 	}

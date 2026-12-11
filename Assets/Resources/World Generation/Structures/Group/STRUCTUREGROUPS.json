@@ -2185,6 +2185,67 @@
 					"minHeight": 0
 				}
 			]
+		},
+		/*
+		BASE_Fallen_Pine_Tree_River: fallen pine trunks lying on the water of rivers and lakes (Taiga).
+		Every entry has "onWater": true, so it spawns resting on the open water of a river or lake, in the row right over its top voxel (see ProtoChunk.waterMap).
+		Attempts that land on a column without river or lake water are skipped, so the chances only play out over the water. The sea never gets them.
+		"depth", "hardSetDepth", "hasRange" and "minHeight" are ignored by onWater entries. Longer trunks are rarer, and mostly cross the river with their ends on low banks
+		*/
+		{
+			"name": "BASE_Fallen_Pine_Tree_River",
+			"structData": [
+				{
+					"structName": "BASE_Pine_Tree_Fallen_River_6",
+					"quantity": 1,
+					"chance": 0.2,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0,
+					"onWater": true
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_River_8",
+					"quantity": 1,
+					"chance": 0.15,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0,
+					"onWater": true
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_River_10",
+					"quantity": 1,
+					"chance": 0.12,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0,
+					"onWater": true
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_River_12",
+					"quantity": 1,
+					"chance": 0.1,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0,
+					"onWater": true
+				},
+				{
+					"structName": "BASE_Pine_Tree_Fallen_River_14",
+					"quantity": 1,
+					"chance": 0.08,
+					"depth": 0,
+					"hardSetDepth": -1,
+					"hasRange": false,
+					"minHeight": 0,
+					"onWater": true
+				}
+			]
 		}
 	]
 }

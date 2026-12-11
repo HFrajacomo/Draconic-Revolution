@@ -13,6 +13,10 @@ lowest X and Z corner, which stays at the placement origin for every rotation
 Structures with belowGround never write above the ground of the Surface terrain, column by column. The ground is the terrain before
 outcrops and caves (see ProtoChunk.groundMap), so they don't show up over the ground, inside outcrops or in boulders. At most, their
 top voxel is the surface voxel of a column
+
+Structures with needsSupport need a voxel (ground, water or another structure) right under the lowest voxel of each of their columns,
+so they never hang in the air, like fallen trunks over a waterfall. Like the Free Space test, it only checks the part of the structure
+inside the chunk that places it
 */
 [Serializable]
 public class Structure
@@ -20,6 +24,7 @@ public class Structure
     public string name;
     public bool considerAir;
     public bool needsBase;
+    public bool needsSupport;
     public bool randomStates;
     public bool crossLayer;
     public bool belowGround;
@@ -140,6 +145,9 @@ public class Structure
                 return false;
         }
 
+        if(this.needsSupport && !IsSupported(voxels, chunk, in p))
+            return false;
+
         if(this.fillType != FillType.FreeSpace)
             return true;
 
@@ -155,6 +163,34 @@ public class Structure
                         continue;
                     if(this.considerAir || this.blocks[StructIndex(x-minX, y-minY, z-minZ, p.rotation)] != 0)
                         return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // Whether every column of the part of a placement inside a chunk has a voxel right under its lowest voxel (see needsSupport)
+    private bool IsSupported(ushort[] voxels, ChunkPos chunk, in StructurePlacement p){
+        int chunkX = chunk.x*Chunk.chunkWidth;
+        int chunkY = chunk.y*Chunk.chunkDepth;
+        int chunkZ = chunk.z*Chunk.chunkWidth;
+        int x0, x1, y0, y1, z0, z1, minX, minY, minZ;
+
+        if(!ClipToChunk(chunk, in p, out x0, out x1, out y0, out y1, out z0, out z1, out minX, out minY, out minZ))
+            return true;
+
+        for(int x=x0; x < x1; x++){
+            for(int z=z0; z < z1; z++){
+                for(int y=y0; y < y1; y++){
+                    if(this.blocks[StructIndex(x-minX, y-minY, z-minZ, p.rotation)] == 0)
+                        continue;
+
+                    // The lowest voxel of the column: the voxel under it must be inside the chunk and not air
+                    if(y-1 < chunkY || voxels[(x-chunkX)*Chunk.chunkWidth*Chunk.chunkDepth + (y-1-chunkY)*Chunk.chunkWidth + (z-chunkZ)] == 0)
+                        return false;
+
+                    break;
                 }
             }
         }

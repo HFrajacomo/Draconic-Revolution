@@ -117,3 +117,8 @@ BASE_CactusSmallA
 BASE_CactusSmallB
 BASE_CactusMediumA
 BASE_CactusBigA
+BASE_Pine_Tree_Fallen_River_6
+BASE_Pine_Tree_Fallen_River_8
+BASE_Pine_Tree_Fallen_River_10
+BASE_Pine_Tree_Fallen_River_12
+BASE_Pine_Tree_Fallen_River_14

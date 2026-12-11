@@ -1,0 +1,23 @@
+/*
+	BASE_Pine_Tree_Fallen_River_12: a fallen pine trunk 12 blocks long, lying on the water of rivers and lakes.
+	Spawned by the BASE_Fallen_Pine_Tree_River group with "onWater", which puts it on the row right over the water, so it floats in it or crosses it with its ends on low banks
+*/
+{
+	"name": "BASE_Pine_Tree_Fallen_River_12",							// Name used by the structure groups and STRUCTURE_LIST
+	"blockdata_raw": [29,29,29,29,29,29,29,29,29,29,29,29],	// Voxel codes, indexed by x*sizeZ*sizeY + y*sizeZ + z. 29 is BASE_Pine_Log
+	"hpdata_raw": [0,12],						// HP of the voxels, run-length encoded as [value, count]. 0 is full HP
+	"statedata_raw": [3,3,3,3,3,3,3,3,3,3,3,3],		// State of every voxel. 3 lays the log along X
+	"sizeX": 12,										// Length of the trunk, along X before rotation
+	"sizeY": 1,										// Height
+	"sizeZ": 1,										// Width
+	"offsetX": 6,									// Pivot on X: the middle of the trunk, which must be over the water. The trunk is rotated around it
+	"offsetZ": 0,									// Pivot on Z
+	"considerAir": false,							// The structure has no air voxels to write
+	"type": 1,										// Free Space: aborts if any voxel in its way (in its chunk) isn't air, so it never cuts into higher banks, waterfalls or river steps
+	"overwriteBlocks": [],							// Only used by Specific Overwrite (type 2)
+	"needsBase": false,								// Its base is water, which "onWater" already guarantees under the pivot
+	"needsSupport": true,							// Every log needs water or ground right under it, so the trunk never hangs in the air (checked in its own chunk)
+	"randomStates": false,							// Keeps the states above
+	"crossLayer": false,							// Clipped at the top of its layer
+	"acceptableBaseBlocks": []						// Only used with needsBase
+}

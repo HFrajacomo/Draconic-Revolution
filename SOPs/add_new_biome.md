@@ -71,6 +71,8 @@ Create *BASE_Mushroom_Fields.json* in the same folder. The JSON can have `//` an
 
 Voxels, structure groups and ambiences are always referenced by **name**. Unknown names are logged with the file name when the game loads, and the game closes.
 
+Structure groups are applied in the listed order, and each entry's random numbers depend on its position in the biome's list. Add new groups at the **end** of an existing biome's list, so the structures it already had keep their placements in new chunks. For structures that should lie on rivers and lakes (like `BASE_Fallen_Pine_Tree_River`), give their entries `"onWater": true` and their structures `"needsSupport": true` (see *Structures on water* in [World_Generation.md](../Game%20Details/World_Generation.md)).
+
 ## Climate boxes
 
 Each chunk samples 5 values from -1 to 1 at its center: **baseNoise** (ocean to inland), **erosion** (flat to rugged), **peaksValleys** (valleys to peaks), **temperature** (cold to hot) and **humidity** (dry to humid). In the Underground, erosion and peaksValleys are plain noise values instead of the terrain's own values. baseNoise, temperature and humidity are the values of the Surface above (`biomeValues.followSurface` in *Generation/UNDERGROUND.json*), so Underground boxes are written in Surface terms: temperature below -0.35 is under the snowy biomes, at or above 0.3 under the hot ones, and baseNoise below -0.33 is under the sea. Use erosion and peaksValleys to give a cave biome only a share of the area under a surface biome.

@@ -110,7 +110,17 @@ public class StructurePlanner{
 				z = rng.NextInt(0, Chunk.chunkWidth);
 				height = proto.heightMap[x*(Chunk.chunkWidth+1)+z];
 
-				if(!entry.hasRange){
+				if(entry.onWater){
+					// Rests on the open water of a river or lake: the row right over its top voxel. Columns without one skip the attempt
+					if(blend && BiomeBlend.GetColumnBiome(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, pos, in proto.neighborhood, this.blendNoise) != proto.biome)
+						continue;
+
+					y = proto.waterMap[x*Chunk.chunkWidth+z];
+
+					if(y == 0)
+						continue;
+				}
+				else if(!entry.hasRange){
 					if(entry.hardSetDepth < 0){
 						// Surface structures only spawn in columns of the chunk's biome, since blended borders may give columns a neighbor's blocks
 						if(blend && BiomeBlend.GetColumnBiome(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, pos, in proto.neighborhood, this.blendNoise) != proto.biome)
