@@ -94,6 +94,8 @@ public class AmbientHandler : MonoBehaviour
 
     // Sky Capture: F8 in Debug Mode records the sky state of the next frames (see SkyDiagnostics)
     private SkyDiagnostics skyDiagnostics;
+    // Sky Test (F11, Debug Mode): 0 = Normal, 1 = moon forced on, 2 = moon forced off. Read by SetMoon, set by SkyDiagnostics
+    public int debugMoonMode = 0;
 
     // Particle System Cache
     private ParticleSystem.EmissionModule psEmission;
@@ -166,7 +168,7 @@ public class AmbientHandler : MonoBehaviour
         this.windHandler = new GlobalWindHandler(this.clouds);
         BindWaterMaterial();
 
-        this.skyDiagnostics = new SkyDiagnostics(this, this.skyDirectionalLight, this.moonDirectionalLight, this.clouds, this.playerPositionHandler);
+        this.skyDiagnostics = new SkyDiagnostics(this, this.skyDirectionalLight, this.moonDirectionalLight, this.clouds, this.windHandler, this.playerPositionHandler);
 
         this.currentParticleSystem = this.rainParticleSystem;
         this.psEmission = this.rainParticleSystem.emission;
@@ -245,6 +247,7 @@ public class AmbientHandler : MonoBehaviour
         }
 
         UpdateSkyCommit();
+        UpdateSkyLights();
         this.skyDiagnostics.Update();
     }
 
@@ -396,6 +399,38 @@ public class AmbientHandler : MonoBehaviour
         }
     }
 
+    /*
+    One sky light at a time: HDRP's Physically Based Sky flickers between frames when the sun and the moon are both lit (intensity above 0) and both
+    interact with the sky (see "Sky Flicker in Standalone Builds" in Common_Development_Problems.md). The surface presets hand over without overlapping
+    (AmbientPreset.BehaviourMoonlightIntensity); this catches every other case, like Hell and Core, which light both all the time. The light that leaves
+    the sky still lights the world and casts its shadows. A light with a visible disc stays in the sky; otherwise the brighter one does (a tie keeps the sun).
+    A light at 0 lux is only a disc to HDRP, which is fine, so both stay in the sky whenever they aren't both lit
+    */
+    private void UpdateSkyLights(){
+        bool sunLit = this.skyDirectionalLight.enabled && this.skyDirectionalLight.intensity > 0f;
+        bool moonLit = this.moonDirectionalLight.enabled && this.moonDirectionalLight.intensity > 0f;
+        bool sunInSky = true;
+        bool moonInSky = true;
+
+        if(sunLit && moonLit){
+            bool sunDisc = this.hdLight.diameterOverride > 0f;
+
+            if(sunDisc != this.moonDiscVisible){
+                sunInSky = sunDisc;
+                moonInSky = this.moonDiscVisible;
+            }
+            else if(this.moonDirectionalLight.intensity > this.skyDirectionalLight.intensity)
+                sunInSky = false;
+            else
+                moonInSky = false;
+        }
+
+        if(this.hdLight.interactsWithSky != sunInSky)
+            this.hdLight.interactsWithSky = sunInSky;
+        if(this.hdLightMoon.interactsWithSky != moonInSky)
+            this.hdLightMoon.interactsWithSky = moonInSky;
+    }
+
     private void UpdateSkyCommit(){
         this.skyCommitTimer -= Time.deltaTime;
 
@@ -488,6 +523,11 @@ public class AmbientHandler : MonoBehaviour
         }
 
         bool active = intensity > 0f || discVisible;
+
+        if(this.debugMoonMode == 1)
+            active = true;
+        else if(this.debugMoonMode == 2)
+            active = false;
 
         if(this.moonDirectionalLight.enabled != active)
             this.moonDirectionalLight.enabled = active;

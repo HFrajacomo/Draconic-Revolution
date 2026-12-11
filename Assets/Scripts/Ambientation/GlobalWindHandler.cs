@@ -6,6 +6,9 @@ using UnityEngine;
 public class GlobalWindHandler{
 	private CloudLayer clouds;
 
+	// Sky Test (F10, Debug Mode): stops the cloud writes below, so HDRP's sky hash stays the same between Sky Commits. See SkyDiagnostics
+	public bool freezeCloudWind = false;
+
 	// Moves the Water shader with the wind (see WaterWind)
 	private WaterWind waterWind = new WaterWind();
 
@@ -147,10 +150,12 @@ public class GlobalWindHandler{
 		this.waterWind.Update(this.globalResistantWind, deltaTime);
 	
 		// Sets Cloud Info
-		SetWindParameter(this.clouds.layerA.scrollSpeed, cloudSpeed);
-		SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
-		SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
-		SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
+		if(!this.freezeCloudWind){
+			SetWindParameter(this.clouds.layerA.scrollSpeed, cloudSpeed);
+			SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
+			SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
+			SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
+		}
 	}
 
 	// Heading of the wind in radians: a fast octave that turns it and a slow one that moves the prevailing heading

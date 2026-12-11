@@ -5,6 +5,7 @@ Some problems only happen while developing in the Unity Editor and look like eng
 ### Topics
 
  - Server Profile Active in the Editor
+ - Sky Flicker in Standalone Builds (the CPU ambient probe, and two lit celestial lights)
  - Lens Flare Debug View Errors
  - Missing Buffer Warnings on Previews
 
@@ -84,9 +85,151 @@ It isn't tied to a time of day.
  - Keep Realtime GI and baked Lighting Data off in the game scenes. HDRP's sky and the voxel lighting provide all the lighting. Nothing in the game uses Enlighten: there are no GI-static objects, light probe groups or reflection probes.
  - A capture can still show dips in `ambientR/G/B`, because that column is the CPU probe, which nothing reads now. Judge the fix by what's on screen.
 
+### Two Lit Celestial Lights (water and screen flicker)
+
+After the ambient probe fix above, a later Client build flickered again in a new way. This is a separate problem with a separate fix.
+
+**Symptoms:**
+ - Only Standalone Client builds show it, never the Editor.
+ - Mostly the **water** flickers, between its normal color and a much brighter or darker one, frame by frame, in irregular bursts. The rest of the terrain looks almost normal.
+ - With the Cloud Layer turned off, the **whole screen** flickers instead, between normal and nearly black.
+ - On the surface it only happens at dawn and dusk. The first report was 06:00 to 07:00 in a new world, which starts at 06:00. It never happens at night or at midday.
+
+#### Investigation
+
+**First capture** (07:00, the moon fading out). The `SkyCapture` columns showed that HDRP's sky cubemap itself is rendered in one of two states on each frame, in irregular runs of 1 to 7 frames:
+ - At the horizon, the sky reflection (`skyHorizonG`) jumped 0.29 → 0.55. At the zenith it changed by only 5%.
+ - The GPU ambient probe (`gpuAmbient`) switched with it (about 18%), and the CPU probe (`ambientR/G/B`) showed the same switch about 3 frames later, when its readback arrived. So the cubemap's content really changed. It wasn't a wrong buffer being bound.
+ - Each of the two states changed smoothly, and only when the 4 Hz Sky Commit fired. So HDRP was drawing the sky from one of two sets of inputs, not reading garbage.
+ - The water showed it strongly because it mostly reflects the sky near the horizon. Shaded terrain only got the 18% ambient swing, which is hard to see.
+ - The two states split apart two frames after the moon turned off (`moonEnabled` → 0).
+
+**Ruled out** by the capture and by reading HDRP 17.6's source:
+ - the wind's per-frame cloud writes (nothing lined up with them);
+ - the frame time;
+ - HDRP's main light (`GetMainLight` was the Sun on every frame);
+ - a second camera or reflection probe (the game has neither);
+ - a separate lighting sky (`skyLightingOverrideLayerMask` is empty, so `lightingSky == visualSky`);
+ - the cloud texture (moving clouds didn't change the sampled values).
+
+**Sky Tests** (`SkyDiagnostics`, F9 to F11, see below), pressed while the flicker was visible at 06:30. At that moment the moon was lit at 0.14 lux next to the 4-lux sun, 23° above the horizon:
+
+| Test | Result | What it means |
+|---|---|---|
+| F11 Forced On | No change | The moon was already on |
+| F11 Forced Off | **Flicker gone at once**, in three separate sessions | The moon being lit at the same time as the sun is the trigger |
+| F9 Clouds off | **The whole screen flickered**, much harder | On glitched frames the sky drops the sun's light. The clouds were unaffected and had been hiding it |
+| F10 Wind freeze | No change | Swapping the sky context every frame (sky-hash churn) is not the cause |
+
+The capture taken during F9 put numbers on it:
+
+| | Normal frames | Glitched frames |
+|---|---|---|
+| Horizon, clouds on | 0.192 | 0.039 |
+| Horizon, clouds off | 0.176 | 0.0013 (about 135× darker) |
+| Zenith, clouds off | 0.030 | 0.0003 |
+| GPU ambient, clouds off | 0.180 | 0.0013 |
+
+With clouds on, the glitched frames keep about 0.038 of cloud light. Take that away and the atmosphere alone falls from about 0.154 to almost 0. The atmosphere lost the sun's light while the clouds kept it. The 135× drop is about what a sky lit by a 0.14-lux moon alone would look like next to one lit by the 4-lux sun.
+
+**Configurations that never flicker:**
+ - **Night:** the moon is lit and the sun stays in the sky at **0 lux**.
+ - **Midday:** the sun is lit and the moon's Light is off.
+
+HDRP's PBR sky treats a 0-lux directional light as a **body**: its disc is drawn but it doesn't light the atmosphere. So one lit light plus any number of bodies is fine. Two lit lights are not.
+
+#### Cause
+
+HDRP's Physically Based Sky flickers between frames in a Player when **two celestial lights are lit at once** (enabled, intensity above 0, `interactsWithSky` on).
+
+`PhysicallyBasedSkyRenderer.UpdateCelestialBodyBuffer` sorts the directional lights each frame:
+ - **lights** are enabled, interact with the sky and have an intensity other than 0. They light the atmosphere;
+ - **bodies** have an intensity of 0. Only their disc is drawn.
+
+A light with `interactsWithSky` off is in neither list, so the sky ignores it completely, but it still takes part in the light loop.
+
+Where the surface sun and moon overlapped, before the fix:
+
+| Light | Lit from | Lit until |
+|---|---|---|
+| Sun (`BehaviourSunsetIntensity`) | 04:00 (full from 05:00) | 20:00 (fading from 19:00) |
+| Moon (old `BehaviourMoonsetIntensity`) | 18:00 (full from 19:00) | 07:00 (fading from 06:00) |
+
+They overlapped **04:00–07:00 and 18:00–20:00**. Hell (sun 5 + moon 5) and Core (sun 0.8 + moon 0.4) light both all the time.
+
+**Exactly how HDRP goes wrong isn't pinned down.** The distant sky (camera rendering space) is read from a Sky-View LUT:
+ - `RenderSkyViewLut` rebuilds it only when the hash of the lights' direction and color changes;
+ - the LUT is stored divided by `_CelestialLightExposure` (`SkyLUTGenerator.compute`, kernel `SkyViewLUT`);
+ - it's scaled back by the `_CelestialLightExposure` in the global `ShaderVariablesPhysicallyBasedSky` constant buffer when the sky is drawn (`PhysicallyBasedSkyEvaluation.hlsl`, `EvaluateDistantAtmosphere`);
+ - that constant buffer is pushed from more than one place (`DoUpdate` through its own immediately executed command buffer, and `SetGlobalSkyData`);
+ - the celestial body buffer is filled with an immediate `SetData`.
+
+With two lit lights, some frames are drawn with the wrong light set or scale. In the captures that showed up as the sun being dropped, or the sky drawn brighter. Fixing it inside HDRP would mean embedding and maintaining the whole HDRP package, so the fix removes the trigger instead.
+
+#### Fix
+
+HDRP's sky never sees two lit celestial lights. It has two parts.
+
+**1. Surface hand-off** (`AmbientPreset.BehaviourMoonlightIntensity`, used by `GetMoonIntensity`). The moonlight now fits into the hours when the sun is at 0 lux:
+
+| Time | Sun | Moonlight (new) | Moon disc (`BehaviourMoonsetDiameter`, unchanged) |
+|---|---|---|---|
+| 00:00–03:00 | 0 | night (0.15) | night size |
+| 03:00–04:00 | 0 | fades out | shrinks, then hides |
+| 04:00–05:00 | fades in | 0 | hidden |
+| 05:00–17:00 | day (4) | 0 | hidden |
+| 17:00–19:00 | day | 0 | shown, as a 0-lux body |
+| 19:00–20:00 | fades out | 0 | shown, as a 0-lux body |
+| 20:00–21:00 | 0 | fades in | shown |
+| 21:00–24:00 | 0 | night | shown |
+
+ - The moonlight reaches 0 exactly when the sun starts rising (04:00), and starts exactly when the sun reaches 0 (20:00).
+ - The disc keeps its own timing. From 17:00 to 20:00 it's drawn while the sun is lit, as a 0-lux body, which is the night setup with the sun and moon swapped.
+ - The surface shaft light for caves (`SurfaceShaftLight` and `SurfaceShaftLightDirection`, used by `surfaceShafts`) keeps the old overlapping curve, `BehaviourMoonsetIntensity`, so cave shafts don't get a dark dip at the handover.
+
+**2. One sky light at a time** (`AmbientHandler.UpdateSkyLights`, run every frame right after `UpdateSkyCommit`). This covers every case the curves don't: Hell, Core, biome transitions that blend two presets, and the F11 Forced On test.
+ - A light counts as lit when its Light component is enabled and its intensity is above 0.
+ - When both are lit, one of them gets `HDAdditionalLightData.interactsWithSky = false`:
+   - if only one of them has a visible disc (the sun's `diameterOverride > 0`, or the moon's `moonDiscVisible`), that one stays in the sky;
+   - otherwise the brighter one stays, and a tie keeps the sun.
+ - The light that leaves the sky still lights the world and casts its shadows as before. Only the atmosphere, the sky reflection and the sky ambient stop seeing it.
+ - When they aren't both lit, both get `interactsWithSky` back.
+ - The value is only written when it changes.
+
+What the rule does in each preset:
+
+| Preset | Sun | Moon | Sky light |
+|---|---|---|---|
+| Plains, Forest, Desert, Ocean, Snow, Taiga | 4 by day, 0 at night | 0.15 at night, 0 by day | Never both lit, so the rule stays idle |
+| Hell | 5, no disc | 5, no disc | Sun (tie). The moon leaves the sky |
+| Core | 0.8, no disc | 0.4, New Moon disc | Moon (it has the disc). The sun leaves the sky |
+| Caverns, Ice Caverns | 0 | 0 | Neither is lit |
+
+**Side effects:**
+ - On the surface, the moon no longer lights 04:00–07:00 or 18:00–20:00, so the darkest moments are now around 04:00 and 20:00, when the sun and moonlight hand over.
+ - Hell's sky and sky ambient come from its sun only, and Core's from its New Moon only. Their world lighting doesn't change. If Core's ambient looks too dark or the wrong tint, retune its `moon` or `sky` values in `BASE_Core.json`.
+
+**Not used:**
+ - Changing the Physically Based Sky's Update Period. Period 0 is intentional, because it fixes another sky problem in AmbientHandler.
+ - Patching HDRP. It would mean embedding the whole package and redoing the patch on every Unity upgrade.
+
+**Status: fixed**, pending confirmation in a Client build. The Sky Capture and Sky Tests stay bound until then.
+
+#### Rules
+ - Never light the sun and the moon in the sky at the same time. A disc at 0 lux is fine.
+ - A new `CYCLE` moon curve must stay inside 20:00–04:00, the hours when the sun is at 0 lux. Use `BehaviourMoonlightIntensity`.
+ - Keep `UpdateSkyLights` running every frame. Don't set `interactsWithSky` anywhere else, or the two will fight.
+ - A preset that wants two lit lights (like Hell or Core) is allowed. Only one of them lights the sky, so tune the sky's look with the one that stays.
+
+#### If it comes back
+1. In a Client build with Debug Mode on, press **F8** during the flicker.
+2. In the CSV, check whether `skyHorizonG` and `gpuAmbientG` alternate between two values. Check `sunIntensity`, `moonEnabled` and `moonIntensity` to see whether both lights were lit.
+3. Press **F9**. If clouds off makes the glitch stronger, it's the sky's atmosphere again.
+4. Press **F11** to Forced Off. If the flicker stops, a path that lights both lights has bypassed `UpdateSkyLights`. Look for code that changes a light's intensity, `enabled` or `interactsWithSky` after `UpdateSkyLights` runs.
+
 ### Sky Capture
 
-**Currently unbound:** F8 does nothing, even in Debug Mode. To use it again, set `CAPTURE_ENABLED` to true in `SkyDiagnostics`.
+`CAPTURE_ENABLED` in `SkyDiagnostics` binds or unbinds it. It's currently bound.
 
 With **Debug Mode** on (Options), press **F8** while the flicker is happening. `SkyDiagnostics` records the sky state HDRP used on each of the next 300 frames, then writes it to `SkyCapture_<date>.csv` in the same folder as `Player.log` (`%USERPROFILE%\AppData\LocalLow\Miraboa Studios\Draconic Revolution\`). The columns:
  - `skyCubemap`: the sky cubemap HDRP lit the frame with. An ID that alternates means HDRP is switching between two sky contexts.
@@ -100,6 +243,15 @@ With **Debug Mode** on (Options), press **F8** while the flicker is happening. `
 `SkyProbeCapturePass`, a temporary HDRP Custom Pass, reads the GPU columns with `Resources/Compute/SkyProbeCapture.compute` and reads them back asynchronously. A frame whose readback didn't arrive leaves those cells empty.
 
 Taking a second capture without flicker gives a baseline to compare against.
+
+### Sky Tests
+
+They use the same switch and Debug Mode as the capture. Each key turns one suspect off, so pressing it **while the flicker is visible** shows whether that suspect causes it. Each press logs a `[SkyTest]` line to `Player.log`. Nothing is saved, so a restart resets them all:
+ - **F9: Cloud Layer on/off.** Tests the Cloud Layer, including its bake cache, its lighting and its probe.
+ - **F10: freeze the cloud wind.** `GlobalWindHandler` stops writing the clouds' scroll speed and orientation, so HDRP's sky hash stays the same between Sky Commits and HDRP stops swapping its sky context every frame. Leaves, foliage and water keep their wind.
+ - **F11: moon mode**, cycling Normal → Forced On → Forced Off (`AmbientHandler.debugMoonMode`, used by `SetMoon`). Tests the moon switching on and off.
+
+A capture records which tests were on in its `testClouds`, `testWindFrozen` and `testMoonMode` columns.
 
 ## Lens Flare Debug View Errors
 

@@ -218,7 +218,7 @@ public class AmbientPreset{
 	}
 
 	public float GetSunDiameter(float t){return this.sunDiameter;}
-	public float GetMoonIntensity(float t){return BehaviourMoonsetIntensity(this.moonIntensityDay, this.moonIntensityNight, t);}
+	public float GetMoonIntensity(float t){return BehaviourMoonlightIntensity(this.moonIntensityDay, this.moonIntensityNight, t);}
 
 	// North is +Z. The camera's world height decides how high an ANCHORED moon hangs. Its lower edge never goes below the horizon, so the disc is never cut
 	public Quaternion GetMoonOrientation(float t, Vector3 cameraPosition){
@@ -374,6 +374,23 @@ public class AmbientPreset{
 			return day;
 		else if(x >= 1080 && x < 1140)
 			return Mathf.Lerp(day, night, (x-1080)/60f);
+		else
+			return night;
+	}
+
+	/*
+	Moonlight hands over to the sun without overlapping it: it fades out from 03:00 to 04:00, just before the sun starts rising (BehaviourSunsetIntensity),
+	and fades in from 20:00 to 21:00, once the sun is down. HDRP's Physically Based Sky flickers between frames when two celestial lights are lit at once
+	(see "Sky Flicker in Standalone Builds" in Common_Development_Problems.md). A moon disc with no light is fine, so the disc keeps BehaviourMoonsetDiameter.
+	The surface shaft light for caves (SurfaceShaftLight) keeps BehaviourMoonsetIntensity, so cave shafts have no dark dip at the handover
+	*/
+	private float BehaviourMoonlightIntensity(float day, float night, float x){
+		if(x > 180 && x <= 240)
+			return Mathf.Lerp(night, day, (x-180)/60f);
+		else if(x > 240 && x < 1200)
+			return day;
+		else if(x >= 1200 && x < 1260)
+			return Mathf.Lerp(day, night, (x-1200)/60f);
 		else
 			return night;
 	}
