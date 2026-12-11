@@ -16,7 +16,7 @@ public class ItemShadowRenderer{
 	private static readonly string MATERIAL_RESPATH = "Materials/ItemShadow";
 	private static readonly string DROPPED_ITEM_LAYER = "DroppedItem";
 	private static readonly int INITIAL_CAPACITY = 64;
-	private static readonly int PIVOT_STRIDE = sizeof(float) * 4;
+	public static readonly int PIVOT_STRIDE = sizeof(float) * 4;
 	private static readonly int BOX_VERTICES = 36;
 	private static readonly int PIVOTS_ID = Shader.PropertyToID("_ItemShadowPivots");
 	private static readonly int BOX_ID = Shader.PropertyToID("_ItemShadowBox");

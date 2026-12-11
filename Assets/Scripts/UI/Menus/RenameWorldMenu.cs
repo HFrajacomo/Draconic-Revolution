@@ -40,7 +40,7 @@ public class RenameWorldMenu : Menu
 		string fullpath = this.saveDir + WORLD_NAME + "/";
 
 		if(Directory.Exists(fullpath)){
-			Directory.Move(fullpath, this.saveDir + this.nameField.text + "/");
+			EnvironmentVariablesCentral.MoveDirectory(fullpath, this.saveDir + this.nameField.text + "/");
 			OpenSelectWorldMenu();
 		}
 	}

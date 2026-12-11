@@ -19,9 +19,13 @@ public class ChunkLoader : MonoBehaviour
 	public int renderDistance = 0;
 	public Transform player;
     public Transform cam;
+	[System.NonSerialized]
 	public ChunkPos currentChunk;
+    [System.NonSerialized]
     public ChunkPriorityQueue updatePriorityQueue = new ChunkPriorityQueue(DistanceMetric.EDGE_LIMITING, edgeLimit:World.renderDistance);
+    [System.NonSerialized]
     public ChunkPriorityQueue drawPriorityQueue = new ChunkPriorityQueue(DistanceMetric.EDGE_LIMITING, edgeLimit:World.renderDistance);
+    [System.NonSerialized]
     public ChunkPriorityQueue updateNoLightPriorityQueue = new ChunkPriorityQueue(DistanceMetric.EDGE_LIMITING, edgeLimit:World.renderDistance);
 
     // Chunk Streaming
@@ -43,6 +47,9 @@ public class ChunkLoader : MonoBehaviour
     private static readonly byte BUILD_UPDATE = 2;
     private static readonly byte BUILD_UPDATE_NOLIGHT = 4;
 
+    // Global of every voxel shader (see VoxelLightShade in VoxelLightIntensity.hlsl)
+    private static readonly int FULLBRIGHT_ID = Shader.PropertyToID("_VoxelFullbright");
+
     // Received from Server
     public float playerX;
     public float playerZ;
@@ -53,8 +60,8 @@ public class ChunkLoader : MonoBehaviour
     public VFXLoader vfx;
     public TimeOfDay time;
     public GameObject gameUI;
+    [System.NonSerialized]
     public Client client;
-    public BiomeHandler biomeHandler = new BiomeHandler(true);
     public PlayerMovement playerMovement;
     public PlayerSheetController playerSheetController;
     public PlayerRaycast playerRaycast;
@@ -70,6 +77,7 @@ public class ChunkLoader : MonoBehaviour
     public AmbientHandler ambientHandler;
     public VignetteController vignetteController;
     public GameObject audioListenerObject;
+    [System.NonSerialized]
     public PlacementPredictor placementPredictor;
 
     // Initialization
@@ -81,10 +89,23 @@ public class ChunkLoader : MonoBehaviour
 	public ChunkRenderer rend;
 
     // Animated Objects of every chunk (see ChunkAnimatedObjects)
+    [System.NonSerialized]
     public AnimatedObjectHandler animatedObjects;
 
     // Contact shadows of dropped items
     private ItemShadowRenderer itemShadows;
+
+    // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
+    [System.NonSerialized]
+    public FoliageRenderer foliage;
+
+    // Anchor voxels of every chunk and their levels around the camera (see AnchorHandler)
+    // Only the Particle Emitters use them, so it's null while the Particles option is off
+    [System.NonSerialized]
+    public AnchorHandler anchors;
+
+    // Particles spawned from the Anchors near the camera (see ParticleEmissionHandler). Null while the Particles option is off
+    private ParticleEmissionHandler particleEmission;
 
     // Chunk Building
     private ChunkBuildSlot[] drawSlots;
@@ -143,6 +164,12 @@ public class ChunkLoader : MonoBehaviour
         CreateBuildSlots();
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
+        this.foliage = new FoliageRenderer(this);
+        // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
+        if(Configurations.particlesOn){
+            this.anchors = new AnchorHandler(this);
+            this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+        }
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -175,7 +202,7 @@ public class ChunkLoader : MonoBehaviour
     // Columns where direct sunlight enters the top of a chunk (see LightingSystem)
     public SunExitMask GetSkyFromAbove(ChunkPos pos){
         if(this.lightingSystem == null)
-            return SunExitMask.ALL;
+            return pos.y >= Chunk.chunkMaxY ? SunExitMask.ALL : SunExitMask.NONE;
 
         return this.lightingSystem.GetSkyFromAbove(pos);
     }
@@ -196,8 +223,6 @@ public class ChunkLoader : MonoBehaviour
         Cursor.visible = true;
 
         Redirector.SetServerClosure();
-        this.biomeHandler.Clear();
-        this.biomeHandler = null;
         this.mainControllerManager = null;
         this.volume = null;
         this.rend = null;
@@ -213,6 +238,8 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeFoliage();
+        DisposeParticles();
         WorldOrigin.Reset();
 
         Destroy(this);
@@ -223,6 +250,11 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeFoliage();
+        DisposeParticles();
+
+        // Globals outlive the scene, so the menus (character previews) are never fullbright
+        Shader.SetGlobalFloat(FULLBRIGHT_ID, 0f);
     }
 
     // Light calculations are also finished and started at the end of the frame, so more of them run per frame
@@ -258,6 +290,28 @@ public class ChunkLoader : MonoBehaviour
 
         this.itemShadows.Dispose();
         this.itemShadows = null;
+    }
+
+    // Chunks remove their Foliage when destroyed, so they must be destroyed first
+    private void DisposeFoliage(){
+        if(this.foliage == null)
+            return;
+
+        this.foliage.Dispose();
+        this.foliage = null;
+    }
+
+    // Chunks tell the AnchorHandler when they're destroyed, so they must be destroyed first
+    private void DisposeParticles(){
+        if(this.particleEmission != null){
+            this.particleEmission.Dispose();
+            this.particleEmission = null;
+        }
+
+        if(this.anchors != null){
+            this.anchors.Dispose();
+            this.anchors = null;
+        }
     }
 
     void Update(){
@@ -349,6 +403,13 @@ public class ChunkLoader : MonoBehaviour
             this.animatedObjects.Update();
             // After MoveEntities and the floating origin, so shadows use this frame's item positions
             this.itemShadows.Render(this.client.entityHandler.GetDroppedItems());
+            // After the floating origin and the builds applied this frame
+            this.foliage.Render();
+            // After the floating origin, so particles spawn at this frame's positions
+            if(this.particleEmission != null){
+                this.anchors.Update();
+                this.particleEmission.Update();
+            }
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();
@@ -389,8 +450,8 @@ public class ChunkLoader : MonoBehaviour
     }
 
     public void InitConfigurationFunctions(){
-        this.rend.rend.sharedMaterials[0].SetFloat("_Fullbright", Configurations.GetFullbright());
-        this.rend.rend.sharedMaterials[7].SetFloat("_Fullbright", Configurations.GetFullbright());
+        // A global reaches every voxel, entity and particle shader at once, and never changes the material assets
+        Shader.SetGlobalFloat(FULLBRIGHT_ID, Configurations.GetFullbright());
     }
 
     // Moves all entities with SmoothMovement
@@ -586,6 +647,8 @@ public class ChunkLoader : MonoBehaviour
 
         // Animated Objects are referenced by their in-chunk position, so they're registered as soon as the voxels exist
         this.animatedObjects.OnChunkLoaded(chunk);
+        if(this.anchors != null)
+            this.anchors.OnChunkLoaded(chunk);
 
         if(this.vfx.data.ContainsKey(cp))
             this.vfx.RemoveChunk(cp);
@@ -868,6 +931,8 @@ public class ChunkLoader : MonoBehaviour
 
     // Called by the LightingSystem when the light of a chunk is calculated. Chunks waiting for it to build may build now
     public void OnLightReady(ChunkPos pos){
+        RebuildChangedBorders(pos);
+
         if(this.awaitingLight.Count == 0)
             return;
 
@@ -879,6 +944,44 @@ public class ChunkLoader : MonoBehaviour
 
         WakeAwaitingLight(new ChunkPos(pos.x, pos.z, pos.y+1));
         WakeAwaitingLight(new ChunkPos(pos.x, pos.z, pos.y-1));
+    }
+
+    /*
+    Faces take their light from the voxel in front of them, which can be in the next chunk. So once a chunk's light is calculated,
+    the neighbors that copied a part of its border light that changed are rebuilt (without light). LightPropagation already updates
+    a neighbor that light reaches, but not one whose faces lost the light in front of them, like a ceiling over a tunnel that went dark
+    */
+    private void RebuildChangedBorders(ChunkPos pos){
+        Chunk chunk, neighbor;
+        ChunkPos neighborPos;
+        int3 offset;
+        int changed;
+
+        if(!this.chunks.TryGetValue(pos, out chunk))
+            return;
+
+        changed = chunk.UpdateBorderLight();
+
+        if(changed == 0)
+            return;
+
+        for(int i=0; i < ChunkBorderLight.NEIGHBORS.Length; i++){
+            if((changed & (1 << i)) == 0)
+                continue;
+
+            offset = ChunkBorderLight.NEIGHBORS[i];
+            neighborPos = new ChunkPos(pos.x+offset.x, pos.z+offset.z, pos.y+offset.y);
+
+            if(!this.chunks.TryGetValue(neighborPos, out neighbor))
+                continue;
+            // Chunks never built copy the new light in their first build
+            if(!neighbor.drawMain && !neighbor.IsBuilding())
+                continue;
+            if(this.updatePriorityQueue.Contains(neighborPos) || this.updateNoLightPriorityQueue.Contains(neighborPos))
+                continue;
+
+            AddToUpdate(neighborPos, noLight:true);
+        }
     }
 
     private void WakeAwaitingLight(ChunkPos pos){
@@ -1008,6 +1111,7 @@ public class ChunkLoader : MonoBehaviour
 
             chunk = slot.GetChunk();
             slot.ApplyMeshes();
+            RebuildStaleVerticalNeighbors(chunk.pos);
 
             if(slot.IsLoadBuild())
                 chunk.SendLoadEvents(slot.GetLoadCoords(), slot.GetLoadVersion());
@@ -1017,6 +1121,35 @@ public class ChunkLoader : MonoBehaviour
 
             appliedAny = true;
         }
+    }
+
+    /*
+    Vertical neighbors built before this chunk could be part of their snapshot have no faces on their shared border.
+    They are rebuilt once this chunk is built, since by then it's lit and drawable, so their new snapshot includes it
+    */
+    private void RebuildStaleVerticalNeighbors(ChunkPos pos){
+        RebuildIfStale(new ChunkPos(pos.x, pos.z, pos.y+1), -1);
+        RebuildIfStale(new ChunkPos(pos.x, pos.z, pos.y-1), 1);
+    }
+
+    // direction is the side of the neighbor that faces the chunk that was built
+    private void RebuildIfStale(ChunkPos neighbor, int direction){
+        Chunk chunk;
+
+        if(!this.chunks.TryGetValue(neighbor, out chunk))
+            return;
+
+        // Chunks never built will include it in their first snapshot
+        if(!chunk.drawMain && !chunk.IsBuilding())
+            return;
+        if(chunk.HasVerticalSnapshot(direction))
+            return;
+
+        // Queued updates take their snapshot later
+        if(this.updatePriorityQueue.Contains(neighbor) || this.updateNoLightPriorityQueue.Contains(neighbor))
+            return;
+
+        AddToUpdate(neighbor, noLight:true);
     }
 
     private long GetBudgetTicks(float milliseconds){

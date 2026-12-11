@@ -24,6 +24,7 @@ public static class BlockEncyclopediaECS {
 	public static NativeArray<int3> blockTiles; // [tileTop, tileBottom, tileSide]
 	public static NativeArray<Vector3> objectScaling;
 	public static NativeArray<Vector3> hitboxScaling;
+	public static NativeArray<bool> blockNeedRotation;
 	public static NativeArray<bool> objectNeedRotation;
 	public static NativeArray<bool> blockWashable;
 	public static NativeArray<bool> objectWashable;
@@ -33,6 +34,9 @@ public static class BlockEncyclopediaECS {
 	public static NativeArray<byte> objectLuminosity;
 	public static NativeArray<bool> blockDrawLiquid;
 	public static NativeArray<bool> blockLiquid;
+	// Hitbox shapes of blocks (see VoxelShape): blockShapeRange[block] = (first box, amount of boxes) in blockShapeBoxes. 0 boxes is a full block
+	public static NativeArray<int2> blockShapeRange;
+	public static NativeArray<float3x2> blockShapeBoxes;
 
 	static BlockEncyclopediaECS(){ 
 		InitializeNativeStructures();
@@ -60,6 +64,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.blockTiles = new NativeArray<int3>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectScaling = new NativeArray<Vector3>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.hitboxScaling = new NativeArray<Vector3>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);		
+		BlockEncyclopediaECS.blockNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
@@ -67,6 +72,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.objectLuminosity = new NativeArray<byte>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockDrawLiquid = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockLiquid = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
+		BlockEncyclopediaECS.blockShapeRange = new NativeArray<int2>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockAffectLight = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectAffectLight = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		IS_INITIALIZED = true;
@@ -91,6 +97,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.blockTiles.Dispose();
 		BlockEncyclopediaECS.objectScaling.Dispose();
 		BlockEncyclopediaECS.hitboxScaling.Dispose();
+		BlockEncyclopediaECS.blockNeedRotation.Dispose();
 		BlockEncyclopediaECS.objectNeedRotation.Dispose();
 		BlockEncyclopediaECS.blockWashable.Dispose();
 		BlockEncyclopediaECS.objectWashable.Dispose();
@@ -98,6 +105,10 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.objectLuminosity.Dispose();
 		BlockEncyclopediaECS.blockDrawLiquid.Dispose();
 		BlockEncyclopediaECS.blockLiquid.Dispose();
+		BlockEncyclopediaECS.blockShapeRange.Dispose();
+
+		if(BlockEncyclopediaECS.blockShapeBoxes.IsCreated)
+			BlockEncyclopediaECS.blockShapeBoxes.Dispose();
 		BlockEncyclopediaECS.blockAffectLight.Dispose();
 		BlockEncyclopediaECS.objectAffectLight.Dispose();
 

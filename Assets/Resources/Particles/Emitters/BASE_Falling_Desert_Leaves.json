@@ -1,0 +1,48 @@
+/*
+Falling desert leaves: thin, dry leaves that drop from desert and savannah trees and are swept by the dry wind.
+See BASE_Falling_Leaves for the description of every field
+*/
+{
+    "anchor": "BASE_Desert_Leaves",
+    "biomes": [],
+    "minLevel": 1,
+    "maxLevel": 3,
+    "transitionSeconds": 2,
+
+    "particle": {
+        "texture": "Falling_Desert_Leaf",
+        "sheetColumns": 1,
+        "sheetRows": 1,
+        "maxParticles": 51,
+        "rate": 2.05,                                       // Desert trees are sparse and shed rarely
+        "size": [0.12, 0.25],
+        "fallSpeed": [0.8, 1.4],                            // Dry and stiff: falls a bit faster than oak leaves
+        "lifetimeMode": "UNTIL_GROUND",
+        "lifetime": [3, 10],
+        "maxDropScan": 32,
+        "rotationSpeed": [-120, 120],
+        "noiseStrength": 0.45,
+        "noiseFrequency": 0.6,
+        "fadeIn": 0.08,
+        "fadeOut": 0.15
+    },
+
+    "blockVariants": [],
+
+    "wind": {
+        "affectsMovement": true,
+        "movementInfluence": 3.5,
+        "affectsRate": true,
+        "rateAtMaxWind": 2.5,                               // Mostly shed in strong wind
+        "affectsNoise": true,
+        "noiseAtMaxWind": 1.5
+    },
+    "rainRateMultiplier": 1.2,
+
+    "levelModifiers": [
+        {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 77},
+        {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 3.5},
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 102}
+    ]
+}

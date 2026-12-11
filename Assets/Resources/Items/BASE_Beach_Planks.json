@@ -1,0 +1,22 @@
+{
+    "codename": "BASE_Beach_Planks",
+    "name":  "Beach Planks",
+    "memoryType": 1,
+    "stacksize": 50,
+    "hasDurability": false
+}
+--->Behaviours
+{
+    "onCreateAction": "IT_GetItemActionBehaviour",
+    "onUseClient": "IT_PlaceBlockBehaviour"
+}
+--->IT_GetItemActionBehaviour
+{
+    "name": "BASE_BlockPlace"
+}
+--->IT_PlaceBlockBehaviour
+{
+    "blockName": "BASE_Beach_Planks"
+}
+--->Type
+Item

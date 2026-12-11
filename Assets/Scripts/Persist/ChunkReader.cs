@@ -115,6 +115,7 @@ public class ChunkReader{
 
 	private Result Read(Request request){
 		Result result;
+		int blockSize, hpSize, stateSize;
 
 		if(!this.resultPool.TryDequeue(out result))
 			result = new Result();
@@ -131,7 +132,8 @@ public class ChunkReader{
 			file.Seek(request.chunkOffset, SeekOrigin.Begin);
 			ReadFully(file, result.header, RegionFileHandler.chunkHeaderSize);
 
-			result.chunkSize = NetDecoder.ReadInt(result.header, 9) + NetDecoder.ReadInt(result.header, 13) + NetDecoder.ReadInt(result.header, 17);
+			RegionFileHandler.ReadChunkDataSizes(result.header, out blockSize, out hpSize, out stateSize);
+			result.chunkSize = blockSize + hpSize + stateSize;
 
 			if(result.chunkData.Length < result.chunkSize)
 				result.chunkData = new byte[result.chunkSize];

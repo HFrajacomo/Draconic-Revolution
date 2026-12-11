@@ -68,3 +68,14 @@ BASE_Quartz_Ore
 BASE_Quartz_Plain
 BASE_Basalt_Bricks
 BASE_Obsidian
+BASE_Cold_Grass
+BASE_Dry_Grass
+BASE_Beach_Log
+BASE_Beach_Log_Side
+BASE_Beach_Leaves
+BASE_Beach_Planks
+BASE_Desert_Log
+BASE_Desert_Leaves
+BASE_Desert_Planks
+BASE_Grass_Blade
+BASE_Cactus

@@ -11,8 +11,8 @@ using Random = System.Random;
 Region Data File Format (.rdf)
 
 | RDF File                                                                      |
-| Chunk Header (21 bytes)  || Chunk Data (ChunkDimensions*8 bytes)                |
--> | Biome (1 byte) LastDay(4 bytes) LastHour(1 byte) LastMinute(1 byte) LastTick(1 byte) NeedGeneration (1 byte) |     -> | BlockData  (ChunkDimensions*4 bytes) || Metadata (ChunkDimensions*4 bytes) | 
+| Chunk Header (20 bytes)  || Chunk Data (compressed)                             |
+-> | Biome (1 byte) LastDay(4 bytes) LastHour(1 byte) LastMinute(1 byte) LastTick(1 byte) |     -> | BlockData || HPData || StateData |
 -> | BlockDataSize (4 bytes) | HPDataSize (4 bytes) | StateDataSize (4 bytes)
 */
 
@@ -36,6 +36,10 @@ public class RegionFileHandler{
 	// Player Data
 	public Dictionary<ulong, PlayerData> allPlayerData = new Dictionary<ulong, PlayerData>();
 
+	// World Spawn: column where new players spawn (see SpawnFinder)
+	private bool hasWorldSpawn = false;
+	private int2 worldSpawn;
+
 	// Cache Information
 	private byte[] nullMetadata = new byte[]{255,255};
 
@@ -57,7 +61,8 @@ public class RegionFileHandler{
 	private static List<RegionFileHandler> openHandlers = new List<RegionFileHandler>();
 
 	// Sizes
-	public static int chunkHeaderSize = 21; // Size (in bytes) of header
+	public static int chunkHeaderSize = 20; // Size (in bytes) of header
+	private static readonly int HEADER_SIZES_OFFSET = 8; // Position of the compressed data sizes in the header
 	public static int chunkSize = Chunk.chunkWidth * Chunk.chunkWidth * Chunk.chunkDepth * 8; // Size in bytes of Chunk payload
 	public static int pdatEntrySize = 32;
 
@@ -65,8 +70,9 @@ public class RegionFileHandler{
 	private byte[] byteArray = new byte[1];
 	private byte[] intArray = new byte[4];
 	private byte[] timeArray = new byte[7];
+	private byte[] spawnArray = new byte[9];
 	private byte[] indexArray = new byte[16];
-	private byte[] headerBuffer = new byte[21];
+	private byte[] headerBuffer = new byte[RegionFileHandler.chunkHeaderSize];
 	private byte[] nameBuffer = new byte[256];
 	private byte[] chunkBuffer = new byte[Compression.MAX_COMPRESSED_SIZE * 3]; // Compressed blocks, HP and states of a chunk
 	private byte[] playerBuffer = new byte[RegionFileHandler.pdatEntrySize];
@@ -155,6 +161,10 @@ public class RegionFileHandler{
 	WDAT FORMAT
 	SEED(4): int representing seed
 	TIME(7): time data day(4)/hour(1)/minute(1)/tick(1)
+	HASSPAWN(1): 1 if the world spawn was already found
+	SPAWNX(4): int, world X of the world spawn column
+	SPAWNZ(4): int, world Z of the world spawn column
+	Worlds created before the spawn existed (and by CreateWorldFile) only have SEED and TIME
 	*/
 	public void SaveWorld(){
 		intArray[0] = (byte)(this.seed >> 24);
@@ -168,6 +178,12 @@ public class RegionFileHandler{
 		globalTime.TimeHeader(timeArray);
 
 		this.worldFile.Write(timeArray, 0, 7);
+
+		spawnArray[0] = (byte)(this.hasWorldSpawn ? 1 : 0);
+		WriteInt(spawnArray, 1, this.worldSpawn.x);
+		WriteInt(spawnArray, 5, this.worldSpawn.y);
+
+		this.worldFile.Write(spawnArray, 0, 9);
 	}
 
 	// Loads data from WDAT file
@@ -194,6 +210,36 @@ public class RegionFileHandler{
 
 		globalTime.SetTime(timeArray);
 
+		if(this.worldFile.Length - this.worldFile.Position >= 9){
+			this.worldFile.Read(spawnArray, 0, 9);
+
+			this.hasWorldSpawn = spawnArray[0] == 1;
+			this.worldSpawn = new int2(ReadInt(spawnArray, 1), ReadInt(spawnArray, 5));
+		}
+	}
+
+	public bool TryGetWorldSpawn(out int2 spawn){
+		spawn = this.worldSpawn;
+		return this.hasWorldSpawn;
+	}
+
+	// Sets the world spawn column and saves it right away
+	public void SetWorldSpawn(int2 spawn){
+		this.hasWorldSpawn = true;
+		this.worldSpawn = spawn;
+
+		SaveWorld();
+	}
+
+	private void WriteInt(byte[] buffer, int pos, int value){
+		buffer[pos] = (byte)(value >> 24);
+		buffer[pos+1] = (byte)(value >> 16);
+		buffer[pos+2] = (byte)(value >> 8);
+		buffer[pos+3] = (byte)value;
+	}
+
+	private int ReadInt(byte[] buffer, int pos){
+		return (buffer[pos] << 24) | (buffer[pos+1] << 16) | (buffer[pos+2] << 8) | buffer[pos+3];
 	}
 
 	// Saved data to pdat file
@@ -215,7 +261,7 @@ public class RegionFileHandler{
 	// Loads data from PDAT file
 	public PlayerData LoadPlayer(ulong ID){
 		if(!this.allPlayerData.ContainsKey(ID)){
-			this.allPlayerData.Add(ID, new PlayerData(ID, new float3(0, this.cl.GetBlockHeight(new ChunkPos(0,0,ChunkDepthID.SURFACE),0, 0) + Chunk.chunkDepth * (int)ChunkDepthID.SURFACE, 0), new float3(0, 0, 0)));				
+			this.allPlayerData.Add(ID, new PlayerData(ID, this.cl.spawnFinder.GetNewPlayerSpawn(), new float3(0, 0, 0)));
 		}
 
 		return this.allPlayerData[ID];
@@ -305,7 +351,7 @@ public class RegionFileHandler{
 		byteArray[5] = 0;
 		byteArray[6] = 0;
 		byteArray[7] = 0;
-		byteArray[8] = 6;
+		byteArray[8] = TimeOfDay.START_HOUR;
 		byteArray[9] = 0;
 		byteArray[10] = 0;
 
@@ -334,7 +380,6 @@ public class RegionFileHandler{
 	// Loads a chunk information from RDF file using Pallete-based Decompression
 	public void LoadChunk(Chunk c){
 		byte biome=0;
-		byte gen=0;
 		int blockdata=0;
 		int hpdata=0;
 		int statedata=0;
@@ -343,11 +388,10 @@ public class RegionFileHandler{
 		GetCorrectRegion(c.pos);
 
 		ReadHeader(c.pos);
-		InterpretHeader(ref biome, ref gen, ref blockdata, ref hpdata, ref statedata);
+		InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
 
 		c.biome = biome;
 		c.lastVisitedTime = globalTime.DateBytes(timeArray);
-		c.needsGeneration = gen;
 
 		// Blocks, HP and states are stored one after the other
 		this.pool[ConvertToRegion(c.pos)].file.Read(chunkBuffer, 0, blockdata+hpdata+statedata);
@@ -448,17 +492,15 @@ public class RegionFileHandler{
 	// Sets the header information of a chunk read by another stream and returns the sizes of its compressed data
 	public void ApplyHeader(Chunk c, byte[] header, out int blockSize, out int hpSize, out int stateSize){
 		byte biome=0;
-		byte gen=0;
 		int blockdata=0;
 		int hpdata=0;
 		int statedata=0;
 
 		Array.Copy(header, 0, headerBuffer, 0, chunkHeaderSize);
-		InterpretHeader(ref biome, ref gen, ref blockdata, ref hpdata, ref statedata);
+		InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
 
 		c.biome = biome;
 		c.lastVisitedTime = globalTime.DateBytes(timeArray);
-		c.needsGeneration = gen;
 
 		blockSize = blockdata;
 		hpSize = hpdata;
@@ -516,13 +558,12 @@ public class RegionFileHandler{
 		// Reads pre-save size if is already indexed
 		if(isIndexed){
 			byte biome=0;
-			byte gen=0;
 			int blockdata=0;
 			int hpdata=0;
 			int statedata=0;
 
 			ReadHeader(c.pos);
-			InterpretHeader(ref biome, ref gen, ref blockdata, ref hpdata, ref statedata);
+			InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
 			lastKnownSize = chunkHeaderSize + blockdata + hpdata + statedata;
 		}
 
@@ -572,42 +613,31 @@ public class RegionFileHandler{
 	}
 
 	// Interprets header data into ref variables
-	private void InterpretHeader(ref byte biome, ref byte gen, ref int blockdata, ref int hpdata, ref int statedata){
+	private void InterpretHeader(ref byte biome, ref int blockdata, ref int hpdata, ref int statedata){
 		biome = headerBuffer[0];
 
-		timeArray[0] = headerBuffer[1];
-		timeArray[1] = headerBuffer[2];
-		timeArray[2] = headerBuffer[3];
-		timeArray[3] = headerBuffer[4];
-		timeArray[4] = headerBuffer[5];
-		timeArray[5] = headerBuffer[6];
-		timeArray[6] = headerBuffer[7];
+		for(int i=0; i < 7; i++)
+			timeArray[i] = headerBuffer[i+1];
 
-		gen = headerBuffer[8];
+		ReadChunkDataSizes(headerBuffer, out blockdata, out hpdata, out statedata);
+	}
 
-		blockdata = headerBuffer[9];
-		blockdata = blockdata << 8;
-		blockdata += headerBuffer[10];
-		blockdata = blockdata << 8;
-		blockdata += headerBuffer[11];
-		blockdata = blockdata << 8;
-		blockdata += headerBuffer[12];
+	// Reads the sizes of the compressed blocks, HP and states of a chunk from its header
+	public static void ReadChunkDataSizes(byte[] header, out int blockSize, out int hpSize, out int stateSize){
+		blockSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET);
+		hpSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET+4);
+		stateSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET+8);
+	}
 
-		hpdata = headerBuffer[13];
-		hpdata = hpdata << 8;
-		hpdata += headerBuffer[14];
-		hpdata = hpdata << 8;
-		hpdata += headerBuffer[15];
-		hpdata = hpdata << 8;
-		hpdata += headerBuffer[16];
+	private static int ReadHeaderInt(byte[] header, int pos){
+		return (header[pos] << 24) | (header[pos+1] << 16) | (header[pos+2] << 8) | header[pos+3];
+	}
 
-		statedata = headerBuffer[17];
-		statedata = statedata << 8;
-		statedata += headerBuffer[18];
-		statedata = statedata << 8;
-		statedata += headerBuffer[19];
-		statedata = statedata << 8;
-		statedata += headerBuffer[20];
+	private static void WriteHeaderInt(byte[] header, int pos, int value){
+		header[pos] = (byte)(value >> 24);
+		header[pos+1] = (byte)(value >> 16);
+		header[pos+2] = (byte)(value >> 8);
+		header[pos+3] = (byte)value;
 	}
 
 	// Writes Chunk Header to headerBuffer
@@ -620,22 +650,9 @@ public class RegionFileHandler{
 			headerBuffer[i+1] = timeArray[i];
 		}
 
-		headerBuffer[8] = c.needsGeneration;
-
-		headerBuffer[9] = (byte)(blockSize >> 24);
-		headerBuffer[10] = (byte)(blockSize >> 16);
-		headerBuffer[11] = (byte)(blockSize >> 8);
-		headerBuffer[12] = (byte)(blockSize);
-
-		headerBuffer[13] = (byte)(hpSize >> 24);
-		headerBuffer[14] = (byte)(hpSize >> 16);
-		headerBuffer[15] = (byte)(hpSize >> 8);
-		headerBuffer[16] = (byte)(hpSize);
-
-		headerBuffer[17] = (byte)(stateSize >> 24);
-		headerBuffer[18] = (byte)(stateSize >> 16);
-		headerBuffer[19] = (byte)(stateSize >> 8);
-		headerBuffer[20] = (byte)(stateSize);
+		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET, blockSize);
+		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET+4, hpSize);
+		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET+8, stateSize);
 	}
 
 	// Quick Saves a new entry to index file
@@ -677,16 +694,6 @@ public class RegionFileHandler{
 		rfz = Mathf.FloorToInt(pos.z / Constants.CHUNKS_IN_REGION_FILE);
 
 		return new ChunkPos(rfx, rfz, pos.y);		
-	}
-
-	// Gets NeedGeneration byte from Chunk
-	public bool GetsNeedGeneration(ChunkPos pos){
-		FlushPendingSave(pos);
-		ReadHeader(pos);
-
-		if(headerBuffer[8] == 0)
-			return false;
-		return true;
 	}
 
 	// Checks if current chunk should be housed in current RegionFile

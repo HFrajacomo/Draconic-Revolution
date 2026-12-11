@@ -1,0 +1,48 @@
+/*
+Falling beach leaves: frond pieces that drop from palms, buttonwoods and tamarixes and are carried far by the sea wind.
+See BASE_Falling_Leaves for the description of every field
+*/
+{
+    "anchor": "BASE_Beach_Leaves",
+    "biomes": [],
+    "minLevel": 1,
+    "maxLevel": 3,
+    "transitionSeconds": 2,
+
+    "particle": {
+        "texture": "Falling_Beach_Leaf",
+        "sheetColumns": 1,
+        "sheetRows": 1,
+        "maxParticles": 51,
+        "rate": 2.05,                                       // Beach trees are sparse and shed rarely
+        "size": [0.2, 0.35],                                // Bigger pieces of frond
+        "fallSpeed": [0.7, 1.2],
+        "lifetimeMode": "UNTIL_GROUND",
+        "lifetime": [3, 12],
+        "maxDropScan": 32,
+        "rotationSpeed": [-80, 80],
+        "noiseStrength": 0.5,
+        "noiseFrequency": 0.45,
+        "fadeIn": 0.08,
+        "fadeOut": 0.15
+    },
+
+    "blockVariants": [],
+
+    "wind": {
+        "affectsMovement": true,
+        "movementInfluence": 4,                             // Coastal wind carries them further
+        "affectsRate": true,
+        "rateAtMaxWind": 2.5,
+        "affectsNoise": true,
+        "noiseAtMaxWind": 1.6
+    },
+    "rainRateMultiplier": 1.4,
+
+    "levelModifiers": [
+        {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2},
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 77},
+        {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 3.5},
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 102}
+    ]
+}

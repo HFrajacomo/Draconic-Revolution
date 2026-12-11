@@ -8,6 +8,7 @@ Secondary blocks (like leaves) that decay when no main block (like a log) is clo
 	On a DECAY BUD, searches through the connected secondary blocks up to decayDistance steps away
 	The block survives if any of them touches a main block, or a chunk that isn't loaded
 	Otherwise it's removed and sends a DECAY to its neighbors after decayTime ticks
+	Only natural blocks take part: the ones with the first bit of their state on (placed by a player, or the leaves of bushes) never decay and don't pass decays along (see VX_TreeBehaviour.IsNaturalLeaf)
 */
 [Serializable]
 public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
@@ -46,9 +47,12 @@ public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
 		int3 thisPos = new int3(myX, myY, myZ);
 		int3 neighbor;
 		ChunkPos pos;
+		ushort block, state;
 
 		this.reader.Begin(cl);
 
+		if(!this.reader.TryRead(thisPos, out block, out state) || block != this.thisBlockCode || !VX_TreeBehaviour.IsNaturalLeaf(state))
+			return;
 		if(IsSupported(thisPos))
 			return;
 
@@ -92,15 +96,12 @@ public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
 					break;
 				}
 
-				if(state != 0)
-					continue;
-
-				if(block == this.mainBlockCode){
+				if(block == this.mainBlockCode && VX_TreeBehaviour.IsNaturalLog(state)){
 					supported = true;
 					break;
 				}
 
-				if(block == this.thisBlockCode && this.visited.Add(neighbor))
+				if(block == this.thisBlockCode && VX_TreeBehaviour.IsNaturalLeaf(state) && this.visited.Add(neighbor))
 					this.queue.Add(new int4(neighbor, current.w - 1));
 			}
 		}

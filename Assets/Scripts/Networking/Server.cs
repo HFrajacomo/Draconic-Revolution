@@ -1190,6 +1190,14 @@ public class Server {
 		c = this.cl.GetChunk(pos);
 
 		block = c.data.GetCell(x, y, z);
+
+		// Break All (admin option): breaks any block in one hit, indestructible ones included. Air is never broken
+		if(blockDamage == Constants.BREAK_ALL_DAMAGE){
+			if(block != 0)
+				ApplyBreak(pos, x, y, z);
+			return;
+		}
+
 		currentHP = c.metadata.GetHP(x, y, z);
 
 		if(currentHP == 0 || currentHP == ushort.MaxValue){
@@ -1405,8 +1413,9 @@ public class Server {
 		int faceCounter=0;
 
 		foreach(CastCoord c in neighbors){
-			// Ignores void updates
-			if(c.blockY < 0 || c.blockY > Chunk.chunkDepth-1){
+			// Ignores void updates: CastCoord snaps neighbors outside the world onto this voxel
+			if(CastCoord.Eq(c, thisPos)){
+				faceCounter++;
 				continue;
 			}
 

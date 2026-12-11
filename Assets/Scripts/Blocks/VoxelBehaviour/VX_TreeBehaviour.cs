@@ -12,6 +12,7 @@ Breaks the wood of a tree that lost its support when one of its logs is broken
 	or a chunk that isn't loaded, so trees never fall because of what the server can't see
 	Unsupported groups are broken. If more than maxAnalysedBlocks logs need to be scanned, nothing breaks
 	Every leaf touching the broken wood receives a single DECAY, spread between minDecayTime and maxDecayTime ticks
+	Trees without an assignedLeaf (like cacti) skip the leaf decay
 */
 [Serializable]
 public class VX_TreeBehaviour : VoxelBehaviour{
@@ -28,6 +29,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 
 	private ushort assignedLeafCode;
 	private ushort thisCode;
+	private bool hasLeaf;
 
 	// Wood search
 	private VoxelReader_Server reader = new VoxelReader_Server();
@@ -72,7 +74,11 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 
 
 	public override void PostDeserializationSetup(bool isClient){
-		this.assignedLeafCode = VoxelLoader.GetBlockID(assignedLeaf);
+		this.hasLeaf = !string.IsNullOrEmpty(this.assignedLeaf);
+
+		if(this.hasLeaf)
+			this.assignedLeafCode = VoxelLoader.GetBlockID(this.assignedLeaf);
+
 		this.thisCode = VoxelLoader.GetBlockID(thisWood);
 		this.item = ItemLoader.GetCopy(this.droppedItem);
 	}
@@ -216,8 +222,8 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 			if(!this.reader.TryRead(neighbor, out block, out state) || block == 0)
 				continue;
 
-			if(block == this.assignedLeafCode){
-				if(state == 0)
+			if(this.hasLeaf && block == this.assignedLeafCode){
+				if(IsNaturalLeaf(state))
 					this.leaves.Add(neighbor);
 				continue;
 			}
@@ -230,10 +236,13 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 		int3 neighbor;
 		ushort block, state;
 
+		if(!this.hasLeaf)
+			return;
+
 		for(int i=0; i < FACE_OFFSETS.Length; i++){
 			neighbor = origin + FACE_OFFSETS[i];
 
-			if(this.reader.TryRead(neighbor, out block, out state) && block == this.assignedLeafCode && state == 0)
+			if(this.reader.TryRead(neighbor, out block, out state) && block == this.assignedLeafCode && IsNaturalLeaf(state))
 				this.leaves.Add(neighbor);
 		}
 	}
@@ -270,6 +279,19 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 	}
 
 	private bool IsTreeWood(ushort block, ushort state){
-		return block == this.thisCode && state == 0;
+		return block == this.thisCode && IsNaturalLog(state);
+	}
+
+	/*
+	The first bit of the state of the blocks of a tree opts them out of tree felling. Logs and leaves placed by a player have it on, and so do the leaves of bushes.
+	The other bits of a log are its axis (see BlockAxis)
+	*/
+	public static bool IsNaturalLog(ushort state){
+		return (state & 1) == 0;
+	}
+
+	// Leaves with the first bit off belong to a tree: they decay when it falls, or when no natural log is close enough (see VX_UpdateDecaySecondaryBlockBehaviour)
+	public static bool IsNaturalLeaf(ushort state){
+		return (state & 1) == 0;
 	}
 }

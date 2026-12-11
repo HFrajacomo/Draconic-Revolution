@@ -24,6 +24,15 @@ public class ChunkRenderer : MonoBehaviour
 		return materials[(int)ShaderIndex.ANIMATED_OBJECTS];
 	}
 
+	public Material GetWaterMaterial(){
+		Material[] materials = this.rend.sharedMaterials;
+
+		if(materials.Length <= (int)ShaderIndex.WATER)
+			return null;
+
+		return materials[(int)ShaderIndex.WATER];
+	}
+
 	// Materials of the chunk mesh, one per submesh. Extra materials would draw its last submesh again
 	public Material[] GetChunkMaterials(){
 		Material[] materials = this.rend.sharedMaterials;

@@ -159,6 +159,10 @@ public class EntityAction : ClickableSlot {
 		this.connectedStackSlot = connectedStackSlot;
 		this.isItemStack = false;
 	}
+	// Takes the stored data (connection and cooldowns) of the action this one replaces
+	public void CopyMemoryDataFrom(EntityAction other){
+		SetMemoryData(other.connectedToStack, other.currentCooldown, other.totalCooldown, other.connectedStackInventory, other.connectedStackSlot);
+	}
 
 	// Serializes this EntityAction object to send over byte array to Server
 	public int ConvertToMemory(byte[] data, int pos){

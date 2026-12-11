@@ -17,7 +17,9 @@ public class IT_GetItemActionBehaviour : ItemBehaviour {
 	}
 
 	public override EntityAction OnCreateAction(ChunkLoader cl, ItemStack its){
-		this.action.SetItemStack(its);
-		return this.action;
+		// Every action slot gets its own copy, since each one keeps its own item connection and cooldown
+		EntityAction ea = this.action.Copy();
+		ea.SetItemStack(its);
+		return ea;
 	}
 }

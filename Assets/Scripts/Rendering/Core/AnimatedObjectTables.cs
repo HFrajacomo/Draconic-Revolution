@@ -10,7 +10,7 @@ Animations of Object i have the global ids [GetGlobalClip(i, 0), GetGlobalClip(i
 public static class AnimatedObjectTables{
 	private static readonly int CLIPS_ID = Shader.PropertyToID("_AnimatedObjectClips");
 	private static readonly int FRAMES_ID = Shader.PropertyToID("_AnimatedObjectFrames");
-	private static readonly int ROW_SIZE = 16;
+	public static readonly int ROW_SIZE = 16;
 
 	private static bool isCreated = false;
 

@@ -33,6 +33,8 @@ public struct PrepareAssetsJob : IJob{
 	public NativeList<Vector3> hitboxVerts;
 	public NativeList<Vector3> hitboxNormals;
 	public NativeList<int> hitboxTriangles;
+	// x = first raycast triangle of an Object, y = its voxel index. Lets PlayerRaycast find the Object a hitbox triangle belongs to (see Chunk.GetRaycastOwner)
+	public NativeList<int2> hitboxOwners;
 
 	// Animated Objects
 	public NativeList<Vector3> solidHitboxVerts; // Hitboxes of solid Animated Objects, added to the collider by GreedyColliderJob
@@ -188,6 +190,8 @@ public struct PrepareAssetsJob : IJob{
 			currentVertAmount += (vertsOffset[obj+1] - vertsOffset[obj]);
 
 			// Hitbox Triangles
+			hitboxOwners.Add(new int2(hitboxTriangles.Length / 3, voxel));
+
 			for(int triIndex=hitboxTrisOffset[obj]; triIndex < hitboxTrisOffset[obj+1]; triIndex++){
 				hitboxTriangles.Add(loadedHitboxTriangles[triIndex] + hitboxVertAmount);
 			}	
@@ -216,6 +220,8 @@ public struct PrepareAssetsJob : IJob{
 			if(isSolid)
 				solidHitboxVerts.Add(vert);
 		}
+
+		hitboxOwners.Add(new int2(hitboxTriangles.Length / 3, voxel));
 
 		for(int triIndex=hitboxTrisOffset[obj]; triIndex < hitboxTrisOffset[obj+1]; triIndex++){
 			hitboxTriangles.Add(loadedHitboxTriangles[triIndex] + hitboxVertAmount);

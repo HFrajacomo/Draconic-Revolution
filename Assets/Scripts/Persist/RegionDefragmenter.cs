@@ -126,29 +126,7 @@ public class RegionDefragmenter {
 	private int GetChunkDataSize(){
 		int blockdata, hpdata, statedata;
 
-		blockdata = BUFFER[9];
-		blockdata = blockdata << 8;
-		blockdata += BUFFER[10];
-		blockdata = blockdata << 8;
-		blockdata += BUFFER[11];
-		blockdata = blockdata << 8;
-		blockdata += BUFFER[12];
-
-		hpdata = BUFFER[13];
-		hpdata = hpdata << 8;
-		hpdata += BUFFER[14];
-		hpdata = hpdata << 8;
-		hpdata += BUFFER[15];
-		hpdata = hpdata << 8;
-		hpdata += BUFFER[16];
-
-		statedata = BUFFER[17];
-		statedata = statedata << 8;
-		statedata += BUFFER[18];
-		statedata = statedata << 8;
-		statedata += BUFFER[19];
-		statedata = statedata << 8;
-		statedata += BUFFER[20];
+		RegionFileHandler.ReadChunkDataSizes(BUFFER, out blockdata, out hpdata, out statedata);
 
 		return blockdata + hpdata + statedata;
 	}

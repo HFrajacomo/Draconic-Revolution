@@ -1,0 +1,13 @@
+/*
+Beach Leaves Anchor: the undersides of natural palm, buttonwood and tamarix canopies around the camera.
+These trees are small and sparse: a coconut palm exposes ~30 voxels, a date palm ~35 to 70, a buttonwood ~40 and a tamarix ~35
+*/
+{
+    "blocks": ["BASE_Beach_Leaves"],                        // Block codenames watched by this Anchor. Objects can't be Anchors
+    "exposedFace": "DOWN",                                  // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE
+    "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
+    "radius": 32,                                           // Horizontal range around the camera, in blocks (at most 64)
+    "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128)
+    "levels": [55, 410, 920],                             // Two trees are level 1, a scattered group is level 2, a dense grove is level 3
+    "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
+}

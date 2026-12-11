@@ -10,6 +10,10 @@ public static class Configurations
 {
     // Settings
     public static bool FULLBRIGHT = false;
+    // Admin option: every click breaks the block aimed at, indestructible ones included (see Constants.BREAK_ALL_DAMAGE)
+    public static bool BREAK_ALL = false;
+    // Admin option: shows the "Debug" button in Character Creation, which instantly creates a default character and joins the world (see CharacterCreationMenu.CreateDebugCharacter)
+    public static bool DEBUG_MODE = false;
     public static ulong accountID;
     public static int music2DVolume;
     public static int music3DVolume;
@@ -19,6 +23,10 @@ public static class Configurations
     public static int voice3DVolume;
     public static bool subtitlesOn;
     public static int fieldOfView;
+    // "Foliage Distance" Video option, 0 to 100: from 20% to 100% of Render Distance * chunk width, where Foliage stops being drawn (see FoliageRenderer.RefreshDistance)
+    public static int foliageRenderDistance;
+    // "Particles" Video option: whether the Particle Emitters (and the Anchors they listen to) run. Read when a game session starts (see ChunkLoader)
+    public static bool particlesOn;
 
     // Config File
     private static bool firstRun = true;
@@ -33,6 +41,8 @@ public static class Configurations
     private static void Start(){
         Configurations.AddToDictEntry("accountID", DATATYPE.ULONG, (Object)0UL);
         Configurations.AddToDictEntry("fullbright", DATATYPE.BOOL, (Object)false);
+        Configurations.AddToDictEntry("break_all", DATATYPE.BOOL, (Object)false);
+        Configurations.AddToDictEntry("debug_mode", DATATYPE.BOOL, (Object)false);
         Configurations.AddToDictEntry("render_distance", DATATYPE.INT, (Object)5);
         Configurations.AddToDictEntry("2d_music_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("3d_music_volume", DATATYPE.INT, (Object)100);
@@ -42,9 +52,15 @@ public static class Configurations
         Configurations.AddToDictEntry("3d_voice_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("subtitles", DATATYPE.BOOL, (Object)true);
         Configurations.AddToDictEntry("fov", DATATYPE.INT, (Object)60);
+        Configurations.AddToDictEntry("foliage_render_distance", DATATYPE.INT, (Object)50);
+        Configurations.AddToDictEntry("particles", DATATYPE.BOOL, (Object)true);
         Configurations.firstRun = false;
     }
 
+
+    public static void SetFoliageRenderDistance(int percentage){
+        Configurations.foliageRenderDistance = Mathf.Clamp(percentage, 0, 100);
+    }
 
     public static int GetFullbright(){
         if(Configurations.FULLBRIGHT)
@@ -73,6 +89,8 @@ public static class Configurations
         Configurations.file.SetLength(0);
         CreateUlongField("accountID", accountID);
         CreateBoolField("fullbright", FULLBRIGHT);
+        CreateBoolField("break_all", BREAK_ALL);
+        CreateBoolField("debug_mode", DEBUG_MODE);
         CreateIntField("render_distance", World.renderDistance);
         CreateIntField("2d_music_volume", music2DVolume);
         CreateIntField("3d_music_volume", music3DVolume);
@@ -82,6 +100,8 @@ public static class Configurations
         CreateIntField("3d_voice_volume", voice3DVolume);
         CreateBoolField("subtitles", subtitlesOn);
         CreateIntField("fov", fieldOfView);
+        CreateIntField("foliage_render_distance", foliageRenderDistance);
+        CreateBoolField("particles", particlesOn);
 
         Configurations.file.Close();
     }
@@ -164,6 +184,12 @@ public static class Configurations
             case "fullbright":
                 Configurations.FULLBRIGHT = (bool)defaults[entry];
                 break;
+            case "break_all":
+                Configurations.BREAK_ALL = (bool)defaults[entry];
+                break;
+            case "debug_mode":
+                Configurations.DEBUG_MODE = (bool)defaults[entry];
+                break;
             case "render_distance":
                 World.SetRenderDistance((int)defaults[entry]);
                 break;
@@ -191,6 +217,12 @@ public static class Configurations
             case "fov":
                 Configurations.fieldOfView = (int)defaults[entry];
                 break;
+            case "foliage_render_distance":
+                Configurations.SetFoliageRenderDistance((int)defaults[entry]);
+                break;
+            case "particles":
+                Configurations.particlesOn = (bool)defaults[entry];
+                break;
             default:
                 break;
         }
@@ -204,6 +236,12 @@ public static class Configurations
                 break;
             case "fullbright":
                 Configurations.FULLBRIGHT = ReadBoolField(value);
+                break;
+            case "break_all":
+                Configurations.BREAK_ALL = ReadBoolField(value);
+                break;
+            case "debug_mode":
+                Configurations.DEBUG_MODE = ReadBoolField(value);
                 break;
             case "render_distance":
                 World.SetRenderDistance(ReadIntField(value));
@@ -231,6 +269,12 @@ public static class Configurations
                 break;
             case "fov":
                 Configurations.fieldOfView = ReadIntField(value);
+                break;
+            case "foliage_render_distance":
+                Configurations.SetFoliageRenderDistance(ReadIntField(value));
+                break;
+            case "particles":
+                Configurations.particlesOn = ReadBoolField(value);
                 break;
             default:
                 break;

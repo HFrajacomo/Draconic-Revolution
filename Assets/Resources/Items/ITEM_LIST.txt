@@ -72,3 +72,12 @@ BASE_VentusCrystal
 BASE_Bastard_Sword
 BASE_Pickaxe
 BASE_Chest
+BASE_Cold_Grass_Block
+BASE_Dry_Grass_Block
+BASE_Beach_Log
+BASE_Beach_Leaves
+BASE_Beach_Planks
+BASE_Desert_Log
+BASE_Desert_Leaves
+BASE_Desert_Planks
+BASE_Cactus

@@ -92,6 +92,7 @@ public class VoxelLoader : BaseLoader {
 		return GetObject(code).name;
 	}
 	public static ushort GetBlockID(string name){return codenameToBlockID[name];}
+	public static bool HasVoxel(string name){return codenameToBlockID.ContainsKey(name);}
 	public static int GetTextureID(string name){return codenameToTexID[name];}
 
 	// Codes outside of the books (like the ushort.MaxValue/2 error code) have no events
@@ -127,6 +128,10 @@ public class VoxelLoader : BaseLoader {
 		rend.GetComponent<MeshRenderer>().sharedMaterials = materials;
 	}
 
+	// Texture arrays of a shader, indexed by the texture IDs of its voxels. Client only
+	public static Texture2DArray GetTextureArray(ShaderIndex shader){return textureArray[shader];}
+	public static Texture2DArray GetPBRArray(ShaderIndex shader){return pbrArray[shader];}
+
 	public static ushort GetAmountOfBlocks(){return amountOfBlocks;}
 	public static ushort GetAmountOfObjects(){return amountOfObjects;}
 
@@ -141,12 +146,15 @@ public class VoxelLoader : BaseLoader {
             BlockEncyclopediaECS.blockInvisible[i] = blockBook[i].invisible;
             BlockEncyclopediaECS.blockMaterial[i] = blockBook[i].shaderIndex;
             BlockEncyclopediaECS.blockTiles[i] = new int3(blockBook[i].GetTextureTop(), blockBook[i].GetTextureBottom(), blockBook[i].GetTextureSide());
+            BlockEncyclopediaECS.blockNeedRotation[i] = blockBook[i].needsRotation;
             BlockEncyclopediaECS.blockWashable[i] = blockBook[i].washable;
             BlockEncyclopediaECS.blockAffectLight[i] = blockBook[i].affectLight;
             BlockEncyclopediaECS.blockLuminosity[i] = blockBook[i].luminosity;
             BlockEncyclopediaECS.blockDrawLiquid[i] = blockBook[i].drawLiquid;
             BlockEncyclopediaECS.blockLiquid[i] = blockBook[i].liquid;
         }
+
+        VoxelShape.Build(blockBook);
 
         // Loads all object meshes
         for(int i=0; i < objectBook.Length; i++){
@@ -404,7 +412,7 @@ public class VoxelLoader : BaseLoader {
 				if(!foundObjectTextureEntries.Contains(serializedBLO.GetTextureName())){
 					if(serializedBLO.GetTextureName() != "" && serializedBLO.GetTextureName() != null){
 						atlasTextureNames[shader].Add(serializedBLO.GetTextureName());
-						foundBlockTextureEntries.Add(serializedBLO.GetTextureName());
+						foundObjectTextureEntries.Add(serializedBLO.GetTextureName());
 					}
 				}
 

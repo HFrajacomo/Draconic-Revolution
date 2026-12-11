@@ -1,0 +1,13 @@
+/*
+Silverwood Leaves Anchor: the undersides of natural Silverwood canopies around the camera.
+Silverwood trees are rare and stand alone, and a single one exposes ~180 voxels, so one tree is enough for level 1
+*/
+{
+    "blocks": ["BASE_Silverwood_Leaves"],                   // Block codenames watched by this Anchor. Objects can't be Anchors
+    "exposedFace": "DOWN",                                  // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE
+    "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
+    "radius": 32,                                           // Horizontal range around the camera, in blocks (at most 64)
+    "verticalRange": 28,                                    // Vertical half-height of the range, in blocks (at most 128)
+    "levels": [150, 570, 1425],                            // One tree is level 1, a few are level 2, a dense Silverwood grove is level 3
+    "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
+}

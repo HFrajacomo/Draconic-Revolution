@@ -10,7 +10,7 @@ We already defined a chunk as a 16x16 area that encompases all blocks in the Y a
 
 ![](../RepoImages/RegionFile.png)
 
-The first 21 bytes of every entry is a Header for a given chunk. The header has informations such as: chunk biome, last in-game time it was saved, flag that stores whether this chunk was pre-generated or not, and the sizes of the actual variable data inside the body.
+The first 20 bytes of every entry is a Header for a given chunk: `[Biome 1][Last Saved Time 7][BlockSize 4][HPSize 4][StateSize 4]`, which are the chunk biome, the last in-game time it was saved and the sizes of the actual variable data inside the body (`RegionFileHandler.ReadChunkDataSizes`). The image above still shows an older header, which had a pre-generation flag. Chunks are only saved once they're fully generated, so it's gone.
 
 As you can see, Chunk coordinates is not part of the data saved. So how will someone be able to load a specific chunk whenever the game needs it to? Simple, you don't. Not yet, I mean. Consider that we did add the chunk coordinates to the header of every chunk. To find the chunk you were looking for, you would have to read every header of the file, until you find the coordinates you were looking for. That's simply **way too slow!**
 
@@ -50,6 +50,8 @@ Instead of storing every single individual block in memory, **we check if a bloc
 
 The blocks, HP and States of a chunk are compressed (and decompressed) in parallel, straight from the chunk data, and are stored one after the other right after the chunk header.
 
+**Full HP is always `65535` (`ushort.MaxValue`).** Every run costs 4 bytes, so an undamaged chunk must have a single HP value to compress into a single run. Generation starts every chunk at full HP. Structures place full HP too: structure files store it as 0, which `Structure.SetupAfterSerialize` turns into `65535`. Broken and replaced voxels go back to full HP (`VoxelMetadata.Reset`). 0 still reads as full HP, since a voxel at 0 HP breaks, so older saves load normally. `NormalizeHPJob` turns their 0s into `65535` when a chunk is compressed or decompressed, so their chunks shrink the next time they are saved. Before this, every ore vein, patch and tree left 0s among the `65535`s, and HP took about 40% of every chunk. The same compression is used to send chunks to the clients, so this also applies to the network.
+
 ## Write-Behind Saving
 
 Saving a chunk (`RegionFileHandler.SaveChunk`) doesn't write it to disk right away. The chunk is queued and the Server writes queued chunks every tick, under the `SERVER_CHUNK_SAVE_BUDGET_MS` time budget. A chunk saved many times before being written is only written once, with its latest data, since it's only compressed when written.
@@ -68,7 +70,7 @@ Chunks are read from disk by the `ChunkReader`, a background thread, so loading 
 
 1. The main thread finds where the chunk and its entities are stored (the Index Files are in memory) and queues a read request. Queued saves of that chunk are written first, so the read gets its latest data.
 2. The `ChunkReader` reads the chunk header, its compressed data and its entity data with its own read-only file streams. Region files are opened with `FileShare.Read` so both can be open at the same time.
-3. The main thread decompresses the chunk, recreates its entities and sends it to the clients waiting for it. Pre-generated chunks go to generation instead.
+3. The main thread decompresses the chunk, recreates its entities and sends it to the clients waiting for it.
 
 While a chunk is being read, its queued saves are held back, since saving it may move it to another position of the file. At most `SERVER_MAX_PENDING_READS` chunks are read at the same time. Reads requested in a tick are usually finished and loaded in that same tick, within the load time budget.
 
@@ -84,6 +86,18 @@ Each container has its own entry, so it can be found with the ChunkPos and the p
 - Containers are written as soon as a change is applied, so they don't need to be flushed when the Server closes.
 
 Index files of Regions are read and written in batches, so a Region can have any amount of entries.
+
+## World Data File
+
+Every world has a **World Data File (world.wdat)** with its seed, the in-game time and the **world spawn**:
+
+`[Seed 4][Day 4][Hour 1][Minute 1][Tick 1][HasSpawn 1][SpawnX 4][SpawnZ 4]`
+
+Worlds created by the menu (`CreateWorldFile`) and worlds saved before the world spawn existed only have the seed and the time, and get the rest the next time the file is saved.
+
+The world spawn is the Surface voxel column where players spawn the first time they join the world. It's found by the `SpawnFinder` when the first new player joins: the closest column to the world origin, within `SPAWN_SEARCH_RADIUS` blocks, whose top is solid ground. Air and voxels that don't add to the collider (grass, flowers, leaves) are skipped, a liquid rejects the column and the first voxel that adds to the collider is its ground. Chunks that weren't generated are only generated for the search if their predicted terrain (`WorldGenerator.PredictSurfaceHeightMap`) has dry land, or if their biomes can freeze the sea (`WorldGenerator.CanCoverSea`), so oceans aren't generated just to be checked.
+
+The world spawn is checked again whenever a new player is created, and searched again if it stopped being solid ground (flooded or dug out). If no column is found, players spawn over the topmost voxel of the world origin and nothing is saved.
 
 # Congratulations
 

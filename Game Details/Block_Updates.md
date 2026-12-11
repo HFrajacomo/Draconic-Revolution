@@ -86,6 +86,7 @@ Breaking a log (`VX_TreeBehaviour`) makes every log that lost its support fall:
  - Each group of logs that touched the broken one is searched breadth-first, looking down first. A group is supported if it touches any other solid block or a chunk that isn't loaded, so trees never fall because of what the server can't see. Unsupported groups break at once and drop their wood.
  - Searches use `VoxelReader_Server`, which reads voxels by world coordinates without allocating and caches the last chunk used, so they cost one step per log. If more than `maxAnalysedBlocks` (in the log's JSON) logs need to be scanned, nothing breaks.
  - Blocks around the fallen wood get a BREAK, but every leaf touching it gets a single DECAY spread between `minDecayTime` and `maxDecayTime` ticks, so the leaves of a big tree don't all run their searches in the same frame. Changed chunks are saved and sent to players through the BUDScheduler.
+ - A tree may have no `assignedLeaf` (like the Cactus). Its felling works the same way, but skips the leaves: blocks around the fallen wood all get a BREAK.
 
 Leaves (`VX_UpdateDecaySecondaryBlockBehaviour`) decay on a DECAY if no log of their tree is reachable through `decayDistance` connected leaves (chunks that aren't loaded count as reachable). A decayed leaf sends a DECAY to its neighbors after `decayTime` ticks, so a whole crown decays gradually.
 

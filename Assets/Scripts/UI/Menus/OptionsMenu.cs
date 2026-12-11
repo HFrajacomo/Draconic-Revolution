@@ -33,6 +33,8 @@ public class OptionsMenu : Menu
 	[Header("Video Tab")]
 	public Slider renderDistance_slider;
 	public Slider fov_slider;
+	public Slider foliageDistance_slider;
+	public Toggle particles_toggle;
 
 	[Header("Audio Tab")]
 	public Slider music2D_slider;
@@ -44,6 +46,8 @@ public class OptionsMenu : Menu
 
 	[Header("Admin Tab")]
 	public Toggle fullbright_toggle;
+	public Toggle breakAll_toggle;
+	public Toggle debugMode_toggle;
 
 	[Header("Other")]
 	// Materials
@@ -88,6 +92,9 @@ public class OptionsMenu : Menu
 		this.accountID_field.GetComponent<Image>().material = ifMat;
 		this.subtitles_toggle.GetComponent<Image>().material = tgMat;
 		this.fullbright_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+		this.breakAll_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+		this.debugMode_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+		this.particles_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 
 		// Set validations
         this.accountID_field.onValidateInput += ValidateAccountID;
@@ -106,12 +113,19 @@ public class OptionsMenu : Menu
 		this.voice2D_slider.value = Configurations.voice2DVolume;
 		this.voice3D_slider.value = Configurations.voice3DVolume;
 		this.fov_slider.value = Configurations.fieldOfView;
+		this.foliageDistance_slider.value = Configurations.foliageRenderDistance;
 
 		// Refresh Shader
 		this.subtitles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.subtitlesOn);
 		this.fullbright_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.FULLBRIGHT);
+		this.breakAll_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.BREAK_ALL);
+		this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
+		this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
 
 		this.fullbright_toggle.isOn = Configurations.FULLBRIGHT;
+		this.breakAll_toggle.isOn = Configurations.BREAK_ALL;
+		this.debugMode_toggle.isOn = Configurations.DEBUG_MODE;
+		this.particles_toggle.isOn = Configurations.particlesOn;
 		this.subtitles_toggle.isOn = Configurations.subtitlesOn;
 
 		INIT = true;
@@ -140,6 +154,24 @@ public class OptionsMenu : Menu
 		if(INIT){
 			Configurations.FULLBRIGHT = !Configurations.FULLBRIGHT;
 			this.fullbright_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.FULLBRIGHT);
+		}
+	}
+	public void ToggleParticles(){
+		if(INIT){
+			Configurations.particlesOn = !Configurations.particlesOn;
+			this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
+		}
+	}
+	public void ToggleBreakAll(){
+		if(INIT){
+			Configurations.BREAK_ALL = !Configurations.BREAK_ALL;
+			this.breakAll_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.BREAK_ALL);
+		}
+	}
+	public void ToggleDebugMode(){
+		if(INIT){
+			Configurations.DEBUG_MODE = !Configurations.DEBUG_MODE;
+			this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
 		}
 	}
 

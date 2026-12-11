@@ -1,0 +1,28 @@
+/*
+Sky Capture, GPU side (see SkyDiagnostics and SkyProbeCapturePass). Debug Mode only: runs once per frame while an F8 capture is recording.
+Copies what HDRP actually lights the frame with into _SkyCaptureOutput, so it can be read back and compared with the CPU ambient probe:
+ - [0..6]: HDRP's GPU ambient probe (_AmbientProbeData, 7 packed float4). With the Light Probe System on Adaptive Probe Volumes and no
+   baked APV data, every non-lightmapped pixel takes its ambient light from it
+ - [7]: the sky reflection (_SkyTexture, slice 0 = GGX) looking straight up
+ - [8]: the sky reflection looking at the horizon
+*/
+#pragma kernel CSMain
+
+// Mip of _SkyTexture sampled for [7] and [8]. A mid mip averages a wide area of the sky, so the clouds' motion barely changes it
+#define SKY_SAMPLE_MIP 3
+
+// Bound globally by HDRP (SkyManager.UpdateEnvironment)
+StructuredBuffer<float4> _AmbientProbeData;
+TextureCubeArray<float4> _SkyTexture;
+SamplerState s_linear_clamp_sampler;
+
+RWStructuredBuffer<float4> _SkyCaptureOutput;
+
+[numthreads(1,1,1)]
+void CSMain(uint3 id : SV_DispatchThreadID){
+	for(uint i = 0; i < 7; i++)
+		_SkyCaptureOutput[i] = _AmbientProbeData[i];
+
+	_SkyCaptureOutput[7] = _SkyTexture.SampleLevel(s_linear_clamp_sampler, float4(0, 1, 0, 0), SKY_SAMPLE_MIP);
+	_SkyCaptureOutput[8] = _SkyTexture.SampleLevel(s_linear_clamp_sampler, float4(1, 0, 0, 0), SKY_SAMPLE_MIP);
+}

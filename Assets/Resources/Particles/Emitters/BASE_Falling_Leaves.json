@@ -1,0 +1,49 @@
+/*
+Falling leaves: oak and beech leaves that drop from the underside of canopies near the camera and fade when they reach the ground.
+Registered in EMITTER_LIST. "particle" holds the parameters of minLevel, and levelModifiers change them for one level each, on top of "particle".
+Ranges are [min, max]. Colors are [r, g, b] or [r, g, b, a] from 0 to 1
+*/
+{
+    "anchor": "BASE_Leaves",                                // Anchor this emitter listens to
+    "biomes": [],                                           // BIOME_LIST codenames it triggers in. Empty for every biome
+    "minLevel": 1,                                          // Anchor levels this emitter is active in
+    "maxLevel": 3,
+    "transitionSeconds": 2,                                 // How long its parameters ease when the level changes or it stops
+
+    "particle": {
+        "texture": "Falling_Leaf",                          // Texture in Resources/Particles/Textures/, drawn with a copy of the shared ParticleBase material
+        "sheetColumns": 1,                                  // Texture sheet: each row is a variant (see blockVariants), each column a random look of that variant
+        "sheetRows": 1,
+        "maxParticles": 102,                                // Particles alive at once
+        "rate": 3.84,                                       // Particles per second
+        "size": [0.15, 0.3],                                // In blocks
+        "fallSpeed": [0.6, 1.2],                            // In blocks per second
+        "lifetimeMode": "UNTIL_GROUND",                     // FIXED: a random lifetime. UNTIL_GROUND: lives until it reaches the ground below its voxel
+        "lifetime": [3, 12],                                // In seconds. UNTIL_GROUND only uses the max, as a cap
+        "maxDropScan": 32,                                  // Blocks searched below the voxel for the ground (UNTIL_GROUND)
+        "rotationSpeed": [-90, 90],                         // In degrees per second
+        "noiseStrength": 0.6,                               // Fluttering
+        "noiseFrequency": 0.5,
+        "fadeIn": 0.08,                                     // Fraction of the lifetime spent fading in
+        "fadeOut": 0.15                                     // Fraction of the lifetime spent fading out
+    },
+
+    "blockVariants": [],                                    // Sheet row and tint of the particles of each block. Blocks without one use row 0 and no tint
+
+    "wind": {
+        "affectsMovement": true,                            // Whether the wind pushes the particles
+        "movementInfluence": 3,                             // Horizontal speed at full wind, in blocks per second
+        "affectsRate": true,                                // Whether the wind spawns more particles
+        "rateAtMaxWind": 2,                                 // Rate multiplier at full wind
+        "affectsNoise": true,                               // Whether the wind makes them flutter more
+        "noiseAtMaxWind": 1.5                               // Noise strength multiplier at full wind
+    },
+    "rainRateMultiplier": 1.4,                              // Rate multiplier at full rain
+
+    "levelModifiers": [                                     // parameter: RATE, MAX_PARTICLES, SIZE, FALL_SPEED, LIFETIME, ROTATION_SPEED, NOISE_STRENGTH, NOISE_FREQUENCY, WIND_INFLUENCE, WIND_RATE, WIND_NOISE, RAIN_RATE
+        {"level": 2, "parameter": "RATE",          "operation": "MULTIPLY", "value": 2.5},  // operation: SET, ADD or MULTIPLY
+        {"level": 2, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 128},
+        {"level": 3, "parameter": "RATE",          "operation": "MULTIPLY", "value": 5},
+        {"level": 3, "parameter": "MAX_PARTICLES", "operation": "SET",      "value": 154}
+    ]
+}

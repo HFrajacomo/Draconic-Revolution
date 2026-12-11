@@ -21,6 +21,8 @@ public struct MergeChunkMeshJob : IJob{
 	public NativeArray<ushort> state;
 	[ReadOnly]
 	public NativeArray<int3> blockTiles;
+	[ReadOnly]
+	public NativeArray<bool> blockNeedRotation;
 
 	// Objects
 	public NativeList<int3> loadAssetList;
@@ -29,10 +31,13 @@ public struct MergeChunkMeshJob : IJob{
 	// Collidable faces, indexed by direction*VOXEL_COUNT + voxel index. Merged into the collider by GreedyColliderJob
 	public NativeBitArray colliderFaces;
 
+	// Foliage blocks, uploaded to the FoliageRenderer (see FoliageInstance)
+	public NativeList<uint2> foliage;
+
 	// Rendering Primitives
 	public NativeList<Vector3> verts;
 	public NativeList<Vector3> UVs;
-	public NativeList<Vector4> lightUV; // w = 1 + damage decal code of Objects (see DamageDecal)
+	public NativeList<Vector4> lightUV; // w = 1 + damage decal code of Objects (see DamageDecal), or the wind weight of leaf faces (1 sways, 0 still)
 	public NativeList<Vector3> normals;
 	public NativeList<Vector4> tangents;
 
@@ -84,6 +89,8 @@ public struct MergeChunkMeshJob : IJob{
 					WriteFace(record);
 				else if(record.kind == MeshRecord.DECAL)
 					BuildDecal(record.x, record.y, record.z, record.dir, record.decal);
+				else if(record.kind == MeshRecord.FOLIAGE)
+					foliage.Add(FoliageInstance.Pack(record.x, record.y, record.z, blockTiles[record.block].x, record.natural, record.extra, record.dampness));
 				else
 					loadAssetList.Add(new int3(record.x, record.y, record.z));
 			}
@@ -112,14 +119,24 @@ public struct MergeChunkMeshJob : IJob{
 		int dir = record.dir;
 		ShaderIndex renderThread = (ShaderIndex)record.material;
 		Vector3 position = new Vector3(x, y+(pos.y*Chunk.chunkDepth), z);
+		bool turned = false;
 
 		if(renderThread == ShaderIndex.WATER || renderThread == ShaderIndex.LAVA){
 			BuildChunkJob.VertsByState(cacheCubeVert, dir, state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z], position);
 			LiquidTexture(cacheCubeUV, x, z);
+
+			if(record.floor != 0)
+				ClipLiquidFace(cacheCubeVert, record.floor, position.y - 0.5f);
 		}
 		else{
 			BuildChunkJob.faceVertices(cacheCubeVert, dir, 0.5f, position);
-			AddTexture(cacheCubeUV, dir, record.block);
+			int axis = BlockAxis.Y;
+
+			if(blockNeedRotation[record.block])
+				axis = BlockAxis.GetAxis(state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z]);
+
+			turned = IsTurned(dir, axis);
+			AddTexture(cacheCubeUV, dir, record.block, axis, turned);
 		}
 
 		if(renderThread == ShaderIndex.OPAQUE || renderThread == ShaderIndex.ICE)
@@ -138,13 +155,14 @@ public struct MergeChunkMeshJob : IJob{
 
 		UVs.AddRange(cacheCubeUV);
 
+		// w is the wind weight of leaf faces: 0 keeps corners that touch other blocks still (see BuildChunkJob.PinnedCorners)
 		for(int i=0; i < 4; i++)
-			extraUV[i] = new Vector4(MeshRecord.Unpack(record.natural, i), MeshRecord.Unpack(record.extra, i), record.dampness, 1f);
+			extraUV[i] = new Vector4(MeshRecord.Unpack(record.natural, i), MeshRecord.Unpack(record.extra, i), record.dampness, ((record.pinned >> i) & 1) != 0 ? 0f : 1f);
 		lightUV.AddRange(extraUV);
 
 		normals.AddRange(cacheCubeNormal);
 
-		CalculateTangent(cacheCubeTangent, dir);
+		CalculateTangent(cacheCubeTangent, dir, turned);
 		tangents.AddRange(cacheCubeTangent);
 
 		switch(renderThread){
@@ -220,16 +238,47 @@ public struct MergeChunkMeshJob : IJob{
 		decalUVs.Add(new Vector2(xMin + xSize, 0));
 	}
 
+	// Direction a face of a rotated block would have if the block was pointing up. Only tells top, bottom and sides apart
+	private int GetTextureDirection(int dir, int axis){
+		if(axis == BlockAxis.Y)
+			return dir;
+		if(dir == (axis == BlockAxis.X ? 1 : 0))
+			return 4;
+		if(dir == (axis == BlockAxis.X ? 3 : 2))
+			return 5;
+
+		return 0;
+	}
+
+	// Side textures go up along V. Faces whose U runs along the axis of the block need their texture turned by 90 degrees
+	private bool IsTurned(int dir, int axis){
+		if(axis == BlockAxis.X)
+			return dir != 1 && dir != 3;
+		if(axis == BlockAxis.Z)
+			return dir == 1 || dir == 3;
+
+		return false;
+	}
+
 	// Sets UV mapping for a direction
-	private void AddTexture(NativeArray<Vector3> array, int dir, ushort blockCode){
+	private void AddTexture(NativeArray<Vector3> array, int dir, ushort blockCode, int axis, bool turned){
+		int textureDir = GetTextureDirection(dir, axis);
 		int textureID;
 
-		if(dir == 4)
+		if(textureDir == 4)
 			textureID = blockTiles[blockCode].x;
-		else if(dir == 5)
+		else if(textureDir == 5)
 			textureID = blockTiles[blockCode].y;
 		else
 			textureID = blockTiles[blockCode].z;
+
+		if(turned){
+			array[0] = new Vector3(1, 1, textureID);
+			array[1] = new Vector3(1, 0, textureID);
+			array[2] = new Vector3(0, 0, textureID);
+			array[3] = new Vector3(0, 1, textureID);
+			return;
+		}
 
 		array[0] = new Vector3(0, 1, textureID);
 		array[1] = new Vector3(1, 1, textureID);
@@ -238,6 +287,39 @@ public struct MergeChunkMeshJob : IJob{
 	}
 
 	// Gets UV Map for Liquid blocks
+	/*
+	Cuts a liquid side face down to the part above the surface of the same liquid next to it (see BuildChunkJob.LiquidFaceFloor).
+	Vertices 0 and 1 are the top corners, vertex 3 is below vertex 0 and vertex 2 is below vertex 1. floor has the other surface's height under
+	corners 0 and 1, in quarters of a block above bottom.
+	When the face is above the other surface at both corners, the bottom vertices move up to that surface.
+	When the edges cross (the face is above at one corner only), the visible part is a triangle that ends where both edges meet.
+	The other corner's 2 vertices both move to that point, so the face keeps its 4 vertices and its winding
+	*/
+	private void ClipLiquidFace(NativeArray<Vector3> v, byte floor, float bottom){
+		float floor0 = bottom + (floor & 0x0F) * 0.25f;
+		float floor1 = bottom + (floor >> 4) * 0.25f;
+		float above0 = v[0].y - floor0;
+		float above1 = v[1].y - floor1;
+		Vector3 cross;
+
+		if(above0 > 0f && above1 > 0f){
+			v[3] = new Vector3(v[3].x, floor0, v[3].z);
+			v[2] = new Vector3(v[2].x, floor1, v[2].z);
+		}
+		else if(above0 > 0f){
+			cross = Vector3.Lerp(v[0], v[1], above0 / (above0 - above1));
+			v[3] = new Vector3(v[3].x, floor0, v[3].z);
+			v[1] = cross;
+			v[2] = cross;
+		}
+		else if(above1 > 0f){
+			cross = Vector3.Lerp(v[0], v[1], above0 / (above0 - above1));
+			v[2] = new Vector3(v[2].x, floor1, v[2].z);
+			v[0] = cross;
+			v[3] = cross;
+		}
+	}
+
 	private void LiquidTexture(NativeArray<Vector3> array, int x, int z){
 		int size = Chunk.chunkWidth;
 		float tileSize = 1f/size;
@@ -270,10 +352,19 @@ public struct MergeChunkMeshJob : IJob{
 		normals[3] = normal;
 	}
 
-	private void CalculateTangent(NativeArray<Vector4> tangents, int dir){
+	// Follows the U direction of the texture. Turned textures have it where V was
+	private void CalculateTangent(NativeArray<Vector4> tangents, int dir, bool turned){
 		Vector4 tangent;
 
-		if(dir == 0)
+		if(turned){
+			if(dir == 4)
+				tangent = new Vector4(0, 0, -1, -1);
+			else if(dir == 5)
+				tangent = new Vector4(0, 0, 1, -1);
+			else
+				tangent = new Vector4(0, 1, 0, -1);
+		}
+		else if(dir == 0)
 			tangent = new Vector4(-1, 0, 0, -1);
 		else if(dir == 1)
 			tangent = new Vector4(0, 0, 1, -1);

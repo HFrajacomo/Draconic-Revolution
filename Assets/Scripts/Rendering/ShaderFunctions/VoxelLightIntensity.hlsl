@@ -18,6 +18,8 @@ float4 _VoxelShaftLight;
 float4 _VoxelShaftDirection;
 // Set by AmbientHandler from the Ambience Preset. Shaft Ambient: rgb = brightness (nits) of the sky's ambient light that comes down shafts. It lights every face by its Natural Light
 float4 _VoxelShaftAmbient;
+// Set by ChunkLoader from Configurations (the Fullbright option). 1 = every surface is lit as if its natural and extra light were level 15
+float _VoxelFullbright;
 
 static const float VOXEL_LIGHT_DEFAULT_FALLOFF = 0.8;
 static const float DARK_ADAPTATION_EDGE_ON = 0.35;
@@ -100,7 +102,13 @@ float3 GetShaftLight(float3 fragPos, float naturalLight){
 // Inside caves, unlit surfaces near the camera also get Dark Adaptation, so a very dark outline of the cave is visible
 // Every surface also glows by the ambience's _VoxelLightAmbient, so faces no light reaches are not pitch black
 // Underground, surfaces that see the sky through a shaft are also lit by the Shaft Light, and every face reached by Natural Light by the Shaft Ambient
+// Fullbright treats every surface as natural and extra level 15: the Extra Light emission lights it even where the ambience gives no light (caves)
 void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 albedo, out float albedoMask, out float3 extraEmission, out float skyOcclusion){
+    if(_VoxelFullbright > 0.5){
+        natural = 1;
+        extra = 1;
+    }
+
     float extraLight = VoxelLightCurve(max(extra, GetMovingVoxelLight(fragPos)));
     float naturalLight = VoxelLightCurve(natural);
     float floorRoot = sqrt(saturate(_VoxelLightFloor));
@@ -112,14 +120,62 @@ void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 al
     extraEmission = albedo * (extraLight * _ExtraLightIntensity + darkness * GetDarkAdaptation(fragPos) + _VoxelLightAmbient + shaftLight);
 }
 
+/*
+Ambient light of the sky for the Override Baked GI of the opaque voxel graphs (Baked GI and Baked Back GI blocks).
+Reads HDRP's GPU ambient probe (_AmbientProbeData), which HDRP computes from the sky every frame and Unity's legacy environment never touches.
+Why the graphs override Baked GI: with the Light Probe System on Adaptive Probe Volumes (which stopped the sky flicker of standalone builds),
+Deferred only keeps a material's Ambient Occlusion on pixels without emission. The voxel shaders gate the sky ambient through AO (skyOcclusion)
+and emit in caves, so caves got the full sky ambient. Overriding Baked GI marks the pixel as lightmapped, so HDRP stores ambient * AO in the
+GBuffer as it did before APV. normalWS is the normal-mapped normal; the back GI (transmission) uses the flipped one, like HDRP's APV fallback.
+The SH is evaluated here instead of through SampleSH9, so it doesn't depend on SphericalHarmonics.hlsl being included in every pass
+*/
+float3 EvaluateVoxelAmbientProbe(float3 n){
+#if defined(AMBIENT_PROBE_BUFFER) && !defined(SHADERGRAPH_PREVIEW)
+    float4 vA = float4(n, 1);
+    float4 vB = n.xyzz * n.yzzx;
+    float vC = n.x * n.x - n.y * n.y;
+
+    float3 result;
+    result.r = dot(_AmbientProbeData[0], vA) + dot(_AmbientProbeData[3], vB);
+    result.g = dot(_AmbientProbeData[1], vA) + dot(_AmbientProbeData[4], vB);
+    result.b = dot(_AmbientProbeData[2], vA) + dot(_AmbientProbeData[5], vB);
+    result += _AmbientProbeData[6].rgb * vC;
+
+    return result;
+#else
+    return float3(0, 0, 0);
+#endif
+}
+
+void VoxelAmbientGI_float(float3 normalWS, out float3 bakedGI, out float3 backBakedGI){
+    float3 n = normalWS * rsqrt(max(dot(normalWS, normalWS), 1e-6));
+
+    bakedGI = EvaluateVoxelAmbientProbe(n);
+    backBakedGI = EvaluateVoxelAmbientProbe(-n);
+}
+
 // Ground Emission: up-facing blocks glow by their natural light (multiplied by _SkyLightMultiplier in the graph).
 // Goes through the same curve, so dim cave floors barely glow
 void VoxelLightGround_float(float natural, out float groundLight){
-    groundLight = VoxelLightCurve(natural);
+    groundLight = _VoxelFullbright > 0.5 ? 1 : VoxelLightCurve(natural);
 }
 // Same as VoxelLightShade, reading the raw Light UV of chunk meshes (x = natural level, y = extra level)
 void VoxelLightShadeUV_float(float4 lightUV, float3 fragPos, float3 albedo, out float albedoMask, out float3 extraEmission, out float skyOcclusion){
     VoxelLightShade_float(lightUV.x / 15, (lightUV.y - 1) / 15, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
+}
+
+// Particles (ParticleLit graph): the voxel light of their spawn point comes in TEXCOORD0.zw (natural, extra), mapped like
+// _EntityLightNatural and _EntityLightExtra (see ParticleEmissionHandler.GetVoxelLight). TEXCOORD0.xy is the texture sheet UV.
+// The texture is tinted and faded by the vertex color (block variant tint and color over lifetime).
+// normalWS faces up, like the top of a block, so camera-facing particles are lit the same from every view angle
+void VoxelLightShadeParticle_float(float4 uv0, float4 texColor, float4 vertexColor, float3 fragPos, out float3 baseColor, out float alpha, out float3 extraEmission, out float skyOcclusion, out float3 normalWS){
+    float3 albedo = texColor.rgb * vertexColor.rgb;
+    float albedoMask;
+
+    VoxelLightShade_float(uv0.z, uv0.w, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
+    baseColor = albedo * albedoMask;
+    alpha = texColor.a * vertexColor.a;
+    normalWS = float3(0, 1, 0);
 }
 
 #endif

@@ -56,7 +56,7 @@ Most chunks have the same HP in every voxel, and many have the same State in eve
 
 ## Parallel World Generation (CPU)
 
-The Server generates chunks in batches of `SERVER_GENERATION_BATCH`, each in its own `GenerationSlot` of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains of a batch run in parallel. Structures can reach neighboring chunks, so chunks are finished one at a time, in the order they were requested, which gives the same result as generating them one by one.
+The Server generates chunks in batches of `SERVER_GENERATION_BATCH`. The terrain of the batch and of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
 
 Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background and chunk reads happen in a background thread (see *World_Save.md*).
 
@@ -85,6 +85,30 @@ Although converting to IL2CPP makes everything way faster, build time and poor U
 Be aware that Unity won't be capable of using every single lib or dll the underlying C language uses. Normally, Unity Documentation says that PInvoking is the way to go, but PInvoking didn't work for me in ANY case. PInvoking is difficult to set up and requires some advanced C# knowledge. If you are interested in switching to IL2CPP, be aware that you must have to find a workaround to half of System libraries.
 
 \*PInvoking = Building manual support for underlying dll/syscall imports inside C# code.
+
+# GPU Hangs (TDR)
+
+A GPU hang looks like a crash with no error: builds die, and the Editor freezes and closes without a log or exception. This is Windows' TDR (Timeout Detection and Recovery). When the GPU takes more than about 2 seconds on a command, Windows resets the driver and the game loses its graphics device. C# and Burst code never throw in this case, so the cause has to be found with GPU tools.
+
+**How to recognize it**
+- `Player.log` or the crash copy in `%LOCALAPPDATA%\Temp\Miraboa Studios\Draconic Revolution\Crashes\` has `Device removed reason (887a0006)` (`DXGI_ERROR_DEVICE_HUNG`), and the stack trace ends inside the GPU driver (`nvwgf2umx.dll` on NVIDIA).
+- The Windows Event Viewer has `nvlddmkm` errors (System log) and `LiveKernelEvent` 141 reports (Application log) at the time of the crash.
+- The first D3D12 call that fails is usually unrelated to the cause, like a buffer creation. It's just the first call made after the device was lost.
+
+**How to find the cause**
+1. **Breadcrumbs:** install the optional Windows feature "Graphics Tools". From an admin terminal, register the game with `d3dconfig apps --add "Draconic Revolution.exe"` (D3DConfig settings only affect registered apps; add `Unity.exe` to debug the Editor), then run `d3dconfig dred --force-on-all`, which turns on auto-breadcrumbs, breadcrumb contexts, page faults and DRED data in Windows crash dumps (`d3dconfig dred --help` lists every option).
+   DRED keeps its data in the heap of the process, which minidumps (Unity's `crash.dmp`, and the default Windows dump) don't have. So also make Windows write full dumps of the game: `reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Draconic Revolution.exe" /v DumpType /t REG_DWORD /d 2 /f` (dumps go to `%LOCALAPPDATA%\CrashDumps`, a few GB each).
+   Reproduce the crash and open the full dump in WinDbg. Load Microsoft's DRED script (`D3DDred-WinDbg/D3DDred.js` from the `microsoft/DirectX-Debugging-Tools` GitHub repository) with `.scriptload <path>\D3DDred.js`, then run `!d3ddred`. `dx -r2 @$d3ddred().AutoBreadcrumbNodes[0].OutstandingOps` shows the render operations the GPU hadn't finished. On NVIDIA GPUs, *Nsight Aftermath Monitor* gives the same information, including the shader. Afterwards, run `d3dconfig dred --force-sys-controlled-all` and delete that `LocalDumps` key to turn it all back off.
+2. **A/B runs:** run the same build with `-force-gfx-direct` (no Graphics Jobs), with `-force-d3d11`, and with a lower `render_distance` in `config.cfg`. Write down which runs still crash.
+
+The local Server runs headless (`-batchmode -nographics`, see *Networking.md*), so it never holds a graphics device of its own. Any GPU hang comes from the Client.
+
+**Known cause: split graphics jobs.** On Unity 6000.0.25f1 (D3D12, NVIDIA RTX 3070), the Client hung the GPU within seconds to minutes of streaming new chunks, and the Editor froze the same way. A/B runs confirmed the cause:
+- Default mode, Graphics Jobs on in Split mode (`kGfxThreadingModeSplitJobs`): crashed every few minutes.
+- With `-force-gfx-direct`: no crashes and no driver errors.
+- With DRED fully on (`--force-on-all`): no crashes either. Its extra synchronization hides the problem, so never test with DRED on to decide whether a hang is fixed.
+
+The full dump showed every job worker recording draws in `GfxDeviceWorker::RunCommand` when the device was lost. The project was then upgraded to Unity 6000.6.11f1, which has many DX12 Graphics Jobs fixes, but Unity's open bug UUM-153790 (a D3D12 device hang with split or native Graphics Jobs, gone with `-force-gfx-direct`) still reproduces on 6000.6. Re-test after every Unity upgrade without `-force-gfx-direct` and with DRED off. If the hang is still there, disable Graphics Jobs for the Windows build (Player Settings, `WindowsStandaloneSupport: m_GraphicsJobs`) and for the Editor (Preferences > Job Settings). Rendering then still runs on its own render thread (`m_MTRendering`).
 
 # Congratulations
 

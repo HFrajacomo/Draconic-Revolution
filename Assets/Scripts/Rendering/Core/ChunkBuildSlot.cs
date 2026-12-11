@@ -29,6 +29,7 @@ public class ChunkBuildSlot{
 	private NativeArray<ushort> blocks;
 	private NativeArray<byte> light;
 	private NativeArray<byte> heights;
+	private NativeArray<ushort> paddedState; // State of the chunk and its border voxels, for liquids to compare their surfaces (see BuildChunkJob.LiquidFaceFloor)
 	private NativeArray<ushort> state;
 	private NativeArray<ushort> hp;
 	private NativeArray<byte> renderMap;
@@ -64,11 +65,15 @@ public class ChunkBuildSlot{
 	private NativeList<Vector3> hitboxVerts;
 	private NativeList<Vector3> hitboxNormals;
 	private NativeList<int> hitboxTris;
+	private NativeList<int2> hitboxOwners; // First raycast triangle and voxel of each Object (see Chunk.GetRaycastOwner)
 
 	// Animated Objects (their geometry is built by AnimatedMeshBuildSlot)
 	private NativeList<Vector3> solidHitboxVerts;
 	private NativeList<int> solidHitboxTris;
 	private NativeList<int2> animatedLight;
+
+	// Foliage blocks, uploaded to the FoliageRenderer (see FoliageInstance)
+	private NativeList<uint2> foliage;
 
 	// Objects and Load Events
 	private NativeList<int3> loadAssetList;
@@ -85,7 +90,7 @@ public class ChunkBuildSlot{
 	// Results
 	private NativeArray<Bounds> bounds;
 	private NativeArray<int> indexCounts;
-	private NativeArray<int> bakeIDs;
+	private NativeArray<EntityId> bakeIDs;
 	private Mesh.MeshDataArray meshDataArray;
 	private bool hasMeshData = false;
 	private bool hasCollider = false;
@@ -110,6 +115,7 @@ public class ChunkBuildSlot{
 		this.blocks = new NativeArray<ushort>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.light = new NativeArray<byte>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.heights = new NativeArray<byte>(PaddedChunk.MAP_SIZE, Allocator.Persistent);
+		this.paddedState = new NativeArray<ushort>(PaddedChunk.SIZE, Allocator.Persistent);
 		this.state = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent);
 		this.hp = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent);
 		this.renderMap = new NativeArray<byte>(Chunk.chunkWidth*Chunk.chunkWidth, Allocator.Persistent);
@@ -141,10 +147,13 @@ public class ChunkBuildSlot{
 		this.hitboxVerts = new NativeList<Vector3>(Allocator.Persistent);
 		this.hitboxNormals = new NativeList<Vector3>(Allocator.Persistent);
 		this.hitboxTris = new NativeList<int>(Allocator.Persistent);
+		this.hitboxOwners = new NativeList<int2>(Allocator.Persistent);
 
 		this.solidHitboxVerts = new NativeList<Vector3>(Allocator.Persistent);
 		this.solidHitboxTris = new NativeList<int>(Allocator.Persistent);
 		this.animatedLight = new NativeList<int2>(Allocator.Persistent);
+
+		this.foliage = new NativeList<uint2>(Allocator.Persistent);
 
 		this.loadAssetList = new NativeList<int3>(Allocator.Persistent);
 		this.assetCoordinates = new NativeBitArray(VOXEL_COUNT, Allocator.Persistent);
@@ -158,7 +167,7 @@ public class ChunkBuildSlot{
 
 		this.bounds = new NativeArray<Bounds>(WriteChunkMeshJob.MESH_COUNT, Allocator.Persistent);
 		this.indexCounts = new NativeArray<int>(WriteChunkMeshJob.MESH_COUNT, Allocator.Persistent);
-		this.bakeIDs = new NativeArray<int>(3, Allocator.Persistent);
+		this.bakeIDs = new NativeArray<EntityId>(3, Allocator.Persistent);
 	}
 
 	public bool IsFree(){return this.slotState == SlotState.FREE;}
@@ -179,13 +188,14 @@ public class ChunkBuildSlot{
 		ChunkPos pos = target.pos;
 		bool hasTop = HasVerticalLayer(loader, pos, 1);
 		bool hasBottom = HasVerticalLayer(loader, pos, -1);
-		bool canRain = BiomeHandler.BiomeToDampness(target.biome);
+		bool canRain = BiomeLoader.IsDamp(target.biome);
 
 		this.chunk = target;
 		this.isLoadBuild = load;
 		this.loadVersion = requestedLoadVersion;
 		this.snapshotID = ++snapshotCounter;
 
+		target.SetVerticalSnapshot(hasTop, hasBottom);
 		GatherSnapshot(loader, pos, hasTop, hasBottom);
 		ClearOutputs();
 
@@ -200,7 +210,7 @@ public class ChunkBuildSlot{
 			blocks = this.blocks,
 			light = this.light,
 			heights = this.heights,
-			state = this.state,
+			paddedState = this.paddedState,
 			hp = this.hp,
 			renderMap = this.renderMap,
 
@@ -228,10 +238,12 @@ public class ChunkBuildSlot{
 			records = records.AsReader(),
 			state = this.state,
 			blockTiles = BlockEncyclopediaECS.blockTiles,
+			blockNeedRotation = BlockEncyclopediaECS.blockNeedRotation,
 
 			loadAssetList = this.loadAssetList,
 			assetCoordinates = this.assetCoordinates,
 			colliderFaces = this.colliderFaces,
+			foliage = this.foliage,
 			verts = this.verts,
 			UVs = this.UVs,
 			lightUV = this.lightUV,
@@ -273,6 +285,7 @@ public class ChunkBuildSlot{
 			hitboxVerts = this.hitboxVerts,
 			hitboxNormals = this.hitboxNormals,
 			hitboxTriangles = this.hitboxTris,
+			hitboxOwners = this.hitboxOwners,
 			solidHitboxVerts = this.solidHitboxVerts,
 			solidHitboxTris = this.solidHitboxTris,
 			animatedLight = this.animatedLight,
@@ -400,13 +413,17 @@ public class ChunkBuildSlot{
 		if(this.chunk.animated != null)
 			this.chunk.animated.ApplyLight(this.animatedLight);
 
+		// Foliage swaps in with the render mesh, so Foliage blocks never show twice or go missing for a frame
+		if(this.chunk.loader != null && this.chunk.loader.foliage != null)
+			this.chunk.loader.foliage.Upload(this.chunk, this.foliage);
+
 		this.hasCollider = this.indexCounts[WriteChunkMeshJob.COLLIDER_MESH] > 0;
 		this.hasRaycast = this.indexCounts[WriteChunkMeshJob.RAYCAST_MESH] > 0;
 		this.hasRain = this.indexCounts[WriteChunkMeshJob.RAIN_MESH] > 0;
 
-		this.bakeIDs[0] = this.hasCollider ? targets[WriteChunkMeshJob.COLLIDER_MESH].GetInstanceID() : 0;
-		this.bakeIDs[1] = this.hasRaycast ? targets[WriteChunkMeshJob.RAYCAST_MESH].GetInstanceID() : 0;
-		this.bakeIDs[2] = this.hasRain ? targets[WriteChunkMeshJob.RAIN_MESH].GetInstanceID() : 0;
+		this.bakeIDs[0] = this.hasCollider ? targets[WriteChunkMeshJob.COLLIDER_MESH].GetEntityId() : EntityId.None;
+		this.bakeIDs[1] = this.hasRaycast ? targets[WriteChunkMeshJob.RAYCAST_MESH].GetEntityId() : EntityId.None;
+		this.bakeIDs[2] = this.hasRain ? targets[WriteChunkMeshJob.RAIN_MESH].GetEntityId() : EntityId.None;
 
 		BakeColliderJob bcJob = new BakeColliderJob{
 			meshIDs = this.bakeIDs,
@@ -421,6 +438,7 @@ public class ChunkBuildSlot{
 	public void FinishBake(){
 		this.bakeHandle.Complete();
 		this.chunk.SwapColliders(this.hasCollider, this.hasRaycast, this.hasRain);
+		this.chunk.SetRaycastOwners(this.hitboxOwners);
 		this.chunk.SetColliderSnapshot(this.snapshotID);
 		Release();
 	}
@@ -452,6 +470,7 @@ public class ChunkBuildSlot{
 		this.blocks.Dispose();
 		this.light.Dispose();
 		this.heights.Dispose();
+		this.paddedState.Dispose();
 		this.state.Dispose();
 		this.hp.Dispose();
 		this.renderMap.Dispose();
@@ -483,10 +502,13 @@ public class ChunkBuildSlot{
 		this.hitboxVerts.Dispose();
 		this.hitboxNormals.Dispose();
 		this.hitboxTris.Dispose();
+		this.hitboxOwners.Dispose();
 
 		this.solidHitboxVerts.Dispose();
 		this.solidHitboxTris.Dispose();
 		this.animatedLight.Dispose();
+
+		this.foliage.Dispose();
 
 		this.loadAssetList.Dispose();
 		this.assetCoordinates.Dispose();
@@ -548,25 +570,30 @@ public class ChunkBuildSlot{
 		ushort[] sourceBlocks = source.data.GetData();
 		byte[] sourceLight = source.data.GetLightMap(source.metadata);
 		byte[] sourceHeight = source.data.GetHeightMap();
+		ushort[] sourceState = source.metadata.PeekStateData(); // null while uniform, so it's never made dense here
 
 		fixed(ushort* blockPtr = sourceBlocks)
 		fixed(byte* lightPtr = sourceLight)
-		fixed(byte* heightPtr = sourceHeight){
+		fixed(byte* heightPtr = sourceHeight)
+		fixed(ushort* statePtr = sourceState){
 			CopyPaddedRegionJob job = new CopyPaddedRegionJob{
 				srcBlocks = blockPtr,
 				srcLight = lightPtr,
 				srcHeight = heightPtr,
+				srcState = statePtr,
+				stateUniform = source.metadata.GetStateUniform(),
 				offset = offset,
 				blocks = this.blocks,
 				light = this.light,
-				heights = this.heights
+				heights = this.heights,
+				state = this.paddedState
 			};
 
 			job.Run();
 		}
 	}
 
-	// Fills a horizontal layer of the snapshot with air and no light
+	// Fills a horizontal layer of the snapshot with air, no light and state 0
 	private void ClearLayer(int y){
 		int index;
 
@@ -575,6 +602,7 @@ public class ChunkBuildSlot{
 				index = PaddedChunk.Index(x, y, z);
 				this.blocks[index] = 0;
 				this.light[index] = 0;
+				this.paddedState[index] = 0;
 			}
 		}
 	}
@@ -606,10 +634,13 @@ public class ChunkBuildSlot{
 		this.hitboxVerts.Clear();
 		this.hitboxNormals.Clear();
 		this.hitboxTris.Clear();
+		this.hitboxOwners.Clear();
 
 		this.solidHitboxVerts.Clear();
 		this.solidHitboxTris.Clear();
 		this.animatedLight.Clear();
+
+		this.foliage.Clear();
 
 		this.loadAssetList.Clear();
 		this.assetCoordinates.Clear();

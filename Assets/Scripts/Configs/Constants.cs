@@ -19,15 +19,16 @@ public static class Constants
 
     // World
     public static readonly float WORLD_COORDINATES_BLOCK_FLOATOFFSET = 0.5f;
-    public static readonly int WORLD_WATER_LEVEL = 80;
-    public static readonly int WORLD_CLAY_MIN_LEVEL = 50;
-    public static readonly int WORLD_CLAY_MAX_LEVEL = 79;
     public static readonly float WORLD_BLOCK_GRID_DISPLACEMENT = 0.5f;
 
     // Decals
     public static readonly float[] DECAL_STAGE_PERCENTAGE = new float[]{0.2f, 0.4f, 0.6f, 0.8f};
     public static readonly int DECAL_STAGE_SIZE = 4;
     public static readonly float DECAL_OFFSET = 0.001f;
+
+    // Block Damage
+    // Damage sent by the Break All admin option. The Server breaks any block hit by it at once, indestructible ones included
+    public static readonly ushort BREAK_ALL_DAMAGE = ushort.MaxValue;
 
     // Chunk Loading
     public static readonly int CHUNK_LOADING_VERTICAL_CHUNK_DISTANCE = 50;
@@ -38,11 +39,18 @@ public static class Constants
     public static readonly int CHUNK_STREAM_WINDOW_STEP = 8; // Window growth whenever a client keeps up with the server
     public static readonly int CHUNK_STREAM_GENERATION_LOOKAHEAD = 32; // Maximum amount of chunks a client can have waiting for generation
     public static readonly float SERVER_CHUNK_LOAD_BUDGET_MS = 10f;
-    public static readonly int SERVER_GENERATION_BATCH = 4; // Chunks generated in parallel by the Server
+    public static readonly int SERVER_GENERATION_BATCH = 4; // Chunks finished together by the Server (WorldGenerator.GenerateChunks)
+    public static readonly int SERVER_TERRAIN_SLOTS = 8; // Terrain generations run in parallel by the Server, for requested chunks and the neighbors whose structures reach them
+    public static readonly int SERVER_PROTO_CACHE_CHUNKS = 128; // Terrain of chunks that weren't requested yet, kept since they're usually requested next (128 KB each)
+    public static readonly int SERVER_PLACEMENT_CACHE_CHUNKS = 4096; // Structure placements of chunks, kept so neighbors don't need to regenerate their terrain
+    public static readonly int SERVER_PERLIN_WORM_CACHE_CELLS = 512; // Cells of PerlinWormCave grids whose worm paths are kept, so the chunks around them don't draw them again (tens of KB each)
+    public static readonly int SERVER_RIVER_CACHE_CELLS = 256; // Cells of river grids whose finished rivers are kept, so the chunks around them don't walk them again (tens of KB each)
+    public static readonly int SERVER_RIVER_WALK_CACHE_CELLS = 384; // Cells of river grids whose walked rivers are kept, which every river that may flow into them reads to find where it joins them (tens of KB each)
+    public static readonly int SERVER_RIVER_SHAPE_CACHE_RIVERS = 1024; // Shaped rivers kept, which the rivers flowing into them read for their surface (about 30 KB each)
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
-    public static readonly float SERVER_STRUCTURE_DRAIN_BUDGET_MS = 2f; // Time spent saving chunks changed by structures per tick
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
+    public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin in which the world spawn is searched for solid ground (SpawnFinder)
     public static readonly float CLIENT_CHUNK_LOAD_BUDGET_MS = 4f;
     public static readonly float CLIENT_CHUNK_UNLOAD_BUDGET_MS = 2f;
     public static readonly float CLIENT_DRAW_FINISH_BUDGET_MS = 4f;

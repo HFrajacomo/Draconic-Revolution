@@ -11,11 +11,8 @@ public struct GenerateCoreChunkJob: IJob{
     public ChunkPos pos;
 
     public NativeArray<ushort> blockData;
-    public NativeArray<ushort> stateData;
-    public NativeArray<ushort> hpData;
     public NativeArray<float> heightMap;
     public NativeArray<float> bottomMap;
-    public bool pregen;
 
     // Noises
     [ReadOnly]
@@ -25,30 +22,29 @@ public struct GenerateCoreChunkJob: IJob{
     [ReadOnly]
     public NativeArray<byte> peakNoise;
     [ReadOnly]
-    public ushort moonstoneBlockID;
+    public NativeArray<byte> warpNoise;
+    // Generation profile (see WorldGenerationLoader)
+    public CoreTerrainData terrain;
+    public LayerBlockData blocks;
     [ReadOnly]
-    public ushort acasterBlockID;
+    public NativeArray<float> splines;
 
     public void Execute(){
         GenerateHeightPivots();
         BilinearIntepolateMaps();
         ApplyMap();
-        AddAcasterLayer();
+        AddBedrockLayer();
     }
 
     public void GenerateHeightPivots(){
-        float height;
-        float erosionMultiplier;
-        float bottomPeak;
+        TerrainSample sample;
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                height = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.baseNoiseStep5, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.baseNoiseStep5, baseNoise), (NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.baseNoiseStep6, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.baseNoiseStep6, baseNoise))), NoiseMap.BASE, ChunkDepthID.CORE);
-                erosionMultiplier = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.erosionNoiseStep1, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.erosionNoiseStep1, erosionNoise), NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.erosionNoiseStep2, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.erosionNoiseStep2, erosionNoise)), NoiseMap.EROSION, ChunkDepthID.CORE);
-                bottomPeak = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep7, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep7, peakNoise), (NoiseMaker.Noise2D((pos.x*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep8, (pos.z*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep8, peakNoise))), NoiseMap.PEAK, ChunkDepthID.CORE);
+                sample = TerrainShape.SampleCore(pos.x*Chunk.chunkWidth+x, pos.z*Chunk.chunkWidth+z, in this.terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
             
-                heightMap[x*(Chunk.chunkWidth+1)+z] = Mathf.CeilToInt(height * erosionMultiplier);
-                bottomMap[x*(Chunk.chunkWidth+1)+z] = Mathf.CeilToInt(bottomPeak);
+                heightMap[x*(Chunk.chunkWidth+1)+z] = sample.height;
+                bottomMap[x*(Chunk.chunkWidth+1)+z] = sample.secondary;
             }
         }
     }
@@ -72,73 +68,30 @@ public struct GenerateCoreChunkJob: IJob{
     }
 
     public void ApplyMap(){
-        if(!pregen){
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y <= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y >= bottomMap[x*(Chunk.chunkWidth+1)+z]){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = moonstoneBlockID;
-                            }
-                            else{
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                            }
-                        } 
-                        else{
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        }
-
-                        stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;       
-                    }
+        for(int x=0; x < Chunk.chunkWidth; x++){
+            for(int z=0; z < Chunk.chunkWidth; z++){
+                for(int y=0; y < Chunk.chunkDepth; y++){ 
+                    if(y <= heightMap[x*(Chunk.chunkWidth+1)+z] && y >= bottomMap[x*(Chunk.chunkWidth+1)+z])
+                        blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
+                    else
+                        blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
                 }
-            } 
-        }
-        else{
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y <= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y >= bottomMap[x*(Chunk.chunkWidth+1)+z]){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = moonstoneBlockID;
-                                stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                                hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;                                
-                            }
-                            else{
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                                stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                                hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;                                 
-                            }
-                        } 
-                        else if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;     
-                            stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                            hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
-                        }
-                    }
-                }
-            }             
-        }
+            }
+        } 
     }
 
-    public void AddAcasterLayer(){
+    public void AddBedrockLayer(){
         int index;
+
+        if(!this.blocks.hasBedrock)
+            return;
 
         for(int x=0; x < Chunk.chunkWidth; x++){
             for(int z=0; z < Chunk.chunkWidth; z++){
-                index = x*Chunk.chunkWidth*Chunk.chunkDepth+(Chunk.chunkDepth-1)*Chunk.chunkWidth+z;
+                index = x*Chunk.chunkWidth*Chunk.chunkDepth+this.blocks.bedrockHeight*Chunk.chunkWidth+z;
 
-                blockData[index] = this.acasterBlockID;
-                stateData[index] = 0;
-                hpData[index] = ushort.MaxValue;
+                blockData[index] = this.blocks.bedrock;
             }
         }
-    }
-
-    // Calculates the cumulative distribution function of a Normal Distribution
-    private float TransformOctaves(float a, float b){
-        float c = (a+b)/2f;
-
-        return (2f/(1f + Mathf.Exp(-c*4.1f)))-1;
     }
 }

@@ -14,7 +14,7 @@ Full chunk arrays allocated here come from the MetadataPool and go back to it on
 public class VoxelMetadata {
 	private ushort[] hp; // null while uniform
 	private ushort[] state; // null while uniform
-	private ushort hpUniform = 0;
+	private ushort hpUniform = ushort.MaxValue; // Full HP. 0 also reads as full HP (older saves), but every voxel is created with ushort.MaxValue so HP stays uniform
 	private ushort stateUniform = 0;
 	private bool hpPooled = false;
 	private bool statePooled = false;
@@ -245,18 +245,23 @@ public class VoxelMetadata {
 		return this.state;
 	}
 
+	// Returns the State array without making it dense: null while the State is uniform (see GetStateUniform)
+	public ushort[] PeekStateData(){
+		return this.state;
+	}
+
 	// Clears all Metadata
 	public void Clear(){
 		ReleaseHP();
 		ReleaseState();
-		this.hpUniform = 0;
+		this.hpUniform = ushort.MaxValue;
 		this.stateUniform = 0;
 		MarkAllChanged();
 	}
 
-	// Resets a single cell in Metadata
+	// Resets a single cell in Metadata: full HP and state 0
 	public void Reset(int x, int y, int z){
-		SetHP(x, y, z, 0);
+		SetHP(x, y, z, ushort.MaxValue);
 		SetState(x, y, z, 0);
 	}
 

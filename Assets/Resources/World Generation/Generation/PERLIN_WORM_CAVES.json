@@ -1,0 +1,90 @@
+/*
+PERLIN_WORM_CAVES: tunnels that follow a path steered by noise and are dug along it, on top of the NoiseCaves of each layer (see SimulatePerlinWormsJob).
+How often each type spawns is set by the "perlinWormCaves" of the biome profiles of its start layer. This file sets where the worms start and their shape.
+
+Every type splits its start layer into its own grid of cells ("cellSize"), and each cell rolls "count" worms. Each worm then rolls the chance of the biome at its start.
+A worm walks from its start in steps of half its radius: noise turns it left and right ("turn") and up and down ("pitchTurn"), "pitchDamping" levels it out,
+and it is steered back between its "bounds" when it leaves them. Paths can branch and end in rooms.
+
+To add a type, copy an entry to the end of the list, change its "name", tune it and list its name in the biomes. Moving or removing entries changes the worms
+of the chunks that weren't generated yet, which cuts the tunnels that are half generated.
+Angles are in degrees. Worms can't reach farther from their start than 4 cells: the loader names the type when they could.
+*/
+{
+    "perlinWormCaves": [
+        // Cave entrances: open on dry Surface ground, dive into it, then wind on, often down into the Underground
+        {
+            "name": "CAVE_ENTRANCES",           // Name used by the biome profiles
+            "layer": "SURFACE",                 // Layer the worms start in: SURFACE, UNDERGROUND or HELL
+            "canDescend": true,                 // Whether the worms may go into the layer below. Only Surface types may
+            "start": "GROUND",                  // GROUND: on the Surface ground, skipped below the sea level (Surface only). VOLUME: at a height in "startHeight"
+            "cellSize": 192,                    // The layer is split into square cells of this size, in blocks. Must be a multiple of 16. Smaller cells make more worms
+            "count": [1, 2],                    // Fewest and most worms a cell rolls (at most 8), before the biome chance
+            "bounds": [-170, -50],              // Heights the worms are steered back between. GROUND: blocks from the start (negative is below it). VOLUME: heights of the layer
+            "dive": {
+                "angle": 35,                    // Slope of the dive into the ground
+                "length": 50                    // Blocks of path the dive lasts, before the worm starts to wander
+            },
+            "length": [120, 240],               // Shortest and longest path, in blocks
+            "radius": [3.5, 4.5],               // Narrowest and widest tunnel, in blocks
+            "radiusStep": 0.03,                 // Frequency of the width changes along the path. Higher changes the width more often
+            "yScale": 0.8,                      // Height of the tunnel as a share of its width
+            "floor": 0.5,                       // Share of the lower half of the tunnel that is dug. Lower makes flatter floors, 1 is round
+            "turn": 4,                          // Largest turn left or right per block. Higher makes more winding tunnels
+            "turnStep": 0.03,                   // Frequency of the turns along the path. Higher makes shorter bends
+            "pitchTurn": 2,                     // Largest change of slope per block
+            "pitchDamping": 0.04,               // Share of the slope lost per block. Higher keeps tunnels flatter
+            "maxPitch": 40,                     // Steepest slope
+            "taper": 14,                        // Blocks over which the far end narrows. GROUND worms keep a wide mouth
+            "roughness": 0.15,                  // How far the noise moves the walls, as a share of the radius (0 to 0.5)
+            "branches": [0, 1],                 // Fewest and most branches per path (at most 4)
+            "branchDepth": 1,                   // How many times branches may branch again (0 to 2). 0 turns branches off
+            "branchLengthScale": 0.5,           // Length of a branch, as a share of the rest of its parent
+            "branchRadiusScale": 0.8,           // Width of a branch, as a share of its parent's
+            "rooms": {
+                "endChance": 0.5,               // Chance of a room at the end of each path
+                "junctionChance": 0.2,          // Chance of a room where a branch starts
+                "radius": [7, 8.5],             // Smallest and biggest room radius, in blocks
+                "yScale": 0.6,                  // Height of the rooms as a share of their width
+                "floor": 0.35                   // Share of the lower half of the rooms that is dug. Lower makes flatter floors
+            },
+            "keepAwayFrom": ["BASE_Water", "BASE_Lava"]     // Voxels the worms never dig into, right below or next to, so seas and oases don't drain into them
+        },
+
+        // Winding passages: long, branching tunnels through the Underground, with rooms at their ends and junctions
+        {
+            "name": "WINDING_PASSAGES",
+            "layer": "UNDERGROUND",
+            "canDescend": false,
+            "start": "VOLUME",
+            "cellSize": 160,
+            "count": [1, 2],
+            "startHeight": [40, 220],           // Lowest and highest start height in the layer (VOLUME only)
+            "bounds": [20, 236],
+            "length": [140, 260],
+            "radius": [3, 3.9],
+            "radiusStep": 0.035,
+            "yScale": 0.75,
+            "floor": 0.5,
+            "turn": 5,
+            "turnStep": 0.035,
+            "pitchTurn": 2.5,
+            "pitchDamping": 0.06,
+            "maxPitch": 30,
+            "taper": 12,
+            "roughness": 0.15,
+            "branches": [1, 3],
+            "branchDepth": 2,
+            "branchLengthScale": 0.5,
+            "branchRadiusScale": 0.85,
+            "rooms": {
+                "endChance": 0.35,
+                "junctionChance": 0.25,
+                "radius": [6, 7.7],
+                "yScale": 0.55,
+                "floor": 0.3
+            },
+            "keepAwayFrom": []                  // The Underground's fluids come later, from its biomes
+        }
+    ]
+}

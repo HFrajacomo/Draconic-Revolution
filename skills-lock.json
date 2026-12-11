@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "skills": {
+    "build-multiplayer-game": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/build-multiplayer-game/SKILL.md",
+      "computedHash": "283c0b1191c5784f53dfedd0274c11f3f63823bbf2a896033976bba753d93f43"
+    },
+    "create-ui": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/create-ui/SKILL.md",
+      "computedHash": "3872abe44fe426412cbaadadd9d6ee177edaab4328636d0f06274cdcd57265e9"
+    },
+    "localize-unity-project": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/localize-unity-project/SKILL.md",
+      "computedHash": "8691ec3a29a000880b2981070e458e00e9a7e162f1a8ea4eff5e3484b5619128"
+    },
+    "optimize-text-mesh-pro": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/optimize-text-mesh-pro/SKILL.md",
+      "computedHash": "77e57019d2e673093f7a1f01562625c9ca94e01d465a76f8d55d806237b2eb65"
+    },
+    "shader-graph-create-custom-node": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/shader-graph-create-custom-node/SKILL.md",
+      "computedHash": "75bc2dbf2b80ff0112e94d40c33827bf67612c3b1772a5058151a4aa2871d12a"
+    },
+    "unity-cli": {
+      "source": "Unity-Technologies/skills",
+      "commit": "3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b",
+      "sourceType": "github",
+      "skillPath": "skills/unity-cli/SKILL.md",
+      "computedHash": "9377c36a5f5e5aebeeae8d761fe58ece84e73d2c7467e4f2906471624f01275b"
+    }
+  }
+}

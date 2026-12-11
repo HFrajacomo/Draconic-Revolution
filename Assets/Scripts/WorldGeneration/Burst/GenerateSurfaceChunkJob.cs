@@ -11,10 +11,20 @@ public struct GenerateSurfaceChunkJob: IJob{
     public int chunkX;
     public int chunkZ;
     public NativeArray<ushort> blockData;
-    public NativeArray<ushort> stateData;
-    public NativeArray<ushort> hpData;
     public NativeArray<float> heightMap;
-    public bool pregen;
+    // Height map of the terrain alone, kept before outcrops and caves change the height map (see Structure.belowGround)
+    public NativeArray<float> groundMap;
+
+    // Generation profile (see WorldGenerationLoader)
+    public SurfaceTerrainData terrain;
+    public LayerBlockData blocks;
+    [ReadOnly]
+    public NativeArray<float> splines;
+
+    // Biomes around the chunk and the plateau of every biome (see SurfacePlateau)
+    public BiomeNeighborhood biomes;
+    [ReadOnly]
+    public NativeArray<PlateauData> plateaus;
 
     // Noises
     [ReadOnly]
@@ -23,32 +33,37 @@ public struct GenerateSurfaceChunkJob: IJob{
     public NativeArray<byte> erosionNoise;
     [ReadOnly]
     public NativeArray<byte> peakNoise;
+    [ReadOnly]
+    public NativeArray<byte> warpNoise;
 
     public void Execute(){
-        int waterLevel = Constants.WORLD_WATER_LEVEL;
-        GeneratePivots();
-        BilinearIntepolateMap();
-        ApplyMap(waterLevel);
+        BuildHeightMap(this.chunkX, this.chunkZ, this.heightMap, in this.terrain, this.splines, this.baseNoise, this.erosionNoise, this.peakNoise, this.warpNoise, in this.biomes, this.plateaus);
+        ApplyMap(this.terrain.seaLevel);
     }
 
-    public void GeneratePivots(){
+    // Height map of a Surface chunk. Also used outside of the job to predict the terrain of chunks that weren't generated (WorldGenerator.PredictSurfaceHeightMap)
+    public static void BuildHeightMap(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise, in BiomeNeighborhood biomes, NativeArray<PlateauData> plateaus){
+        GeneratePivots(chunkX, chunkZ, heightMap, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise, in biomes, plateaus);
+        BilinearIntepolateMap(heightMap);
+    }
+
+    // The plateaus of the biomes flatten the pivots, so the interpolation between them gives flat tops
+    private static void GeneratePivots(int chunkX, int chunkZ, NativeArray<float> heightMap, in SurfaceTerrainData terrain, NativeArray<float> splines, NativeArray<byte> baseNoise, NativeArray<byte> erosionNoise, NativeArray<byte> peakNoise, NativeArray<byte> warpNoise, in BiomeNeighborhood biomes, NativeArray<PlateauData> plateaus){
+        TerrainSample sample;
         float height;
-        float erosionMultiplier;
-        float peakAdd;
 
         for(int x=0; x <= Chunk.chunkWidth; x+=4){
             for(int z=0; z <= Chunk.chunkWidth; z+=4){
-                height = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.baseNoiseStep1, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.baseNoiseStep1, baseNoise), (NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.baseNoiseStep2, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.baseNoiseStep2, baseNoise))), NoiseMap.BASE, ChunkDepthID.SURFACE);
-                erosionMultiplier = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.erosionNoiseStep1, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.erosionNoiseStep1, erosionNoise), NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.erosionNoiseStep2, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.erosionNoiseStep2, erosionNoise)), NoiseMap.EROSION, ChunkDepthID.SURFACE);
-                peakAdd = NoiseMaker.FindSplineHeight(TransformOctaves(NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep1, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep1, peakNoise), (NoiseMaker.Noise2D((chunkX*Chunk.chunkWidth+x)*GenerationSeed.peakNoiseStep2, (chunkZ*Chunk.chunkWidth+z)*GenerationSeed.peakNoiseStep2, peakNoise))), NoiseMap.PEAK, ChunkDepthID.SURFACE);
+                sample = TerrainShape.SampleSurface(chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, in terrain, splines, baseNoise, erosionNoise, peakNoise, warpNoise);
 
-                heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt((height + peakAdd) * erosionMultiplier));
+                height = SurfacePlateau.Apply(sample.height, chunkX*Chunk.chunkWidth+x, chunkZ*Chunk.chunkWidth+z, chunkX, chunkZ, in biomes, plateaus);
+                heightMap[x*(Chunk.chunkWidth+1)+z] = (ushort)(Mathf.CeilToInt(height));
             }
         }
     }
     
 
-    public void BilinearIntepolateMap(){
+    private static void BilinearIntepolateMap(NativeArray<float> heightMap){
         int xIndex, zIndex;
         float xInterp, zInterp;
 
@@ -66,52 +81,22 @@ public struct GenerateSurfaceChunkJob: IJob{
     }
 
     public void ApplyMap(int waterLevel){
-        if(!pregen){
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y <= waterLevel){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 6;
-                            }
-                            else
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        } 
-                        else
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 3;
+        for(int x=0; x < Chunk.chunkWidth; x++){
+            for(int z=0; z < Chunk.chunkWidth; z++){
+                groundMap[x*(Chunk.chunkWidth+1)+z] = heightMap[x*(Chunk.chunkWidth+1)+z];
 
-                        stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                        hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;       
-                    }
-                }
-            } 
-        }
-        else{
-            for(int x=0; x < Chunk.chunkWidth; x++){
-                for(int z=0; z < Chunk.chunkWidth; z++){
-                    for(int y=0; y < Chunk.chunkDepth; y++){ 
-                        if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
-                            if(y <= waterLevel && blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                                blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 6;
-                                stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                                hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
-                            }
-                        } 
-                        else if(blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] == 0){
-                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 3;     
-                            stateData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
-                            hpData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = ushort.MaxValue;
+                for(int y=0; y < Chunk.chunkDepth; y++){
+                    if(y >= heightMap[x*(Chunk.chunkWidth+1)+z]){
+                        if(y <= waterLevel){
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fluid;
                         }
-                    }
+                        else
+                            blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = 0;
+                    } 
+                    else
+                        blockData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z] = this.blocks.fill;
                 }
-            }             
-        }
-    }
-    
-    // Calculates the cumulative distribution function of a Normal Distribution
-    private float TransformOctaves(float a, float b){
-        float c = (a+b)/2f;
-
-        return (2f/(1f + Mathf.Exp(-c*4.1f)))-1;
+            }
+        } 
     }
 }

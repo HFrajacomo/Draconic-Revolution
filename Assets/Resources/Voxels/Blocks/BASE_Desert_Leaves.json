@@ -1,0 +1,60 @@
+﻿{
+    "codename": "BASE_Desert_Leaves",
+    "name":  "Desert Leaves",
+    "shaderIndex": 5,
+    "solid":  false,
+    "transparent": true,
+    "invisible":  false,
+    "affectLight":  false,
+    "liquid":  false,
+    "seamless":  true,
+    "luminosity": 0,
+    "hasLoadEvent":  false,
+    "washable": false,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP":  1,
+    "indestructible": false,
+    "tileTop":  "BASE_Desert_Leaves",
+    "tileSide":  "BASE_Desert_Leaves",
+    "tileBottom":  "BASE_Desert_Leaves"
+}
+--->Behaviours
+{
+    "onPlace": "VX_PlaceSetStateBehaviour",
+    "onBlockUpdate": "VX_UpdateDecaySecondaryBlockBehaviour",
+    "onPlayerBodyEnter": "VX_PlayerMovementEnterMultiplyBehaviour",
+    "onPlayerBodyExit": "VX_PlayerMovementExitMultiplyBehaviour",
+    "onPlayerHeadEnter": "VX_PlayerMovementEnterMultiplyBehaviour",
+    "onPlayerHeadExit": "VX_PlayerMovementExitMultiplyBehaviour"
+}
+--->VX_PlaceSetStateBehaviour
+{
+    "changeToState": 1
+}
+--->VX_UpdateDecaySecondaryBlockBehaviour
+{
+    "decayTime": 7,
+    "decayDistance": 7,
+    "assignedMainBlock": "BASE_Desert_Log",
+    "thisBlock": "BASE_Desert_Leaves"
+}
+--->VX_PlayerMovementEnterMultiplyBehaviour
+{
+    "onlyApplyOnce": true,
+    "maxSpeed": 0.7,
+    "drag": 1.2,
+    "momentumGrowth": 0.8,
+    "gravityAcceleration": 0.85,
+    "maxRunningMomentum": 0.01
+}
+--->VX_PlayerMovementExitMultiplyBehaviour
+{
+    "maxSpeed": 0.7,
+    "drag": 1.2,
+    "momentumGrowth": 0.8,
+    "gravityAcceleration": 0.85,
+    "maxRunningMomentum": 0.01
+}

@@ -11,7 +11,7 @@
     "luminosity": 0,
     "hasLoadEvent": false,
     "washable": false,
-    "needsRotation": false,
+    "needsRotation": true,
     "customBreak": false,
     "customPlace": false,
     "drawLiquid": false,
@@ -24,11 +24,16 @@
 --->Behaviours
 {
     "onPlace": "VX_PlaceSetStateBehaviour",
+    "onPlayerPlace": "VX_PlaceAxisBehaviour",
     "onBreak": "VX_TreeBehaviour"
 }
 --->VX_PlaceSetStateBehaviour
 {
-    "stateToChange": 1
+    "changeToState": 1
+}
+--->VX_PlaceAxisBehaviour
+{
+    "uprightPitch": 45
 }
 --->VX_TreeBehaviour
 {

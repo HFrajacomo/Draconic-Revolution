@@ -11,7 +11,8 @@ public static class EnvironmentVariablesCentral
     public static string serverDir;
     public static string compiledServerDir;
     public static string saveDir;
-    private static string invisScript = "start powershell start-process $env:APPDATA\\DraconicRevolution\\Server\\Server.exe -WindowStyle hidden -ArgumentList '-Local'";
+    // The local server runs headless, so it doesn't create a second graphics device competing with the client for the GPU
+    private static string invisScript = "start powershell start-process $env:APPDATA\\DraconicRevolution\\Server\\Server.exe -WindowStyle hidden -ArgumentList '-batchmode', '-nographics', '-Local'";
 
 
     public static void Start(){
@@ -33,27 +34,33 @@ public static class EnvironmentVariablesCentral
         if(Directory.Exists(compiledServerDir)){
             if(Directory.Exists(serverDir)){
                 if(Directory.Exists(saveDir)){
-                    Directory.Move(saveDir, gameDir + "Worlds\\");
+                    MoveDirectory(saveDir, gameDir + "Worlds\\");
                 }
 
                 Directory.Delete(serverDir, true);
             }
 
-            Directory.Move(compiledServerDir, serverDir);
+            MoveDirectory(compiledServerDir, serverDir);
 
             if(Directory.Exists(gameDir + "Worlds\\")){
-                Directory.Move(gameDir + "Worlds\\", saveDir);
+                MoveDirectory(gameDir + "Worlds\\", saveDir);
             }
         }
 
         if(!Directory.Exists(serverDir)){
             if(Directory.Exists(compiledServerDir)){
-                Directory.Move(compiledServerDir, serverDir);
+                MoveDirectory(compiledServerDir, serverDir);
             }
             else{
                 Application.Quit();
             }
         }
+    }
+
+    // Windows refuses to move a directory when the paths end in a separator: both ending in one gives error 87 ("The parameter is incorrect")
+    // and only the destination ending in one gives error 2 ("not found"). The directory paths of this class end in one, so they are trimmed here
+    public static void MoveDirectory(string source, string destination){
+        Directory.Move(source.TrimEnd('\\', '/'), destination.TrimEnd('\\', '/'));
     }
 
     public static void StartServer(){

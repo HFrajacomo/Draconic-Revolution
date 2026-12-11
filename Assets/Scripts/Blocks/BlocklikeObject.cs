@@ -89,11 +89,14 @@ public class BlocklikeObject
 
 	    int[] facings = {2,0,4,5,1,3};
 
-	    int blockCode;
 	    int faceCounter=0;
 
 	    foreach(CastCoord c in neighbors){
-	        blockCode = cl.GetChunk(c.GetChunkPos()).data.GetCell(c.blockX, c.blockY, c.blockZ);
+	    	// Ignores void updates: CastCoord snaps neighbors outside the world onto this voxel
+	    	if(CastCoord.Eq(c, thisPos)){
+	    		faceCounter++;
+	    		continue;
+	    	}
 
 	        cl.budscheduler.ScheduleBUD(new BUDSignal(type, c.GetWorldX(), c.GetWorldY(), c.GetWorldZ(), thisPos.GetWorldX(), thisPos.GetWorldY(), thisPos.GetWorldZ(), facings[faceCounter]), tickOffset);     
 	      

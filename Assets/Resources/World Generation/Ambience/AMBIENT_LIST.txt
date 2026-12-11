@@ -1,0 +1,11 @@
+# Ambient profiles of the ambiences in this folder. Biomes use them by name (see their "ambience" field)
+BASE_Plains
+BASE_Forest
+BASE_Desert
+BASE_Snow
+BASE_Ocean
+BASE_Caverns
+BASE_Ice_Caverns
+BASE_Hell
+BASE_Core
+BASE_Taiga

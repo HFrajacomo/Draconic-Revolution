@@ -1,0 +1,67 @@
+/*
+Lava Ocean biome: low Hell floors flooded by lava.
+Its biome code is 14, its position in BIOME_LIST. Chunks save and send that code, so reordering BIOME_LIST changes the biome of existing chunks.
+*/
+{
+    "name": "Lava Ocean",                                   // Name shown to the player
+    "layer": "HELL",                                        // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "ambience": "BASE_Hell",                                // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
+    "naturalDampness": false,                               // Whether rain falls in this biome
+    "compressionPalette": "BASIC",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
+        "BASE_Hell_Ores"
+    ],
+
+    /*
+    Climate boxes: where the biome is picked. Every range is [min, max) from -1 to 1.
+    Among the boxes that contain a chunk's values, the highest priority wins (ties go to the lowest biome code). If none contains them, the nearest box wins
+    */
+    "climate": [
+        {
+            "baseNoise": [-0.6, 0],                         // Base: oceans (-1) to inland (1)
+            "erosion": [-1, 1],                             // Erosion: flat (-1) to rugged (1)
+            "peaksValleys": [-1, 1],                        // Peaks and Valleys: valleys (-1) to peaks (1)
+            "temperature": [-1, 1],                         // Temperature: cold (-1) to hot (1)
+            "humidity": [-1, 1],                            // Humidity: dry (-1) to humid (1)
+            "priority": 0                                   // Higher wins where boxes of different biomes overlap
+        }
+    ],
+
+    /*
+    Decoration rules, applied in order after the terrain is built. Column rules use each column's own biome, so they blend at biome borders.
+        LAYERS:         replaces the top voxels of a column with a stack of blocks. Only the first matching LAYERS or LAYERS_RANDOM rule applies
+        LAYERS_RANDOM:  same as LAYERS, but each layer lists "blocks" with a "chance" (relative weight), and every voxel picks one of them with the patch noise.
+                        "patchStep" and "patchYStep" set how big the clusters of the same block are. A layer that always places one block lists it with chance 1
+        CEILING_LAYERS: same as LAYERS, from the bottom of the ceiling up (Hell only). Only the first matching one applies
+        SEA_SURFACE:    places a block at sea level over columns whose ground is below it (Surface only)
+        REPLACE:        swaps the listed voxels of a column for another one. Runs after the other column rules, and the first matching rule wins
+        FLUID_FILL:     fills the chunk with a fluid up to a level. Decided by the chunk's own biome, so fluids don't get walls at biome borders.
+                        "barrier" (ALL_AIR fills of the layer's fluid only) turns the air of neighbouring chunks that don't fill it as high into that block near the border, below the level,
+                        so flooded tunnels end in rock instead of a wall of fluid. "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep"
+        FLUID_BARRIER:  walls the biome's chunks off from the layer's fluid of neighbouring chunks that fill it higher: their air near the border becomes "block", below the fluid's level.
+                        "barrierWidth" [min, max] is how far in it reaches (1 to 16), picked per voxel with "patchStep" and "patchYStep". Only one per biome, and it wins over the fill's "barrier"
+        FLUID_RIM:      turns the listed voxels near the layer's fluid into a block, from "below" voxels under the fluid floor up to "above" voxels over its surface (Hell only).
+                        "width" [min, max] is the reach in blocks (1 to 4), and each voxel picks its own with the noise of "patchStep" and "patchYStep", which frays the edge.
+                        Only one per biome. It follows the fluid of FLUID_FILL rules (without onlyAtBorders), even in the neighbouring chunks
+    "patch" limits a rule to where the patch noise (-1 to 1) is within [min, max]. Rules without it always apply
+    */
+    "decoration": [
+        {
+            "type": "FLUID_FILL",                           // Fills the chunk with the fluid block up to the level
+            "block": "BASE_Lava",                           // Fluid voxel
+            "level": 136,                                   // Height the fluid fills up to
+            "fillMode": "FROM_FLOOR",                       // FROM_FLOOR fills everything from the ground up, ALL_AIR only fills air voxels
+            "onlyAtBorders": false                          // Whether only chunks next to another biome are filled
+        },
+        {
+            "type": "FLUID_RIM",                            // Turns the voxels near the lava into the block
+            "replace": ["BASE_Hell_Marble"],                // Voxels that can become the rim
+            "block": "BASE_Basalt",                         // Rim voxel
+            "width": [1, 3],                                // Reach from the lava, in blocks (1 to 4). Each voxel picks its own within [min, max], which frays the edge
+            "above": 2,                                     // How many voxels above the lava surface the rim climbs
+            "below": 3,                                     // How many voxels below the floor of the lava become rim
+            "patchStep": 0.2131,                            // Frequency of the noise that picks the reach. Higher makes a more ragged edge
+            "patchYStep": 0.1373                            // Vertical frequency of that noise
+        }
+    ]
+}

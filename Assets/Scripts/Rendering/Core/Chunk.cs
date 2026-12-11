@@ -15,8 +15,7 @@ public class Chunk
 	public static readonly int chunkMaxY = 3;
 	public static float chunkWidthMult = 15.99f; 
 	public ChunkPos pos;
-	public byte biome; // BiomeCode
-	public byte needsGeneration;
+	public byte biome; // Biome code: position in BIOME_LIST (see BiomeLoader)
 	public float4 features;
 	public string lastVisitedTime;
 
@@ -58,6 +57,11 @@ public class Chunk
 	public MeshCollider meshColliderRaycast;
 	public GameObject objRaycast;
 
+	// Owners of the triangles of the Raycast Collider, sorted by triangle: x = first triangle of an Object, y = its voxel index.
+	// Swapped in together with the Raycast Collider, so a triangle always maps to the Object it was built for
+	private int2[] raycastOwners = new int2[0];
+	private int raycastOwnerCount = 0;
+
 	// Rain Collider Chunk: leaves and water surfaces, only collided by rain particles (RAIN_LAYER collides with no other layer)
 	public MeshCollider meshColliderRain;
 	public GameObject objRain;
@@ -65,6 +69,9 @@ public class Chunk
 
 	// Animated Objects of this chunk, referenced by their in-chunk position. Null until the chunk has one (Client only)
 	public ChunkAnimatedObjects animated;
+
+	// Anchor voxels of this chunk (see AnchorHandler). Null while it has none (Client only)
+	public ChunkAnchors anchors;
 
 	// Meshes
 	// Collider meshes are double-buffered: builds write into the mesh that isn't used by the MeshCollider,
@@ -83,10 +90,18 @@ public class Chunk
 	// Build currently running for this chunk
 	private ChunkBuildSlot buildSlot;
 
+	// If the upper and lower chunks were part of the snapshot of the latest build (see ChunkBuildSlot)
+	private bool builtWithTop = false;
+
+	// Hashes of the light its neighbors copy into their build snapshots, from the last light calculation (see ChunkBorderLight)
+	private uint[] borderLight = new uint[ChunkBorderLight.COUNT];
+	private uint[] newBorderLight = new uint[ChunkBorderLight.COUNT];
+	private bool hasBorderLight = false;
+	private bool builtWithBottom = false;
+
 
 	public Chunk(ChunkPos pos, ChunkRenderer r, ChunkLoader loader){
 		this.pos = pos;
-		this.needsGeneration = 0;
 		this.renderer = r;
 		this.loader = loader;
 
@@ -146,9 +161,8 @@ public class Chunk
 	// Dummy Chunk Generation
 	// CANNOT BE USED TO DRAW, ONLY TO ADD ELEMENTS AND SAVE
 	public Chunk(ChunkPos pos, bool server=false){
-		this.biome = (byte)BiomeCode.PLAINS;
+		this.biome = BiomeLoader.DEFAULT_BIOME;
 		this.pos = pos;
-		this.needsGeneration = 1;
 
 		if(!server)
 			this.data = new VoxelData(new ushort[Chunk.chunkWidth*Chunk.chunkDepth*Chunk.chunkWidth], pos);
@@ -185,6 +199,45 @@ public class Chunk
 	public void SetColliderSnapshot(int id){this.colliderSnapshot = id;}
 	public int GetColliderSnapshot(){return this.colliderSnapshot;}
 	public void SetBuildSlot(ChunkBuildSlot slot){this.buildSlot = slot;}
+
+	public void SetVerticalSnapshot(bool hasTop, bool hasBottom){
+		this.builtWithTop = hasTop;
+		this.builtWithBottom = hasBottom;
+	}
+
+	// direction > 0 is the upper chunk, otherwise the lower chunk
+	public bool HasVerticalSnapshot(int direction){
+		return direction > 0 ? this.builtWithTop : this.builtWithBottom;
+	}
+
+	/*
+	Parts of the border light that changed since the last light calculation, one bit per entry of ChunkBorderLight.NEIGHBORS.
+	Always 0 after the first calculation, since neighbors built before it are rebuilt by their own paths
+	*/
+	public int UpdateBorderLight(){
+		byte[] lightMap = this.data.GetLightMap();
+		uint[] swap;
+		int changed = 0;
+
+		if(lightMap == null)
+			return 0;
+
+		ChunkBorderLight.Hash(lightMap, this.newBorderLight);
+
+		if(this.hasBorderLight){
+			for(int i=0; i < this.borderLight.Length; i++){
+				if(this.newBorderLight[i] != this.borderLight[i])
+					changed |= 1 << i;
+			}
+		}
+
+		swap = this.borderLight;
+		this.borderLight = this.newBorderLight;
+		this.newBorderLight = swap;
+		this.hasBorderLight = true;
+
+		return changed;
+	}
 
 	// Meshes a build writes into, in the order of WriteChunkMeshJob
 	public Mesh[] GetBuildTargets(){
@@ -231,6 +284,56 @@ public class Chunk
 		this.activeCollider = next;
 	}
 
+	// Takes the triangle owners of the Raycast Collider that was just swapped in (see ChunkBuildSlot.FinishBake)
+	public void SetRaycastOwners(NativeList<int2> owners){
+		if(this.raycastOwners.Length < owners.Length)
+			this.raycastOwners = new int2[math.max(owners.Length, this.raycastOwners.Length * 2)];
+
+		for(int i=0; i < owners.Length; i++)
+			this.raycastOwners[i] = owners[i];
+
+		this.raycastOwnerCount = owners.Length;
+	}
+
+	/*
+	Finds the Object a triangle of the Raycast Collider belongs to (RaycastHit.triangleIndex), even when the part that was hit sticks out of its voxel.
+	Returns false if the triangle has no owner
+	*/
+	public bool GetRaycastOwner(int triangle, out int x, out int y, out int z){
+		int low = 0;
+		int high = this.raycastOwnerCount - 1;
+		int middle, found = -1, voxel;
+
+		x = 0;
+		y = 0;
+		z = 0;
+
+		if(triangle < 0)
+			return false;
+
+		// Last owner whose first triangle is at most the triangle
+		while(low <= high){
+			middle = (low + high) / 2;
+
+			if(this.raycastOwners[middle].x <= triangle){
+				found = middle;
+				low = middle + 1;
+			}
+			else{
+				high = middle - 1;
+			}
+		}
+
+		if(found < 0)
+			return false;
+
+		voxel = this.raycastOwners[found].y;
+		x = voxel / (chunkWidth * chunkDepth);
+		y = (voxel / chunkWidth) % chunkDepth;
+		z = voxel % chunkWidth;
+		return true;
+	}
+
 	// Clone
 	public Chunk Clone(){
 		Chunk c = new Chunk(this.pos, this.renderer, this.loader);
@@ -251,6 +354,14 @@ public class Chunk
 			this.animated.Destroy();
 			this.animated = null;
 		}
+
+		if(this.loader != null && this.loader.foliage != null)
+			this.loader.foliage.Remove(this.pos);
+
+		if(this.loader != null && this.loader.anchors != null)
+			this.loader.anchors.OnChunkRemoved(this.pos);
+
+		this.anchors = null;
 
 		GameObject.Destroy(this.obj);
 		GameObject.Destroy(this.objDecal);
@@ -293,22 +404,6 @@ public class Chunk
 		this.meshRaycast = null;
 		this.buildTargets = null;
 	}
-	
-	// Writes the chunk's header into a buffer, starting at offset
-	public void WriteHeader(byte[] output, int offset){
-		output[offset] = this.biome;
-
-		// CURRENTLY ONLY OUTPUTTING LAST VISITED TIME AS 0
-		for(int i=1; i < 8; i++)
-			output[offset+i] = 0;
-
-		output[offset+8] = this.needsGeneration;
-
-		// The next 12 bytes are size information and don't need to be presented
-		for(int i=9; i < RegionFileHandler.chunkHeaderSize; i++)
-			output[offset+i] = 0;
-	}
-
 
 	public void BuildOnVoxelData(VoxelData vd){
 		this.data = vd;

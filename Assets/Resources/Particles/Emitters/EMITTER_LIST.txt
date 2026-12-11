@@ -1,0 +1,6 @@
+# Particle emitters of this folder (see EmitterProfile). Each one listens to an Anchor of Particles/Anchors
+BASE_Falling_Leaves
+BASE_Falling_Silverwood_Leaves
+BASE_Falling_Pine_Leaves
+BASE_Falling_Beach_Leaves
+BASE_Falling_Desert_Leaves

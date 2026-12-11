@@ -1,0 +1,13 @@
+/*
+Pine Leaves Anchor: the undersides of natural pine canopies around the camera.
+For reference, a small pine exposes ~25 voxels, a medium pine ~70 and a big pine ~165. Pine bushes are ignored by naturalOnly
+*/
+{
+    "blocks": ["BASE_Pine_Leaves"],                         // Block codenames watched by this Anchor. Objects can't be Anchors
+    "exposedFace": "DOWN",                                  // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE
+    "naturalOnly": false,                                    // Ignores voxels whose state has bit 0 set (bush and player-placed leaves)
+    "radius": 32,                                           // Horizontal range around the camera, in blocks (at most 64)
+    "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128)
+    "levels": [205, 820, 2050],                          // A few pines are level 1, a grove is level 2, a dense taiga is level 3
+    "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
+}

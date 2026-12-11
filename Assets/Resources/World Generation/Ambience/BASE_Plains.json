@@ -1,0 +1,103 @@
+/*
+Plains ambience: open grasslands under a clear sky.
+Biomes use it through their "ambience" field, and it must be registered in AMBIENT_LIST.
+Values with "sunrise", "day", "sunset" and "night" change along the day and blend between phases (equal values keep them still).
+"day" and "night" pairs fade between day and night. Colors are [r, g, b] from 0 to 1.
+*/
+{
+    "isSurface": true,                                      // Whether this ambience is under the open sky. Weather fog and rain only affect surface ambiences
+    "hasFlare": true,                                       // Whether the sun and moon draw lens flares
+    "hasClouds": true,                                      // Whether weather clouds are drawn
+    "celestialShadows": true,                               // Whether the sun and moon cast shadows
+    "caveDarkness": 1,                                      // How much enclosed spaces darken this ambience (fog light, exposure and dark adaptation). 0 keeps it lit
+    "lightVolumetricDimmer": 1,                             // Volumetric fog of the sun and moon light. 0 hides their light shafts in the fog
+    "voxelLightFloor": 0.008,                               // Fraction of the sky light kept by voxels with natural light level 0
+    "voxelAmbient": 0,                                      // Uniform glow of every surface, in nits. Lights the faces no light reaches, for ambiences without a sky
+
+    "exposure": {
+        "baseValue": 1,                                     // Base exposure, in EV100. Higher is darker
+        "offset": -0.2                                      // Added to the base exposure. Positive is darker
+    },
+
+    "sky": {
+        "horizonTint": {                                    // Tint of the sky at the horizon
+            "sunrise": [0.74, 0.82, 0.33],                  // From 4h to 6h
+            "day": [0.26, 0.9, 0.86],                       // From 9h to 18h
+            "sunset": [0.57, 0.07, 0.35],                   // At 19h
+            "night": [0, 0.07, 0.16]                        // From 20h to 3h
+        },
+        "zenithTint": {                                     // Tint of the sky overhead
+            "sunrise": [0.81, 0.34, 0.07],                  // From 4h to 6h
+            "day": [0, 0.57, 1],                            // From 9h to 18h
+            "sunset": [0.82, 0.15, 0.2],                    // At 19h
+            "night": [0.28, 0.28, 0.28]                     // From 20h to 3h
+        },
+        "groundTint": [1, 1, 1],                            // Color of the planet's ground, drawn below the horizon
+        "starsAlwaysVisible": false                         // Whether stars stay out during the day
+    },
+
+    "fog": {
+        "attenuation": {                                    // Fog mean free path, in blocks. Lower is denser
+            "sunrise": 4.5,                                 // From 4h to 6h
+            "day": 6.5,                                     // From 9h to 18h
+            "sunset": 5,                                    // At 19h
+            "night": 4.75                                   // From 20h to 3h
+        },
+        "albedo": [0.9, 0.9, 0.9],                          // Color of the fog
+        "ambientLight": {"day": 0.25, "night": 0.04},       // How much the sky lights the fog
+        "baseHeight": 700,                                  // Height where the fog starts to thin out
+        "maximumHeight": 920,                               // Height where the fog ends
+        "anisotropy": 0.2                                   // How much the fog scatters light forward, towards the camera. 0 scatters it evenly
+    },
+
+    "clouds": {
+        "tint": {                                           // Tint of the clouds
+            "sunrise": [0.23, 0.11, 0.07],                  // From 4h to 6h
+            "day": [0.79, 0.79, 0.79],                      // From 9h to 18h
+            "sunset": [0.02, 0.04, 0.16],                   // At 19h
+            "night": [0.05, 0.05, 0.05]                     // From 20h to 3h
+        }
+    },
+
+    "colorGrading": {
+        "whiteBalanceTemperature": 17,                      // Warms (positive) or cools (negative) the image
+        "whiteBalanceTint": -4,                             // Shifts the image towards magenta (positive) or green (negative)
+        "gain": {                                           // Color multiplier of the image (Lift Gamma Gain), as [r, g, b, offset]
+            "sunrise": [1, 0.6, 0.17, 0],                   // From 4h to 6h
+            "day": [0.1, 0.28, 0.39, 0],                    // From 9h to 18h
+            "sunset": [1, 0.61, 0.62, 0],                   // At 19h
+            "night": [0.42, 0.46, 0.55, 0]                  // From 20h to 3h
+        }
+    },
+
+    "lighting": {
+        "indirectDiffuse": {"day": 1, "night": 0.35},       // Strength of the light bounced between surfaces
+        "floorLighting": {"day": 1, "night": 0.05},         // Strength of the sky light on voxels lit by natural light
+        "surfaceShafts": false                              // Whether shafts to the surface bring the surface sky's light down here (caves)
+    },
+
+    "sun": {
+        "mode": "CYCLE",                                    // CYCLE crosses the sky along the day, FIXED stays still at its rotation
+        "rotation": [0, 0, 0],                              // Rotation of a FIXED sun, in degrees: [height above the horizon, direction (0 north, 90 east), roll]
+        "intensity": {"day": 4, "night": 0},                // Brightness of the sunlight, in lux
+        "diameter": 1,                                      // Size of the sun's disc, in degrees. 0 hides it
+        "color": [1, 1, 1]                                  // Color of the sunlight
+    },
+
+    "moon": {
+        "mode": "CYCLE",                                    // CYCLE crosses the sky along the night, FIXED stays still at its rotation, ANCHORED hangs where a block at anchorHeight is seen anchorDistance blocks away
+        "rotation": [0, 0, 0],                              // Rotation of a FIXED moon, in degrees: [height above the horizon, direction (0 north, 90 east), roll]
+        "anchorHeight": 0,                                  // ANCHORED: height of the block the moon's lower edge lines up with. The moon rises in the sky as the player goes deeper
+        "anchorDistance": 0,                                // ANCHORED: how far away that block is, in blocks
+        "anchorYaw": 0,                                     // ANCHORED: direction the moonlight shines towards, in degrees (180 places the moon in the north)
+        "intensity": {"day": 0, "night": 0.15},             // Brightness of the moonlight, in lux
+        "diameter": {"day": 0, "night": 0.6},               // Size of the moon's disc, in degrees. 0 hides it
+        "color": [0.62, 0.7, 0.9],                          // Color of the moonlight
+        "hasLook": false                                    // Whether the moon is drawn with its own look instead of the scene's moon (needed by ANCHORED moons)
+    },
+
+    "precipitation": {
+        "spawnRate": 2500,                                  // Raindrops or snowflakes per second at full rain. 0 never rains
+        "snow": false                                       // Whether precipitation falls as snow
+    }
+}

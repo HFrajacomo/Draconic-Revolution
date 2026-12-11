@@ -3,6 +3,8 @@
 Draconic Revolution uses its own TCP protocol (`System.Net.Sockets`). Even singleplayer runs a local Server process that the Client connects to.
 Client and Server are always built together from the same project, so message layouts and `NetCode` values can change freely between versions.
 
+The local Server (`Redirector` in the Editor, `invisLaunchHelper.bat` written by `EnvironmentVariablesCentral` in builds) is started headless with `-batchmode -nographics -Local -World <name>`, so it never creates a graphics device of its own that competes with the Client for the GPU. Server code must not need a GPU: rendering, textures and graphics buffers stay behind `isClient`. Headless, `FPSLimiter` turns vSync off so its `targetFrameRate` caps the Server's ticks.
+
 ## Classes
 
 | Class | Role |
@@ -55,7 +57,7 @@ Clients disconnect after `NET_CLIENT_TIMEOUT_SECONDS` without receiving anything
 
 Players are identified in the network by a **NetID**, a `uint` given by the Server for the session (`Server.GetPlayerNetID`). It's informed to its owner in `SENDSERVERINFO`.
 
-**Spawn position:** before sending `SENDSERVERINFO`, the Server runs `Server.ResolveSpawn`. If the player's `PlayerHitbox` at their saved position overlaps a voxel that adds to the terrain collider (`VoxelLoader.CheckAddsToCollider`), they're moved up their voxel column to the lowest spot with 2 free voxels, centered on it. Chunks needed for the check are loaded on the spot (`ChunkLoader_Server.IsCollidableAt`).
+**Spawn position:** players joining the world for the first time spawn over the world spawn (`SpawnFinder`, see [World Saves](World_Save.md#world-data-file)). Before sending `SENDSERVERINFO`, the Server runs `Server.ResolveSpawn`. If the player's `PlayerHitbox` at their saved position overlaps a voxel that adds to the terrain collider (`VoxelLoader.CheckAddsToCollider`), they're moved up their voxel column to the lowest spot with 2 free voxels, centered on it. Chunks needed for the check are loaded on the spot (`ChunkLoader_Server.IsCollidableAt`).
 Clients map NetIDs to AccountIDs when they receive `PLAYERSPAWN`, and forget them on `ENTITYDELETE`/`ENTITYDELETEBATCH`.
 Dropped items use their entity code (`uint`).
 
@@ -82,7 +84,7 @@ Chunks read from disk are already compressed the way clients receive them, so th
 An entry is valid while its chunk keeps the `ChunkChangeSet` version it was built with.
 
 **Changes:** every loaded Server chunk has a `ChunkChangeSet` (`Chunk.EnableChangeTracking`, called by `ChunkLoader_Server.AddChunk`). It's fed by `VoxelData.SetCell` and the `VoxelMetadata` setters.
-Every change increases the chunk version. Changes that replace whole arrays mark the chunk as entirely changed, and `RegionFileHandler.SaveChunk` also increases the version, so changes made directly in the arrays (like Structures) are never served from an old copy.
+Every change increases the chunk version. Changes that replace whole arrays mark the chunk as entirely changed, and `RegionFileHandler.SaveChunk` also increases the version, so changes written straight into the chunk arrays are never served from an old copy.
 
 | Server call | What clients receive |
 |---|---|

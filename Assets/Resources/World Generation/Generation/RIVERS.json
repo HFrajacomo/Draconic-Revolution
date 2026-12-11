@@ -1,0 +1,134 @@
+/*
+RIVERS: paths that run downhill over the terrain, from a source above the sea down to it (see Game Details/World_Generation.md, Rivers).
+Each type splits its layer into its own grid of cells ("cellSize"), and every cell rolls its sources ("count"). A river only exists if it passes the chance of the
+biome at its source ("rivers" in the biome profiles), and biomes can override its "shape" and "bed" wherever it flows through them.
+Where a river stalls in a basin, the basin can fill up to the point where it would spill over its rim and become a lake, which the river leaves from that
+spill point ("lakes"). Biomes can also start standalone lakes in their basins, which may overflow into a river. Lakes are decided by the biome at their
+lowest point, which can override their "lake" settings.
+The path is walked first, then its water surface is set so it never rises and always stays at least 2 blocks under the lowest ground around its channel: the banks
+can then always hold the water. Banks are cut down to mostly level with the water, with small ledges in patches ("bankHeight", "levelShore"), but keep a voxel
+to spare next to steps and the flow around them. The bed is flat across the channel ("bedFlatness"). Wherever the surface drops one block, the step gets directional water, and steps are always at least 4 blocks apart.
+Where the ground drops steeply, the water falls instead of cutting a trench into the slope: a waterfall of Falling 3 water from the river above down to the river
+below ("fallHeight", "fallSlope"). Long steep slopes become cascades, cliffs one tall fall, and coastal cliffs fall straight into the sea.
+Lakes keep 2 blocks of rim over their water, like rivers, so the terrain around them always holds it.
+Rivers of the same type that meet join: the smaller one (the one with the shorter path) ends where it reaches the bigger one, or its lake, level with its water.
+
+Distances are in blocks. Steps are noise frequencies (1 / wavelength in blocks): lower steps make slower changes.
+[min, max] ranges are rolled per river or picked by noise between the two values. Angles are in degrees.
+A river can't change columns farther than 4 cells from its source: the loader names the type when it could. Reordering the types changes the rivers of every seed,
+since the position of a type salts its cells.
+*/
+{
+    "rivers": [
+        {
+            "name": "SURFACE_RIVERS",           // Name the biome profiles use to refer to this type. Must be unique
+            "layer": "SURFACE",                 // Layer the rivers run in. Only SURFACE is supported for now
+            "fluid": "BASE_Water",              // Voxel that fills the river. Empty uses the fluid of the layer
+            "endLevel": -1,                     // Water surface height where rivers end (their sea). -1 uses the layer's seaLevel (60 on the Surface)
+            "cellSize": 1024,                   // Size of the cells of this type's grid. Must be a multiple of 16. A river can reach at most 4 cells from its source, so longer rivers need bigger cells
+            "count": [4, 8],                    // [min, max] sources each cell rolls (at most 8). More sources cost more to walk the first time an area is generated. Each source still needs the chance of the biome under it, so this is the most a cell can get
+            "sourceHeight": [10, 170],          // [min, max] blocks above endLevel the ground of a normal source must be at. Sources outside the range are dropped. Higher min keeps sources away from the coast
+            "length": [1900, 1900],             // [min, max] length of a river. It ends earlier when it reaches the sea or a dead end. With mustReachSea, this is how far a river can look for the sea, so keep it high. Longer rivers need bigger cells (see cellSize)
+            "step": 4,                          // Blocks between two nodes of the path (1 to 16). Lower follows the terrain more closely but costs more to walk
+            "lookahead": 12,                    // How far ahead each candidate heading samples the ground. At least the step. Higher sees valleys from farther and avoids small dips
+            "candidates": 7,                    // Headings tested at each node (2 to 15), spread evenly over [-maxTurn, maxTurn]. More finds the downhill way better but costs more
+            "maxTurn": 50,                      // Most degrees the heading can turn at one node (0 to 90). Lower makes smoother, wider bends
+            "momentum": 0.6,                    // Penalty, in blocks of ground height, for turning as far as maxTurn. Higher makes straighter rivers that cut through small bumps instead of going around them
+            "meanderTurn": 1.0,                 // Blocks of ground height the meander noise adds to or removes from each heading. Higher makes rivers wind more, 0 follows the slope only
+            "meanderStep": 0.01,                // Frequency of the meander noise along the path. Lower makes longer, lazier bends
+            "maxClimb": 16,                     // Blocks the ground ahead may rise above the water before the river gives up and ends (a dead end). Basins usually become lakes first (see lakes.trigger). Higher lets rivers cut valleys through ridges to reach the sea instead of ending
+            "maxDrop": 0.25,                    // Most blocks the water surface can drop per block of path, at most 0.25, so steps are always at least 4 blocks apart. Lower makes rivers start cutting into steep ground earlier instead of stepping down fast. Waterfalls skip it (see the shape's fallHeight)
+            "mouthExtension": 3,                // Nodes the river keeps going after reaching the sea (0 to 16), so its mouth opens into the water instead of ending at the coastline
+            "sourceWidth": 0.5,                 // Share of its width (above 0, at most 1) a river has at its source. It widens to the full width over sourceTaper blocks, so rivers start as narrow streams. 1 starts at full width
+            "sourceTaper": 128,                 // Blocks of river over which the width grows from sourceWidth to full. 0 for no taper
+            "sourceSink": 6,                    // Most blocks the water of a normal source can sit deeper than it would at its own ground (2 blocks under it). Where the start of a path would sink deeper, like on a slope the river has to cut into, it is left out and the river starts further down, where its water is near the ground. Higher keeps more of the path but sinks sources into pits. Mountain sources ignore it
+            "mustReachSea": true,               // Whether every river must flow into the sea, a lake or another river. A river that ends before reaching endLevel (a dead end or its length running out) and joins no other river ends in its last lake instead, which then has no outlet, or is dropped when it filled none. false keeps them, ending on land
+            "joinDistance": 12,                 // Blocks from the water of a bigger river (one with a longer path) or of its lake to the middle of a smaller river of this type, where the smaller one joins it: it ends on the bigger one's middle line, level with its water. The land left between their banks is about this minus the smaller river's half width, so rivers that run side by side join instead of leaving a ridge between them. Of two crossing rivers, the smaller one ends at the crossing. Higher joins rivers that pass farther apart (1 to 32). Higher also makes every river reach further, which needs bigger cells
+            "bankStep": 0.03,                   // Frequency of the noise that picks how high each bank column stands over the water, between the shape's bankHeight. Lower makes longer stretches of the same height
+            "shoreStep": 0.05,                  // Frequency of the noise that moves each shore in and out (see the shape's shoreWander). Each shore reads it at its own position, so the two sides of a river never mirror each other. Lower makes longer bays and points
+
+            // Mountain sources: when a source's ground is high enough, the biome's springChance and gorgeChance can turn it into a spring tunnel or a gorge
+            "mountain": {
+                "minGround": 45,                // Blocks above endLevel the ground of a source needs before it can roll a spring or a gorge. Mountain sources ignore sourceHeight. Lower makes mountain sources more common, on lower hills
+                "depth": [8, 50],              // [min, max] blocks below the ground where the water of a mountain source starts (at least 2). Deeper gives longer tunnels and taller gorges. A spring needs more than roof + 2 to start in a tunnel at all. Its water keeps its height through the tunnel, so it leaves the mountain high on its side and usually falls from the portal
+                "tunnel": {                     // Spring tunnels: start in a flooded chamber inside the mountain and flow out through a closed tunnel
+                    "headroom": [5, 10],         // [min, max] blocks of air above the water in the middle of the tunnel (1 to 16). The ceiling is a flat vault that only curves down near the tunnel walls. Where the rock above gets thinner than "roof", the ceiling gets lower instead of breaking through
+                    "roof": 4,                  // Fewest voxels of rock kept above the tunnel (at least 1). The ceiling gets lower where the rock thins, and the tunnel comes out into a normal river through a cave mouth in the mountainside where the rock over its water gets thinner than roof + 2, never column by column. The hillside around and over the tunnel is never cut by the river's banks, so the valley ends in a cliff with the mouth in it
+                    "mouthLength": 6,            // Blocks before the mouth over which the tunnel flares into a cave mouth (0 to 32): its vault gets up to twice its headroom, where the rock allows, and the rock over it thins from roof to mouthRoof. 0 keeps the tunnel's shape up to the mouth
+                    "mouthRoof": 2,              // Fewest voxels of rock kept over the mouth (1 to roof). Lower gives taller mouths with a thinner brow
+                    "mouthJitter": 1.5,          // Blocks the edge of the mouth and its ceiling move in and out by noise (0 to 2, half a step of the path at most, or the channel could break), so the mouth breaks out of the hillside unevenly instead of in a straight line. 0 for a clean cut
+                    "chamberRadius": [5, 9]     // [min, max] radius of the flooded chamber at the spring (0 to 16). Its height is 0.6 of its radius above and below the water. 0 for none
+                },
+                "gorge": {                      // Gorges: start on top of the mountain and cut an open canyon down through it
+                    "wallSlope": 4              // Blocks the canyon walls rise per block away from the water. Higher gives steeper cliffs. It eases into the biome's bankSlope as the canyon gets shallower downstream
+                }
+            },
+
+            // Default shape. Every field can be overridden by the "shape" of a biome's "rivers" entry, and the values blend over about a chunk at biome borders
+            "shape": {
+                "width": [6, 24],               // [min, max] width of the water (1 to 32). The river noise picks the width between them, so the max is the widest the river ever gets here
+                "widthStep": 0.004,             // Frequency of the river noise that picks the width. Lower makes the width change more slowly along the river
+                "widthByErosion": {             // Erosion (-1 flat to 1 rugged) -> width multiplier, so rivers are wider on flat land. The result never passes the max width
+                    "mode": "MONOTONE",         // Curve between the knots
+                    "roundUp": false,           // Whether the result is rounded up to a whole block
+                    "x": [-1,  -0.3, 0.3, 1],   // Erosion values
+                    "y": [1.4,  1.1, 0.8, 0.6]  // Width multipliers
+                },
+                "widthGrowth": 0.8,             // How much wider the river gets from its source to its end: 0.8 is 80% wider at the end. 0 keeps the same width
+                "depth": [2, 7],                // [min, max] depth of the water in the middle of the channel (1 to 32). Wider parts of the river are deeper. The channel gets shallower towards its sides (see bedFlatness)
+                "bedFlatness": 0.85,            // How flat the riverbed is across the channel, from 0 to 1. 0 digs a round bowl that gets shallower all the way from the middle. 1 keeps the full depth almost to the edge of the water, where it rises to 1 deep. depthNoise still changes the depth along the river
+                "depthNoise": 0.3,              // Blocks the river noise adds to or removes from the depth, so the bed is uneven. 0 for a smooth bed
+                "bankSlope": 0.1,              // Blocks the banks rise per block away from the water, right next to it. Higher gives steeper banks, lower gives wide, gentle shores
+                "bankHeight": [0, 1],           // [min, max] blocks the bank stands over the water at the shore (0 to 8): 0 is level with the water, so players can walk out of it. levelShore picks how much of the shore stays at the min. Next to steps and the flow around them, the bank is at least 1, so the flow stays in
+                "levelShore": 0.75,             // Roughly the share of the shore that stands at bankHeight's min, from 0 to 1. The bank noise picks it per column, so the rest rises in patches from min+1 to max. 1 keeps the whole shore at the min, 0 spreads the shore over the whole range
+                "bankCurve": 0.04,              // Extra blocks the banks rise per squared block away from the water (0 or more), so they start gentle at the water and get steeper as they climb to the terrain. 0 gives straight slopes. A bank rises bankHeight + bankSlope*(d-1) + bankCurve*(d-1)^2 blocks over the water at d blocks from it: with a bankHeight of 1, here 3 blocks at 6 and 15 at 16
+                "shoreWander": 2,               // Most blocks each shore moves out from the river's width by the shore noise (0 to 4). It moves in by as much, but never past half the half width, so the channel never breaks. Never more than the half width itself, so narrow streams stay narrow. 0 gives straight shores that mirror each other. Higher also keeps the water a little lower, since the banks must hold it at its widest
+                "fillSlope": 0.4,               // Blocks the ground behind a bank drops per block away from it (0 to 4), where the terrain there is lower than the bank, like a river running along a slope. That lower ground is filled up to the slope, so it eases up into the bank instead of leaving a ridge with a hollow behind it. Lower is softer but needs a wider valleyWidth to meet the terrain. 0 fills nothing
+                "fallHeight": 5,                // Fewest blocks the water must drop between two nodes to fall as a waterfall (0 to 64), instead of the river cutting a trench into the slope to keep its drop under maxDrop. Falls are placed from the bottom of a slope up wherever the trench would get this deep, so lower gives more, shorter falls and higher fewer, taller ones. Under 3 turns waterfalls off
+                "fallSlope": 0.75,              // Fewest blocks the ground must drop per block of path, between two nodes, for the drop to become a waterfall (above 0). Higher keeps falls to cliffs and steep mountainsides, lower lets gentler slopes fall too
+                "valleyWidth": 16               // Farthest from the water the banks can cut into the terrain, and fill it (1 to 32). Past it, terrain higher than the bank is left as a cliff, so make it wide enough for the bank to reach the hills around. Wider valleys make every chunk look at more blocks around it
+            },
+
+            // Default riverbed. Every field can be overridden by the "bed" of a biome's "rivers" entry, where a voxel name left out keeps this value and "clayBlock": "NONE" removes the clay. Each column uses the bed of its own biome, so beds change along the same borders as the grass
+            "bed": {
+                "floorBlock": "BASE_Sand",      // Voxel of the riverbed. Empty uses the floorBlock of the layer's fluidFloor
+                "depth": 3,                     // How many voxels under the water become the bed (1 to 8)
+                "clayBlock": "BASE_Clay",       // Voxel of the clay patches on the bed. Empty or "NONE" for no clay. Unlike the seas, river clay has no height limits
+                "clayPatchThreshold": 0.3,      // Clay patches appear where their noise is above this, from -1 to 1. Higher makes fewer patches. The seas use 0.42 and oases 0.2
+                "clayVoxelThreshold": -0.2      // Voxels inside a patch become clay where their noise is above this, from -1 to 1. Higher makes patchier clay
+            },
+
+            // Lakes. A basin fills from its lowest point until the water would spill over the lowest point of its rim, and its surface stays 2 blocks under that rim.
+            // The first 7 fields are limits of the type, which biomes can't change. The rest are the default "lake" of the biomes, decided by the biome at the lowest
+            // point of each lake, where every field can be overridden. Lake beds use the river "bed" of each column's biome
+            "lakes": {
+                "trigger": 4,                   // Blocks the ground ahead must rise over the lowest ground the river passed before it tries to fill the basin it is in (0 or more). Lower tries more basins, which costs more to walk
+                "maxSize": 96,                  // Widest a lake can be, in blocks: a multiple of 4 from 16 to 256. Wider basins never become lakes. Bigger lakes make rivers reach farther from their cell (see cellSize) and cost more to fill
+                "maxPerRiver": 4,               // Most lakes one river can fill on its way (0 to 8). 0 turns lakes off for this type, standalone lakes too
+                "maxOutletDrop": 2,             // Most blocks the river leaving a lake can start below the lake's surface (0 to 2). Where the outlet must start lower, the lake is lowered to keep the step out of it small
+                "search": 48,                   // Standalone lakes: blocks around their source where the lowest ground is looked for (0 to maxSize). The basin is filled from there
+                "minArea": 64,                  // Smallest basin, in blocks of water, that can be a lake at all (at least 16). Measured in 4x4 squares under the water, so it is a rough count
+                "minDepth": 2,                  // Shallowest basin, in blocks of water over its lowest point, that can be a lake at all (at least 1)
+                "chance": 0.6,                  // Chance, from 0 to 1, that a basin a river stalls in becomes a lake here, instead of the river cutting through its rim. Standalone lakes ignore it
+                "area": [64, 6000],             // [min, max] blocks of water a lake can have here. Basins outside the range don't become lakes here. The min can't pass what maxSize fits
+                "depth": [2, 12],               // [min, max] blocks of water over the lowest point of a lake here (1 to 64)
+                "maxErosion": 0.4,              // Most erosion (-1 flat to 1 rugged) at the lowest point of a lake here, so lakes stay on flat land. 1 allows them anywhere
+                "bankHeight": [0, 1],           // [min, max] blocks the shore stands over the water (0 to 8): 0 is level with the water. levelShore picks how much of the shore stays at the min
+                "levelShore": 0.8,              // Roughly the share of the shore that stands at bankHeight's min, from 0 to 1. The rest rises in patches from min+1 to max, picked per column by the bank noise
+                "fillSlope": 0.4,               // Blocks the ground behind the shore drops per block away from it (0 to 4), where the terrain there is lower than the shore. That lower ground is filled up to the slope, so it eases up into the shore. 0 fills nothing
+                "bankSlope": 0.15,              // Blocks the shore rises per block away from the water. Lower gives wide, gentle beaches
+                "bankCurve": 0.03,              // Extra blocks the shore rises per squared block away from the water (0 or more), so it starts gentle and steepens towards the terrain
+                "valleyWidth": 12               // Farthest from the water the shore can cut into the terrain (1 to 32). Past it, higher ground stays as it is
+            },
+
+            // Default ice over calm water. Every field can be overridden by the "ice" of a biome's "rivers" entry. Each column uses the ice of its own biome, like the bed.
+            // Only the top water voxel freezes, only where the water is calm (no step within 5 blocks) and at least 2 voxels deep, so flowing water always stays open
+            "ice": {
+                "block": "NONE",                // Voxel the top of the water turns into. "NONE" keeps the water open, and the other fields are then ignored
+                "riverPatch": [0, 1],           // Rivers freeze where the patch noise (-1 to 1) is within [min, max]. Lower min freezes more. The SEA_SURFACE ice of the biomes reads the same noise
+                "lakePatch": [-0.4, 1],         // Lakes freeze where the patch noise (-1 to 1) is within [min, max]. Usually lower than riverPatch, since still water freezes first
+                "patchStep": 0.0273             // Frequency of the patch noise. Higher makes smaller patches. The same value as a biome's SEA_SURFACE ice makes river, lake and sea ice share their patches
+            }
+        }
+    ]
+}
