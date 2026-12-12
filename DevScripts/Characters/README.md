@@ -95,12 +95,14 @@ The armature object has a **`BodyShape`** custom property:
 To preview it, select the armature and drag the property under Object Properties › Custom Properties.
 
 ## Animations
-The 60 animations are actions in `Characters.blend`, keyed on `CharacterArmature` at 24 fps (third-person and `-FP` sets for unarmed, sword, pickaxe and torch, plus locomotion). They were carried over unchanged from the original character file.
+The 60 animations are actions in `Characters.blend`, keyed on `CharacterArmature` at 24 fps (third-person and `-FP` sets for unarmed, sword, pickaxe and torch, plus locomotion). They come from the original character file and were changed on 2026-12-12:
+- **Index finger:** `Index`/`IndexTip` follow `Fingers`/`FingerTips`, so the index curls with the mitten in every grip and fist. Each index key is the finger key converted to the index bone's frame, `q_index = C · q_fingers · C⁻¹` with `C = Rest_index⁻¹ · Rest_fingers` (rest rotations in armature space): the index bones are rolled about 180° from the fingers, so the values can't be copied directly. Keys are at the fingers' key frames, plus whole-frame keys where the index would drift more than 0.5° between them. In actions where a hand never curls, its index is held at rest on the first and last frame.
+- **Faster (1⅓×):** every key time and frame range was scaled by 2/3 of the original (for example 42-frame attacks became 28 frames and 120-frame idles 80). Keys that fell between frames moved to the nearest free whole frame (at most half a frame), so a loop's length rounds too: the 40-frame walks became 27 frames and the 25-frame FP runs 17. One key had no free frame and was removed: frame 8 of `Attack 1 - Sword -FP` (original numbering).
+- When you make a new grip or fist, curl the index with the fingers the same way.
 - To add or change one, edit the action in Blender (give new actions a fake user), run `export_characters.py`, list it in `Assets/Resources/Animations/<Controller>/<Controller>.json` and run **Editor Tools → Animations → Build Controllers** in Unity.
-- Every take is baked for **every bone**, so bones an action doesn't animate (the `Index` and `Shape_*` bones, for example) are keyed at their rest pose.
+- Every take is baked for **every bone**, so bones an action doesn't animate (the `Shape_*` bones, for example) are keyed at their rest pose.
 
 ## Open items
 - **Body shape at runtime:** every clip keys the `Shape_*` bones at rest, so the runtime body shape (and the shoulder offset) must be applied **after the Animator** (in `LateUpdate`). Male and female characters use the same meshes until then.
-- **Index finger:** the animations hold `Index`/`IndexTip` straight, so grips leave the index finger straight until those actions are re-keyed.
 - **Races:** every race uses `C2_Ears_Human` and plain skin. Elven and Orcish ears and the Dragonling horns and scales need their own parts.
 - **Clothing and hats:** only the unclothed body and the two hair examples exist.
