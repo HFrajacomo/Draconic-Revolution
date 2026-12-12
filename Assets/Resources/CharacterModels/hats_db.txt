@@ -1,21 +1,6 @@
-# Name	Blender_obj_name	Sex	CoverHair	HasModel	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided
+# Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-<No Hat>	U_NO_HAT	M	N	N	N
-Beanie	U_Beanie	M	N	Y	Y
-Feathered Beanie	U_Feathered_Beanie	M	N	Y	Y
-Fedora	U_Fedora	M	N	Y	Y
-Basic Cowl	U_Keys_Hat	M	Y	Y	Y
-Top Hat	U_Top_Hat	M	N	Y	N
-Bucket Hat	U_Bucket_Hat	M	N	Y	Y
-Straw Hat	U_Straw_Hat	M	N	Y	Y
-Rough Peasant Cowl	U_Rough_Peasant_Cowl	M	Y	Y	Y
+<No Hat>	-	M	-	N	N	N
 
-<No Hat>	U_NO_HAT	F	N	N	N
-Straw Hat	U_Straw_Hat	F	N	Y	Y
-Bucket Hat	U_Bucket_Hat	F	N	Y	Y
-Fedora	U_Fedora	F	N	Y	Y
-Rough Peasant Cowl	U_Rough_Peasant_Cowl	F	Y	Y	Y
-Basic Cowl	U_Keys_Hat	F	Y	Y	Y
-Feathered Beanie	U_Feathered_Beanie	F	N	Y	Y
-Beanie	U_Beanie	F	N	Y	Y
-Top Hat	U_Top_Hat	F	N	Y	N
+<No Hat>	-	F	-	N	N	N

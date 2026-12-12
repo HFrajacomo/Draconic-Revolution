@@ -1,13 +1,8 @@
-# Name	Blender_obj_name	Sex	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	DoubleSided
+# Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-<No Pants>	M_PANTS	M	N
-Basic Pants	M_Simple_Pants	M	N
-Baggy Pants	M_Baggy_Pants	M	N
-Sleeved Pants	M_Sleeved_Pants	M	N
-Shorts	M_Shorts	M	N
+<No Pants>	C2_Legs	M	C2_Skin	N
+Simple Pants	C2_Legs	M	C2_Primary	N
 
-<No Pants>	F_PANTS	F	N
-Pants	F_Simple_Pants	F	N
-Skirt	F_Skirt	F	Y
-Baggy Pants	F_Baggy_Pants	F	N
-Dress Pants	F_Dress_Pants	F	Y
+<No Pants>	C2_Legs	F	C2_Skin	N
+Simple Pants	C2_Legs	F	C2_Primary	N

@@ -2,17 +2,32 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations.Rigging;
 
+/*
+Character preview of the Character Creation menu
+	Every part is its own SkinnedMeshRenderer with its own material: the part's texture coloured by CharacterMask
+	(R = skin, G = primary, B = secondary), or the Face material for the face. The menu only hands colours to this class
+*/
 public class CharacterBuilderMenu{
 	private GameObject parent;
 	private Animator animator;
 	private Dictionary<ModelType, GameObject> bodyParts;
 	private Dictionary<ModelType, string> bodyPartName;
+	private Dictionary<ModelType, Material> partMaterials;
+	private List<GameObject> essentialParts;
+	private List<Material> essentialMaterials;
+	private Material addonMaterial;
 	private GameObject armature;
 	private Transform rootBone;
 	private BoneRenderer boneRenderer;
 	private RaceSettings raceSettings;
-	private Material[] addonMats;
-	private Material[] addonMatsDoubleSided;
+	private Material maskTemplate;
+	private Material faceTemplate;
+	private bool isMale;
+
+	// Colours
+	private Color skinColor = Color.white;
+	private Dictionary<ModelType, Color> primaryColors = new Dictionary<ModelType, Color>();
+	private Dictionary<ModelType, Color> secondaryColors = new Dictionary<ModelType, Color>();
 
 	// Hairline
 	private HairlinePlane hairlinePlane = new HairlinePlane(Vector3.zero, Vector3.zero, false);
@@ -23,10 +38,10 @@ public class CharacterBuilderMenu{
 	private static readonly Vector3 ROT_1 = new Vector3(270, 180, 20);
 	private static readonly Vector3 SCL_1 = new Vector3(100,100,100);
 	private static readonly int CHARACTER_CREATION_CHARACTER_SCALING = 100;
+	// Parts that are always there, in the order they are added
+	private static readonly string[] ESSENTIALS = new string[]{"Base_Head"}; // The hands are part of the torso (the CLOTHES slot)
 
-	private List<int> cachedTris = new List<int>();
-
-	public CharacterBuilderMenu(GameObject par, RuntimeAnimatorController animations, Race race, Material[] addonMats, bool isMale=true){
+	public CharacterBuilderMenu(GameObject par, RuntimeAnimatorController animations, Race race, Material maskMaterial, Material faceMaterial, bool isMale=true){
 		this.raceSettings = RaceManager.GetHuman();
 
 		this.parent = par;
@@ -34,16 +49,14 @@ public class CharacterBuilderMenu{
 		this.animator.runtimeAnimatorController = animations;
 		this.bodyParts = new Dictionary<ModelType, GameObject>();
 		this.bodyPartName = new Dictionary<ModelType, string>();
+		this.partMaterials = new Dictionary<ModelType, Material>();
+		this.essentialParts = new List<GameObject>();
+		this.essentialMaterials = new List<Material>();
 		this.armature = ModelHandler.GetArmature();
 		this.armature.transform.SetParent(this.parent.transform);
-		this.addonMats = addonMats;
-		this.addonMatsDoubleSided = new Material[addonMats.Length];
-
-		for(int i=0; i < addonMats.Length; i++){
-			CharacterMaterialUtils.SetDoubleSided(this.addonMats[i], false);
-			this.addonMatsDoubleSided[i] = Material.Instantiate(this.addonMats[i]);
-			CharacterMaterialUtils.SetDoubleSided(this.addonMatsDoubleSided[i], true);
-		}
+		this.maskTemplate = maskMaterial;
+		this.faceTemplate = faceMaterial;
+		this.isMale = isMale;
 
 		this.armature.name = ARMATURE_NAME;
 
@@ -51,7 +64,7 @@ public class CharacterBuilderMenu{
 
 		FixArmature();
 		PutAddon(race, isMale);
-		AddEssential(race, isMale);
+		AddEssentials(isMale);
 		SetIdleStyle();
 	}
 
@@ -59,20 +72,20 @@ public class CharacterBuilderMenu{
 		return this.bodyParts[type];
 	}
 
-	public int GetMaterialLength(ModelType type){
-		SkinnedMeshRenderer smr = this.bodyParts[type].GetComponent<SkinnedMeshRenderer>();
+	// The ModelInfo of the part shown in a slot, or false if the slot is empty
+	public bool TryGetPartInfo(ModelType type, out ModelInfo info){
+		info = default(ModelInfo);
 
-		if(smr == null)
-			return 1;
-		
-		if(type == ModelType.FACE)
-			return smr.materials.Length + 1;
+		if(!this.bodyPartName.ContainsKey(type))
+			return false;
 
-		return smr.materials.Length;
+		info = ModelHandler.GetModelInfo(type, this.bodyPartName[type]);
+		return true;
 	}
 
 	public void ChangeRace(Race race, bool isMale){
 		this.raceSettings = RaceManager.GetSettings(race);
+		this.isMale = isMale;
 
 		GameObject.DestroyImmediate(this.armature);
 
@@ -82,30 +95,37 @@ public class CharacterBuilderMenu{
 
 		this.armature.transform.SetParent(this.parent.transform);
 
-		PutAddon(race, isMale, isReload:true);
-		AddEssential(race, isMale);
 		FixArmature();
+		PutAddon(race, isMale);
+		AddEssentials(isMale);
 		ReloadModel();
-		
+
 		this.animator.Rebind();
 	}
 
 	public void ChangeGender(Race race, bool isMale){
+		this.isMale = isMale;
 		PutAddon(race, isMale);
-		AddEssential(race, isMale);
+		AddEssentials(isMale);
 		StartIdleAnimation();
 	}
 
-	public void Add(ModelType type, GameObject obj, string name, bool isReload=false){
+	/*
+	Shows a model in its slot, replacing the one there, and returns its object
+		A model without a mesh (like "<No Hat>") gets an empty object, so every slot always has one
+	*/
+	public GameObject Add(ModelType type, string name){
+		GameObject obj = ModelHandler.GetModelObject(type, name);
+
 		if(this.bodyParts.ContainsKey(type)){
 			GameObject.DestroyImmediate(this.bodyParts[type]);
 		}
 
-		if(!isReload){
-			this.bodyPartName[type] = name;
-		}
+		this.bodyPartName[type] = name;
+		this.partMaterials.Remove(type);
 
-		if(!ModelHandler.HasModel(type, name)){
+		if(obj == null){
+			obj = new GameObject();
 			this.bodyParts[type] = obj;
 			obj.transform.SetParent(this.parent.transform);
 			obj.transform.localPosition = Vector3.zero;
@@ -118,45 +138,11 @@ public class CharacterBuilderMenu{
 				RefreshHairVisibility();
 			}
 
-			return;
+			return obj;
 		}
 
-		obj.transform.SetParent(this.parent.transform);
-		obj.transform.localScale = this.raceSettings.scaling;
-		obj.transform.eulerAngles = ROT_1;
-		obj.transform.localPosition = POS_1;
-
+		SkinnedMeshRenderer current = AttachToArmature(obj);
 		this.bodyParts[type] = obj;
-
-		SkinnedMeshRenderer current = obj.GetComponent<SkinnedMeshRenderer>();
-
-		// Each part keeps its own mesh and bind poses, so its bones are matched by its own bone names
-		Transform[] newBones = ModelHandler.GetArmatureBones(this.armature.transform, CharacterSkeleton.BuildMap(current.bones));
-
-		#if UNITY_EDITOR
-			if(boneRenderer.transforms == null)
-				boneRenderer.transforms = newBones;
-		#endif
-
-		Mesh mesh = CopyMesh(current.sharedMesh, current);
-
-		if(type == ModelType.ADDON){
-			if(this.raceSettings.GetRace() == Race.DRAGONLING)
-				current.SetMaterials(new List<Material>(){GetAddonMaterial(1, type)});
-			else
-				current.SetMaterials(new List<Material>(){GetAddonMaterial(0, type)});
-		}
-		if(type == ModelType.ESSENTIAL){
-			if(this.raceSettings.GetRace() == Race.DRAGONLING)
-				current.SetMaterials(new List<Material>(){GetAddonMaterial(2, type)});
-			else
-				current.SetMaterials(new List<Material>(){GetAddonMaterial(0, type)});
-		}
-
-		mesh.name = current.sharedMesh.name;
-		current.sharedMesh = mesh;
-		current.rootBone = this.rootBone;
-		current.bones = newBones;
 
 		// Handling hat mesh and saving of the hairline plane
 		if(type == ModelType.HEADGEAR){
@@ -165,46 +151,140 @@ public class CharacterBuilderMenu{
 
 			if(planeVerts.Count < 4){
 				this.hairlinePlane.valid = false;
-				RefreshHairlineApply();
-				RefreshHairVisibility();
-				return;
 			}
+			else{
+				this.hairlinePlane = new HairlinePlane(planeVerts[0], planeVerts[1], planeVerts[2], planeVerts[3], normal);
+				current.sharedMesh.subMeshCount = current.sharedMesh.subMeshCount - 1;
+			}
+		}
 
-			this.hairlinePlane = new HairlinePlane(planeVerts[0], planeVerts[1], planeVerts[2], planeVerts[3], normal);
+		this.partMaterials[type] = CreatePartMaterial(type, name, obj);
+		SetMaterial(current, this.partMaterials[type]);
 
-			current.sharedMesh.subMeshCount = current.sharedMesh.subMeshCount - 1;
-			current.materials = RemoveLastElementFromArray(current.materials);
-
+		if(type == ModelType.HEADGEAR){
 			RefreshHairlineApply();
 			RefreshHairVisibility();
 		}
 
 		// Hide hair options
 		if(type == ModelType.HAIR){
-			if(this.bodyParts.ContainsKey(ModelType.HAIR) && this.bodyParts.ContainsKey(ModelType.HEADGEAR)){
-				if(ModelHandler.HasModel(ModelType.HAIR, this.bodyPartName[ModelType.HAIR])){
-					char hatSKCode = ModelHandler.GetHatCover(ModelType.HEADGEAR, this.bodyPartName[ModelType.HEADGEAR]);
+			if(this.bodyParts.ContainsKey(ModelType.HEADGEAR)){
+				char hatSKCode = ModelHandler.GetHatCover(ModelType.HEADGEAR, this.bodyPartName[ModelType.HEADGEAR]);
 
-					if(hatSKCode == 'N'){ // If covers hair
-						this.bodyParts[ModelType.HAIR].SetActive(true);
-						ProcessHairMesh(this.bodyParts[ModelType.HAIR].GetComponent<SkinnedMeshRenderer>());
-					}
-					else{
-						this.bodyParts[ModelType.HAIR].SetActive(false);
-					}
+				if(hatSKCode == 'N'){ // If covers hair
+					obj.SetActive(true);
+					ProcessHairMesh(current);
+				}
+				else{
+					obj.SetActive(false);
 				}
 			}
 		}
 
+		StartIdleAnimation();
+		return obj;
+	}
+
+	// Colours of a slot's model: G of its texture takes primary, B takes secondary.
+	// The face is drawn by the Face shader: blue takes its primary (the eye colour), green its secondary, and red = blue the hair's primary
+	public void SetPartColors(ModelType type, Color primary, Color secondary){
+		Material mat;
+
+		this.primaryColors[type] = primary;
+		this.secondaryColors[type] = secondary;
+
+		if(type == ModelType.HAIR && this.partMaterials.TryGetValue(ModelType.FACE, out mat))
+			mat.SetColor("_HairColor", primary);
+
+		if(!this.partMaterials.TryGetValue(type, out mat))
+			return;
+
 		if(type == ModelType.FACE){
-			obj.AddComponent<FaceExpressionAnimator>();
+			mat.SetColor("_Color", primary);
+			mat.SetColor("_SecondaryColor", secondary);
+		}
+		else
+			CharacterMaterialUtils.SetMaskColors(mat, this.skinColor, primary, secondary);
+	}
+
+	// Skin colour of every part. Parts without colours of their own (head, ears) are all skin
+	public void SetSkinColor(Color skin){
+		this.skinColor = skin;
+
+		foreach(KeyValuePair<ModelType, Material> pair in this.partMaterials){
+			if(pair.Key == ModelType.FACE)
+				pair.Value.SetColor("_SkinColor", skin);
+			else
+				CharacterMaterialUtils.SetSkinColor(pair.Value, skin);
 		}
 
-		StartIdleAnimation();
+		foreach(Material mat in this.essentialMaterials){
+			CharacterMaterialUtils.SetMaskColors(mat, skin, skin, skin);
+		}
+
+		CharacterMaterialUtils.SetMaskColors(this.addonMaterial, skin, skin, skin);
+	}
+
+	private Material CreatePartMaterial(ModelType type, string name, GameObject obj){
+		Color primary = this.primaryColors.ContainsKey(type) ? this.primaryColors[type] : Color.white;
+		Color secondary = this.secondaryColors.ContainsKey(type) ? this.secondaryColors[type] : Color.white;
+		bool doubleSided = ModelHandler.IsDoubleSided(type, name);
+
+		if(type != ModelType.FACE)
+			return CharacterMaterialUtils.CreateMaskMaterial(this.maskTemplate, ModelHandler.GetTexture(type, name), this.skinColor, primary, secondary, doubleSided);
+
+		// Faces are drawn by the Face shader with their strip of expressions
+		Material mat = Material.Instantiate(this.faceTemplate);
+		mat.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(name));
+		mat.SetTexture("_DragonScales", ModelHandler.GetDragonlingScales());
+		mat.SetColor("_SkinColor", this.skinColor);
+		mat.SetColor("_Color", primary);
+		mat.SetColor("_SecondaryColor", secondary);
+		mat.SetColor("_HairColor", this.primaryColors.ContainsKey(ModelType.HAIR) ? this.primaryColors[ModelType.HAIR] : Color.white);
+		mat.SetFloat("_Dragonling", 0f); // No Dragonling face for the current character models yet
+		CharacterMaterialUtils.SetDoubleSided(mat, doubleSided);
+
+		obj.AddComponent<FaceExpressionAnimator>().SetMaterial(mat);
+		return mat;
+	}
+
+	// One material for every submesh of the part
+	private void SetMaterial(SkinnedMeshRenderer smr, Material mat){
+		Material[] materials = new Material[Mathf.Max(1, smr.sharedMesh.subMeshCount)];
+
+		for(int i=0; i < materials.Length; i++){
+			materials[i] = mat;
+		}
+
+		smr.sharedMaterials = materials;
+	}
+
+	// Puts a model object on the preview's armature: it keeps its own mesh and bind poses, so its bones are matched by its own bone names
+	private SkinnedMeshRenderer AttachToArmature(GameObject obj){
+		obj.transform.SetParent(this.parent.transform);
+		obj.transform.localScale = this.raceSettings.scaling;
+		obj.transform.eulerAngles = ROT_1;
+		obj.transform.localPosition = POS_1;
+
+		SkinnedMeshRenderer current = obj.GetComponent<SkinnedMeshRenderer>();
+		Transform[] newBones = ModelHandler.GetArmatureBones(this.armature.transform, CharacterSkeleton.BuildMap(current.bones));
+
+		#if UNITY_EDITOR
+			if(boneRenderer.transforms == null)
+				boneRenderer.transforms = newBones;
+		#endif
+
+		Mesh mesh = CopyMesh(current.sharedMesh, current);
+		mesh.name = current.sharedMesh.name;
+		current.sharedMesh = mesh;
+		current.rootBone = this.rootBone;
+		current.bones = newBones;
+
+		return current;
 	}
 
 	private void RefreshHairlineApply(){
-		if(this.bodyParts.ContainsKey(ModelType.HAIR)){
+		if(this.bodyParts.ContainsKey(ModelType.HAIR) && this.bodyParts.ContainsKey(ModelType.HEADGEAR)){
 			if(ModelHandler.HasModel(ModelType.HAIR, this.bodyPartName[ModelType.HAIR])){
 				if(ModelHandler.GetHatCover(ModelType.HEADGEAR, this.bodyPartName[ModelType.HEADGEAR]) == 'N'){
 					SkinnedMeshRenderer hairRenderer = this.bodyParts[ModelType.HAIR].GetComponent<SkinnedMeshRenderer>();
@@ -224,52 +304,9 @@ public class CharacterBuilderMenu{
 		this.bodyParts[ModelType.HAIR].SetActive(showHair);
 	}
 
-	private T[] RemoveLastElementFromArray<T>(T[] input){
-		T[] aux = new T[input.Length-1];
-
-		for(int i=0; i < input.Length-1; i++){
-			aux[i] = input[i];
-		}
-
-		return aux;
-	}
-
 	public void ChangeArmature(){
 		FixArmature();
 		this.animator.Rebind();
-	}
-
-	public void ChangeAddonColor(Color col, Race race){
-		if(!this.bodyParts.ContainsKey(ModelType.ADDON))
-			return;
-
-		if(race == Race.UNDEAD)
-			return;
-
-		Material[] materials = this.bodyParts[ModelType.ADDON].GetComponent<SkinnedMeshRenderer>().materials;
-
-		if(race == Race.DRAGONLING){
-			this.bodyParts[ModelType.ADDON].GetComponent<SkinnedMeshRenderer>().materials = new Material[]{GetAddonMaterial(1, ModelType.ADDON)};
-		}
-		else{
-			this.bodyParts[ModelType.ADDON].GetComponent<SkinnedMeshRenderer>().materials = materials;
-			this.bodyParts[ModelType.ADDON].GetComponent<SkinnedMeshRenderer>().materials[0].SetColor("_Color", col);
-		}
-
-	}
-
-	public void ChangeEssentialColor(Color col, Race race){
-		if(!this.bodyParts.ContainsKey(ModelType.ESSENTIAL))
-			return;
-
-		Material[] materials = this.bodyParts[ModelType.ESSENTIAL].GetComponent<SkinnedMeshRenderer>().materials;
-
-		if(race == Race.DRAGONLING)
-			this.bodyParts[ModelType.ESSENTIAL].GetComponent<SkinnedMeshRenderer>().materials = new Material[]{GetAddonMaterial(2, ModelType.ESSENTIAL)};
-		else
-			this.bodyParts[ModelType.ESSENTIAL].GetComponent<SkinnedMeshRenderer>().materials = materials;	
-
-		this.bodyParts[ModelType.ESSENTIAL].GetComponent<SkinnedMeshRenderer>().materials[0].SetColor("_Color", col);
 	}
 
 	public void StartIdleAnimation(){
@@ -299,8 +336,6 @@ public class CharacterBuilderMenu{
 		hair.sharedMesh.SetVertices(hairVerts);
 	}
 
-
-
     private List<Vector3> GetVerticesForSubmesh(Mesh mesh, int submeshIndex){
         // Get all vertex indices for the specified submesh
         int[] submeshIndices = mesh.GetTriangles(submeshIndex);
@@ -326,121 +361,61 @@ public class CharacterBuilderMenu{
     	return mesh.normals[normalIndice];
     }
 
-    private Vector3 AddVector(Vector3 a, Vector3 b){
-    	return new Vector3(a.x+b.x, a.y+b.y, a.z+b.z);
-    }
-
-    private Vector3 MultVector(Vector3 a, Vector3 b){
-    	return new Vector3(a.x*b.x, a.y*b.y, a.z*b.z);
-    }
-
-    private void AddEssential(Race race, bool isMale, bool isReload=false){
-		if(this.bodyParts.ContainsKey(ModelType.ESSENTIAL)){
-			GameObject.DestroyImmediate(this.bodyParts[ModelType.ESSENTIAL]);
+	// The head: always there, coloured by the skin only
+	private void AddEssentials(bool isMale){
+		foreach(GameObject go in this.essentialParts){
+			GameObject.DestroyImmediate(go);
 		}
 
-		if(isMale)
-			this.bodyPartName[ModelType.ESSENTIAL] = "Base_Head/M";
-		else
-			this.bodyPartName[ModelType.ESSENTIAL] = "Base_Head/F";
+		this.essentialParts.Clear();
+		this.essentialMaterials.Clear();
 
-		if(isReload)
-			return;
+		foreach(string essential in ESSENTIALS){
+			string name = essential + (isMale ? "/M" : "/F");
+			GameObject obj = ModelHandler.GetModelObject(ModelType.ESSENTIAL, name);
 
-		GameObject obj;
+			if(obj == null)
+				continue;
 
-		if(isMale)
-			obj = ModelHandler.GetModelObject(ModelType.ESSENTIAL, "Base_Head/M");
-		else
-			obj = ModelHandler.GetModelObject(ModelType.ESSENTIAL, "Base_Head/F");
+			obj.name = essential.ToUpper();
 
-		obj.transform.SetParent(this.parent.transform);
-		obj.transform.localScale = this.raceSettings.scaling;
-		obj.transform.eulerAngles = ROT_1;
-		obj.transform.localPosition = POS_1;
+			SkinnedMeshRenderer current = AttachToArmature(obj);
+			Material mat = CharacterMaterialUtils.CreateMaskMaterial(this.maskTemplate, ModelHandler.GetTexture(ModelType.ESSENTIAL, name), this.skinColor, this.skinColor, this.skinColor, ModelHandler.IsDoubleSided(ModelType.ESSENTIAL, name));
+			SetMaterial(current, mat);
 
-		SkinnedMeshRenderer current = obj.GetComponent<SkinnedMeshRenderer>();
+			this.essentialParts.Add(obj);
+			this.essentialMaterials.Add(mat);
+		}
+	}
 
-		// Each part keeps its own mesh and bind poses, so its bones are matched by its own bone names
-		Transform[] newBones = ModelHandler.GetArmatureBones(this.armature.transform, CharacterSkeleton.BuildMap(current.bones));
-
-		#if UNITY_EDITOR
-			if(boneRenderer.transforms == null)
-				boneRenderer.transforms = newBones;
-		#endif
-
-		Mesh mesh = CopyMesh(current.sharedMesh, current);
-
-		obj.name = "HEAD";
-		mesh.name = current.sharedMesh.name;
-		current.sharedMesh = mesh;
-		current.rootBone = this.rootBone;
-		current.bones = newBones;
-
-		this.bodyParts[ModelType.ESSENTIAL] = obj;
-		current.SetMaterials(new List<Material>(){GetAddonMaterial(0, ModelType.ESSENTIAL)});
-    }
-
-	private void PutAddon(Race race, bool isMale, bool isReload=false){
+	// Race addon (ears). Coloured by the skin only
+	private void PutAddon(Race race, bool isMale){
 		if(this.bodyParts.ContainsKey(ModelType.ADDON)){
 			GameObject.DestroyImmediate(this.bodyParts[ModelType.ADDON]);
 			this.bodyParts.Remove(ModelType.ADDON);
 		}
 
-		if(race == Race.UNDEAD){
-			this.bodyPartName.Remove(ModelType.ADDON);
-			return;
-		}
+		this.bodyPartName.Remove(ModelType.ADDON);
+		this.addonMaterial = null;
 
-		if(isMale)
-			this.bodyPartName[ModelType.ADDON] = GetAddonName(race) + "/M";
-		else
-			this.bodyPartName[ModelType.ADDON] = GetAddonName(race) + "/F";
-
-
-		if(isReload)
+		if(race == Race.UNDEAD)
 			return;
 
-		GameObject obj;
+		string name = GetAddonName(race) + (isMale ? "/M" : "/F");
+		GameObject obj = ModelHandler.GetModelObject(ModelType.ADDON, name);
 
-		if(isMale){
-			obj = ModelHandler.GetModelObject(ModelType.ADDON, GetAddonName(race) + "/M");
-		}
-		else{
-			obj = ModelHandler.GetModelObject(ModelType.ADDON, GetAddonName(race) + "/F");
-		}
-
-		obj.transform.SetParent(this.parent.transform);
-		obj.transform.localScale = this.raceSettings.scaling;
-		obj.transform.eulerAngles = ROT_1;
-		obj.transform.localPosition = POS_1;
-
-
-		SkinnedMeshRenderer current = obj.GetComponent<SkinnedMeshRenderer>();
-
-		// Each part keeps its own mesh and bind poses, so its bones are matched by its own bone names
-		Transform[] newBones = ModelHandler.GetArmatureBones(this.armature.transform, CharacterSkeleton.BuildMap(current.bones));
-
-		#if UNITY_EDITOR
-			if(boneRenderer.transforms == null)
-				boneRenderer.transforms = newBones;
-		#endif
-
-		Mesh mesh = CopyMesh(current.sharedMesh, current);
+		if(obj == null)
+			return;
 
 		obj.name = "ADDON";
-		mesh.name = current.sharedMesh.name;
-		current.sharedMesh = mesh;
-		current.rootBone = this.rootBone;
-		current.bones = newBones;
+
+		SkinnedMeshRenderer current = AttachToArmature(obj);
+		Material mat = CharacterMaterialUtils.CreateMaskMaterial(this.maskTemplate, ModelHandler.GetTexture(ModelType.ADDON, name), this.skinColor, this.skinColor, this.skinColor, ModelHandler.IsDoubleSided(ModelType.ADDON, name));
+		SetMaterial(current, mat);
 
 		this.bodyParts[ModelType.ADDON] = obj;
-
-		// Set Material
-		if(race == Race.DRAGONLING)
-			current.SetMaterials(new List<Material>(){GetAddonMaterial(1, ModelType.ADDON)});
-		else
-			current.SetMaterials(new List<Material>(){GetAddonMaterial(0, ModelType.ADDON)});
+		this.bodyPartName[ModelType.ADDON] = name;
+		this.addonMaterial = mat;
 	}
 
 	public bool IsPartDoubleSided(ModelType type){
@@ -448,13 +423,6 @@ public class CharacterBuilderMenu{
 			return false;
 
 		return ModelHandler.IsDoubleSided(type, this.bodyPartName[type]);
-	}
-
-	// addonMats are shared between parts, so a pre-made double-sided twin is picked instead of toggling the shared one
-	private Material GetAddonMaterial(int index, ModelType type){
-		if(IsPartDoubleSided(type))
-			return this.addonMatsDoubleSided[index];
-		return this.addonMats[index];
 	}
 
 	private string GetAddonName(Race r){
@@ -476,11 +444,15 @@ public class CharacterBuilderMenu{
 		}
 	}
 
+	// Shows every slot again on the current armature (after a race change)
 	private void ReloadModel(){
-		ChangeArmature();
+		List<ModelType> slots = new List<ModelType>(this.bodyPartName.Keys);
 
-		foreach(ModelType type in this.bodyPartName.Keys){
-			Add(type, ModelHandler.GetModelObject(type, this.bodyPartName[type]), this.bodyPartName[type], isReload:true);
+		foreach(ModelType type in slots){
+			if(type == ModelType.ADDON)
+				continue;
+
+			Add(type, this.bodyPartName[type]);
 		}
 	}
 
@@ -538,16 +510,6 @@ public class CharacterBuilderMenu{
 		for(int i=0; i < prefab.subMeshCount; i++){
 			newMesh.SetTriangles(prefab.GetTriangles(i), i);
 		}
-	}
-
-	private void ConvertSubMesh(Mesh p, Mesh n, int indexP, int indexN){
-    	p.GetTriangles(this.cachedTris, indexP);
-    	n.SetTriangles(this.cachedTris, indexN);
-    	this.cachedTris.Clear();
-	}
-
-	private Vector3 ElementWiseMult(Vector3 a, Vector3 b){
-		return new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
 	}
 
 	private void SetIdleStyle(){

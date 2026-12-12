@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
 using Random = UnityEngine.Random;
 using Object = System.Object;
@@ -53,55 +54,31 @@ public class CharacterCreationMenu : Menu{
     [Header("Color Picking")]
     public ColorPickerPreview primaryColorPicker;
     public ColorPickerPreview secondaryColorPicker;
-    public ColorPickerPreview terciaryColorPicker;
     public ColorPickerLerp skinColorPicker;
     public GameObject colorPickerDiv;
     public GameObject skinColorMenu;
     private Color skinColor;
     private Color clothesColor1;
     private Color clothesColor2;
-    private Color clothesColor3;
     private Color legsColor1;
     private Color legsColor2;
-    private Color legsColor3;
     private Color hatsColor1;
     private Color hatsColor2;
-    private Color hatsColor3;
     private Color bootsColor1;
     private Color bootsColor2;
-    private Color bootsColor3;
     private Color hairColor1;
     private Color hairColor2;
-    private Color hairColor3;
     private Color faceColor1;
     private Color faceColor2;
-    private Color faceColor3;
 
     [Header("Materials")]
-    public Material prefabPlainMat;
+    [Tooltip("CharacterMask: colours every model's texture (R = skin, G = primary, B = secondary)")]
+    [FormerlySerializedAs("prefabPlainMat")]
+    public Material characterMaskMat;
+    // Kept for the Dragonling parts, which don't exist for the current character models yet
     public Material dragonSkinMat;
     public Material faceMat;
     public Material dragonlingHornMat;
-    private Material skinMat;
-    private Material skinMatDoubleSided;
-    private Material clothesMat1;
-    private Material clothesMat2;
-    private Material clothesMat3;
-    private Material legsMat1;
-    private Material legsMat2;
-    private Material legsMat3;
-    private Material bootsMat1;
-    private Material bootsMat2;
-    private Material bootsMat3;
-    private Material hatsMat1;
-    private Material hatsMat2;
-    private Material hatsMat3;
-    private Material hairMat1;
-    private Material hairMat2;
-    private Material hairMat3;
-    private Material faceMat1;
-    private Material faceMat2;
-    private Material faceMat3;
 
     [Header("Default Options")]
     public Button defaultGender;
@@ -211,22 +188,16 @@ public class CharacterCreationMenu : Menu{
             // Load Color Pallete
             this.clothesColor1 = CharacterCreationData.GetClothesColor1();
             this.clothesColor2 = CharacterCreationData.GetClothesColor2();
-            this.clothesColor3 = CharacterCreationData.GetClothesColor3();
             this.legsColor1 = CharacterCreationData.GetLegsColor1();
             this.legsColor2 = CharacterCreationData.GetLegsColor2();
-            this.legsColor3 = CharacterCreationData.GetLegsColor3();
             this.hatsColor1 = CharacterCreationData.GetHatsColor1();
             this.hatsColor2 = CharacterCreationData.GetHatsColor2();
-            this.hatsColor3 = CharacterCreationData.GetHatsColor3();
             this.bootsColor1 = CharacterCreationData.GetBootsColor1();
             this.bootsColor2 = CharacterCreationData.GetBootsColor2();
-            this.bootsColor3 = CharacterCreationData.GetBootsColor3();
             this.faceColor1 = CharacterCreationData.GetFaceColor1();
             this.faceColor2 = CharacterCreationData.GetFaceColor2();
-            this.faceColor3 = CharacterCreationData.GetFaceColor3();
             this.hairColor1 = CharacterCreationData.GetHairColor1();
             this.hairColor2 = CharacterCreationData.GetHairColor2();
-            this.hairColor3 = CharacterCreationData.GetHairColor3();
 
 
             // Load Models
@@ -283,7 +254,7 @@ public class CharacterCreationMenu : Menu{
         this.nameInput.GetComponent<Image>().material = matField;
 
         if(!INIT){
-            this.characterBuilder = new CharacterBuilderMenu(this.playerObject, AnimationLoader.GetController("BASE_Character"), Race.HUMAN, new Material[]{Instantiate(this.prefabPlainMat), Instantiate(this.dragonlingHornMat), Instantiate(this.dragonSkinMat), Instantiate(this.faceMat)}, isMale:true);
+            this.characterBuilder = new CharacterBuilderMenu(this.playerObject, AnimationLoader.GetController("BASE_Character"), Race.HUMAN, this.characterMaskMat, this.faceMat, isMale:true);
 
             this.selectedGenderItem = this.defaultGender;
             this.selectedGenderItem.GetComponentInChildren<Text>().color = this.selectedColor;
@@ -398,7 +369,7 @@ public class CharacterCreationMenu : Menu{
 
             // If the models are still null - a.k.a was run on Start()
             if(this.selectedFace != null){ // This should be the last Div loaded in LoadDefaultModel
-                ShowColorPickers(this.characterBuilder.GetMaterialLength(this.selectedDiv));
+                ShowColorPickers();
             }
         }
         else{
@@ -410,7 +381,6 @@ public class CharacterCreationMenu : Menu{
 
             this.primaryColorPicker.gameObject.SetActive(false);
             this.secondaryColorPicker.gameObject.SetActive(false);
-            this.terciaryColorPicker.gameObject.SetActive(false);
         }
     }
 
@@ -494,25 +464,25 @@ public class CharacterCreationMenu : Menu{
     }
 
     private GameObject LoadModel(string name){
-        GameObject go = ModelHandler.GetModelObject(this.selectedDiv, name);
+        ApplyColorToPart(this.selectedDiv);
+
+        GameObject go = this.characterBuilder.Add(this.selectedDiv, name);
         go.name = GenerateGoName();
 
-        this.characterBuilder.Add(this.selectedDiv, go, name);
-
-        ShowColorPickers(this.characterBuilder.GetMaterialLength(this.selectedDiv));
-        ApplyColorToModel(go, faceTextureName:name);
+        ShowColorPickers();
 
         return go;
     }
 
+    // A code saved earlier that no longer exists falls back to the slot's default
     private GameObject LoadModelByCode(ModelType type, ushort code){
-        GameObject go = ModelHandler.GetModelByCode(type, code);
+        code = ModelHandler.ValidateCode(type, code, this.selectedGenderIsMale);
+        ApplyColorToPart(type);
+
+        GameObject go = this.characterBuilder.Add(type, AddGenderString(ModelHandler.GetModelName(type, code)));
         go.name = GenerateGoName();
 
-        this.characterBuilder.Add(type, go, AddGenderString(ModelHandler.GetModelName(type, code)));
-
-        ShowColorPickers(this.characterBuilder.GetMaterialLength(type));
-        ApplyColorToModel(go);
+        ShowColorPickers();
 
         return go;
     }
@@ -774,7 +744,7 @@ public class CharacterCreationMenu : Menu{
 
         LoadDefaultModel(isMale:this.selectedGenderIsMale, isReload:true);
         this.characterBuilder.ChangeGender(this.race, this.selectedGenderIsMale);
-        this.characterBuilder.ChangeEssentialColor(this.skinColor, this.race);
+        this.characterBuilder.SetSkinColor(this.skinColor);
 
         this.selectedDiv = ModelType.GENERAL;
         ToggleDiv(this.generalButton);
@@ -795,21 +765,8 @@ public class CharacterCreationMenu : Menu{
         this.cachedText.color = this.selectedColor;
 
         SetRace(this.cachedText.text);
+        // Every race uses the human parts and plain skin until its own parts exist
         this.characterBuilder.ChangeRace(this.race, this.selectedGenderIsMale);
-
-        // Setting Skin Material
-        if(this.race != Race.DRAGONLING){
-            CreateSkinMaterials(this.prefabPlainMat);
-            this.faceMat1.SetFloat("_Dragonling", 0f);
-            this.faceMat2.SetFloat("_Dragonling", 0f);
-            this.faceMat3.SetFloat("_Dragonling", 0f);
-        }
-        else{
-            CreateSkinMaterials(this.dragonSkinMat);
-            this.faceMat1.SetFloat("_Dragonling", 1f);
-            this.faceMat2.SetFloat("_Dragonling", 1f);
-            this.faceMat3.SetFloat("_Dragonling", 1f);
-        }
         
         SelectSkinPreset(this.defaultPreset);
 
@@ -857,9 +814,6 @@ public class CharacterCreationMenu : Menu{
             else if(picker == secondaryColorPicker){
                 this.clothesColor2 = c;
             }
-            else{
-                this.clothesColor3 = c;
-            }
         }
         else if(this.selectedDiv == ModelType.LEGS){
             if(picker == primaryColorPicker){
@@ -867,9 +821,6 @@ public class CharacterCreationMenu : Menu{
             }
             else if(picker == secondaryColorPicker){
                 this.legsColor2 = c;
-            }
-            else{
-                this.legsColor3 = c;
             }
         }
         else if(this.selectedDiv == ModelType.FOOTGEAR){
@@ -879,9 +830,6 @@ public class CharacterCreationMenu : Menu{
             else if(picker == secondaryColorPicker){
                 this.bootsColor2 = c;
             }
-            else{
-                this.bootsColor3 = c;
-            }
         }
         else if(this.selectedDiv == ModelType.HEADGEAR){
             if(picker == primaryColorPicker){
@@ -889,9 +837,6 @@ public class CharacterCreationMenu : Menu{
             }
             else if(picker == secondaryColorPicker){
                 this.hatsColor2 = c;
-            }
-            else{
-                this.hatsColor3 = c;
             }
         }
         else if(this.selectedDiv == ModelType.FACE){
@@ -901,9 +846,6 @@ public class CharacterCreationMenu : Menu{
             else if(picker == secondaryColorPicker){
                 this.faceColor2 = c;
             }
-            else{
-                this.faceColor3 = c;
-            }
         }
         else if(this.selectedDiv == ModelType.HAIR){
             if(picker == primaryColorPicker){
@@ -912,15 +854,12 @@ public class CharacterCreationMenu : Menu{
             else if(picker == secondaryColorPicker){
                 this.hairColor2 = c;
             }
-            else{
-                this.hairColor3 = c;
-            }
         }
         else{
             return;
         }
 
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
+        ApplyColorToPart(this.selectedDiv);
     }
 
     public void ChangeMainColor(object obj){
@@ -976,22 +915,14 @@ public class CharacterCreationMenu : Menu{
     }
 
     private void UpdateColorInAllModel(){
-        ModelType currentDiv = this.selectedDiv;
+        this.characterBuilder.SetSkinColor(this.skinColor);
 
-        this.selectedDiv = ModelType.CLOTHES;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-        this.selectedDiv = ModelType.LEGS;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-        this.selectedDiv = ModelType.FOOTGEAR;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-        this.selectedDiv = ModelType.HEADGEAR;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-        this.selectedDiv = ModelType.FACE;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-        this.selectedDiv = ModelType.HAIR;
-        ApplyColorToModel(this.characterBuilder.Get(this.selectedDiv));
-
-        this.selectedDiv = currentDiv;
+        ApplyColorToPart(ModelType.CLOTHES);
+        ApplyColorToPart(ModelType.LEGS);
+        ApplyColorToPart(ModelType.FOOTGEAR);
+        ApplyColorToPart(ModelType.HEADGEAR);
+        ApplyColorToPart(ModelType.FACE);
+        ApplyColorToPart(ModelType.HAIR);
     }
 
     private ModelType IdentifyType(Button button){
@@ -1190,315 +1121,102 @@ public class CharacterCreationMenu : Menu{
         return Enum.GetName(typeof(ModelType), (byte)this.selectedDiv);
     }
 
-    private void ShowColorPickers(int numberOfMaterials){
-        Color p, s, t;
-
-        // Gets color from ModelType
-        if(this.selectedDiv == ModelType.CLOTHES){
-            p = this.clothesColor1;
-            s = this.clothesColor2;
-            t = this.clothesColor3;
-        }
-        else if(this.selectedDiv == ModelType.LEGS){
-            p = this.legsColor1;
-            s = this.legsColor2;
-            t = this.legsColor3;
-        }
-        else if(this.selectedDiv == ModelType.FOOTGEAR){
-            p = this.bootsColor1;
-            s = this.bootsColor2;
-            t = this.bootsColor3;
-        }
-        else if(this.selectedDiv == ModelType.HEADGEAR){
-            p = this.hatsColor1;
-            s = this.hatsColor2;
-            t = this.hatsColor3;
-        }
-        else if(this.selectedDiv == ModelType.FACE){
-            p = this.faceColor1;
-            s = this.faceColor2;
-            t = this.faceColor3;
-        }
-        else if(this.selectedDiv == ModelType.HAIR){
-            p = this.hairColor1;
-            s = this.hairColor2;
-            t = this.hairColor3;
-        }
-        else{
-            p = Color.black;
-            s = Color.black;
-            t = Color.black;
-        }
-
-        // Activates Color Pickers and add the color
-        if(numberOfMaterials == 1){
-            this.primaryColorPicker.gameObject.SetActive(false);
-            this.secondaryColorPicker.gameObject.SetActive(false);
-            this.terciaryColorPicker.gameObject.SetActive(false);
-        }
-        else if(numberOfMaterials == 2){
-            this.primaryColorPicker.gameObject.SetActive(true);
-            this.primaryColorPicker.SetDefiniteColor(p);
-            this.secondaryColorPicker.gameObject.SetActive(false);
-            this.terciaryColorPicker.gameObject.SetActive(false);            
-        }
-        else if(numberOfMaterials == 3){
-            this.primaryColorPicker.gameObject.SetActive(true);
-            this.primaryColorPicker.SetDefiniteColor(p);
-            this.secondaryColorPicker.gameObject.SetActive(true);
-            this.secondaryColorPicker.SetDefiniteColor(s);
-            this.terciaryColorPicker.gameObject.SetActive(false);            
-        }
-        else if(numberOfMaterials == 4){
-            this.primaryColorPicker.gameObject.SetActive(true);
-            this.primaryColorPicker.SetDefiniteColor(p);
-            this.secondaryColorPicker.gameObject.SetActive(true);
-            this.secondaryColorPicker.SetDefiniteColor(s);
-            this.terciaryColorPicker.gameObject.SetActive(true);
-            this.terciaryColorPicker.SetDefiniteColor(t);            
-        }
-        else if(numberOfMaterials <= 0){
-            this.primaryColorPicker.gameObject.SetActive(false);
-            this.secondaryColorPicker.gameObject.SetActive(false);
-            this.terciaryColorPicker.gameObject.SetActive(false);
-        }
-        else{
-            this.primaryColorPicker.gameObject.SetActive(true);
-            this.primaryColorPicker.SetDefiniteColor(p);
-            this.secondaryColorPicker.gameObject.SetActive(true);
-            this.secondaryColorPicker.SetDefiniteColor(s);
-            this.terciaryColorPicker.gameObject.SetActive(true);
-            this.terciaryColorPicker.SetDefiniteColor(t);    
+    private Color GetPrimaryColor(ModelType type){
+        switch(type){
+            case ModelType.CLOTHES:
+                return this.clothesColor1;
+            case ModelType.LEGS:
+                return this.legsColor1;
+            case ModelType.FOOTGEAR:
+                return this.bootsColor1;
+            case ModelType.HEADGEAR:
+                return this.hatsColor1;
+            case ModelType.FACE:
+                return this.faceColor1;
+            case ModelType.HAIR:
+                return this.hairColor1;
+            default:
+                return Color.black;
         }
     }
 
-    private void ApplyColorToModel(GameObject go, string faceTextureName=""){
-        SkinnedMeshRenderer smr = go.GetComponent<SkinnedMeshRenderer>();
-
-        if(smr == null)
-            return;
-
-        Material[] materials = smr.materials;
-        bool doubleSided = this.characterBuilder.IsPartDoubleSided(this.selectedDiv);
-
-        if(this.selectedDiv != ModelType.FACE){
-            materials[0] = doubleSided ? this.skinMatDoubleSided : this.skinMat;
-            materials[0].SetColor("_Color", this.skinColor);
+    private Color GetSecondaryColor(ModelType type){
+        switch(type){
+            case ModelType.CLOTHES:
+                return this.clothesColor2;
+            case ModelType.LEGS:
+                return this.legsColor2;
+            case ModelType.FOOTGEAR:
+                return this.bootsColor2;
+            case ModelType.HEADGEAR:
+                return this.hatsColor2;
+            case ModelType.FACE:
+                return this.faceColor2;
+            case ModelType.HAIR:
+                return this.hairColor2;
+            default:
+                return Color.black;
         }
-
-        if(this.selectedDiv == ModelType.CLOTHES){
-            if(materials.Length > 1){
-                materials[1] = this.clothesMat1;
-                materials[1].SetColor("_Color", this.clothesColor1);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.clothesMat2;
-                materials[2].SetColor("_Color", this.clothesColor2);
-            }
-            if(materials.Length > 3){
-                materials[3] = this.clothesMat3;
-                materials[3].SetColor("_Color", this.clothesColor3);
-            }
-        }
-        else if(this.selectedDiv == ModelType.LEGS){
-            if(materials.Length > 1){
-                materials[1] = this.legsMat1;
-                materials[1].SetColor("_Color", this.legsColor1);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.legsMat2;
-                materials[2].SetColor("_Color", this.legsColor2);
-            }
-            if(materials.Length > 3){
-                materials[3] = this.legsMat3;
-                materials[3].SetColor("_Color", this.legsColor3);
-            }
-        }
-        else if(this.selectedDiv == ModelType.FOOTGEAR){
-            if(materials.Length > 1){
-                materials[1] = this.bootsMat1;
-                materials[1].SetColor("_Color", this.bootsColor1);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.bootsMat2;
-                materials[2].SetColor("_Color", this.bootsColor2);
-            }
-            if(materials.Length > 3){
-                materials[3] = this.bootsMat3;
-                materials[3].SetColor("_Color", this.bootsColor3);
-            }
-        }
-        else if(this.selectedDiv == ModelType.HEADGEAR){
-            if(materials.Length > 1){
-                materials[1] = this.hatsMat1;
-                materials[1].SetColor("_Color", this.hatsColor1);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.hatsMat2;
-                materials[2].SetColor("_Color", this.hatsColor2);
-            }
-            if(materials.Length > 3){
-                materials[3] = this.hatsMat3;
-                materials[3].SetColor("_Color", this.hatsColor3);
-            }
-        }
-        else if(this.selectedDiv == ModelType.FACE){
-            if(materials.Length > 0){
-                go.GetComponent<FaceExpressionAnimator>().SetMaterial(this.faceMat1);
-                materials[0] = this.faceMat1;
-                materials[0].SetColor("_Color", this.faceColor1);
-                materials[0].SetColor("_SkinColor", this.skinColor);
-
-                if(faceTextureName != "")
-                    materials[0].SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(faceTextureName));
-            }
-            if(materials.Length > 1){
-                materials[1] = this.faceMat2;
-                materials[1].SetColor("_Color", this.faceColor2);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.faceMat3;
-                materials[2].SetColor("_Color", this.faceColor3);
-            }
-        }
-        else if(this.selectedDiv == ModelType.HAIR){
-            if(materials.Length > 1){
-                materials[1] = this.hairMat1;
-                materials[1].SetColor("_Color", this.hairColor1);
-            }
-            if(materials.Length > 2){
-                materials[2] = this.hairMat2;
-                materials[2].SetColor("_Color", this.hairColor2);
-            }
-            if(materials.Length > 3){
-                materials[3] = this.hairMat3;
-                materials[3].SetColor("_Color", this.hairColor3);
-            }
-        }
-
-        this.characterBuilder.ChangeAddonColor(this.skinColor, this.race);
-        this.characterBuilder.ChangeEssentialColor(this.skinColor, this.race);
-
-        CharacterMaterialUtils.SetDoubleSided(materials, doubleSided);
-        go.GetComponent<SkinnedMeshRenderer>().materials = materials;
     }
 
-    // skinMat is shared by every body part, so a double-sided twin is kept for parts flagged as DoubleSided
-    private void CreateSkinMaterials(Material template){
-        this.skinMat = Instantiate(template);
-        this.skinMatDoubleSided = Instantiate(template);
+    // Shows only the pickers the selected model's texture uses: G = primary, B = secondary (a face's primary is its eye colour)
+    private void ShowColorPickers(){
+        ModelInfo info;
+        bool showPrimary = false;
+        bool showSecondary = false;
 
-        CharacterMaterialUtils.SetDoubleSided(this.skinMat, false);
-        CharacterMaterialUtils.SetDoubleSided(this.skinMatDoubleSided, true);
+        if(this.selectedDiv != ModelType.GENERAL && this.characterBuilder.TryGetPartInfo(this.selectedDiv, out info)){
+            showPrimary = info.usesPrimary;
+            showSecondary = info.usesSecondary;
+        }
+
+        this.primaryColorPicker.gameObject.SetActive(showPrimary);
+        this.secondaryColorPicker.gameObject.SetActive(showSecondary);
+
+        if(showPrimary)
+            this.primaryColorPicker.SetDefiniteColor(GetPrimaryColor(this.selectedDiv));
+        if(showSecondary)
+            this.secondaryColorPicker.SetDefiniteColor(GetSecondaryColor(this.selectedDiv));
+    }
+
+    private void ApplyColorToPart(ModelType type){
+        this.characterBuilder.SetPartColors(type, GetPrimaryColor(type), GetSecondaryColor(type));
     }
 
     private void ResetColors(bool isMale){
-        string suffix = "";
-
-        if(this.race != Race.DRAGONLING)
-            CreateSkinMaterials(this.prefabPlainMat);
-        else
-            CreateSkinMaterials(this.dragonSkinMat);
-
-        if(this.selectedFace != null){
-            if(isMale)
-                suffix = "/M";
-            else
-                suffix = "/F";
-        }
-
-        this.clothesMat1 = Instantiate(this.prefabPlainMat);
-        this.clothesMat2 = Instantiate(this.prefabPlainMat);
-        this.clothesMat3 = Instantiate(this.prefabPlainMat);
-        this.legsMat1 = Instantiate(this.prefabPlainMat);
-        this.legsMat2 = Instantiate(this.prefabPlainMat);
-        this.legsMat3 = Instantiate(this.prefabPlainMat);
-        this.bootsMat1 = Instantiate(this.prefabPlainMat);
-        this.bootsMat2 = Instantiate(this.prefabPlainMat);
-        this.bootsMat3 = Instantiate(this.prefabPlainMat);
-        this.hatsMat1 = Instantiate(this.prefabPlainMat);
-        this.hatsMat2 = Instantiate(this.prefabPlainMat);
-        this.hatsMat3 = Instantiate(this.prefabPlainMat);
-        this.hairMat1 = Instantiate(this.prefabPlainMat);
-        this.hairMat2 = Instantiate(this.prefabPlainMat);
-        this.hairMat3 = Instantiate(this.prefabPlainMat);
-        this.faceMat1 = Instantiate(this.faceMat);
-        this.faceMat2 = Instantiate(this.faceMat);
-        this.faceMat3 = Instantiate(this.faceMat);
-
         this.skinColor = this.skinColorGradient.color2;
         SetDefaultColors();
-
-        this.skinMat.SetColor("_Color", this.skinColor);
-        this.skinMatDoubleSided.SetColor("_Color", this.skinColor);
-        this.clothesMat1.SetColor("_Color", this.clothesColor1);
-        this.clothesMat2.SetColor("_Color", this.clothesColor2);
-        this.clothesMat3.SetColor("_Color", this.clothesColor3);
-        this.legsMat1.SetColor("_Color", this.legsColor1);
-        this.legsMat2.SetColor("_Color", this.legsColor2);
-        this.legsMat3.SetColor("_Color", this.legsColor3);
-        this.bootsMat1.SetColor("_Color", this.bootsColor1);
-        this.bootsMat2.SetColor("_Color", this.bootsColor2);
-        this.bootsMat3.SetColor("_Color", this.bootsColor3);
-        this.hatsMat1.SetColor("_Color", this.hatsColor1);
-        this.hatsMat2.SetColor("_Color", this.hatsColor2);
-        this.hatsMat3.SetColor("_Color", this.hatsColor3);
-        this.hairMat1.SetColor("_Color", this.hairColor1);
-        this.hairMat2.SetColor("_Color", this.hairColor2);
-        this.hairMat3.SetColor("_Color", this.hairColor3);
-        this.faceMat1.SetColor("_Color", this.faceColor1);
-        this.faceMat1.SetColor("_SkinColor", this.skinColor);
-        this.faceMat2.SetColor("_Color", this.faceColor2);
-        this.faceMat3.SetColor("_Color", this.faceColor3);
-        this.faceMat1.SetTexture("_DragonScales", ModelHandler.GetDragonlingScales());
-
-        if(this.selectedFace != null){
-            this.faceMat1.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(this.selectedFace + suffix));
-            this.faceMat2.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(this.selectedFace + suffix));
-            this.faceMat3.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(this.selectedFace + suffix));
-        }
+        UpdateColorInAllModel();
     }
 
     private void SetDefaultColors(){
         this.clothesColor1 = new Color(.57f, .55f, .275f);
         this.clothesColor2 = new Color(.761f, .54f, .286f);
-        this.clothesColor3 = new Color(.87f, .81f, .39f);
         this.legsColor1 = new Color(.447f, .49f, .37f);
         this.legsColor2 = new Color(.588f, .43f, .2f);
-        this.legsColor3 = new Color(.624f, .77f, .337f);
         this.bootsColor1 = new Color(.478f, .26f, .14f);
         this.bootsColor2 = new Color(.388f, .353f, .333f);
-        this.bootsColor3 = new Color(.74f, .74f, .74f);
         this.hatsColor1 = new Color(.51f, .396f, .27f);
         this.hatsColor2 = new Color(.64f, .8f, .44f);
-        this.hatsColor3 = new Color(.67f, .67f, .67f);
         this.hairColor1 = new Color(.54f, .37f, .2f);
         this.hairColor2 = new Color(.7f, .6f, .5f);
-        this.hairColor3 = new Color(.78f, .66f, .25f);
         this.faceColor1 = new Color(.7f, .42f, .114f);
         this.faceColor2 = new Color(.31f, .25f, .184f);
-        this.faceColor3 = new Color(.812f, .47f, .39f);
     }
 
     private void SaveColorsToData(){
         CharacterCreationData.SetClothesColor1(this.clothesColor1);
         CharacterCreationData.SetClothesColor2(this.clothesColor2);
-        CharacterCreationData.SetClothesColor3(this.clothesColor3);
         CharacterCreationData.SetLegsColor1(this.legsColor1);
         CharacterCreationData.SetLegsColor2(this.legsColor2);
-        CharacterCreationData.SetLegsColor3(this.legsColor3);
         CharacterCreationData.SetHatsColor1(this.hatsColor1);
         CharacterCreationData.SetHatsColor2(this.hatsColor2);
-        CharacterCreationData.SetHatsColor3(this.hatsColor3);
         CharacterCreationData.SetBootsColor1(this.bootsColor1);
         CharacterCreationData.SetBootsColor2(this.bootsColor2);
-        CharacterCreationData.SetBootsColor3(this.bootsColor3);
         CharacterCreationData.SetFaceColor1(this.faceColor1);
         CharacterCreationData.SetFaceColor2(this.faceColor2);
-        CharacterCreationData.SetFaceColor3(this.faceColor3);
         CharacterCreationData.SetHairColor1(this.hairColor1);
         CharacterCreationData.SetHairColor2(this.hairColor2);
-        CharacterCreationData.SetHairColor3(this.hairColor3);
     }
 
     /*

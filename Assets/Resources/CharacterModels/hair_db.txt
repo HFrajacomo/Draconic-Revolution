@@ -1,23 +1,10 @@
-# Name	Blender_obj_name	Sex	HasModel	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided
+# Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-<No Hair>	U_NO_HAIR	M	N	N
-Short	U_Trimmed	M	Y	Y
-Short Bangs	U_Trimmed_Bangs	M	Y	Y
-Side Swept	U_Side_Swept	M	Y	Y
-Parted Bangs	U_Parted_Bangs	M	Y	Y
-Spiky	U_Spiky_Hair	M	Y	Y
-Ponytail	U_Ponytail	M	Y	Y
-Medium Straight	U_Medium_Straight	M	Y	Y
-Medium Bangs	U_Medium_Bangs	M	Y	Y
-Messy Bob	U_Messy_Bob	M	Y	Y
+<No Hair>	-	M	-	N	N
+Short Side Part	C2_Hair_Short_SidePart	M	C2_Hair_Short_SidePart	Y	N
+Long Straight	C2_Hair_Long_Straight	M	C2_Hair_Long_Straight	Y	Y
 
-<No Hair>	U_NO_HAIR	F	N	N
-Messy Bob	U_Messy_Bob	F	Y	Y
-Medium Bangs	U_Medium_Bangs	F	Y	Y
-Medium Straight	U_Medium_Straight	F	Y	Y
-Ponytail	U_Ponytail	F	Y	Y
-Parted Bangs	U_Parted_Bangs	F	Y	Y
-Short Bangs	U_Trimmed_Bangs	F	Y	Y
-Short	U_Trimmed	F	Y	Y
-Spiky	U_Spiky_Hair	F	Y	Y
-Side Swept	U_Side_Swept	F	Y	Y
+<No Hair>	-	F	-	N	N
+Short Side Part	C2_Hair_Short_SidePart	F	C2_Hair_Short_SidePart	Y	N
+Long Straight	C2_Hair_Long_Straight	F	C2_Hair_Long_Straight	Y	Y

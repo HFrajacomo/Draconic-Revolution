@@ -31,7 +31,7 @@ The following json format is requested, considering the character controller nam
 {
 	"controllerName": "test_character",
 	"armatureName": "armature_name",
-	"fbxFile": "Assets/Resources/CharacterModels/test_character.fbx",
+	"fbxFile": "Assets/Resources/CharacterModels/Characters.fbx",
 	"layersFile": "Animations/test_character/layers",
 	"statesFile": "Animations/test_character/states",
 	"transitionFile": "Animations/test_character/transitions",
@@ -46,7 +46,7 @@ The following json format is requested, considering the character controller nam
 |:--:|:--:|:--:|
 | controllerName | str | The filepath of this file, which should also be the same as the folder name |
 | armatureName | str | The name of the armature, as defined in Blender |
-| fbxFile | str | The FBX file containing the armature and animations |
+| fbxFile | str | The FBX file containing the armature and animations. For characters this is `Assets/Resources/CharacterModels/Characters.fbx`: animations are actions in `Assets/BlenderFiles/Characters.blend`, exported as takes named `CharacterArmature\|<action>` by `DevScripts/Characters/export_characters.py` (see `SOPs/add_new_character_model.md`) |
 | layersFile | str | The filepath of the animation layers file (to be created in following sections) |
 | statesFile | str | The filepath of the animation states file (to be created in following sections) |
 | transitionFile | str | The filepath of the state transition file (to be created in the following sections) |

@@ -167,8 +167,9 @@ public static class NetDecoder
 		return new SkillExp(data[pos], NetDecoder.ReadInt(data, pos+1));
 	}
 
-	public static ClothingInfo ReadClothingInfo(byte[] data, int pos){ // Size = 39
-		return new ClothingInfo(NetDecoder.ReadUshort(data, pos), NetDecoder.ReadRGB(data, pos+2), NetDecoder.ReadRGB(data, pos+14), NetDecoder.ReadRGB(data, pos+26), NetDecoder.ReadBool(data, pos+38));
+	// Size = 39. Bytes 26-37 held the removed tertiary colour: they are kept so saved characters keep their layout, and skipped
+	public static ClothingInfo ReadClothingInfo(byte[] data, int pos){
+		return new ClothingInfo(NetDecoder.ReadUshort(data, pos), NetDecoder.ReadRGB(data, pos+2), NetDecoder.ReadRGB(data, pos+14), NetDecoder.ReadBool(data, pos+38));
 	}
 
 	public static Color ReadRGB(byte[] data, int pos){
@@ -184,12 +185,12 @@ public static class NetDecoder
 		return new Color(data[pos] / 255f, data[pos+1] / 255f, data[pos+2] / 255f);
 	}
 
-	public static ClothingInfo ReadClothingInfoCompact(byte[] data, int pos){ // Size = 12
-		return new ClothingInfo(NetDecoder.ReadUshort(data, pos), NetDecoder.ReadRGB8(data, pos+2), NetDecoder.ReadRGB8(data, pos+5), NetDecoder.ReadRGB8(data, pos+8), NetDecoder.ReadBool(data, pos+11));
+	public static ClothingInfo ReadClothingInfoCompact(byte[] data, int pos){ // Size = 9
+		return new ClothingInfo(NetDecoder.ReadUshort(data, pos), NetDecoder.ReadRGB8(data, pos+2), NetDecoder.ReadRGB8(data, pos+5), NetDecoder.ReadBool(data, pos+8));
 	}
 
-	public static CharacterAppearance ReadCharacterAppearanceCompact(byte[] data, int pos){ // Size = 76
-		return new CharacterAppearance((Race)data[pos], NetDecoder.ReadRGB8(data, pos+1), NetDecoder.ReadClothingInfoCompact(data, pos+4), NetDecoder.ReadClothingInfoCompact(data, pos+16), NetDecoder.ReadClothingInfoCompact(data, pos+28), NetDecoder.ReadClothingInfoCompact(data, pos+40), NetDecoder.ReadClothingInfoCompact(data, pos+52), NetDecoder.ReadClothingInfoCompact(data, pos+64));
+	public static CharacterAppearance ReadCharacterAppearanceCompact(byte[] data, int pos){ // Size = 58
+		return new CharacterAppearance((Race)data[pos], NetDecoder.ReadRGB8(data, pos+1), NetDecoder.ReadClothingInfoCompact(data, pos+4), NetDecoder.ReadClothingInfoCompact(data, pos+13), NetDecoder.ReadClothingInfoCompact(data, pos+22), NetDecoder.ReadClothingInfoCompact(data, pos+31), NetDecoder.ReadClothingInfoCompact(data, pos+40), NetDecoder.ReadClothingInfoCompact(data, pos+49));
 	}
 
 	public static SpecialEffect ReadSpecialEffect(byte[] data, int pos){
@@ -236,7 +237,7 @@ public static class NetDecoder
 
 		if(compactAppearance){
 			cs.SetCharacterAppearance(NetDecoder.ReadCharacterAppearanceCompact(data, pos));
-			pos += 76;
+			pos += 58;
 		}
 		else{
 			cs.SetCharacterAppearance(NetDecoder.ReadCharacterAppearance(data, pos));
@@ -740,11 +741,12 @@ public static class NetDecoder
 		NetDecoder.WriteInt(x.GetCurrentExp(), data, pos+1);
 	}
 
+	// Size = 39. Bytes 26-37 held the removed tertiary colour: written as zeros so saved characters keep their layout
 	public static void WriteClothingInfo(ClothingInfo i, byte[] data, int pos){
 		NetDecoder.WriteUshort(i.code, data, pos);
 		NetDecoder.WriteRGB(i.primary, data, pos+2);
 		NetDecoder.WriteRGB(i.secondary, data, pos+14);
-		NetDecoder.WriteRGB(i.terciary, data, pos+26);
+		NetDecoder.WriteRGB(Color.clear, data, pos+26);
 		NetDecoder.WriteBool(i.isMale, data, pos+38);
 	}
 
@@ -760,25 +762,24 @@ public static class NetDecoder
 		NetDecoder.WriteClothingInfo(ca.hair, data, pos+208);
 	}
 
-	// Network only. Size = 12
+	// Network only. Size = 9
 	public static void WriteClothingInfoCompact(ClothingInfo i, byte[] data, int pos){
 		NetDecoder.WriteUshort(i.code, data, pos);
 		NetDecoder.WriteRGB8(i.primary, data, pos+2);
 		NetDecoder.WriteRGB8(i.secondary, data, pos+5);
-		NetDecoder.WriteRGB8(i.terciary, data, pos+8);
-		NetDecoder.WriteBool(i.isMale, data, pos+11);
+		NetDecoder.WriteBool(i.isMale, data, pos+8);
 	}
 
-	// Network only. Size = 76
+	// Network only. Size = 58
 	public static void WriteCharacterAppearanceCompact(CharacterAppearance ca, byte[] data, int pos){
 		NetDecoder.WriteByte((byte)ca.race, data, pos);
 		NetDecoder.WriteRGB8(ca.skinColor, data, pos+1);
 		NetDecoder.WriteClothingInfoCompact(ca.hat, data, pos+4);
-		NetDecoder.WriteClothingInfoCompact(ca.torso, data, pos+16);
-		NetDecoder.WriteClothingInfoCompact(ca.legs, data, pos+28);
-		NetDecoder.WriteClothingInfoCompact(ca.boots, data, pos+40);
-		NetDecoder.WriteClothingInfoCompact(ca.face, data, pos+52);
-		NetDecoder.WriteClothingInfoCompact(ca.hair, data, pos+64);
+		NetDecoder.WriteClothingInfoCompact(ca.torso, data, pos+13);
+		NetDecoder.WriteClothingInfoCompact(ca.legs, data, pos+22);
+		NetDecoder.WriteClothingInfoCompact(ca.boots, data, pos+31);
+		NetDecoder.WriteClothingInfoCompact(ca.face, data, pos+40);
+		NetDecoder.WriteClothingInfoCompact(ca.hair, data, pos+49);
 	}
 
 	public static void WriteSpecialEffect(SpecialEffect sfx, byte[] data, int pos){
@@ -824,7 +825,7 @@ public static class NetDecoder
 
 	/*
 	Network layout of a CharacterSheet. Returns the amount of bytes written
-		[Name (string8)] | Body (234) | Appearance (247, or 76 if compact) | [Hotbar][AttackHotbar][EffectCount] | EffectCount x SpecialEffect (7)
+		[Name (string8)] | Body (234) | Appearance (247, or 58 if compact) | [Hotbar][AttackHotbar][EffectCount] | EffectCount x SpecialEffect (7)
 	*/
 	public static int WriteCharacterSheetNet(CharacterSheet sheet, byte[] data, int pos, bool compactAppearance){
 		int initialPos = pos;
@@ -835,7 +836,7 @@ public static class NetDecoder
 
 		if(compactAppearance){
 			NetDecoder.WriteCharacterAppearanceCompact(sheet.GetCharacterAppearance(), data, pos);
-			pos += 76;
+			pos += 58;
 		}
 		else{
 			NetDecoder.WriteCharacterAppearance(sheet.GetCharacterAppearance(), data, pos);

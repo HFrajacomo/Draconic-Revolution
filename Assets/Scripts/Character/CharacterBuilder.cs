@@ -46,6 +46,7 @@ public class CharacterBuilder{
 	private List<Vector3> cachedNormal = new List<Vector3>();
 	private List<Vector4> cachedTangent = new List<Vector4>();
 	private List<BoneWeight> cachedBW = new List<BoneWeight>();
+	private List<int> cachedTris = new List<int>();
 
 	// Statics
 	private static GameObject EMPTY_OBJECT_PREFAB;
@@ -56,10 +57,14 @@ public class CharacterBuilder{
 	private List<Matrix4x4> cachedBindposes = new List<Matrix4x4>();
 
 	// Materials
-	private static Material plainClothingMaterial;
+	// Every part but the face: CharacterMask, which colours the part's texture (R = skin, G = primary, B = secondary)
+	private static Material characterMaskMaterial;
+	// Kept for the Dragonling parts, which don't exist for the current character models yet
 	private static Material dragonSkinMaterial;
 	private static Material faceMaterial;
 	private static Material dragonHornMaterial;
+
+	private static readonly string HEAD_ESSENTIAL = "Base_Head";
 
 	// Settings
 	private static readonly Vector3 POS_1 = new Vector3(0f, 0f, 0f);
@@ -68,7 +73,7 @@ public class CharacterBuilder{
 	private static readonly string EMPTY_OBJECT_PATHNAME = "----- PrefabModels -----/EmptyObject";
 
 
-	public CharacterBuilder(GameObject par, RuntimeAnimatorController tpAnimations, RuntimeAnimatorController fpAnimations, CharacterAppearance app, Material clothing, Material dragonhorn, Material dragonskin, Material face, bool isMale, bool isPlayerCharacter){
+	public CharacterBuilder(GameObject par, RuntimeAnimatorController tpAnimations, RuntimeAnimatorController fpAnimations, CharacterAppearance app, Material characterMask, Material dragonhorn, Material dragonskin, Material face, bool isMale, bool isPlayerCharacter){
 		if(EMPTY_OBJECT_PREFAB == null)
 			EMPTY_OBJECT_PREFAB = GameObject.Find(EMPTY_OBJECT_PATHNAME);
 
@@ -76,7 +81,7 @@ public class CharacterBuilder{
 		this.cam = this.parent.transform.Find("Camera").gameObject;
 		this.isMale = isMale;
 		this.isPlayer = isPlayerCharacter;
-		this.appearance = app;
+		this.appearance = ModelHandler.ValidateAppearance(app);
 
 		this.thirdPersonRig = SetupNewGO("TP-Rig", this.parent.transform);
 		this.tpAnimGO = SetupNewGO("Animator", this.thirdPersonRig.transform);
@@ -93,7 +98,7 @@ public class CharacterBuilder{
 
 		this.tpRenderer = this.tpModelRoot.AddComponent<SkinnedMeshRenderer>();
 
-		plainClothingMaterial = clothing;
+		characterMaskMaterial = characterMask;
 		dragonSkinMaterial = dragonskin;
 		faceMaterial = face;
 		dragonHornMaterial = dragonhorn;
@@ -126,7 +131,7 @@ public class CharacterBuilder{
 
 	// Whenever clothes are being changed
 	public void ChangeAppearanceAndBuild(CharacterAppearance app){
-		this.appearance = app;
+		this.appearance = ModelHandler.ValidateAppearance(app);
 		Build();
 	}
 
@@ -140,70 +145,31 @@ public class CharacterBuilder{
 
 	/**
 	 * Builds the character model from CharacterAppearance by doing Combined Skinned Meshing (Mesh Stitching)
+	 * Every part becomes one submesh with its own material: the part's texture coloured by CharacterMask (the face uses the Face shader)
 	 */
 	public void Build(){
-        List<Material> mats = new List<Material>();
-
-		SkinnedMeshRenderer modelRenderer;
 		Mesh combinedMesh = new Mesh();
 		combinedMesh.name = "PlayerMesh";
 		char hatCover = ModelHandler.GetHatCover(ModelType.HEADGEAR, this.appearance.hat.GetFullName(ModelType.HEADGEAR));
 
 		ResetBindposes();
+		this.hairline = new HairlinePlane(Vector3.zero, Vector3.zero, false);
 
-		// Hat
-		modelRenderer = ModelHandler.GetModelByCode(ModelType.HEADGEAR, this.appearance.hat.code).GetComponent<SkinnedMeshRenderer>();
-		SetHairline(modelRenderer.sharedMesh);
-		SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.HEADGEAR, ModelHandler.IsDoubleSided(ModelType.HEADGEAR, this.appearance.hat.code));
+		// The hat goes first: its hairline plane squashes the hair under it
+		AddClothing(ModelType.HEADGEAR);
 
-        GameObject.Destroy(modelRenderer.gameObject);
+		if(hatCover == 'N')
+			AddClothing(ModelType.HAIR);
 
-        // Hair
-        if(hatCover == 'N'){
-	        modelRenderer = ModelHandler.GetModelByCode(ModelType.HAIR, this.appearance.hair.code).GetComponent<SkinnedMeshRenderer>();
-	        SaveShapeKeys(modelRenderer.sharedMesh);
-	        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.HAIR, ModelHandler.IsDoubleSided(ModelType.HAIR, this.appearance.hair.code));
-	        GameObject.Destroy(modelRenderer.gameObject);
-	    }
-
-		// Torso
-		modelRenderer = ModelHandler.GetModelByCode(ModelType.CLOTHES, this.appearance.torso.code).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.CLOTHES, ModelHandler.IsDoubleSided(ModelType.CLOTHES, this.appearance.torso.code));
-        GameObject.Destroy(modelRenderer.gameObject);
-
-		// Legs
-		modelRenderer = ModelHandler.GetModelByCode(ModelType.LEGS, this.appearance.legs.code).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.LEGS, ModelHandler.IsDoubleSided(ModelType.LEGS, this.appearance.legs.code));
-        GameObject.Destroy(modelRenderer.gameObject);
-
-		// Boots
-		modelRenderer = ModelHandler.GetModelByCode(ModelType.FOOTGEAR, this.appearance.boots.code).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.FOOTGEAR, ModelHandler.IsDoubleSided(ModelType.FOOTGEAR, this.appearance.boots.code));
-        GameObject.Destroy(modelRenderer.gameObject);
-
-        // Addon
-		modelRenderer = ModelHandler.GetModelObject(ModelType.ADDON, GetAddonName(this.appearance.race)).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.ADDON, ModelHandler.IsDoubleSided(ModelType.ADDON, GetAddonName(this.appearance.race)));
-        GameObject.Destroy(modelRenderer.gameObject);
-
-        // Face
-		modelRenderer = ModelHandler.GetModelByCode(ModelType.FACE, this.appearance.face.code).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.FACE, ModelHandler.IsDoubleSided(ModelType.FACE, this.appearance.face.code));
-        GameObject.Destroy(modelRenderer.gameObject);
-
-        // Head
-        modelRenderer = ModelHandler.GetModelObject(ModelType.ESSENTIAL, GetEssentialName(this.isMale)).GetComponent<SkinnedMeshRenderer>();
-        SaveShapeKeys(modelRenderer.sharedMesh);
-        AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, this.appearance, ModelType.ESSENTIAL, ModelHandler.IsDoubleSided(ModelType.ESSENTIAL, GetEssentialName(this.isMale)));
-        GameObject.Destroy(modelRenderer.gameObject);
+		AddClothing(ModelType.CLOTHES);
+		AddClothing(ModelType.LEGS);
+		AddClothing(ModelType.FOOTGEAR);
+		AddBodyPart(ModelType.ADDON, GetAddonName(this.appearance.race));
+		AddClothing(ModelType.FACE);
+		AddBodyPart(ModelType.ESSENTIAL, GetEssentialName(HEAD_ESSENTIAL));
 
 		combinedMesh.bindposes = this.combinedBindposes;
+		BuildMesh(combinedMesh);
 
 		Transform[] newBonesTP = ModelHandler.GetArmatureBones(this.tpArmature.transform, CharacterSkeleton.GetBoneMap());
 		#if UNITY_EDITOR
@@ -211,39 +177,78 @@ public class CharacterBuilder{
 				boneRenderer.transforms = newBonesTP;
 		#endif
 
-        // First Person Model
-        // The torso mesh is used as is, so its bones are matched by its own bone names and keep its own bind poses
-        if(this.isPlayer){
-    		Bounds bounds = this.fpRenderer.localBounds;
-    		bounds.Expand(Vector3.one);
-
-        	modelRenderer = ModelHandler.GetModelByCode(ModelType.CLOTHES, this.appearance.torso.code).GetComponent<SkinnedMeshRenderer>();
-        	Transform[] newBonesFP = ModelHandler.GetArmatureBones(this.fpArmature.transform, CharacterSkeleton.BuildMap(modelRenderer.bones));
-        	Transform rootFP = ModelHandler.GetArmatureBones(this.fpArmature.transform, CharacterSkeleton.GetBoneMap())[CharacterSkeleton.GetRootIndex()];
-
-        	this.fpRenderer.sharedMesh = modelRenderer.sharedMesh;
-        	GameObject.Destroy(modelRenderer.gameObject);
-        	this.fpRenderer.rootBone = rootFP;
-        	this.fpRenderer.bones = newBonesFP;
-
-			for(int i=0; i < this.fpRenderer.sharedMesh.subMeshCount; i++){
-				mats.Add(SetMaterial(ModelType.CLOTHES, this.appearance.GetInfo(ModelType.CLOTHES), this.appearance.skinColor, this.appearance.race, i, ModelHandler.IsDoubleSided(ModelType.CLOTHES, this.appearance.torso.code)));
-			}
-
-        	this.fpRenderer.materials = mats.ToArray();
-        	this.fpRenderer.shadowCastingMode = ShadowCastingMode.Off;
-        	this.fpRenderer.localBounds = bounds;
-    	}
-
-		BuildMesh(combinedMesh);
-
 		this.tpRenderer.sharedMesh = combinedMesh;
 		this.tpRenderer.rootBone = newBonesTP[CharacterSkeleton.GetRootIndex()];
 		this.tpRenderer.bones = newBonesTP;
 		this.tpRenderer.materials = this.meshMat.ToArray();
-		this.tpRenderer.gameObject.AddComponent<ShapeKeyAnimator>();
-
 		this.meshMat.Clear();
+
+		if(this.tpRenderer.gameObject.GetComponent<ShapeKeyAnimator>() == null)
+			this.tpRenderer.gameObject.AddComponent<ShapeKeyAnimator>();
+
+		// First Person Model: the arms are the torso part, which includes the hands
+		if(this.isPlayer){
+			Bounds bounds = this.fpRenderer.localBounds;
+			bounds.Expand(Vector3.one);
+
+			Mesh fpMesh = new Mesh();
+			fpMesh.name = "PlayerArmsMesh";
+
+			ResetBindposes();
+			AddClothing(ModelType.CLOTHES);
+
+			fpMesh.bindposes = this.combinedBindposes;
+			BuildMesh(fpMesh);
+
+			Transform[] newBonesFP = ModelHandler.GetArmatureBones(this.fpArmature.transform, CharacterSkeleton.GetBoneMap());
+
+			this.fpRenderer.sharedMesh = fpMesh;
+			this.fpRenderer.rootBone = newBonesFP[CharacterSkeleton.GetRootIndex()];
+			this.fpRenderer.bones = newBonesFP;
+			this.fpRenderer.materials = this.meshMat.ToArray();
+			this.fpRenderer.shadowCastingMode = ShadowCastingMode.Off;
+			this.fpRenderer.localBounds = bounds;
+			this.meshMat.Clear();
+		}
+	}
+
+	// Adds the appearance's model of a slot, coloured by its ClothingInfo. Slots without a model (no hat, no hair) add nothing
+	private void AddClothing(ModelType type){
+		ClothingInfo info = this.appearance.GetInfo(type);
+		string name = ModelHandler.GetName(type, info.code);
+
+		if(!ModelHandler.HasModel(type, name))
+			return;
+
+		if(type == ModelType.FACE)
+			AddPart(type, name, CreateFaceMaterial(info));
+		else
+			AddPart(type, name, CharacterMaterialUtils.CreateMaskMaterial(characterMaskMaterial, ModelHandler.GetTexture(type, name), this.appearance.skinColor, info.primary, info.secondary, ModelHandler.IsDoubleSided(type, name)));
+	}
+
+	// Adds a part that is always there (head, ears): it has no colours of its own, so all of them are the skin colour
+	private void AddBodyPart(ModelType type, string name){
+		if(!ModelHandler.HasModel(type, name))
+			return;
+
+		Color skin = this.appearance.skinColor;
+		AddPart(type, name, CharacterMaterialUtils.CreateMaskMaterial(characterMaskMaterial, ModelHandler.GetTexture(type, name), skin, skin, skin, ModelHandler.IsDoubleSided(type, name)));
+	}
+
+	private void AddPart(ModelType type, string name, Material material){
+		GameObject go = ModelHandler.GetModelObject(type, name);
+
+		if(go == null)
+			return;
+
+		SkinnedMeshRenderer modelRenderer = go.GetComponent<SkinnedMeshRenderer>();
+
+		if(type == ModelType.HEADGEAR)
+			SetHairline(modelRenderer.sharedMesh);
+
+		SaveShapeKeys(modelRenderer.sharedMesh);
+		AddGeometryToMesh(modelRenderer.sharedMesh, modelRenderer, type, material);
+		GameObject.Destroy(go);
 	}
 
 	private GameObject SetupNewGO(string name, Transform parent){
@@ -272,9 +277,11 @@ public class CharacterBuilder{
 		ShapeKeyDeltaData.CopyBlendShapes(this.meshSKData, mesh);
 	}
 
-	private void AddGeometryToMesh(Mesh newMesh, SkinnedMeshRenderer rend, CharacterAppearance app, ModelType type, bool doubleSided){
+	// Adds every submesh of a part as one submesh of the combined mesh, drawn with the part's material
+	private void AddGeometryToMesh(Mesh newMesh, SkinnedMeshRenderer rend, ModelType type, Material material){
 		int vertsCount = this.meshVert.Count;
 		int submeshCount = newMesh.subMeshCount;
+		List<int> tris = new List<int>();
 
 		newMesh.GetVertices(this.cachedVerts);
 
@@ -304,12 +311,13 @@ public class CharacterBuilder{
 		}
 
 		for(int i=0; i < submeshCount; i++){
-			this.meshTris.Add(new List<int>());
-			newMesh.GetTriangles(this.meshTris[this.meshTris.Count-1], i);
-			ReassignTriangles(this.meshTris[this.meshTris.Count-1], vertsCount);
-
-			this.meshMat.Add(SetMaterial(type, app.GetInfo(type), app.skinColor, app.race, i, doubleSided));
+			newMesh.GetTriangles(this.cachedTris, i);
+			tris.AddRange(this.cachedTris);
 		}
+
+		ReassignTriangles(tris, vertsCount);
+		this.meshTris.Add(tris);
+		this.meshMat.Add(material);
 	}
 
 	private void ProcessHairMesh(List<Vector3> hairVerts){
@@ -475,72 +483,29 @@ public class CharacterBuilder{
 		}
 	}
 
-	private Material SetMaterial(ModelType type, ClothingInfo info, Color skin, Race r, int index, bool doubleSided){
-		Material newMaterial = CreateMaterial(type, info, skin, r, index);
-		CharacterMaterialUtils.SetDoubleSided(newMaterial, doubleSided);
+	/*
+	Faces are drawn by the Face shader (FaceMask in CharacterMask.hlsl): transparent and pure red texels take the skin,
+	pure blue the face's primary (the eye colour), pure green the face's secondary, red = blue the hair's primary,
+	and greys (and anything else) are drawn as they are
+	*/
+	private Material CreateFaceMaterial(ClothingInfo info){
+		Material newMaterial = Material.Instantiate(faceMaterial);
+		newMaterial.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(info.code));
+		newMaterial.SetColor("_SkinColor", this.appearance.skinColor);
+		newMaterial.SetColor("_Color", info.primary);
+		newMaterial.SetColor("_SecondaryColor", info.secondary);
+		newMaterial.SetColor("_HairColor", this.appearance.GetInfo(ModelType.HAIR).primary);
+		newMaterial.SetFloat("_Dragonling", 0f); // No Dragonling face for the current character models yet
+		CharacterMaterialUtils.SetDoubleSided(newMaterial, ModelHandler.IsDoubleSided(ModelType.FACE, info.code));
 
+		this.faceAnimator.SetMaterial(newMaterial);
 		return newMaterial;
 	}
 
-	private Material CreateMaterial(ModelType type, ClothingInfo info, Color skin, Race r, int index){
-		Material newMaterial;
-
-		// Skin
-		if(index == 0){
-			if(r == Race.DRAGONLING && type == ModelType.ADDON){
-				newMaterial = Material.Instantiate(dragonHornMaterial);
-				return newMaterial;
-			}
-			else if(type == ModelType.FACE){
-				newMaterial = Material.Instantiate(faceMaterial);
-		        newMaterial.SetTexture("_FaceTexture", ModelHandler.GetFaceTextureArray(info.code));
-				newMaterial.SetColor("_SkinColor", skin);
-				newMaterial.SetColor("_Color", info.primary);
-
-		        if(r == Race.DRAGONLING)
-		        	newMaterial.SetFloat("_Dragonling", 1f);
-		        else
-		        	newMaterial.SetFloat("_Dragonling", 0f);
-
-		        this.faceAnimator.SetMaterial(newMaterial);
-		        return newMaterial;
-			}
-			else if(r == Race.DRAGONLING){
-				newMaterial = Material.Instantiate(dragonSkinMaterial);
-			}
-			else{
-				newMaterial = Material.Instantiate(plainClothingMaterial);
-			}
-
-			newMaterial.SetColor("_Color", skin);
-			return newMaterial;
-		}
-		else if(index == 1){
-			newMaterial = Material.Instantiate(plainClothingMaterial);
-			newMaterial.SetColor("_Color", info.primary);
-
-			return newMaterial;
-		}
-		else if(index == 2){
-			newMaterial = Material.Instantiate(plainClothingMaterial);
-			newMaterial.SetColor("_Color", info.secondary);
-
-			return newMaterial;
-		}
-		else if(index == 3){
-			newMaterial = Material.Instantiate(plainClothingMaterial);
-			newMaterial.SetColor("_Color", info.terciary);
-
-			return newMaterial;
-		}
-
-		return Material.Instantiate(plainClothingMaterial);
-	}
-
-	private string GetEssentialName(bool isMale){
-		if(isMale)
-			return "Base_Head/M";
-		return "Base_Head/F";
+	private string GetEssentialName(string essential){
+		if(this.isMale)
+			return essential + "/M";
+		return essential + "/F";
 	}
 
 	private string GetAddonName(Race r){

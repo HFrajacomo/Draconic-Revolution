@@ -1,11 +1,12 @@
-# Name	Blender_obj_name	Sex	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	DoubleSided   (every race uses the C2 human ears until its own parts exist)
+# Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-Base_Ears	U_Normal_Ears	M	N
-Elven_Ears	U_Elven_Ears	M	N
-Orcish_Ears	U_Orcish_Ears	M	N
-Dragonling_Horns	U_Dragonling_Horns	M	N
+Base_Ears	C2_Ears_Human	M	C2_Skin	N
+Elven_Ears	C2_Ears_Human	M	C2_Skin	N
+Orcish_Ears	C2_Ears_Human	M	C2_Skin	N
+Dragonling_Horns	C2_Ears_Human	M	C2_Skin	N
 
-Base_Ears	U_Normal_Ears	F	N
-Elven_Ears	U_Elven_Ears	F	N
-Orcish_Ears	U_Orcish_Ears	F	N
-Dragonling_Horns	U_Dragonling_Horns	F	N
+Base_Ears	C2_Ears_Human	F	C2_Skin	N
+Elven_Ears	C2_Ears_Human	F	C2_Skin	N
+Orcish_Ears	C2_Ears_Human	F	C2_Skin	N
+Dragonling_Horns	C2_Ears_Human	F	C2_Skin	N
