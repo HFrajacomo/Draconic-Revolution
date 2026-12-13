@@ -207,7 +207,7 @@ public class CharacterBuilderMenu{
 			CharacterMaterialUtils.SetMaskColors(mat, this.skinColor, primary, secondary);
 	}
 
-	// Skin colour of every part. Parts without colours of their own (head, ears) are all skin
+	// Skin colour of every part. The head is all skin, and the race addon keeps its fixed colours (the Dragonling horns)
 	public void SetSkinColor(Color skin){
 		this.skinColor = skin;
 
@@ -222,7 +222,11 @@ public class CharacterBuilderMenu{
 			CharacterMaterialUtils.SetMaskColors(mat, skin, skin, skin);
 		}
 
-		CharacterMaterialUtils.SetMaskColors(this.addonMaterial, skin, skin, skin);
+		if(this.bodyPartName.ContainsKey(ModelType.ADDON)){
+			Color primary, secondary;
+			ModelHandler.GetBodyPartColors(ModelType.ADDON, this.bodyPartName[ModelType.ADDON], skin, out primary, out secondary);
+			CharacterMaterialUtils.SetMaskColors(this.addonMaterial, skin, primary, secondary);
+		}
 	}
 
 	private Material CreatePartMaterial(ModelType type, string name, GameObject obj){
@@ -388,7 +392,7 @@ public class CharacterBuilderMenu{
 		}
 	}
 
-	// Race addon (ears). Coloured by the skin only
+	// Race addon (ears, horns). No colour pickers: coloured by the skin and its fixed colours from addons_db (the Dragonling horns are always 111111)
 	private void PutAddon(Race race, bool isMale){
 		if(this.bodyParts.ContainsKey(ModelType.ADDON)){
 			GameObject.DestroyImmediate(this.bodyParts[ModelType.ADDON]);
@@ -410,7 +414,9 @@ public class CharacterBuilderMenu{
 		obj.name = "ADDON";
 
 		SkinnedMeshRenderer current = AttachToArmature(obj);
-		Material mat = CharacterMaterialUtils.CreateMaskMaterial(this.maskTemplate, ModelHandler.GetTexture(ModelType.ADDON, name), this.skinColor, this.skinColor, this.skinColor, ModelHandler.IsDoubleSided(ModelType.ADDON, name));
+		Color primary, secondary;
+		ModelHandler.GetBodyPartColors(ModelType.ADDON, name, this.skinColor, out primary, out secondary);
+		Material mat = CharacterMaterialUtils.CreateMaskMaterial(this.maskTemplate, ModelHandler.GetTexture(ModelType.ADDON, name), this.skinColor, primary, secondary, ModelHandler.IsDoubleSided(ModelType.ADDON, name));
 		SetMaterial(current, mat);
 
 		this.bodyParts[ModelType.ADDON] = obj;

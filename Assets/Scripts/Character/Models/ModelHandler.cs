@@ -302,6 +302,14 @@ public static class ModelHandler{
 		return dragonlingScales;
 	}
 
+	/*
+	Colours of a part without colour pickers (head, race addons), given the skin colour
+		An addon's G and B take the fixed colours of its addons_db line (the Dragonling horns are always 111111), or the skin where it has none
+	*/
+	public static void GetBodyPartColors(ModelType type, string name, Color skin, out Color primary, out Color secondary){
+		GetModelInfo(type, name).GetBodyPartColors(skin, out primary, out secondary);
+	}
+
 	public static bool HasModel(ModelType type, string name){
 		return GetModelInfo(type, name).hasModel;
 	}
@@ -460,13 +468,17 @@ public static class ModelHandler{
 
 	/*
 	 * Column layout of every *_db file (tab-separated). "-" fills Blender_obj_name and Texture of entries without a model
-	 *   CLOTHES, LEGS, FOOTGEAR, ADDON, ESSENTIAL, FACE: Name	Blender_obj_name	Sex	Texture	DoubleSided
-	 *   HAIR:                                            Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided
-	 *   HEADGEAR:                                        Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided
+	 *   CLOTHES, LEGS, FOOTGEAR, ESSENTIAL, FACE: Name	Blender_obj_name	Sex	Texture	DoubleSided
+	 *   ADDON:                                    Name	Blender_obj_name	Sex	Texture	Primary	Secondary	DoubleSided
+	 *   HAIR:                                     Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided
+	 *   HEADGEAR:                                 Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided
+	 * An addon's Primary and Secondary are fixed sRGB hex colours (like 111111), or "-" for the skin colour
 	 */
 	private static int GetDBColumnCount(ModelType t){
 		switch(t){
 			case ModelType.HEADGEAR:
+				return 7;
+			case ModelType.ADDON:
 				return 7;
 			case ModelType.HAIR:
 				return 6;
@@ -486,6 +498,8 @@ public static class ModelHandler{
 		bool hasModel;
 		bool doubleSided;
 		bool usesPrimary, usesSecondary;
+		bool hasFixedPrimary, hasFixedSecondary;
+		Color fixedPrimary, fixedSecondary;
 		string texture;
 
 		ushort i = 0;
@@ -514,11 +528,19 @@ public static class ModelHandler{
 			texture = lineElements[3];
 			coverHair = 'N';
 			hasModel = true;
+			hasFixedPrimary = false;
+			hasFixedSecondary = false;
+			fixedPrimary = Color.white;
+			fixedSecondary = Color.white;
 
 			switch(t){
 				case ModelType.HEADGEAR:
 					coverHair = ParseDBChar(lineElements[4], "CoverHair", dbPath, lineIndex);
 					hasModel = ParseDBYesNo(lineElements[5], "HasModel", dbPath, lineIndex);
+					break;
+				case ModelType.ADDON:
+					hasFixedPrimary = ParseDBColor(lineElements[4], "Primary", dbPath, lineIndex, out fixedPrimary);
+					hasFixedSecondary = ParseDBColor(lineElements[5], "Secondary", dbPath, lineIndex, out fixedSecondary);
 					break;
 				case ModelType.HAIR:
 					hasModel = ParseDBYesNo(lineElements[4], "HasModel", dbPath, lineIndex);
@@ -546,7 +568,7 @@ public static class ModelHandler{
 
 			name = BuildName(lineElements);
 
-			models[t].Add(name, new ModelInfo(t, lineElements[0], lineElements[1], sex, texture, coverHair, hasModel, doubleSided, usesPrimary, usesSecondary));
+			models[t].Add(name, new ModelInfo(t, lineElements[0], lineElements[1], sex, texture, coverHair, hasModel, doubleSided, usesPrimary, usesSecondary, hasFixedPrimary, fixedPrimary, hasFixedSecondary, fixedSecondary));
 			codeMaps[t].Add(i, name);
 
 			if(!defaultCodes[t].ContainsKey(sex))
@@ -574,5 +596,18 @@ public static class ModelHandler{
 			return false;
 
 		throw new System.FormatException($"[ModelHandler] {dbPath} line {lineIndex+1}: column '{column}' must be 'Y' or 'N' but was \"{value}\"");
+	}
+
+	// A fixed colour as an sRGB hex (like 111111). "-" means none (the skin colour is used): returns false
+	private static bool ParseDBColor(string value, string column, string dbPath, int lineIndex, out Color color){
+		color = Color.white;
+
+		if(value == NO_ENTRY)
+			return false;
+
+		if(value.Length == 6 && ColorUtility.TryParseHtmlString("#" + value, out color))
+			return true;
+
+		throw new System.FormatException($"[ModelHandler] {dbPath} line {lineIndex+1}: column '{column}' must be a 6-digit hex colour (like 111111) or '-' but was \"{value}\"");
 	}
 }

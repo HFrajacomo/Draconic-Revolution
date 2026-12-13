@@ -67,8 +67,11 @@ The generator prints a validation report. It checks that every vertex group is a
 | `C2_Face` | Body | Decal over the head front, so faces and expressions can be swapped. Its texture is projected straight from the front, so keep painted features between the head's rows: mouth between z 3.59 and 3.70, eyes between 3.70 and 3.86, brows between 3.86 and 3.98 (`HEAD_ROWS` in `build_characters.py`). |
 | `C2_Torso` | Body | Required. Chest, abdomen, both arms and both hands (thumb, index finger and a three-finger mitten; joined into the torso on 2026-12-11, so tops and gloves replace the whole part). Each arm is a straight tube that runs on into the body: its socket is the arm tube cut by one slanted plane, from the armpit corner on the chest side to the outer shoulder edge, so the vertices are shared, nothing overlaps and there is no ledge at the armpit. |
 | `C2_Legs` | Body | Required. Pelvis and both legs down to the ankles. The thighs are welded to the pelvis bottom through a shared crotch vertex and are never wider than the hips. |
-| `C2_Feet` | Body | Required. Bare feet: an ankle stub plus a foot block tall enough at the heel, instep and ball to read as a foot. |
+| `C2_Feet` | Body | Required. Bare feet: one continuous tube per foot that starts on the ankle seam and bends forward to the toes (heel at the back, flat sole, instep, ball and toes), so no part of the foot overlaps another or pokes through the leg when the foot bends. Tall enough at the heel, instep and ball to read as a foot. |
 | `C2_Ears_Human` | Addons | Race addon (the human ears). |
+| `C2_Ears_Elven` | Addons | Race addon (`Elven_Ears`): the human ear's root and plate with the top drawn up and back into a long point that leans outwards. |
+| `C2_Ears_Orcish` | Addons | Race addon (`Orcish_Ears`): broader and lower than the human ear, with a point aimed back and out and a notch in the back edge. |
+| `C2_Horns_Dragonling` | Addons | Race addon (`Dragonling_Horns`): a tapering six-sided horn on each side of the top of the forehead, curving back over the skull. Dragonlings have no ears. Textured with the full-green `C2_Primary`, whose G takes the fixed colour `111111` from `addons_db.txt`, so the horns are always very dark grey. |
 | `C2_Hair_Short_SidePart` | Hair/Hair_Short | Hair example 1: a solid shell mesh (tier 2). |
 | `C2_Hair_Long_Straight` | Hair/Hair_Long, hidden | Hair example 2: shell plus double-sided, alpha-clipped strand cards (tier 3). |
 
@@ -104,5 +107,5 @@ The 60 animations are actions in `Characters.blend`, keyed on `CharacterArmature
 
 ## Open items
 - **Body shape at runtime:** every clip keys the `Shape_*` bones at rest, so the runtime body shape (and the shoulder offset) must be applied **after the Animator** (in `LateUpdate`). Male and female characters use the same meshes until then.
-- **Races:** every race uses `C2_Ears_Human` and plain skin. Elven and Orcish ears and the Dragonling horns and scales need their own parts.
+- **Races:** each race has its own addon (human, elven and orcish ears, dragonling horns), coloured by the skin, except the horns, which are always `#111111` (a fixed colour in `addons_db.txt`). The Dragonling scales (skin) don't exist yet.
 - **Clothing and hats:** only the unclothed body and the two hair examples exist.

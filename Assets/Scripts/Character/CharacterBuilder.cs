@@ -226,13 +226,15 @@ public class CharacterBuilder{
 			AddPart(type, name, CharacterMaterialUtils.CreateMaskMaterial(characterMaskMaterial, ModelHandler.GetTexture(type, name), this.appearance.skinColor, info.primary, info.secondary, ModelHandler.IsDoubleSided(type, name)));
 	}
 
-	// Adds a part that is always there (head, ears): it has no colours of its own, so all of them are the skin colour
+	// Adds a part that is always there (head, race addon): it has no colour pickers, so its colours are its fixed ones (the Dragonling horns) or the skin colour
 	private void AddBodyPart(ModelType type, string name){
 		if(!ModelHandler.HasModel(type, name))
 			return;
 
 		Color skin = this.appearance.skinColor;
-		AddPart(type, name, CharacterMaterialUtils.CreateMaskMaterial(characterMaskMaterial, ModelHandler.GetTexture(type, name), skin, skin, skin, ModelHandler.IsDoubleSided(type, name)));
+		Color primary, secondary;
+		ModelHandler.GetBodyPartColors(type, name, skin, out primary, out secondary);
+		AddPart(type, name, CharacterMaterialUtils.CreateMaskMaterial(characterMaskMaterial, ModelHandler.GetTexture(type, name), skin, primary, secondary, ModelHandler.IsDoubleSided(type, name)));
 	}
 
 	private void AddPart(ModelType type, string name, Material material){

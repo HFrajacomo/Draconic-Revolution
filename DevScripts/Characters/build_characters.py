@@ -68,6 +68,7 @@ if '--overwrite' not in sys.argv:
 		'are kept from the file).' % BLEND_OUT)
 
 PART_NAMES = ['C2_Head', 'C2_Face', 'C2_Torso', 'C2_Legs', 'C2_Feet', 'C2_Ears_Human',
+	'C2_Ears_Elven', 'C2_Ears_Orcish', 'C2_Horns_Dragonling',
 	'C2_Hair_Short_SidePart', 'C2_Hair_Long_Straight']
 ONLY = None
 if '--only' in sys.argv:
@@ -565,25 +566,41 @@ for sfx in ('.L', '.R'):
 		ANKLE[sfx]], 8, tag='leg', seam_ids=(5,))
 
 # ------------------------------------------------------------ feet
-# Bare feet: an ankle stub from the ankle seam plus a foot block along -Y. The block is tall enough at the heel, instep
-# and ball (tops at ~0.17 / 0.21 / 0.165) that it reads as a foot rather than a flat board; the sole stays at z = 0.
+# Bare feet: one continuous tube per foot, starting on the ankle seam (the same 8 vertices as the bottom of C2_Legs) and
+# bending forward from the shin to the toes, so nothing overlaps or pokes through the leg when the foot bends.
+# Each ring is tilted a little more than the one above it: its back vertex (k0) runs down the heel and along the sole,
+# its front vertex (k4) down the front of the ankle and along the top of the foot. Heights match the earlier foot block
+# (heel back at y ~0.165, instep top ~0.19-0.21, ball ~0.16) so it still reads as a foot rather than a flat board.
+# From the heel to the toes the three bottom vertices of each ring lie on the ground, so the sole is flat.
+# Weights go from the seam's LowerLeg 0.8 / Foot 0.2 to Foot only near the ground: the higher a vertex sits on the
+# heel or instep, the more it follows the shin, so the ankle stretches instead of folding when the foot bends.
 feet = Part('C2_Feet', 'body')
 TOE = Vector((0, -1, 0))
+def tilt(deg):
+	"""Axis and front for a ring tilted deg degrees from pointing down (0) to pointing at the toes (90)."""
+	a = math.radians(deg)
+	return Vector((0, -math.sin(a), -math.cos(a))), Vector((0, -math.cos(a), math.sin(a)))
+def sole(k, t, p):
+	"""Flat sole: the three bottom vertices of a ring (k7, k0, k1) sit on the ground."""
+	return Vector((p.x, p.y, 0.0)) if k in (7, 0, 1) else p
 for sfx in ('.L', '.R'):
 	ll, ft = 'LowerLeg' + sfx, 'Foot' + sfx
-	fh = BONES[ft][0]
-	x = fh.x
-	loft(feet, [ANKLE[sfx],
-		Station(fh, bdir(ll), 0.098, 0.105, {ll: 0.4, ft: 0.6}),
-		Station((x, fh.y, 0.10), bdir(ll), 0.095, 0.10, {ft: 1.0})], 8, cap1=Vector((0, 0, -0.01)), tag='ankle', seam_ids=(0,))
+	x = BONES[ft][0].x
+	def foot_w(p, ll=ll, ft=ft):
+		s = 0.6 * clamp((p.z - 0.06) / 0.18)
+		return {ll: s, ft: 1.0 - s}
 	def foot_detail(p, v, x=x):
 		if p.y < -0.30 and p.z > 0.045 and (abs(p.x - x - 0.035) < 0.009 or abs(p.x - x + 0.035) < 0.009): return v * 0.82	# toe lines
 		return v
-	loft(feet, [Station((x, 0.14, 0.088), TOE, 0.08, 0.083, {ft: 0.7, ll: 0.3}, front_ref=UP),		# heel
-		Station((x, 0.04, 0.105), TOE, 0.10, 0.105, {ft: 1.0}, front_ref=UP),						# instep
-		Station((x, -0.20, 0.083), TOE, 0.115, 0.083, {ft: 1.0}, front_ref=UP),						# ball
-		Station((x, -0.36, 0.066), TOE, 0.11, 0.066, {ft: 1.0}, front_ref=UP)], 8,					# toes
-		cap0=Vector((0, 0.025, 0)), cap1=Vector((0, -0.04, -0.006)), tag='foot', detail=foot_detail)
+	ax1, fr1 = tilt(20)
+	ax2, fr2 = tilt(50)
+	loft(feet, [ANKLE[sfx],
+		Station((x, 0.05, 0.17), ax1, 0.10, 0.105, foot_w, front_ref=fr1),							# ankle bones
+		Station((x, 0.0525, 0.095), ax2, 0.10, 0.147, foot_w, front_ref=fr2, adj=sole),						# heel (back) / instep (front)
+		Station((x, -0.13, 0.095), TOE, 0.105, 0.095, foot_w, front_ref=UP, adj=sole),						# arch
+		Station((x, -0.24, 0.08), TOE, 0.115, 0.08, {ft: 1.0}, front_ref=UP, adj=sole),						# ball
+		Station((x, -0.36, 0.063), TOE, 0.11, 0.063, {ft: 1.0}, front_ref=UP, adj=sole)], 8,					# toes
+		cap1=Vector((0, -0.04, -0.006)), tag='foot', seam_ids=(0,), detail=foot_detail)
 
 # ------------------------------------------------------------ ears (race addon)
 ears = Part('C2_Ears_Human', 'body', use_overlay=False)
@@ -591,6 +608,56 @@ for sgn in (1, -1):
 	ax = Vector((sgn, 0, 0))
 	loft(ears, [Station((0.28 * sgn, 0.02, 3.79), ax, 0.085, 0.045, {'Neck': 1.0}),
 		Station((0.38 * sgn, 0.035, 3.80), ax, 0.075, 0.035, {'Neck': 1.0})], 6, cap1=ax * 0.012, tag='ear')
+
+# ------------------------------------------------------------ race addons: elven ears, orcish ears, dragonling horns
+# Built like the human ears: a root ring sunk into the side of the head, an outer plate at x = 0.356 (where the human
+# ear's plate is) and a small bump in its middle. Only the outline differs. Outlines are (y, z, out): out pushes that
+# point further from the head, so tips lean outwards. Every addon follows the head only (Neck).
+EAR_PLATE_X = 0.356
+EAR_ROOT = [(0.035, 3.73), (0.0, 3.765), (0.0, 3.83), (0.025, 3.86), (0.06, 3.865), (0.072, 3.83), (0.07, 3.76)]
+def head_side_x(sgn, y, z):
+	hit = HEAD_BVH.ray_cast(Vector((0.8 * sgn, y, z)), Vector((-sgn, 0, 0)))
+	return hit[0].x if hit[0] is not None else 0.29 * sgn
+def ear_addon(part, outline, tag):
+	n = len(outline)
+	for sgn in (1, -1):
+		root = [Vector((head_side_x(sgn, y, z) - 0.015 * sgn, y, z)) for y, z in EAR_ROOT]
+		outer = [Vector(((EAR_PLATE_X + out) * sgn, y, z)) for y, z, out in outline]
+		ax = Vector((sgn, 0, 0))
+		def st(pts):
+			c = sum(pts, Vector()) / len(pts)
+			return Station(c, ax, 0.05, 0.05, {'Neck': 1.0}, adj=lambda k, t, p, pts=pts: pts[k].copy())
+		loft(part, [st(root), st(outer)], n, cap1=ax * 0.012, tag=tag)
+
+# Elven: the human lobe and front edge, with the top drawn up and back into a long point that leans outwards
+ears_elven = Part('C2_Ears_Elven', 'body', use_overlay=False)
+if rebuilt('C2_Ears_Elven'):
+	ear_addon(ears_elven, [(0.035, 3.715, 0.0), (-0.002, 3.755, 0.0), (0.0, 3.85, 0.01), (0.045, 3.93, 0.03),
+		(0.125, 4.01, 0.06), (0.085, 3.865, 0.015), (0.07, 3.75, 0.0)], 'ear')
+
+# Orcish: broader and lower, a point aimed back and out, and a notch bitten out of the back edge
+ears_orcish = Part('C2_Ears_Orcish', 'body', use_overlay=False)
+if rebuilt('C2_Ears_Orcish'):
+	ear_addon(ears_orcish, [(0.03, 3.705, 0.0), (-0.01, 3.75, 0.0), (-0.005, 3.86, 0.005), (0.05, 3.905, 0.02),
+		(0.165, 3.89, 0.075), (0.10, 3.825, 0.03), (0.085, 3.745, 0.01)], 'ear')
+
+# Dragonling horns: a tapering six-sided horn on each side of the top of the forehead, rising and curving back over
+# the skull. The base ring is sunk into the head; the tip ends in a point.
+horns = Part('C2_Horns_Dragonling', 'body', use_overlay=False)
+HORN_PATH = [((0.0, 0.0, 0.0), 0.062, 0.055), ((0.012, 0.0, 0.07), 0.056, 0.05), ((0.03, 0.035, 0.16), 0.044, 0.04),
+	((0.045, 0.105, 0.24), 0.03, 0.028), ((0.055, 0.19, 0.29), 0.016, 0.015)]	# (offset from the base, half width, half depth)
+if rebuilt('C2_Horns_Dragonling'):
+	for sgn in (1, -1):
+		bx, by = 0.13 * sgn, -0.12
+		top = HEAD_BVH.ray_cast(Vector((bx, by, 5.0)), Vector((0, 0, -1)))[0]
+		base = Vector((bx, by, top.z - 0.035))
+		pts = [base + Vector((o[0] * sgn, o[1], o[2])) for o, _, _ in HORN_PATH]
+		sts = []
+		for i, (p, (_, w, d)) in enumerate(zip(pts, HORN_PATH)):
+			a = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+			sts.append(Station(p, a, w, d, {'Neck': 1.0}))
+		tip_dir = (pts[-1] - pts[-2]).normalized()
+		loft(horns, sts, 6, cap1=tip_dir * 0.05, tag='horn')
 
 # ------------------------------------------------------------ face decal (copy of the head front faces)
 face = Part('C2_Face', 'face', use_overlay=False)
@@ -714,7 +781,7 @@ def pack(parts, size):
 
 # Every part gets its own TEX x TEX texture, so each one is packed alone
 ROWS_USED = {}
-for part in (torso, legs, head, feet, ears, hair_s, hair_l):
+for part in (torso, legs, head, feet, ears, ears_elven, ears_orcish, horns, hair_s, hair_l):
 	if rebuilt(part.name): ROWS_USED[part.name] = pack([part], TEX)
 
 def global_uv(part, f):
@@ -786,7 +853,8 @@ objs = {}
 for part, col, size, uvf in ((head, COL_BODY, TEX, None), (torso, COL_BODY, TEX, None),
 		(legs, COL_BODY, TEX, None),
 		(feet, COL_BODY, TEX, None), (face, COL_BODY, FACE_TEX, face_uv),
-		(ears, COL_ADDONS, TEX, None), (hair_s, COL_HAIR_SHORT, TEX, None),
+		(ears, COL_ADDONS, TEX, None), (ears_elven, COL_ADDONS, TEX, None), (ears_orcish, COL_ADDONS, TEX, None),
+		(horns, COL_ADDONS, TEX, None), (hair_s, COL_HAIR_SHORT, TEX, None),
 		(hair_l, COL_HAIR_LONG, TEX, None)):
 	name = part.name
 	objs[name] = build_object(part, col, size, uvf) if rebuilt(name) else kept_object(name, col)
@@ -800,7 +868,8 @@ def obj_weights(ob):
 report = []
 bone_names = set(arm.data.bones.keys())
 ok = True
-for name in ('C2_Head', 'C2_Face', 'C2_Torso', 'C2_Legs', 'C2_Feet', 'C2_Ears_Human', hair_s.name, hair_l.name):
+for name in ('C2_Head', 'C2_Face', 'C2_Torso', 'C2_Legs', 'C2_Feet', 'C2_Ears_Human', 'C2_Ears_Elven', 'C2_Ears_Orcish',
+		'C2_Horns_Dragonling', hair_s.name, hair_l.name):
 	ob = objs[name]
 	ws = obj_weights(ob)
 	bad_groups = [g.name for g in ob.vertex_groups if g.name not in bone_names]
@@ -860,10 +929,11 @@ for name in (hair_s.name, hair_l.name):
 	n_in = sum(1 for i, v in enumerate(ob.data.vertices) if i in shell and inside_head(v.co)) if rebuilt(name) else 0
 	ok &= n_in == 0
 	report.append('%s shell vertices inside the head: %s' % (name, n_in if rebuilt(name) else 'kept (not checked)'))
-ear = objs['C2_Ears_Human']
-ear_in = sum(1 for v in ear.data.vertices if inside_head(v.co))
-ok &= ear_in > 0
-report.append('C2_Ears_Human vertices sunk into the head (the ear roots): %d of %d' % (ear_in, len(ear.data.vertices)))
+for name in ('C2_Ears_Human', 'C2_Ears_Elven', 'C2_Ears_Orcish', 'C2_Horns_Dragonling'):		# race addons: rooted in the head
+	ob = objs[name]
+	n_in = sum(1 for v in ob.data.vertices if inside_head(v.co))
+	ok &= 0 < n_in < len(ob.data.vertices)
+	report.append('%s vertices sunk into the head (the roots): %d of %d' % (name, n_in, len(ob.data.vertices)))
 if rebuilt('C2_Legs'):
 	leg_x = max(abs(v.x) for v in legs.v)
 	report.append('legs: widest |x| %.3f, hip seam half width %.3f' % (leg_x, HIP_SEAM.w))

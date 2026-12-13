@@ -32,7 +32,8 @@ D = 28.8			# texel density: pixels per Blender unit (64 px per Unity metre at th
 FACE_DESIGN = 32	# the face is drawn on a 32 px grid (same texel density as the body) and scaled up to TEX
 FACE_FRAMES = 4		# FaceExpressionAnimator blinks 0 <-> 1 and 2 <-> 3
 
-SKIN_PARTS = ('C2_Head', 'C2_Torso', 'C2_Legs', 'C2_Feet', 'C2_Ears_Human')	# all on C2_Skin (the hands are part of C2_Torso)
+SKIN_PARTS = ('C2_Head', 'C2_Torso', 'C2_Legs', 'C2_Feet', 'C2_Ears_Human', 'C2_Ears_Elven', 'C2_Ears_Orcish',
+	'C2_Horns_Dragonling')	# all on C2_Skin (the hands are part of C2_Torso), except the horns: full-green C2_Primary in a fixed colour
 HAIR_PARTS = ('C2_Hair_Short_SidePart', 'C2_Hair_Long_Straight')						# own texture each
 # Base textures written when missing: C2_Skin (full red), the face strip, and full-green hair (no cut-out until painted)
 TEXTURES = ('C2_Skin', 'C2_Hair_Short_SidePart', 'C2_Hair_Long_Straight', 'C2_Face')

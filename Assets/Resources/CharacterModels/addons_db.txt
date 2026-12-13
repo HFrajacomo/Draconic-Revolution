@@ -1,12 +1,14 @@
-# Name	Blender_obj_name	Sex	Texture	DoubleSided   (every race uses the C2 human ears until its own parts exist)
+# Name	Blender_obj_name	Sex	Texture	Primary	Secondary	DoubleSided   (one race addon per race, in the Addons collection of Characters.blend)
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
+# Addons have no colour pickers: R of the texture takes the skin colour, G takes Primary and B takes Secondary
+# Primary and Secondary are fixed sRGB hex colours (like 111111), or - to use the skin colour
 
-Base_Ears	C2_Ears_Human	M	C2_Skin	N
-Elven_Ears	C2_Ears_Human	M	C2_Skin	N
-Orcish_Ears	C2_Ears_Human	M	C2_Skin	N
-Dragonling_Horns	C2_Ears_Human	M	C2_Skin	N
+Base_Ears	C2_Ears_Human	M	C2_Skin	-	-	N
+Elven_Ears	C2_Ears_Elven	M	C2_Skin	-	-	N
+Orcish_Ears	C2_Ears_Orcish	M	C2_Skin	-	-	N
+Dragonling_Horns	C2_Horns_Dragonling	M	C2_Primary	111111	-	N
 
-Base_Ears	C2_Ears_Human	F	C2_Skin	N
-Elven_Ears	C2_Ears_Human	F	C2_Skin	N
-Orcish_Ears	C2_Ears_Human	F	C2_Skin	N
-Dragonling_Horns	C2_Ears_Human	F	C2_Skin	N
+Base_Ears	C2_Ears_Human	F	C2_Skin	-	-	N
+Elven_Ears	C2_Ears_Elven	F	C2_Skin	-	-	N
+Orcish_Ears	C2_Ears_Orcish	F	C2_Skin	-	-	N
+Dragonling_Horns	C2_Horns_Dragonling	F	C2_Primary	111111	-	N

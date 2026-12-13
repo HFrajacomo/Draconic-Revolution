@@ -87,7 +87,8 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 
 | File | Columns |
 |------|---------|
-| `clothes_db.txt`, `legs_db.txt`, `boots_db.txt`, `addons_db.txt`, `essentials_db.txt`, `faces_db.txt` | `Name	Blender_obj_name	Sex	Texture	DoubleSided` |
+| `clothes_db.txt`, `legs_db.txt`, `boots_db.txt`, `essentials_db.txt`, `faces_db.txt` | `Name	Blender_obj_name	Sex	Texture	DoubleSided` |
+| `addons_db.txt` | `Name	Blender_obj_name	Sex	Texture	Primary	Secondary	DoubleSided` |
 | `hair_db.txt` | `Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided` |
 | `hats_db.txt` | `Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided` |
 
@@ -96,8 +97,9 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 - **Texture**: the texture's file name in `CharacterModels/Textures`, without `.png`, or `-` for an entry without a model. Unclothed body parts use `C2_Skin`.
 - **HasModel**: `Y` if the model is drawn, `N` for empty entries such as "No Hair" or "No Hat".
 - **CoverHair**: `N` doesn't hide the hair. `Y` hides it completely. `P` hides it partially, so the hair triggers its shape keys.
+- **Primary**, **Secondary** (addons only): addons have no colour pickers, so these fix the colour that the texture's G (Primary) and B (Secondary) take, as an sRGB hex colour such as `111111`. `-` uses the skin colour. For a part in one fixed colour, use the full-green `C2_Primary` texture and set Primary: the Dragonling horns are `C2_Primary` with Primary `111111`. A fixed colour can't be painted into the mask itself, because the masks are linear textures.
 - **DoubleSided**: `Y` renders the model's back faces. Use it on thin, single-plane geometry such as hair cards, skirts, capes and hat brims.
 
-`essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts (ears, horns). For now every race uses the human ears.
+`essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts: the human, elven and orcish ears and the dragonling horns.
 
-A line with the wrong number of columns, an invalid `Y`/`N` value, or `-` on a drawn model throws an error when loading. The error names the file and line.
+A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, or `-` on a drawn model throws an error when loading. The error names the file and line.

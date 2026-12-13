@@ -16,8 +16,13 @@ public struct ModelInfo{
 	public bool doubleSided; // If the model should render back faces
 	public bool usesPrimary; // Its texture has texels coloured by the primary colour (G)
 	public bool usesSecondary; // Its texture has texels coloured by the secondary colour (B)
+	// Addons have no colour pickers: their G and B take these fixed colours, or the skin colour when there is none
+	public bool hasFixedPrimary;
+	public bool hasFixedSecondary;
+	public Color fixedPrimary;
+	public Color fixedSecondary;
 
-	public ModelInfo(ModelType t, string n, string br, char s, string tex, char ch, bool hm, bool ds, bool usesPrimary, bool usesSecondary){
+	public ModelInfo(ModelType t, string n, string br, char s, string tex, char ch, bool hm, bool ds, bool usesPrimary, bool usesSecondary, bool hasFixedPrimary=false, Color fixedPrimary=default, bool hasFixedSecondary=false, Color fixedSecondary=default){
 		this.type = t;
 		this.name = n;
 		this.blenderReference = br;
@@ -28,6 +33,16 @@ public struct ModelInfo{
 		this.doubleSided = ds;
 		this.usesPrimary = usesPrimary;
 		this.usesSecondary = usesSecondary;
+		this.hasFixedPrimary = hasFixedPrimary;
+		this.fixedPrimary = fixedPrimary;
+		this.hasFixedSecondary = hasFixedSecondary;
+		this.fixedSecondary = fixedSecondary;
+	}
+
+	// Colours of a part without colour pickers (head, addons): its fixed colours, or the skin colour where it has none
+	public void GetBodyPartColors(Color skin, out Color primary, out Color secondary){
+		primary = this.hasFixedPrimary ? this.fixedPrimary : skin;
+		secondary = this.hasFixedSecondary ? this.fixedSecondary : skin;
 	}
 
 	public string GetHandlerName(){
