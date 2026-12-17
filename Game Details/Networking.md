@@ -20,6 +20,7 @@ The local Server (`Redirector` in the Editor, `invisLaunchHelper.bat` written by
 | [ChunkChangeSet](../Assets/Scripts/Networking/ChunkChangeSet.cs) | Voxels of a loaded Server chunk that changed since they were sent |
 | [ChunkPayloadCache](../Assets/Scripts/Networking/ChunkPayloadCache.cs) | Compressed `SENDCHUNK` messages, reused while their chunk doesn't change |
 | [EntityUpdateBatcher](../Assets/Scripts/Networking/EntityUpdateBatcher.cs) | Groups the movement of entities into one `ENTITYUPDATES` message per client per frame |
+| [ServerLogForwarder](../Assets/Scripts/Networking/ServerLogForwarder.cs) | Sends the logs of a local Server to the [Admin Console](Admin_Console.md) of its player |
 
 ## Frames
 
@@ -161,6 +162,11 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | CONTAINEROP | C→S | ContainerKey 11, OpID 2, Count 2, Count × (SlotIndex 2, Before Slot, After Slot) |
 | CONTAINERRESULT | S→C | ContainerKey 11, OpID 2, Count 2, Count × (SlotIndex 2, Slot) |
 | CONTAINERCLOSE | C→S / S→C | ContainerKey 11 |
+| REQUESTSERVERLOGS | C→S | — (singleplayer Client in Debug Mode, see [Admin Console](Admin_Console.md)) |
+| SERVERLOG | S→C | Count 2, Count × (Type 1, Repeat 2, MsOfDay 4, Message String16, StackTrace String16) |
+| CONSOLECOMMAND | C→S | Line String16 (Server command of the [Admin Console](Admin_Console.md#running-a-line)) |
+| CONSOLERESULT | S→C | Success 1, Message String16 |
+| WEATHEROVERRIDE | S→C | Active 1, State 1, StartMinute 8, EndMinute 8 (forced weather, see [SetWeather](Admin_Console.md#setweather)) |
 
 Clients only send animation, equipment, SFX, VFX and voxel light messages about their own player. The Server uses the AccountID of the connection and relays them with the player's NetID.
 

@@ -44,6 +44,8 @@ Deep-dive technical docs (read them before changing these systems):
 - [Game Details/World_Save.md](../Game%20Details/World_Save.md)
 - [Game Details/Networking.md](../Game%20Details/Networking.md)
 - [Game Details/Optimization.md](../Game%20Details/Optimization.md), which covers Burst, unsafe NativeTools and IL2CPP
+- [Game Details/Dynamic_Reverb.md](../Game%20Details/Dynamic_Reverb.md), which covers the voxel acoustic probe that drives the listener's `AudioReverbZone`. Tune it in `Resources/Audio/DYNAMIC_REVERB.json`
+- [Game Details/Admin_Console.md](../Game%20Details/Admin_Console.md), which covers the Debug Mode console: log capture, the overlay, input blocking, forwarding of singleplayer Server logs and adding commands
 
 ## Adding Content
 

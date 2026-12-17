@@ -147,6 +147,7 @@ public class VoxelLoader : BaseLoader {
             BlockEncyclopediaECS.blockMaterial[i] = blockBook[i].shaderIndex;
             BlockEncyclopediaECS.blockTiles[i] = new int3(blockBook[i].GetTextureTop(), blockBook[i].GetTextureBottom(), blockBook[i].GetTextureSide());
             BlockEncyclopediaECS.blockNeedRotation[i] = blockBook[i].needsRotation;
+            BlockEncyclopediaECS.blockNaturallyRotated[i] = IsNaturallyRotated(blockBook[i]);
             BlockEncyclopediaECS.blockWashable[i] = blockBook[i].washable;
             BlockEncyclopediaECS.blockAffectLight[i] = blockBook[i].affectLight;
             BlockEncyclopediaECS.blockLuminosity[i] = blockBook[i].luminosity;
@@ -176,6 +177,19 @@ public class VoxelLoader : BaseLoader {
 
     public static void Destroy(){
         BlockEncyclopediaECS.Destroy();
+    }
+
+    // naturallyRotated only works on OPAQUE blocks without needsRotation (their top always faces +Y). Otherwise it's ignored with an error
+    private static bool IsNaturallyRotated(Blocks block){
+        if(!block.naturallyRotated)
+            return false;
+
+        if(block.shaderIndex != ShaderIndex.OPAQUE || block.needsRotation){
+            Debug.LogError($"[VoxelLoader] Block '{block.codename}' has naturallyRotated, which needs shaderIndex OPAQUE and needsRotation off. It was ignored");
+            return false;
+        }
+
+        return true;
     }
 
 
@@ -535,7 +549,8 @@ public class VoxelLoader : BaseLoader {
 
 			textureArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true));
 			textureArray[shader].filterMode = FilterMode.Point;
-			normalArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true));
+			// Linear: normals are vectors, not colors. An sRGB array would "decode" them, so a flat normal would read as tilted
+			normalArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true, true));
 			normalArray[shader].filterMode = FilterMode.Point;
 			pbrArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true));
 			pbrArray[shader].filterMode = FilterMode.Point;
@@ -605,13 +620,14 @@ public class VoxelLoader : BaseLoader {
 		main.SetPixels(final.GetPixels(), count);
 	}
 
+    // Tangent space normal map from the grayscale of the texture, used as a height map: brighter pixels are raised
     private void CalculateNormalMap(Texture2D source, Color[] pixels, Texture2D dest, float strength){
         for (int y = 0; y < source.height; y++)
         {
             for (int x = 0; x < source.width; x++)
             {
-                float nx = SampleHeight(source, x + 1, y) - SampleHeight(source, x - 1, y);
-                float ny = SampleHeight(source, x, y + 1) - SampleHeight(source, x, y - 1);
+                float nx = SampleHeight(source, x - 1, y) - SampleHeight(source, x + 1, y);
+                float ny = SampleHeight(source, x, y - 1) - SampleHeight(source, x, y + 1);
                 float nz = 1.0f / strength;
 
                 Vector3 normal = new Vector3(nx, ny, nz).normalized * 0.5f + new Vector3(0.5f, 0.5f, 0.5f);

@@ -361,6 +361,13 @@ Structures that belong inside the ground, like the Dirt and Gravel patches, have
 
 **Supported structures:** structures with `"needsSupport": true` need a voxel (ground, water or another structure) right under the lowest voxel of each of their columns, so they never hang in the air, like a trunk sticking out over a waterfall or over a bank that drops lower. Like the Free Space test, it only checks the part of the structure inside the chunk that places it. Structures that rest on water use it instead of `needsBase`, since their base voxel is water.
 
+**Anchored structures:** structures with `"needsAnchor": true` must be held by a solid voxel (rock or another structure, never air or fluids), so they never float in caves. The bones and fossils of Hell use it: their buried spawn entries pick any height of the floor, and the Hell caves are dug inside it. At least one voxel of the structure must be:
+- **Buried:** it replaces a solid voxel.
+- **Resting:** the voxel right under it is solid, like a bone lying on a cave floor.
+- **Hanging:** the voxel right over it is solid, like a bone stuck under a cave ceiling.
+
+A structure is one rigid body, so a single hold is enough: the rest of it may overhang a cave or stick out of the floor, like the great upright bones of the Bone Valley. Placements with no hold are rejected. Lava isn't solid, so a bone is never held by it. Like the Free Space test, the check only sees the chunk that places the structure, so the origins of anchored structures are picked to keep them inside that chunk on the axes they fit in (`Structure.GetOriginRange`), and the hold can be anywhere in them. Structures bigger than a chunk, like most fossils, must be held by their part inside that chunk.
+
 ### Pulling Structures
 
 In wide structures, it's common to see them taking more than one chunk. So how does the other half of a tree end up in a chunk that wasn't generated yet? The chunk **pulls** it: every chunk decides its own structures, and every chunk writes the parts of its neighbors' structures that reach into it. A chunk never writes into another chunk, so chunks are never changed after they're generated, and player changes are never overwritten by a structure.

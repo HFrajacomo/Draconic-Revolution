@@ -37,6 +37,16 @@ public class TimeOfDay : MonoBehaviour
     private double syncedMinutes = 0.0;
     private double secondsSinceSync = 0.0;
     private bool hasClockSync = false;
+
+    // Client only: raised when a server time sync makes the clock snap (a time command), so time-driven effects update at once
+    public event Action onTimeJump;
+
+    /*
+    Server only: sum of every clock jump (SetTime), in ticks. The clock is what players see (hours, minutes), while the simulation time
+    (clock - clockShiftTicks) never jumps: Block Updates and the age of unloaded chunks run on it, so a time command never fast-forwards
+    or rewinds them. Saved in the World Data File
+    */
+    private long clockShiftTicks = 0;
 	public float ticks = 0f;
 	public byte minutes = 0;
 	public byte hours = START_HOUR;
@@ -131,13 +141,18 @@ public class TimeOfDay : MonoBehaviour
 
     // Takes a server time sync into the continuous clock. Only a big difference (joining a world, a time command) makes it snap
     private void SyncWorldClock(){
+        bool jumped = this.hasClockSync && Math.Abs(GetSyncedMinutes() - this.worldMinutes) > CLOCK_SNAP_MINUTES;
+
         this.syncedMinutes = GetSyncedMinutes();
         this.secondsSinceSync = 0.0;
 
-        if(!this.hasClockSync || Math.Abs(this.syncedMinutes - this.worldMinutes) > CLOCK_SNAP_MINUTES){
+        if(!this.hasClockSync || jumped){
             this.worldMinutes = this.syncedMinutes;
             this.hasClockSync = true;
         }
+
+        if(jumped && this.onTimeJump != null)
+            this.onTimeJump();
     }
 
     private double GetSyncedMinutes(){
@@ -190,9 +205,39 @@ public class TimeOfDay : MonoBehaviour
     	return hours*60 + minutes;
     }
 
-    // Gets the absolute amount of ticks passed in the world. Used by the BUDScheduler
-    public long GetBUDTick(){
+    // Absolute ticks of the clock since day 0 at 00:00
+    public long GetClockTick(){
         return (long)this.days*ticksForDays + (long)this.hours*ticksForHours + (long)this.minutes*ticksForMinute + (long)this.ticks;
+    }
+
+    // Absolute minutes of the clock since day 0 at 00:00
+    public long GetWorldMinute(){
+        return (long)this.days*MINUTES_FOR_DAY + this.hours*60 + this.minutes;
+    }
+
+    // Simulation ticks: the clock without its jumps (see clockShiftTicks). Never jumps, so the BUDScheduler and the age of unloaded chunks run on it
+    public long GetBUDTick(){
+        return GetClockTick() - this.clockShiftTicks;
+    }
+
+    public long GetClockShift(){return this.clockShiftTicks;}
+    public void SetClockShift(long shift){this.clockShiftTicks = shift;}
+
+    /*
+    Server only: moves the clock to a time of the current day, forwards or backwards, without moving the simulation time
+    Returns how many minutes the clock moved (negative when it went back)
+    */
+    public long JumpToTime(byte hours, byte minutes){
+        long clockBefore = GetClockTick();
+        long minuteBefore = GetWorldMinute();
+
+        this.hours = hours;
+        this.minutes = minutes;
+        this.ticks = 0f;
+
+        this.clockShiftTicks += GetClockTick() - clockBefore;
+
+        return GetWorldMinute() - minuteBefore;
     }
 
     // Returns byte array representing current time for Chunk Header in RegionFile
@@ -236,27 +281,31 @@ public class TimeOfDay : MonoBehaviour
         return days.ToString() + ":" + b[4].ToString("00") + ":" + b[5].ToString("00") + ":" + b[6].ToString();
     }
 
-    // Get the amount of time passed from a time to another in ticks
-    public int TicksPassedFrom(string serializedTime){
-        uint days;
-        byte minutes, hours;
-        byte ticks;
+    // Writes the simulation time (see GetBUDTick) in the d:h:m:t layout of TimeHeader. Used by chunk headers, so the age of unloaded chunks ignores clock jumps
+    public void SimulationHeader(byte[] b){
+        long simulation = Math.Max(0, GetBUDTick());
+        uint days = (uint)(simulation / ticksForDays);
+        long rest = simulation % ticksForDays;
 
+        b[0] = (byte)(days >> 24);
+        b[1] = (byte)(days >> 16);
+        b[2] = (byte)(days >> 8);
+        b[3] = (byte)days;
+        b[4] = (byte)(rest / ticksForHours);
+        b[5] = (byte)((rest % ticksForHours) / ticksForMinute);
+        b[6] = (byte)(rest % ticksForMinute);
+    }
+
+    // Simulation ticks passed since a chunk header time (see SimulationHeader and DateBytes). Never negative
+    public int TicksPassedFrom(string serializedTime){
         if(serializedTime == null)
             return 0;
 
         string[] splitString = serializedTime.Split(":");
-        days = uint.Parse(splitString[0]);
-        hours = byte.Parse(splitString[1]);
-        minutes = byte.Parse(splitString[2]);
-        ticks = byte.Parse(splitString[3]);
+        long then = (long)uint.Parse(splitString[0])*ticksForDays + (long)byte.Parse(splitString[1])*ticksForHours + (long)byte.Parse(splitString[2])*ticksForMinute + byte.Parse(splitString[3]);
+        long passed = GetBUDTick() - then;
 
-        days = this.days - days;
-        hours = (byte)(this.hours - hours);
-        minutes = (byte)(this.minutes - minutes);
-        ticks = (byte)(this.ticks - ticks);
-
-        return (int)(ticks + minutes*ticksForMinute + hours*ticksForHours + days*ticksForDays);
+        return (int)Math.Clamp(passed, 0L, (long)int.MaxValue);
     }
 
     // Sets time based on byte[] read from WDAT file

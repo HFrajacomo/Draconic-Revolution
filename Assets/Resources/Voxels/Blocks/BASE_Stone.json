@@ -12,6 +12,7 @@
     "hasLoadEvent": false,
     "washable": false,
     "needsRotation": false,
+    "naturallyRotated": true,
     "customBreak": false,
     "customPlace": false,
     "drawLiquid": false,

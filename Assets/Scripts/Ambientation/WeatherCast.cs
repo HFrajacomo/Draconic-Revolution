@@ -15,6 +15,13 @@ using UnityEngine;
 // Then it eases into the real noise for CLEAR_START_EASE_MINUTES.
 //
 // Everything derives from the synced World Seed, Weather Noise and time, so all players see the same weather.
+//
+// Forced weather: the SetWeather command makes the Server send a WeatherOverride, which pulls the noise towards the forced state (see ApplyOverride).
+//
+// Fog: weather multiplies the ambience's fog mean free path (lower is denser) instead of adding to it, so it scales with every ambience and time of day
+// and never clamps. Overcast and rain stretch the fog layer upwards (maximum height) without moving its base, so the fog thickens evenly with altitude
+// instead of lifting a dense slab up to the ground. Random mist is also a multiplier, weighted per state: it forms under clear skies, not in rain.
+// Clouds, not fog, carry the overcast look.
 */
 public class WeatherCast{
 	// Splines
@@ -22,13 +29,22 @@ public class WeatherCast{
 	private WeatherState[] lerpY = new WeatherState[]{WeatherState.RAINY, WeatherState.TRANSITION, WeatherState.OVERCAST,
 		WeatherState.TRANSITION, WeatherState.CLOUDY2, WeatherState.TRANSITION,  WeatherState.CLOUDY1, WeatherState.TRANSITION, WeatherState.SUNNY};
 
-	// Fog Attenuation Dictionary
-	private Dictionary<WeatherState, float> stateFogMap = new Dictionary<WeatherState, float>(){
-		{WeatherState.RAINY, FOG_RAINY},
-		{WeatherState.OVERCAST, FOG_OVERCAST},
-		{WeatherState.CLOUDY2, FOG_CLOUDY2},
-		{WeatherState.CLOUDY1, FOG_CLOUDY1},
-		{WeatherState.SUNNY, FOG_SUNNY}
+	// Fog Mean Free Path Multiplier Dictionary
+	private Dictionary<WeatherState, float> stateFogMultiplierMap = new Dictionary<WeatherState, float>(){
+		{WeatherState.RAINY, FOG_MULT_RAINY},
+		{WeatherState.OVERCAST, FOG_MULT_OVERCAST},
+		{WeatherState.CLOUDY2, FOG_MULT_CLOUDY2},
+		{WeatherState.CLOUDY1, FOG_MULT_CLOUDY1},
+		{WeatherState.SUNNY, FOG_MULT_SUNNY}
+	};
+
+	// Random Mist Weight Dictionary
+	private Dictionary<WeatherState, float> stateMistWeightMap = new Dictionary<WeatherState, float>(){
+		{WeatherState.RAINY, MIST_WEIGHT_RAINY},
+		{WeatherState.OVERCAST, MIST_WEIGHT_OVERCAST},
+		{WeatherState.CLOUDY2, MIST_WEIGHT_CLOUDY2},
+		{WeatherState.CLOUDY1, MIST_WEIGHT_CLEAR},
+		{WeatherState.SUNNY, MIST_WEIGHT_CLEAR}
 	};
 
 	// Fog Max Height Dictionary
@@ -40,19 +56,10 @@ public class WeatherCast{
 		{WeatherState.SUNNY, FOG_MAX_HEIGHT}
 	};
 
-	// Fog Base Height Dictionary
-	private Dictionary<WeatherState, float> stateFogBaseMap = new Dictionary<WeatherState, float>(){
-		{WeatherState.RAINY, FOG_BASE_HEIGHT_RAIN},
-		{WeatherState.OVERCAST, FOG_BASE_HEIGHT_RAIN},
-		{WeatherState.CLOUDY2, FOG_BASE_HEIGHT},
-		{WeatherState.CLOUDY1, FOG_BASE_HEIGHT},
-		{WeatherState.SUNNY, FOG_BASE_HEIGHT}
-	};
-
 	// Fog Color Dictionary
 	private Dictionary<WeatherState, Color> stateFogColorMap = new Dictionary<WeatherState, Color>(){
 		{WeatherState.RAINY, FOG_COLOR_RAIN},
-		{WeatherState.OVERCAST, FOG_COLOR_NORMAL},
+		{WeatherState.OVERCAST, FOG_COLOR_OVERCAST},
 		{WeatherState.CLOUDY2, FOG_COLOR_NORMAL},
 		{WeatherState.CLOUDY1, FOG_COLOR_NORMAL},
 		{WeatherState.SUNNY, FOG_COLOR_NORMAL}
@@ -69,20 +76,20 @@ public class WeatherCast{
 
 	// Cloud Local Opacity Dictionary
 	private Dictionary<WeatherState, float> stateCloudLocalOpacityMap = new Dictionary<WeatherState, float>(){
-		{WeatherState.RAINY, CLOUD_LOCAL_OPACITY_OVERCAST},
-		{WeatherState.OVERCAST, CLOUD_LOCAL_OPACITY_CLOUDY},
-		{WeatherState.CLOUDY2, CLOUD_LOCAL_OPACITY_NORMAL},
-		{WeatherState.CLOUDY1, CLOUD_LOCAL_OPACITY_NORMAL},
-		{WeatherState.SUNNY, CLOUD_LOCAL_OPACITY_NORMAL}
+		{WeatherState.RAINY, CLOUD_LOCAL_OPACITY_RAINY},
+		{WeatherState.OVERCAST, CLOUD_LOCAL_OPACITY_OVERCAST},
+		{WeatherState.CLOUDY2, CLOUD_LOCAL_OPACITY_CLEAR},
+		{WeatherState.CLOUDY1, CLOUD_LOCAL_OPACITY_CLEAR},
+		{WeatherState.SUNNY, CLOUD_LOCAL_OPACITY_CLEAR}
 	};
 
 	// Cloud Global Opacity Dictionary
 	private Dictionary<WeatherState, float> stateCloudGlobalOpacityMap = new Dictionary<WeatherState, float>(){
-		{WeatherState.RAINY, CLOUD_GLOBAL_OPACITY_MAX},
-		{WeatherState.OVERCAST, CLOUD_GLOBAL_OPACITY_MAX},
-		{WeatherState.CLOUDY2, CLOUD_GLOBAL_OPACITY_MAX},
-		{WeatherState.CLOUDY1, CLOUD_GLOBAL_OPACITY_MAX},
-		{WeatherState.SUNNY, CLOUD_GLOBAL_OPACITY_MIN}
+		{WeatherState.RAINY, CLOUD_GLOBAL_OPACITY_RAINY},
+		{WeatherState.OVERCAST, CLOUD_GLOBAL_OPACITY_OVERCAST},
+		{WeatherState.CLOUDY2, CLOUD_GLOBAL_OPACITY_CLOUDY},
+		{WeatherState.CLOUDY1, CLOUD_GLOBAL_OPACITY_CLOUDY},
+		{WeatherState.SUNNY, CLOUD_GLOBAL_OPACITY_NONE}
 	};
 
 	// Flare Intensity Dictionary
@@ -112,6 +119,11 @@ public class WeatherCast{
 		{WeatherState.SUNNY, RAIN_STRENGTH_NONE}
 	};
 
+	// Weather forced by the Server (SetWeather command). Blended into the noise after the Clear Start
+	private WeatherOverride weatherOverride;
+	private WeatherOverride previousOverride; // A forced state replaced by another one, easing out under it
+	private long lastWeatherMinute = 0;
+
 	// Noise Values
 	private WeatherState weatherState;
 	private float weatherNoise = -10;
@@ -135,33 +147,37 @@ public class WeatherCast{
 	private float rollBlend;
 
 	// Constants
-	// --- Fog Attenuation
-	private static readonly float MAX_FOG_RANDOM = -4f;
-	private static readonly float MIN_FOG_RANDOM = 0f;
-	private static readonly float FOG_SUNNY = 0f;
-	private static readonly float FOG_CLOUDY1 = -1f;
-	private static readonly float FOG_CLOUDY2 = -2f;
-	private static readonly float FOG_OVERCAST = -3f;
-	private static readonly float FOG_RAINY = -5f;
-	// ---- Fog Height
+	// --- Fog Mean Free Path Multiplier (multiplies the ambience's fog attenuation. Lower is denser, 1 keeps it)
+	private static readonly float FOG_MULT_SUNNY = 1f;
+	private static readonly float FOG_MULT_CLOUDY1 = .85f;
+	private static readonly float FOG_MULT_CLOUDY2 = .7f;
+	private static readonly float FOG_MULT_OVERCAST = .8f; // Thicker overall than CLOUDY2 through its taller fog layer (FOG_MAX_HEIGHT_OVERCAST)
+	private static readonly float FOG_MULT_RAINY = .75f; // Thicker overall than OVERCAST through its taller fog layer (FOG_MAX_HEIGHT_RAIN)
+	// --- Random Mist (fog noise above 0 pulls the multiplier towards MIST_MAX_MULTIPLIER, by the state's mist weight)
+	private static readonly float MIST_MAX_MULTIPLIER = .4f;
+	private static readonly float MIST_WEIGHT_CLEAR = 1f;
+	private static readonly float MIST_WEIGHT_CLOUDY2 = .75f;
+	private static readonly float MIST_WEIGHT_OVERCAST = .5f;
+	private static readonly float MIST_WEIGHT_RAINY = .25f;
+	// ---- Fog Height (added to the ambience's fog maximum height, stretching the fog layer upwards)
 	private static readonly float FOG_MAX_HEIGHT = 0f;
-	private static readonly float FOG_MAX_HEIGHT_OVERCAST = 80f;
-	private static readonly float FOG_MAX_HEIGHT_RAIN = 120f;
-	// ---- Fog Base
-	private static readonly float FOG_BASE_HEIGHT = 0f;
-	private static readonly float FOG_BASE_HEIGHT_RAIN = 100f;
+	private static readonly float FOG_MAX_HEIGHT_OVERCAST = 60f;
+	private static readonly float FOG_MAX_HEIGHT_RAIN = 150f;
 	// ---- Fog Albedo (subtractive)
 	private static readonly Color FOG_COLOR_NORMAL = Color.black;
-	private static readonly Color FOG_COLOR_RAIN = new Color(.24f, .24f, .24f);
+	private static readonly Color FOG_COLOR_OVERCAST = new Color(.06f, .06f, .06f);
+	private static readonly Color FOG_COLOR_RAIN = new Color(.12f, .12f, .12f);
 	// ---- Cloud B Tint
 	private static readonly float CLOUD_BLAYER_HIDE = 0f;
 	private static readonly float CLOUD_BLAYER_SHOW = 1f;
-	// ---- Cloud Opacity
-	private static readonly float CLOUD_LOCAL_OPACITY_NORMAL = 0.2f;
-	private static readonly float CLOUD_LOCAL_OPACITY_CLOUDY = 0.5f;
-	private static readonly float CLOUD_LOCAL_OPACITY_OVERCAST = 1f;
-	private static readonly float CLOUD_GLOBAL_OPACITY_MAX = 0.2f;
-	private static readonly float CLOUD_GLOBAL_OPACITY_MIN = 0f;
+	// ---- Cloud Opacity (local is the wispy channel of each layer, global is the whole cloud layer)
+	private static readonly float CLOUD_LOCAL_OPACITY_CLEAR = 0.2f;
+	private static readonly float CLOUD_LOCAL_OPACITY_OVERCAST = 0.5f;
+	private static readonly float CLOUD_LOCAL_OPACITY_RAINY = 1f;
+	private static readonly float CLOUD_GLOBAL_OPACITY_NONE = 0f;
+	private static readonly float CLOUD_GLOBAL_OPACITY_CLOUDY = 0.2f;
+	private static readonly float CLOUD_GLOBAL_OPACITY_OVERCAST = 0.3f;
+	private static readonly float CLOUD_GLOBAL_OPACITY_RAINY = 0.35f;
 	// ---- Flare Intensity
 	private static readonly float FLARE_INTENSITY_MULTIPLIER_MAX = 1f;
 	private static readonly float FLARE_INTENSITY_MULTIPLIER_MID = .5f;
@@ -185,10 +201,9 @@ public class WeatherCast{
 
 	// Parameters
 	// ---- Fog
-	private float fogFromWeather;
-	private float fogFromRandomness;
+	private float fogMultiplier = 1f; // Keeps the ambience's fog until the first weather sample
+	private float mistWeight;
 	private float maximumHeight;
-	private float baseHeight;
 	private Color fogColor;
 	// ---- Clouds
 	private float layerBMultiplier;
@@ -198,10 +213,9 @@ public class WeatherCast{
 	private float flareIntensityMultiplier;
 
 
-	// Calculates the entire fog value for Random Fog and Weather Fog
-	public float GetAdditionalFog(){return fogFromRandomness+fogFromWeather;}
+	// Multiplier of the fog mean free path from Weather and Random Mist
+	public float GetFogMultiplier(){return this.fogMultiplier * Mathf.Lerp(1f, MIST_MAX_MULTIPLIER, this.fogNoise * this.mistWeight);}
 	public float GetMaximumHeight(){return maximumHeight;}
-	public float GetBaseHeight(){return baseHeight;}
 	public Color GetSubtractiveFogColor(){return fogColor;}
 	public float GetCloudBMultiplier(){return layerBMultiplier;}
 	public float GetCloudLocalOpacity(){return cloudsLocalOpacity;}
@@ -224,20 +238,47 @@ public class WeatherCast{
 	public bool IsRaining(){return this.rainStrength > 0f;}
 
 
-	// Sets calculation for Fog Noise
+	// Sets calculation for Fog Noise. Only the positive half makes mist
 	public void SetFogNoise(int totalTicks, uint days){
-		this.fogNoise = NoiseMaker.WeatherNoise(totalTicks*GenerationSeed.fogNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep);
-
-		if(this.fogNoise < 0)
-			this.fogFromRandomness = 0;
-		else
-			this.fogFromRandomness = Mathf.Lerp(MIN_FOG_RANDOM, MAX_FOG_RANDOM, this.fogNoise);
+		this.fogNoise = Mathf.Max(0f, NoiseMaker.WeatherNoise(totalTicks*GenerationSeed.fogNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep));
 	}
 
-	// Sets calculation for Weather Noise. totalMinutes are the game minutes since day 0 at 00:00
-	public void SetWeatherNoise(int totalMinutes, uint days){
+	/*
+	Weather forced by the Server (WEATHEROVERRIDE). Replaces the previous one
+		When a different state replaces a forced one, the old one eases out under the new one, so the weather goes from the old forced state
+		to the new one instead of jumping back to the natural weather first. The same state (renewed, ended or moved by SetTime) just replaces it
+	*/
+	public void SetOverride(WeatherOverride weatherOverride){
+		if(this.weatherOverride.active && weatherOverride.active && this.weatherOverride.state != weatherOverride.state)
+			this.previousOverride = this.weatherOverride.EndingAt(this.lastWeatherMinute);
+		else if(!weatherOverride.active)
+			this.previousOverride = default(WeatherOverride);
+		else if(this.previousOverride.active && IsShiftOf(this.weatherOverride, weatherOverride))
+			this.previousOverride = this.previousOverride.Shifted(weatherOverride.startMinute - this.weatherOverride.startMinute);
+
+		this.weatherOverride = weatherOverride;
+	}
+
+	// Whether an override is the same one moved by a clock jump (SetTime)
+	private bool IsShiftOf(WeatherOverride current, WeatherOverride next){
+		long shift = next.startMinute - current.startMinute;
+
+		return current.active && current.state == next.state && shift != 0 && next.endMinute - current.endMinute == shift;
+	}
+
+	/*
+	Sets calculation for Weather Noise. totalMinutes are the game minutes since day 0 at 00:00
+	minuteFraction is how far into the current minute the client clock is (0 to 1), so a forced weather eases smoothly instead of once per minute
+	*/
+	public void SetWeatherNoise(int totalMinutes, uint days, float minuteFraction=0f){
 		this.weatherNoise = NoiseMaker.WeatherNoise(totalMinutes*GenerationSeed.weatherNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep);
 		this.weatherNoise = ApplyClearStart(this.weatherNoise, totalMinutes);
+		this.weatherNoise = ApplyOverride(this.weatherNoise, this.previousOverride, totalMinutes + minuteFraction);
+		this.weatherNoise = ApplyOverride(this.weatherNoise, this.weatherOverride, totalMinutes + minuteFraction);
+		this.lastWeatherMinute = totalMinutes;
+
+		if(this.previousOverride.active && this.previousOverride.IsExpired(totalMinutes))
+			this.previousOverride = default(WeatherOverride);
 
 		WeatherState state = GetCurrentWeather(this.weatherNoise);
 		this.weatherState = state;
@@ -255,9 +296,9 @@ public class WeatherCast{
 			this.rainStrength = this.rainCurrentState;
 		}
 
-		this.fogFromWeather = GetWeatherValue(this.stateFogMap);
+		this.fogMultiplier = GetWeatherValue(this.stateFogMultiplierMap);
+		this.mistWeight = GetWeatherValue(this.stateMistWeightMap);
 		this.maximumHeight = GetWeatherValue(this.stateFogMaxMap);
-		this.baseHeight = GetWeatherValue(this.stateFogBaseMap);
 		this.fogColor = GetWeatherValue(this.stateFogColorMap);
 		this.layerBMultiplier = GetWeatherValue(this.stateCloudBMap);
 		this.cloudsLocalOpacity = GetWeatherValue(this.stateCloudLocalOpacityMap);
@@ -275,6 +316,26 @@ public class WeatherCast{
 		float clearNoise = Mathf.Lerp(CLEAR_START_MIN_NOISE, 1f, (noise+1f)/2f);
 
 		return Mathf.Lerp(clearNoise, noise, Mathf.SmoothStep(0f, 1f, (float)easeMinutes/CLEAR_START_EASE_MINUTES));
+	}
+
+	// Pulls the noise towards the middle of the forced state's range, so the states in between are passed through while it eases in and out
+	private float ApplyOverride(float noise, WeatherOverride forced, double minute){
+		float weight = forced.GetWeight(minute);
+
+		if(weight <= 0f)
+			return noise;
+
+		return Mathf.Lerp(noise, GetStateNoise(forced.state), weight);
+	}
+
+	// Middle of the noise range of a state in the spline (a state in lerpY[i] covers lerpX[i] to lerpX[i+1])
+	private float GetStateNoise(WeatherState state){
+		for(int i=0; i < this.lerpY.Length; i++){
+			if(this.lerpY[i] == state)
+				return (this.lerpX[i] + this.lerpX[i+1]) * 0.5f;
+		}
+
+		return this.weatherNoise;
 	}
 
 	// Picks the rain windows to sample and crossfades them around each window boundary
@@ -363,7 +424,7 @@ public class WeatherCast{
 
 	// TESTING FUNCTION
 	public void Print(){
-		Debug.Log("Random: " + this.fogNoise + " -> " + this.fogFromRandomness + "\nWeather: " + this.weatherNoise + " -> " + this.fogFromWeather);
+		Debug.Log("Mist: " + this.fogNoise + " x " + this.mistWeight + "\nWeather: " + this.weatherNoise + " -> " + this.fogMultiplier + "\nFog Multiplier: " + GetFogMultiplier());
 	}
 }
 

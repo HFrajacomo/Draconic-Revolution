@@ -119,9 +119,33 @@ public class AmbientHandler : MonoBehaviour
     // Particle System Cache
     private ParticleSystem.EmissionModule psEmission;
 
-    // Precipitation Anchor: Custom simulation space of Rain/Snow. Follows the player horizontally only, so falling particles
+    // Precipitation Anchor: Custom simulation space of Rain (Snow uses World). Follows the player horizontally only, so falling particles
     // move sideways with the player but aren't dragged through the terrain by emitter rotation or vertical movement
     private Transform precipitationAnchor;
+
+    // Precipitation emitters: height above the player. Rain falls fast, so it starts high above any terrain
+    private static readonly float PRECIPITATION_HEIGHT = 260f;
+    // Snow is emitted from code (see EmitSnow) through the open air around the player, like the leaf emitters, and only at points in direct sunlight,
+    // so it never starts under a roof, whatever the roof's height. It falls slowly (1.0 to 1.8 blocks per second, SnowPS's Velocity over Lifetime).
+    // SnowPS's Start Lifetime is short, so the flakes are always renewed around the player as they walk: most fade out in the air before
+    // reaching the ground. The flake density is spawnRate x Start Lifetime / the volume below
+    private static readonly float SNOW_SPAWN_HEIGHT = 24f;        // Top of the spawn volume, above the player
+    private static readonly float SNOW_SPAWN_DEPTH = 8f;          // Bottom of the spawn volume, below the player (slopes and valleys in view)
+    private static readonly float SNOW_SPAWN_AREA = 48f;          // Width of the spawn volume
+    private static readonly int SNOW_SKY_LIGHT = 15;              // Natural light of voxels in direct sunlight (see Voxel_Lighting.md)
+    private static readonly int SNOW_MAX_EMIT_PER_FRAME = 64;     // Flakes are dropped instead of bursting after a long frame
+    private static readonly float SNOW_WORLD_TOP = (Chunk.chunkMaxY + 1) * Chunk.chunkDepth - 1f;
+    private float snowRate = 0f;                                  // Flakes per second, set by ApplyWeatherChanges
+    private float snowBudget = 0f;                                // Fraction of a flake carried to the next frame
+    private Vector2 snowWind = Vector2.zero;                      // Wind velocity of the flakes (see ApplySnowMovement)
+    private ParticleSystem.EmitParams snowEmitParams;
+    private Vector4[] snowLights = new Vector4[SNOW_MAX_EMIT_PER_FRAME]; // Voxel light of the flakes emitted this frame, in order (see ApplySnowLight)
+    private List<Vector4> snowCustomData = new List<Vector4>();          // Custom1 data of every flake, reused every frame
+    // Snow movement (see ApplySnowMovement), with the same meaning as the wind and noise fields of the leaf emitters (EmitterProfile)
+    private static readonly float SNOW_WIND_INFLUENCE = 1.5f;     // Horizontal speed of the flakes at maximum wind, in blocks per second
+    private static readonly float SNOW_NOISE = 0.5f;              // Flutter strength without wind
+    private static readonly float SNOW_NOISE_AT_MAX_WIND = 1.6f;  // Flutter multiplier at maximum wind
+    private static readonly float SNOW_VERTICAL_NOISE = 0.3f;     // Vertical flutter relative to the horizontal one, so the fall speed stays steady
 
     // Volumetric fog contribution of realtime lights (torches, player VFX). Rain fog is so dense near the ground
     // that point lights would flood it, so their volumetrics are dimmed down to about cave fog levels while raining
@@ -130,6 +154,9 @@ public class AmbientHandler : MonoBehaviour
     private static readonly float LIGHT_VOLUMETRIC_FADE_SPEED = 0.5f;
 
     void OnDestroy(){
+        if(this.timer != null)
+            this.timer.onTimeJump -= RefreshAfterTimeJump;
+
         if(this.skyDiagnostics != null)
             this.skyDiagnostics.Dispose();
         this.skyDiagnostics = null;
@@ -205,7 +232,7 @@ public class AmbientHandler : MonoBehaviour
         this.moonDirectionalLight.color = currentPreset.GetMoonColor(0) * this.moonColorTint;
 
         this.weatherCast.SetFogNoise(this.timer.ToSeconds()*TimeOfDay.ticksForMinute, this.timer.days);
-        this.weatherCast.SetWeatherNoise((int)((this.timer.days*1440) + this.timer.ToSeconds()), this.timer.days);
+        this.weatherCast.SetWeatherNoise((int)((this.timer.days*1440) + this.timer.ToSeconds()), this.timer.days, GetMinuteFraction((int)this.timer.GetFakeTicks()));
 
         this.windHandler.InitRain(this.weatherCast.IsRaining());
 
@@ -216,6 +243,52 @@ public class AmbientHandler : MonoBehaviour
         this.sunRotationCommit = SUN_ROTATION_COMMITS - 1;
         CommitSky();
         this.skyCommitTimer = SKY_COMMIT_INTERVAL;
+
+        this.timer.onTimeJump += RefreshAfterTimeJump;
+    }
+
+    /*
+    The clock jumped (SetTime command): everything driven by the time of day is brought to the new time in this frame, instead of over the next ticks and
+    Sky Commits. The world is as wet as the weather of the new time, since the clock skipped over the rain transition. The wind glides by itself (see GlobalWindHandler)
+    */
+    private void RefreshAfterTimeJump(){
+        int time = this.timer.ToSeconds();
+        uint days = this.timer.days;
+        int savedTick = this.currentTick;
+        float step = (float)this.updateTimer/FRAMES_TO_CHANGE;
+        bool isSurface = this.currentPreset.IsSurface();
+
+        this.delta = 0f;
+        this.lastTime = time;
+
+        this.weatherCast.SetFogNoise((int)((days*TimeOfDay.ticksForMinute*1440) + time*TimeOfDay.ticksForMinute), days);
+        this.weatherCast.SetWeatherNoise((int)((days*1440) + time), days);
+        this.windHandler.InitRain(this.weatherCast.IsRaining());
+
+        // Every phase that Update spreads over the tick modulo (see SetStats, LerpStatus and ApplyWeatherChanges)
+        for(int phase=0; phase < 6; phase++){
+            this.currentTick = phase;
+
+            if(this.isTransitioning)
+                LerpStatus(time);
+            else
+                SetStats(time);
+
+            ApplyWeatherChanges(step, time, phase, days, isSurface, this.isTransitioning);
+        }
+
+        this.currentTick = savedTick;
+        this.lastTick = savedTick;
+
+        // Also turns the sun and the moon
+        this.sunRotationCommit = SUN_ROTATION_COMMITS - 1;
+        CommitSky();
+        this.skyCommitTimer = SKY_COMMIT_INTERVAL;
+    }
+
+    // How far into the current minute the client clock is, from the ticks of TimeOfDay
+    private float GetMinuteFraction(int tick){
+        return Mathf.Clamp01((float)tick / TimeOfDay.ticksForMinute);
     }
 
     void Update(){
@@ -228,6 +301,7 @@ public class AmbientHandler : MonoBehaviour
 
         UpdateCaveFactor();
         UpdatePrecipitationAnchor();
+        EmitSnow();
         UpdateLightVolumetricMultiplier();
         UpdateMoonLook();
 
@@ -302,7 +376,7 @@ public class AmbientHandler : MonoBehaviour
         // Sampling the Weather Noise
         if(currentTick % 6 == 0){
             weatherCast.SetFogNoise((int)((days*TimeOfDay.ticksForMinute*1440) + (time*TimeOfDay.ticksForMinute+currentTick)), days);
-            weatherCast.SetWeatherNoise((int)((days*1440) + time), days);
+            weatherCast.SetWeatherNoise((int)((days*1440) + time), days, GetMinuteFraction(currentTick));
         }
 
         // Fog Shape and Density & Rain
@@ -313,9 +387,9 @@ public class AmbientHandler : MonoBehaviour
                 this.fog.meanFreePath.value = currentPreset.GetFogAttenuation(time);
                 this.fog.maximumHeight.value = currentPreset.GetFogMaxHeight(time);
                 this.fog.baseHeight.value = currentPreset.GetFogBaseHeight(time);
-                this.psEmission.rateOverTime = 0;
-                this.currentParticleSystem.gameObject.transform.localPosition = new Vector3(playerPos.x, playerPos.y + 260, playerPos.z);
-                this.currentParticleSystem.gameObject.transform.rotation = Quaternion.Euler(-90, 0, 0);
+                SetPrecipitationRate(0f);
+                this.currentParticleSystem.gameObject.transform.localPosition = new Vector3(playerPos.x, playerPos.y + PRECIPITATION_HEIGHT, playerPos.z);
+                this.currentParticleSystem.gameObject.transform.rotation = this.currentParticleSystem == this.snowParticleSystem ? Quaternion.identity : Quaternion.Euler(-90, 0, 0);
                 return;
             }
             
@@ -323,22 +397,20 @@ public class AmbientHandler : MonoBehaviour
             Vector2 globalWind = this.windHandler.GetGlobalWind();
 
             if(isTransition){
-                this.fog.meanFreePath.value = AddFog(Mathf.Lerp(lastPreset.GetFogAttenuation(time), currentPreset.GetFogAttenuation(time), currentStep), this.weatherCast.GetAdditionalFog());
+                this.fog.meanFreePath.value = MultiplyFog(Mathf.Lerp(lastPreset.GetFogAttenuation(time), currentPreset.GetFogAttenuation(time), currentStep), this.weatherCast.GetFogMultiplier());
                 this.fog.maximumHeight.value = AddFog(Mathf.Lerp(lastPreset.GetFogMaxHeight(time), currentPreset.GetFogMaxHeight(time), currentStep), this.weatherCast.GetMaximumHeight());
-                this.fog.baseHeight.value = AddFog(Mathf.Lerp(lastPreset.GetFogBaseHeight(time), currentPreset.GetFogBaseHeight(time), currentStep), this.weatherCast.GetBaseHeight());
+                this.fog.baseHeight.value = Mathf.Lerp(lastPreset.GetFogBaseHeight(time), currentPreset.GetFogBaseHeight(time), currentStep);
                 SetParticleSystem();
-                this.psEmission.rateOverTime = Mathf.Lerp(lastPreset.GetRainSpawnRate(this.weatherCast), currentPreset.GetRainSpawnRate(this.weatherCast), currentStep);
-                this.currentParticleSystem.gameObject.transform.position = new Vector3(playerPos.x - globalWind.x * mult, playerPos.y+260, playerPos.z  - globalWind.y * mult);
-                this.currentParticleSystem.gameObject.transform.rotation = Quaternion.Euler(Mathf.Lerp(-90, -40, GetWindMax(globalWind)), GetAngle(globalWind.normalized), 0);
+                SetPrecipitationRate(Mathf.Lerp(lastPreset.GetRainSpawnRate(this.weatherCast), currentPreset.GetRainSpawnRate(this.weatherCast), currentStep));
+                PlacePrecipitationEmitter(playerPos, globalWind, mult);
             }
             else{
-                this.fog.meanFreePath.value = AddFog(currentPreset.GetFogAttenuation(time), this.weatherCast.GetAdditionalFog());
+                this.fog.meanFreePath.value = MultiplyFog(currentPreset.GetFogAttenuation(time), this.weatherCast.GetFogMultiplier());
                 this.fog.maximumHeight.value = AddFog(currentPreset.GetFogMaxHeight(time), this.weatherCast.GetMaximumHeight());
-                this.fog.baseHeight.value = AddFog(currentPreset.GetFogBaseHeight(time), this.weatherCast.GetBaseHeight());
+                this.fog.baseHeight.value = currentPreset.GetFogBaseHeight(time);
                 SetParticleSystem();
-                this.psEmission.rateOverTime = currentPreset.GetRainSpawnRate(this.weatherCast);
-                this.currentParticleSystem.gameObject.transform.position = new Vector3(playerPos.x - globalWind.x * mult, playerPos.y+260, playerPos.z  - globalWind.y * mult);
-                this.currentParticleSystem.gameObject.transform.rotation = Quaternion.Euler(Mathf.Lerp(-90, -40, GetWindMax(globalWind)), GetAngle(globalWind.normalized), 0);
+                SetPrecipitationRate(currentPreset.GetRainSpawnRate(this.weatherCast));
+                PlacePrecipitationEmitter(playerPos, globalWind, mult);
             }
         }
 
@@ -739,7 +811,10 @@ public class AmbientHandler : MonoBehaviour
         return Mathf.Max(a, b) / this.windHandler.GetMaxWindPower();
     }
 
-    // Creates the Custom simulation space shared by the Rain and Snow particle systems
+    /*
+    Creates the Custom simulation space of the Rain particle system. Snow falls slowly, so it's simulated in World space instead:
+    its flakes stay where they are while the player walks through them
+    */
     private void CreatePrecipitationAnchor(){
         this.precipitationAnchor = new GameObject("PrecipitationAnchor").transform;
         UpdatePrecipitationAnchor();
@@ -748,9 +823,155 @@ public class AmbientHandler : MonoBehaviour
         rainMain.simulationSpace = ParticleSystemSimulationSpace.Custom;
         rainMain.customSimulationSpace = this.precipitationAnchor;
 
+        // Snow is emitted from code (see EmitSnow), which doesn't stop when the system is culled. Automatic culling pauses a looping system
+        // while no camera sees its bounds (often, with the flakes high above the player), so the flakes would pile up frozen in the air
         ParticleSystem.MainModule snowMain = this.snowParticleSystem.main;
-        snowMain.simulationSpace = ParticleSystemSimulationSpace.Custom;
-        snowMain.customSimulationSpace = this.precipitationAnchor;
+        snowMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        snowMain.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+
+        // The fall (y) and the wind (x, z) of the flakes are world directions. The snow emitter is also never rotated (see PlacePrecipitationEmitter):
+        // with the rain's -90 tilt, a local-space velocity turned the fall sideways and the wind's z into a vertical drift
+        ParticleSystem.VelocityOverLifetimeModule snowVelocity = this.snowParticleSystem.velocityOverLifetime;
+        snowVelocity.space = ParticleSystemSimulationSpace.World;
+
+        // Snow is drawn with the lit ParticleLit Shader Graph (Snowflake material), like the leaf emitters: it needs their vertex streams,
+        // with the voxel light of each flake in Custom1 (see ApplySnowLight). SnowPS's Custom Data module stays disabled, so it never overwrites it
+        ParticleSystemRenderer snowRenderer = this.snowParticleSystem.GetComponent<ParticleSystemRenderer>();
+        snowRenderer.SetActiveVertexStreams(ParticleEmitter.VERTEX_STREAMS);
+        snowRenderer.shadowCastingMode = ShadowCastingMode.Off;
+        snowRenderer.receiveShadows = true;
+    }
+
+    // Rain is emitted by its Emission module. Snow is emitted by EmitSnow, so its Emission module is kept at 0
+    private void SetPrecipitationRate(float rate){
+        if(this.currentParticleSystem == this.snowParticleSystem){
+            this.snowRate = rate;
+            this.psEmission.rateOverTime = 0;
+        }
+        else{
+            this.snowRate = 0f;
+            this.psEmission.rateOverTime = rate;
+        }
+    }
+
+    /*
+    Rain is emitted upwind and tilted by the wind, since it falls fast. Snow is emitted from code (see EmitSnow) and the wind carries its flakes
+    through their velocity, like the leaf emitters (see ApplySnowMovement)
+    */
+    private void PlacePrecipitationEmitter(Vector3 playerPos, Vector2 globalWind, float rainUpwind){
+        Transform emitter = this.currentParticleSystem.gameObject.transform;
+
+        if(this.currentParticleSystem == this.snowParticleSystem){
+            this.snowWind = ApplySnowMovement();
+            emitter.position = new Vector3(playerPos.x, playerPos.y + SNOW_SPAWN_HEIGHT, playerPos.z);
+            emitter.rotation = Quaternion.identity;
+            return;
+        }
+
+        emitter.position = new Vector3(playerPos.x - globalWind.x * rainUpwind, playerPos.y + PRECIPITATION_HEIGHT, playerPos.z - globalWind.y * rainUpwind);
+        emitter.rotation = Quaternion.Euler(Mathf.Lerp(-90, -40, GetWindMax(globalWind)), GetAngle(globalWind.normalized), 0);
+    }
+
+    /*
+    Snow moves like the leaf emitters (see ParticleEmitter.ApplyModules): the wind carries the flakes through Velocity over Lifetime and makes
+    their Noise flutter stronger. The fall itself is the y curve of SnowPS: a constant slow fall from where they spawn. Flakes that start inside
+    terrain that wasn't loaded die on its inner faces once it is (Interior Collisions). Velocity uses Random Between Two Curves on every axis, since Unity needs the same mode on all of them:
+    x and z are constant curves of 1 in SnowPS, and only their multipliers are written here, so their mode is never changed from code.
+    Returns the wind velocity of the flakes
+    */
+    private Vector2 ApplySnowMovement(){
+        Vector2 wind = GetNormalizedWind();
+        Vector2 windVelocity = wind * SNOW_WIND_INFLUENCE;
+        float strength = SNOW_NOISE * Mathf.Lerp(1f, SNOW_NOISE_AT_MAX_WIND, wind.magnitude);
+        ParticleSystem.VelocityOverLifetimeModule velocity = this.snowParticleSystem.velocityOverLifetime;
+        ParticleSystem.NoiseModule noise = this.snowParticleSystem.noise;
+
+        velocity.xMultiplier = windVelocity.x;
+        velocity.zMultiplier = windVelocity.y;
+        noise.strengthX = strength;
+        noise.strengthY = strength * SNOW_VERTICAL_NOISE;
+        noise.strengthZ = strength;
+
+        return windVelocity;
+    }
+
+    /*
+    Emits the snowflakes of this frame at random points of the air around the player, from SNOW_SPAWN_DEPTH below to SNOW_SPAWN_HEIGHT above, like the
+    leaf emitters: flakes fade in where they spawn (SnowPS's Color over Lifetime), so the air around the player is always full of snow, whatever the
+    terrain upwind. Spawning only high above the player made flakes travel far with the wind and die on any higher ground between them and the player.
+    The volume is moved upwind by half the drift of a flake during its lifetime, so the wind doesn't empty one side of the player.
+    A point is only used if its voxel is in direct sunlight (natural light 15): inside the ground, a building, a cave or under an overhang the light is
+    lower, so snow never starts under a roof, whatever its height. Points in chunks that aren't loaded or lit (light -1) are used too: they are at the
+    edge of the loaded area, where nothing around the player can be enclosed
+    */
+    private void EmitSnow(){
+        if(this.currentParticleSystem != this.snowParticleSystem || this.cl == null || this.snowRate <= 0f){
+            this.snowBudget = 0f;
+            return;
+        }
+
+        this.snowBudget += this.snowRate * Time.deltaTime;
+        int count = Mathf.Min((int)this.snowBudget, SNOW_MAX_EMIT_PER_FRAME);
+        this.snowBudget -= (int)this.snowBudget;
+
+        // Flakes emitted past maxParticles are refused by Unity, and ApplySnowLight needs to know which flakes are new
+        ParticleSystem.MainModule main = this.snowParticleSystem.main;
+        count = Mathf.Min(count, main.maxParticles - this.snowParticleSystem.particleCount);
+
+        if(count <= 0)
+            return;
+
+        Vector3 player = this.playerPositionHandler.GetPlayerWorldPosition();
+        float upwind = 0.5f * main.startLifetimeMultiplier;
+        float centerX = player.x - this.snowWind.x * upwind;
+        float centerZ = player.z - this.snowWind.y * upwind;
+        float top = Mathf.Min(player.y + SNOW_SPAWN_HEIGHT, SNOW_WORLD_TOP);
+        float bottom = Mathf.Min(player.y - SNOW_SPAWN_DEPTH, top);
+        float half = SNOW_SPAWN_AREA / 2f;
+        Vector3 pos;
+        CastCoord coord;
+        int light;
+        int emitted = 0;
+
+        for(int i = 0; i < count; i++){
+            pos = new Vector3(centerX + UnityEngine.Random.Range(-half, half), UnityEngine.Random.Range(bottom, top), centerZ + UnityEngine.Random.Range(-half, half));
+            coord = WorldOrigin.ToCastCoord(pos);
+            light = this.cl.GetLight(coord);
+
+            if(light >= 0 && light < SNOW_SKY_LIGHT)
+                continue;
+
+            // Same voxel light as the leaf emitters (ParticleEmissionHandler.GetVoxelLight): the open sky, plus the light of torches and other blocks
+            if(light < 0)
+                this.snowLights[emitted] = new Vector4(1f, 0f, 0f, 0f);
+            else
+                this.snowLights[emitted] = new Vector4(1f, Mathf.Max(0, this.cl.GetLight(coord, false) - 1) / 15f, 0f, 0f);
+
+            this.snowEmitParams.position = pos;
+            this.snowParticleSystem.Emit(this.snowEmitParams, 1);
+            emitted++;
+        }
+
+        ApplySnowLight(emitted);
+    }
+
+    /*
+    Writes the voxel light of the flakes emitted this frame into their Custom1 data, which the ParticleLit Shader Graph reads from TEXCOORD0.zw.
+    Particles emitted from script are added at the end of their system, and nothing is simulated before this runs, so they're the last ones
+    */
+    private void ApplySnowLight(int emitted){
+        if(emitted == 0)
+            return;
+
+        int total = this.snowParticleSystem.GetCustomParticleData(this.snowCustomData, ParticleSystemCustomData.Custom1);
+        int start = total - emitted;
+
+        for(int i = 0; i < emitted; i++){
+            if(start + i >= 0)
+                this.snowCustomData[start + i] = this.snowLights[i];
+        }
+
+        this.snowParticleSystem.SetCustomParticleData(this.snowCustomData, ParticleSystemCustomData.Custom1);
     }
 
     private void UpdatePrecipitationAnchor(){
@@ -795,6 +1016,14 @@ public class AmbientHandler : MonoBehaviour
     private float AddFog(float biomeFog, float additionalFog){
         if(this.currentPreset.IsSurface()){
             return biomeFog+additionalFog;
+        }
+        return biomeFog;
+    }
+
+    // Scales the biome's fog mean free path by the weather. Only surface ambiences have weather
+    private float MultiplyFog(float biomeFog, float multiplier){
+        if(this.currentPreset.IsSurface()){
+            return biomeFog*multiplier;
         }
         return biomeFog;
     }

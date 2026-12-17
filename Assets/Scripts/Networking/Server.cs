@@ -59,6 +59,12 @@ public class Server {
 	public EntityHandler_Server entityHandler = new EntityHandler_Server();
 	public ChunkStreamer chunkStreamer;
 
+	// Sends the logs of a local Server to the Admin Console of its player. Null in dedicated Servers
+	private ServerLogForwarder logForwarder;
+
+	// AccountIDs allowed to run Server commands in a dedicated Server (see IsAdmin)
+	private HashSet<ulong> admins = new HashSet<ulong>();
+
 	// Players that know about each player (connectionGraph[player] = clients that have it spawned)
 	public Dictionary<ulong, HashSet<ulong>> connectionGraph;
 	private Dictionary<ChunkPos, HashSet<ulong>> playersInChunk;
@@ -110,7 +116,10 @@ public class Server {
     	this.entityHandler.SetChunkLoader(cl);
     	this.chunkStreamer = new ChunkStreamer(this, cl);
     	this.chunkPayloadCache = new ChunkPayloadCache(Constants.SERVER_CHUNK_PAYLOAD_CACHE_MB);
-    	
+
+    	if(this.isLocal)
+    		this.logForwarder = new ServerLogForwarder(this);
+
     	if(!this.isLocal){
         	this.masterSocket = new Socket(IPAddress.Any.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
     		this.serverIP = new IPEndPoint(0, this.port);
@@ -171,13 +180,17 @@ public class Server {
 			file.Read(allBytes, 0, (int)file.Length);
 			text = System.Text.Encoding.Default.GetString(allBytes);
 
+			// Lines may end in \r, so keys and values are trimmed
 			foreach(string argument in text.Split('\n')){
-				if(argument == "")
+				if(argument.Trim() == "")
 					continue;
 
 				temp = argument.Split('=');
-				argsDictionary.Add(temp[0], temp[1]);
+				argsDictionary[temp[0].Trim()] = temp.Length > 1 ? temp[1].Trim() : "";
 			}
+
+			if(argsDictionary.ContainsKey("admins"))
+				ParseAdmins(argsDictionary["admins"]);
 
 			if(argsDictionary.ContainsKey("world_name")){
 				// If it's not filled, generate a new name
@@ -195,8 +208,9 @@ public class Server {
 		}
 		// If a config file needs to be created
 		else{
+			// world_name stays the last line: a generated name is appended to the end of the file
 			file = File.Open("server.cfg", FileMode.Create);
-			allBytes = System.Text.Encoding.ASCII.GetBytes("world_name=");
+			allBytes = System.Text.Encoding.ASCII.GetBytes("admins=\nworld_name=");
 			file.Write(allBytes, 0, allBytes.Length);
 			file.Close();
 			Debug.Log("Generated .cfg file. Please restart!");
@@ -211,6 +225,23 @@ public class Server {
 	}
 
 	public bool IsLocal(){return this.isLocal;}
+
+	// AccountIDs from the "admins=" line of server.cfg, separated by commas
+	private void ParseAdmins(string value){
+		ulong accountID;
+
+		foreach(string entry in value.Split(',')){
+			if(ulong.TryParse(entry.Trim(), out accountID))
+				this.admins.Add(accountID);
+			else if(entry.Trim() != "")
+				Debug.LogWarning("server.cfg: \"" + entry.Trim() + "\" in admins is not an AccountID");
+		}
+	}
+
+	// Who can run Server commands of the Admin Console: the player of a singleplayer world, or the admins of a dedicated Server
+	public bool IsAdmin(ulong accountID){
+		return this.isLocal || this.admins.Contains(accountID);
+	}
 
 	// Generates a random 8 letter code
 	private string GenerateRandomName(){
@@ -351,6 +382,10 @@ public class Server {
 		ProcessQueuedChunkChanges();
 		SendEntityUpdates();
 		RunTimers();
+
+		if(this.logForwarder != null)
+			this.logForwarder.Tick();
+
 		FlushAll();
 	}
 
@@ -573,6 +608,12 @@ public class Server {
 			case NetCode.CONTAINERCLOSE:
 				ContainerClose(data, id);
 				break;
+			case NetCode.REQUESTSERVERLOGS:
+				RequestServerLogs(id);
+				break;
+			case NetCode.CONSOLECOMMAND:
+				ReceiveConsoleCommand(data, id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -649,6 +690,8 @@ public class Server {
 			NetMessage weatherMessage = new NetMessage(NetCode.SENDNOISE);
 			weatherMessage.SendNoise(GenerationSeed.weatherNoise, World.worldSeed);
 			this.Send(weatherMessage.GetMessage(), weatherMessage.size, accountID);
+
+			SendWeatherOverride(accountID);
 		}
 
 		this.cl.RECEIVEDWORLDDATA = true;
@@ -1567,6 +1610,9 @@ public class Server {
 		connection.Close(flush:true);
 		this.connections.Remove(id);
 
+		if(this.logForwarder != null)
+			this.logForwarder.Unsubscribe(id);
+
 		// Deletes this player for everyone that sees it and forgets the players it sees
 		NetMessage killMessage = new NetMessage(NetCode.ENTITYDELETE);
 		killMessage.EntityDelete(EntityType.PLAYER, GetPlayerNetID(id));
@@ -2144,6 +2190,61 @@ public class Server {
 	// Receives the notice that a client closed a container
 	private void ContainerClose(byte[] data, ulong id){
 		this.cl.containerHandler.Close(id, ContainerKey.Read(data, 1));
+	}
+
+	// Singleplayer player in Debug Mode asking for the Server logs (Admin Console). Dedicated Servers have no forwarder and ignore it
+	private void RequestServerLogs(ulong id){
+		if(this.logForwarder != null)
+			this.logForwarder.Subscribe(id);
+	}
+
+	// Server command typed in the Admin Console of a player. It's parsed, validated and permission-checked again here (see ConsoleCommands.ExecuteOnServer)
+	private void ReceiveConsoleCommand(byte[] data, ulong id){
+		int bytesRead;
+		string line = NetDecoder.ReadString16(data, 1, out bytesRead);
+		ConsoleCommandResult result = ConsoleCommands.ExecuteOnServer(line, new ServerCommandContext(this, this.cl, id));
+
+		NetMessage message = new NetMessage(NetCode.CONSOLERESULT);
+		message.SendConsoleResult(result.success, result.message);
+		this.Send(message.GetMessage(), message.size, id);
+	}
+
+	/*
+	Admin Console commands
+	*/
+
+	// Sends the forced weather (or that there is none) to a player
+	public void SendWeatherOverride(ulong id){
+		NetMessage message = new NetMessage(NetCode.WEATHEROVERRIDE);
+		message.SendWeatherOverride(this.cl.weatherOverride);
+		this.Send(message.GetMessage(), message.size, id);
+	}
+
+	// Forces a weather (or removes it) and tells every player
+	public void SetWeatherOverride(WeatherOverride weatherOverride){
+		this.cl.weatherOverride = weatherOverride;
+
+		NetMessage message = new NetMessage(NetCode.WEATHEROVERRIDE);
+		message.SendWeatherOverride(weatherOverride);
+		this.SendAll(message.GetMessage(), message.size);
+	}
+
+	/*
+	Moves the clock to a time of the current day (SetTime command). The simulation time doesn't move (see TimeOfDay.clockShiftTicks), and a forced weather
+	keeps its remaining duration. Every player gets the new time at once, and the World Data File is saved
+	*/
+	public void JumpToTime(byte hours, byte minutes){
+		long movedMinutes = this.cl.time.JumpToTime(hours, minutes);
+
+		if(this.cl.weatherOverride.active && movedMinutes != 0)
+			SetWeatherOverride(this.cl.weatherOverride.Shifted(movedMinutes));
+
+		NetMessage message = new NetMessage(NetCode.SENDGAMETIME);
+		message.SendGameTime(this.cl.time.days, this.cl.time.hours, this.cl.time.minutes);
+		this.SendAll(message.GetMessage(), message.size);
+
+		if(this.cl.regionHandler != null)
+			this.cl.regionHandler.SaveWorld();
 	}
 
 	/*

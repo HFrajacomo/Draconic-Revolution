@@ -27,6 +27,8 @@ public static class Configurations
     public static int foliageRenderDistance;
     // "Particles" Video option: whether the Particle Emitters (and the Anchors they listen to) run. Read when a game session starts (see ChunkLoader)
     public static bool particlesOn;
+    // "Grass Shadows" Video option: whether Foliage (grass blades) casts shadows from the sun and moon. Read every frame by FoliageRenderer.Render
+    public static bool grassShadowsOn;
 
     // Config File
     private static bool firstRun = true;
@@ -54,6 +56,7 @@ public static class Configurations
         Configurations.AddToDictEntry("fov", DATATYPE.INT, (Object)60);
         Configurations.AddToDictEntry("foliage_render_distance", DATATYPE.INT, (Object)50);
         Configurations.AddToDictEntry("particles", DATATYPE.BOOL, (Object)true);
+        Configurations.AddToDictEntry("grass_shadows", DATATYPE.BOOL, (Object)true);
         Configurations.firstRun = false;
     }
 
@@ -102,6 +105,7 @@ public static class Configurations
         CreateIntField("fov", fieldOfView);
         CreateIntField("foliage_render_distance", foliageRenderDistance);
         CreateBoolField("particles", particlesOn);
+        CreateBoolField("grass_shadows", grassShadowsOn);
 
         Configurations.file.Close();
     }
@@ -223,6 +227,9 @@ public static class Configurations
             case "particles":
                 Configurations.particlesOn = (bool)defaults[entry];
                 break;
+            case "grass_shadows":
+                Configurations.grassShadowsOn = (bool)defaults[entry];
+                break;
             default:
                 break;
         }
@@ -275,6 +282,9 @@ public static class Configurations
                 break;
             case "particles":
                 Configurations.particlesOn = ReadBoolField(value);
+                break;
+            case "grass_shadows":
+                Configurations.grassShadowsOn = ReadBoolField(value);
                 break;
             default:
                 break;

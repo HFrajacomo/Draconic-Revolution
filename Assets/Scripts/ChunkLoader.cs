@@ -219,6 +219,9 @@ public class ChunkLoader : MonoBehaviour
         if(!comesFromClient)
             this.client.Shutdown(notifyServer:true);
 
+        // Server commands of the Admin Console have no world to go to anymore
+        ConsoleCommands.SetClient(null);
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -246,6 +249,9 @@ public class ChunkLoader : MonoBehaviour
     }
 
     void OnDestroy(){
+        // Also when the session ends without Cleanup (Panic)
+        ConsoleCommands.SetClient(null);
+
         DisposeBuildSlots();
         DisposeAnimatedObjects();
         DisposeLighting();
@@ -328,6 +334,10 @@ public class ChunkLoader : MonoBehaviour
             this.renderDistance = ChunkStreaming.GetRadius(World.renderDistance);
             this.client.Send(this.message);
             this.SENTINFOTOSERVER = true;
+
+            // The local Server sends its logs to the Admin Console. Multiplayer servers never do
+            if(World.isClient && Configurations.DEBUG_MODE)
+                this.client.Send(new NetMessage(NetCode.REQUESTSERVERLOGS));
         }
         else if(!this.CONNECTEDTOSERVER){
             HandleClientCommunication();
@@ -371,6 +381,7 @@ public class ChunkLoader : MonoBehaviour
                     this.mainControllerManager.SetActive(true);
                     this.time.SetPlayer(this.playerCharacter);
                     this.client.SetRaycast(this.playerCharacter.GetComponent<PlayerRaycast>());
+                    ConsoleCommands.SetClient(this.client);
                     this.client.SetPlayerHotbarHandler(this.hotbarHandler);
                     this.playerPositionHandler.SetChunkLoaderChunkPos();
                     this.playerMovement.Init();

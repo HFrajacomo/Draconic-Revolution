@@ -97,7 +97,7 @@ Values with "sunrise", "day", "sunset" and "night" change along the day and blen
     },
 
     "precipitation": {
-        "spawnRate": 3000,                                  // Raindrops or snowflakes per second at full rain. 0 never rains
+        "spawnRate": 1000,                                  // Raindrops or snowflakes per second at full rain. 0 never rains
         "snow": true                                        // Whether precipitation falls as snow
     }
 }

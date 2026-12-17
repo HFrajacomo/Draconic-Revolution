@@ -31,6 +31,10 @@ Uses these properties of the graph's Blackboard:
 // Lowest _Wind_Height used, so a 0 doesn't divide by zero. Must follow FoliageRenderer.MIN_WIND_HEIGHT
 #define FOLIAGE_MIN_WIND_HEIGHT 0.05
 
+// Radius of a sphere 0.5 above the bottom center of the voxel that holds every quad of an instance, wherever its offset and the wind take them:
+// sideways half a quad + FOLIAGE_MAX_OFFSET * sqrt(2) + FOLIAGE_MAX_LEAN, up and down half a quad
+#define FOLIAGE_BOUNDS_RADIUS 1.7
+
 // Must follow VoxelLoader.TEXTURE_SIZE
 #define FOLIAGE_TEXTURE_SIZE 32.0
 // Mip selection (see FoliageMipLevel): how stretched a texel can get before a coarser mip is used, and the coarsest mip used (2 = 8x8)
@@ -78,6 +82,32 @@ uint FoliageMix(uint seed){
 }
 
 /*
+Whether an instance can be seen by the view being drawn, tested against the side planes of its view-projection matrix.
+Only used by the shadow pass ("Grass Shadows", see FoliageRenderer): the shadow-only draw goes into every cascade of the light,
+and most cascades see none of its instances. Near and far planes aren't tested, since directional shadows clamp the casters in front of the near plane
+*/
+#ifndef SHADERGRAPH_PREVIEW
+bool FoliageInView(float3 bottomCenter){
+	float4 center = float4(GetCameraRelativePositionWS(bottomCenter + float3(0, 0.5, 0)), 1.0);
+	float4x4 viewProjection = UNITY_MATRIX_VP;
+	float4 planes[4] = {
+		viewProjection[3] + viewProjection[0],
+		viewProjection[3] - viewProjection[0],
+		viewProjection[3] + viewProjection[1],
+		viewProjection[3] - viewProjection[1]
+	};
+
+	[unroll]
+	for(int i=0; i < 4; i++){
+		if(dot(planes[i], center) < -FOLIAGE_BOUNDS_RADIUS * length(planes[i].xyz))
+			return false;
+	}
+
+	return true;
+}
+#endif
+
+/*
 Builds a vertex of a Foliage instance. vertexID is the Vertex ID node.
 position, normal and tangent are in object space, so they don't depend on the matrix of the procedural draw.
 Normals point up, so the blades are shaded like the ground they stand on.
@@ -103,6 +133,22 @@ void FoliageVertex_float(float vertexID, float time,
 	tipColor = float3(0.27, 0.48, 0.1);
 #else
 	FoliageVisible instance = _VisibleFoliage[id / VERTS_PER_INSTANCE];
+
+	// Shadow views (cascades) that can't see the instance skip it: its vertices collapse on one point, so its triangles have no area
+	// and nothing is rasterized. Checking SHADERPASS_SHADOWS is defined keeps this out of passes where both names would be undefined (0 == 0)
+#if defined(SHADERPASS) && defined(SHADERPASS_SHADOWS) && (SHADERPASS == SHADERPASS_SHADOWS)
+	if(!FoliageInView(instance.position)){
+		position = TransformWorldToObject(GetCameraRelativePositionWS(instance.position));
+		normal = TransformWorldToObjectNormal(float3(0, 1, 0));
+		tangent = TransformWorldToObjectDir(float3(1, 0, 0));
+		foliageUV = float4(0, 0, 0, 0);
+		foliageLight = float4(0, 0, 0, 0);
+		baseColor = float3(0, 0, 0);
+		tipColor = float3(0, 0, 0);
+		return;
+	}
+#endif
+
 	uint seed = instance.seed;
 	uint mixed = FoliageMix(seed);
 

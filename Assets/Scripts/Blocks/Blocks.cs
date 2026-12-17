@@ -19,6 +19,7 @@ public class Blocks
 	public bool hasLoadEvent = false;
 	public bool washable = false; // Can be destroyed by flowing water
 	public bool needsRotation = false;
+	public bool naturallyRotated = false; // Top face texture turned by a direction picked from its world (X, Z) (see NaturalRotation). OPAQUE blocks without needsRotation only
 	public bool customBreak = false;
 	public bool customPlace = false;
 	public bool drawLiquid = false;

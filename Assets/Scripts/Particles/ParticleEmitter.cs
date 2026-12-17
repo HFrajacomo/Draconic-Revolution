@@ -24,8 +24,9 @@ public class ParticleEmitter{
 	private static readonly float CULL_PRESSURE = 0.6f;   // Fraction of maxParticles alive from which particles left behind are faded out
 	private static readonly float NAME_INTERVAL = 0.25f;  // Seconds between updates of the GameObject's name, in the Editor only
 
-	// Vertex data sent to the ParticleLit Shader Graph: UV goes to TEXCOORD0.xy and Custom1XY (the voxel light) to TEXCOORD0.zw
-	private static readonly List<ParticleSystemVertexStream> VERTEX_STREAMS = new List<ParticleSystemVertexStream>{
+	// Vertex data sent to the ParticleLit Shader Graph: UV goes to TEXCOORD0.xy and Custom1XY (the voxel light) to TEXCOORD0.zw.
+	// Also used by the snow of AmbientHandler, which is drawn with ParticleLit too
+	public static readonly List<ParticleSystemVertexStream> VERTEX_STREAMS = new List<ParticleSystemVertexStream>{
 		ParticleSystemVertexStream.Position,
 		ParticleSystemVertexStream.Normal,
 		ParticleSystemVertexStream.Color,

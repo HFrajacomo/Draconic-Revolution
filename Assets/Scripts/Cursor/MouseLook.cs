@@ -36,7 +36,7 @@ public class MouseLook : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if(MainControllerManager.InUI)
+        if(MainControllerManager.InUI || AdminConsole.IsOpen())
             return;
 
         float mouseX = controls.mouseX * xSensitivity;

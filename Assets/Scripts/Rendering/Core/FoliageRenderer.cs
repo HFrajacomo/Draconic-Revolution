@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -21,11 +22,16 @@ Chunks only know their own biome, so the grass gradient is given per chunk corne
 Every instance blends the 4 corners of its chunk, so the colors change smoothly through chunk and biome borders.
 
 Instance positions are kept in absolute block coordinates and turned into Unity positions on the GPU, so floating origin shifts don't re-upload anything
+
+Shadows ("Grass Shadows" Video option): the draw above never casts shadows. A second, shadow-only draw of its own does, for the light casting the shadows of the world
+(the sun or the moon, see AmbientHandler.EnableShadow). Its instances come from the CullFoliageShadows kernel: the ones inside the first shadow cascade whose shadow can reach the camera frustum,
+so blades just outside the view still cast into it, and its cost doesn't grow with the Foliage distance. It costs nothing while the option is off or no light casts shadows
 */
 public class FoliageRenderer{
 	private static readonly string MATERIAL_RESPATH = "Materials/Foliage";
 	private static readonly string COMPUTE_RESPATH = "Compute/FoliageCull";
 	private static readonly string CULL_KERNEL = "CullFoliage";
+	private static readonly string SHADOW_KERNEL = "CullFoliageShadows";
 	private static readonly string ARGS_KERNEL = "WriteArgs";
 
 	// Must follow FoliageCull.compute and Foliage.hlsl
@@ -51,6 +57,18 @@ public class FoliageRenderer{
 	private static readonly float THIN_START = 0.6f;
 	private static readonly float FADE_START = 0.8f;
 	private static readonly float MIN_KEEP = 0.35f;
+
+	/*
+	Shadows: blades cast shadows up to the end of the first (sharpest) shadow cascade, never past the Foliage distance, and their shadows dissolve from SHADOW_FADE_START of it
+	(see GetShadowDistance). Farther cascades have texels too big for blades, and HDRP's slope-scaled depth bias, which detaches the shadow from the roots, grows with the texel.
+	FALLBACK_SHADOW_DISTANCE is used until the camera has its volume settings.
+	The shadow of a blade reaches at most the top of its quad divided by the sine of the light's elevation, capped at MAX_SHADOW_LENGTH, which only cuts
+	the faint shadows of a sun on the horizon. Lights lower than MIN_SHADOW_ELEVATION (sine) cast no Foliage shadows
+	*/
+	private static readonly float FALLBACK_SHADOW_DISTANCE = 24f;
+	private static readonly float SHADOW_FADE_START = 0.75f;
+	private static readonly float MAX_SHADOW_LENGTH = 6f;
+	private static readonly float MIN_SHADOW_ELEVATION = 0.01f;
 
 	// Shape of the quads (see Foliage.hlsl): always a full voxel, with the root moved up to MAX_OFFSET from the voxel center on each axis,
 	// and the top leaning at most MAX_LEAN with the wind. Wind of full strength sways _Wind_Height up to MAX_WIND_SWAY times _MaxDisplacement,
@@ -80,6 +98,8 @@ public class FoliageRenderer{
 	private static readonly int SETTINGS_ID = Shader.PropertyToID("_FoliageSettings");
 	private static readonly int THINNING_ID = Shader.PropertyToID("_FoliageThinning");
 	private static readonly int FRUSTUM_ID = Shader.PropertyToID("_FoliageFrustum");
+	private static readonly int SHADOW_SETTINGS_ID = Shader.PropertyToID("_FoliageShadowSettings");
+	private static readonly int LIGHT_ID = Shader.PropertyToID("_FoliageLight");
 
 	// Must follow FoliageChunk in FoliageCull.compute
 	[StructLayout(LayoutKind.Sequential)]
@@ -99,13 +119,129 @@ public class FoliageRenderer{
 		public List<int> pages = new List<int>();
 	}
 
+	/*
+	What one indirect draw needs every frame: the pages sent to its cull kernel, the visible list the kernel appends to and the arguments of the draw.
+	Each draw has its own material instance, which holds its visible list (buffers given through MaterialPropertyBlocks aren't bound in every pass, and DX12 skips draws with unbound buffers)
+	*/
+	private class DrawList{
+		public Material material;
+		public RenderParams renderParams;
+		public uint2[] pages;
+		public int pageCount;
+		public GraphicsBuffer pageBuffer;
+		public GraphicsBuffer visibleBuffer;
+		public int visibleCapacity;
+		public GraphicsBuffer argsBuffer;
+
+		public DrawList(Material material, ShadowCastingMode shadowMode){
+			this.material = material;
+
+			this.pages = new uint2[INITIAL_VISIBLE_PAGES];
+			this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.pages.Length, PAGE_ENTRY_STRIDE);
+
+			this.visibleCapacity = INITIAL_VISIBLE_PAGES * PAGE_SIZE;
+			this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
+			this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
+
+			this.argsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawArgs.size);
+
+			this.renderParams = new RenderParams(this.material);
+			this.renderParams.layer = 8;
+			this.renderParams.shadowCastingMode = shadowMode;
+			this.renderParams.receiveShadows = true;
+			this.renderParams.motionVectorMode = MotionVectorGenerationMode.ForceNoMotion;
+			this.renderParams.lightProbeUsage = LightProbeUsage.Off;
+			this.renderParams.reflectionProbeUsage = ReflectionProbeUsage.Off;
+		}
+
+		// Adds every page of a chunk to the list
+		public void AddPages(Entry entry){
+			int count;
+
+			for(int i=0; i < entry.pages.Count; i++){
+				if(this.pageCount == this.pages.Length)
+					GrowPages();
+
+				count = Mathf.Min(PAGE_SIZE, entry.count - i * PAGE_SIZE);
+				this.pages[this.pageCount] = new uint2((uint)entry.pages[i], (uint)entry.slot | ((uint)count << 16));
+				this.pageCount++;
+			}
+		}
+
+		/*
+		Runs a cull kernel on the pages of the list, then turns the amount of instances it kept into the arguments of the draw.
+		The buffers shared by both kernels and every per-frame setting must already be set on the compute shader
+		*/
+		public void Cull(ComputeShader compute, int kernel, int argsKernel){
+			int groups = Mathf.Min(this.pageCount, MAX_DISPATCH_GROUPS);
+
+			if(this.visibleCapacity < groups * PAGE_SIZE)
+				GrowVisible(groups * PAGE_SIZE);
+
+			this.pageBuffer.SetData(this.pages, 0, 0, groups);
+
+			compute.SetBuffer(kernel, PAGES_ID, this.pageBuffer);
+			compute.SetBuffer(kernel, VISIBLE_ID, this.visibleBuffer);
+			compute.SetBuffer(argsKernel, ARGS_ID, this.argsBuffer);
+
+			this.visibleBuffer.SetCounterValue(0);
+			compute.Dispatch(kernel, groups, 1, 1);
+			GraphicsBuffer.CopyCount(this.visibleBuffer, this.argsBuffer, 0);
+			compute.Dispatch(argsKernel, 1, 1, 1);
+		}
+
+		public void Draw(Bounds worldBounds){
+			this.renderParams.worldBounds = worldBounds;
+			Graphics.RenderPrimitivesIndirect(this.renderParams, MeshTopology.Triangles, this.argsBuffer, 1, 0);
+		}
+
+		public void Release(){
+			if(this.pageBuffer != null)
+				this.pageBuffer.Release();
+			if(this.visibleBuffer != null)
+				this.visibleBuffer.Release();
+			if(this.argsBuffer != null)
+				this.argsBuffer.Release();
+			if(this.material != null)
+				Object.Destroy(this.material);
+
+			this.pageBuffer = null;
+			this.visibleBuffer = null;
+			this.argsBuffer = null;
+			this.material = null;
+		}
+
+		// Doubles the page list. Its entries are written again every frame
+		private void GrowPages(){
+			System.Array.Resize(ref this.pages, this.pages.Length * 2);
+
+			this.pageBuffer.Release();
+			this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.pages.Length, PAGE_ENTRY_STRIDE);
+		}
+
+		// The visible list must fit every instance of the pages
+		private void GrowVisible(int needed){
+			while(this.visibleCapacity < needed)
+				this.visibleCapacity *= 2;
+
+			this.visibleBuffer.Release();
+			this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
+			this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
+		}
+	}
+
 	private ChunkLoader loader;
+	// Material of the main draw, which also holds the properties read to size the culling volumes
 	private Material material;
 	private ComputeShader compute;
 	private int cullKernel;
+	private int shadowKernel;
 	private int argsKernel;
-	private RenderParams renderParams;
 	private bool isDisposed = false;
+
+	// The visible Foliage and its shadow casters
+	private DrawList mainList;
+	private DrawList shadowList;
 
 	// Instances of every chunk, in pages. The mirror keeps them to fill a bigger buffer when it grows
 	private GraphicsBuffer instanceBuffer;
@@ -120,11 +256,6 @@ public class FoliageRenderer{
 	private Dictionary<ChunkPos, Entry> entries = new Dictionary<ChunkPos, Entry>();
 
 	// Per frame
-	private GraphicsBuffer pageBuffer;
-	private uint2[] visiblePages;
-	private GraphicsBuffer visibleBuffer;
-	private int visibleCapacity;
-	private GraphicsBuffer argsBuffer;
 	private Plane[] planes = new Plane[6];
 	private Vector4[] frustum = new Vector4[6];
 
@@ -146,12 +277,12 @@ public class FoliageRenderer{
 		}
 
 		this.cullKernel = this.compute.FindKernel(CULL_KERNEL);
+		this.shadowKernel = this.compute.FindKernel(SHADOW_KERNEL);
 		this.argsKernel = this.compute.FindKernel(ARGS_KERNEL);
 
-		// Buffers given through MaterialPropertyBlocks aren't bound in every pass, and DX12 skips draws with unbound buffers
-		this.material = new Material(sharedMaterial);
-		this.material.SetTexture(TEXTURE_ARRAY_ID, VoxelLoader.GetTextureArray(ShaderIndex.FOLIAGE));
-		this.material.SetTexture(PBR_ARRAY_ID, VoxelLoader.GetPBRArray(ShaderIndex.FOLIAGE));
+		this.material = CreateMaterial(sharedMaterial);
+		this.mainList = new DrawList(this.material, ShadowCastingMode.Off);
+		this.shadowList = new DrawList(CreateMaterial(sharedMaterial), ShadowCastingMode.ShadowsOnly);
 		RefreshDistance();
 
 		this.pageCapacity = INITIAL_PAGES;
@@ -166,23 +297,15 @@ public class FoliageRenderer{
 
 		for(int i=this.chunkMirror.Length-1; i >= 0; i--)
 			this.freeSlots.Push(i);
+	}
 
-		this.visiblePages = new uint2[INITIAL_VISIBLE_PAGES];
-		this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.visiblePages.Length, PAGE_ENTRY_STRIDE);
+	// An instance of the Foliage material with the FOLIAGE texture arrays. Every draw has its own, since each one holds its visible list
+	private Material CreateMaterial(Material sharedMaterial){
+		Material instance = new Material(sharedMaterial);
 
-		this.visibleCapacity = INITIAL_VISIBLE_PAGES * PAGE_SIZE;
-		this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
-		this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
-
-		this.argsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawArgs.size);
-
-		this.renderParams = new RenderParams(this.material);
-		this.renderParams.layer = 8;
-		this.renderParams.shadowCastingMode = ShadowCastingMode.Off;
-		this.renderParams.receiveShadows = true;
-		this.renderParams.motionVectorMode = MotionVectorGenerationMode.ForceNoMotion;
-		this.renderParams.lightProbeUsage = LightProbeUsage.Off;
-		this.renderParams.reflectionProbeUsage = ReflectionProbeUsage.Off;
+		instance.SetTexture(TEXTURE_ARRAY_ID, VoxelLoader.GetTextureArray(ShaderIndex.FOLIAGE));
+		instance.SetTexture(PBR_ARRAY_ID, VoxelLoader.GetPBRArray(ShaderIndex.FOLIAGE));
+		return instance;
 	}
 
 	/*
@@ -258,15 +381,12 @@ public class FoliageRenderer{
 		this.entries.Remove(pos);
 	}
 
-	// Culls and draws the Foliage of the frame. Must run after the floating origin was updated
+	// Culls and draws the Foliage of the frame, and its shadows. Must run after the floating origin was updated
 	public void Render(){
 		Camera camera;
-		Vector3 cameraPosition, min, max, closest;
-		Bounds bounds = new Bounds();
-		float distance, distanceSquared, reach, padding;
+		Vector3 cameraPosition;
+		float distance, reach;
 		int originX, originZ;
-		int pageCount = 0;
-		int count;
 
 		if(this.material == null || this.isDisposed || this.entries.Count == 0)
 			return;
@@ -276,7 +396,6 @@ public class FoliageRenderer{
 		if(distance <= 0f)
 			return;
 
-		distanceSquared = distance * distance;
 		camera = GetCamera();
 
 		if(camera == null)
@@ -286,47 +405,13 @@ public class FoliageRenderer{
 		originX = WorldOrigin.GetOffsetX();
 		originZ = WorldOrigin.GetOffsetZ();
 		reach = GetReach();
-		// The chunk box already covers half a voxel around the voxel centers
-		padding = reach - 0.5f;
 
 		GeometryUtility.CalculateFrustumPlanes(camera, this.planes);
-
-		foreach(Entry entry in this.entries.Values){
-			min = new Vector3(entry.pos.x * Chunk.chunkWidth - originX - 0.5f - padding, entry.pos.y * Chunk.chunkDepth + entry.minY - 0.5f, entry.pos.z * Chunk.chunkWidth - originZ - 0.5f - padding);
-			max = new Vector3(min.x + Chunk.chunkWidth + 2f*padding, entry.pos.y * Chunk.chunkDepth + entry.maxY - 0.5f + QUAD_SIZE, min.z + Chunk.chunkWidth + 2f*padding);
-			closest = Vector3.Max(min, Vector3.Min(cameraPosition, max));
-
-			if((closest - cameraPosition).sqrMagnitude > distanceSquared)
-				continue;
-
-			bounds.SetMinMax(min, max);
-
-			if(!GeometryUtility.TestPlanesAABB(this.planes, bounds))
-				continue;
-
-			for(int i=0; i < entry.pages.Count; i++){
-				if(pageCount == this.visiblePages.Length)
-					GrowVisiblePages();
-
-				count = Mathf.Min(PAGE_SIZE, entry.count - i * PAGE_SIZE);
-				this.visiblePages[pageCount] = new uint2((uint)entry.pages[i], (uint)entry.slot | ((uint)count << 16));
-				pageCount++;
-			}
-		}
-
-		if(pageCount == 0)
-			return;
-
-		pageCount = Mathf.Min(pageCount, MAX_DISPATCH_GROUPS);
-
-		if(this.visibleCapacity < pageCount * PAGE_SIZE)
-			GrowVisible(pageCount * PAGE_SIZE);
-
-		this.pageBuffer.SetData(this.visiblePages, 0, 0, pageCount);
 
 		for(int i=0; i < 6; i++)
 			this.frustum[i] = new Vector4(this.planes[i].normal.x, this.planes[i].normal.y, this.planes[i].normal.z, this.planes[i].distance);
 
+		// Settings and buffers shared by both cull kernels
 		this.compute.SetVector(CAMERA_ID, new Vector4(cameraPosition.x, cameraPosition.y, cameraPosition.z, distance));
 		this.compute.SetVector(ORIGIN_ID, new Vector4(originX, 0f, originZ, 0f));
 		this.compute.SetVector(SETTINGS_ID, new Vector4(THIN_START, FADE_START, QUAD_SIZE, reach));
@@ -334,17 +419,145 @@ public class FoliageRenderer{
 		this.compute.SetVectorArray(FRUSTUM_ID, this.frustum);
 		this.compute.SetBuffer(this.cullKernel, INSTANCES_ID, this.instanceBuffer);
 		this.compute.SetBuffer(this.cullKernel, CHUNKS_ID, this.chunkBuffer);
-		this.compute.SetBuffer(this.cullKernel, PAGES_ID, this.pageBuffer);
-		this.compute.SetBuffer(this.cullKernel, VISIBLE_ID, this.visibleBuffer);
-		this.compute.SetBuffer(this.argsKernel, ARGS_ID, this.argsBuffer);
+		this.compute.SetBuffer(this.shadowKernel, INSTANCES_ID, this.instanceBuffer);
+		this.compute.SetBuffer(this.shadowKernel, CHUNKS_ID, this.chunkBuffer);
 
-		this.visibleBuffer.SetCounterValue(0);
-		this.compute.Dispatch(this.cullKernel, pageCount, 1, 1);
-		GraphicsBuffer.CopyCount(this.visibleBuffer, this.argsBuffer, 0);
-		this.compute.Dispatch(this.argsKernel, 1, 1, 1);
+		RenderVisible(cameraPosition, originX, originZ, distance, reach);
+		RenderShadows(camera, cameraPosition, originX, originZ, distance, reach);
+	}
 
-		this.renderParams.worldBounds = new Bounds(cameraPosition, Vector3.one * (distance + reach + QUAD_SIZE) * 2f);
-		Graphics.RenderPrimitivesIndirect(this.renderParams, MeshTopology.Triangles, this.argsBuffer, 1, 0);
+	// The Foliage inside the Foliage distance and the camera frustum
+	private void RenderVisible(Vector3 cameraPosition, int originX, int originZ, float distance, float reach){
+		Vector3 min, max;
+		Bounds bounds = new Bounds();
+		float distanceSquared = distance * distance;
+
+		this.mainList.pageCount = 0;
+
+		foreach(Entry entry in this.entries.Values){
+			GetChunkBox(entry, originX, originZ, reach, out min, out max);
+
+			if(SquaredDistanceToBox(cameraPosition, min, max) > distanceSquared)
+				continue;
+
+			bounds.SetMinMax(min, max);
+
+			if(!GeometryUtility.TestPlanesAABB(this.planes, bounds))
+				continue;
+
+			this.mainList.AddPages(entry);
+		}
+
+		if(this.mainList.pageCount == 0)
+			return;
+
+		this.mainList.Cull(this.compute, this.cullKernel, this.argsKernel);
+		this.mainList.Draw(new Bounds(cameraPosition, Vector3.one * (distance + reach + QUAD_SIZE) * 2f));
+	}
+
+	/*
+	Shadow casters ("Grass Shadows" option): the Foliage inside the Foliage Shadow distance whose shadow can reach the camera frustum.
+	A chunk is kept when its box, swept along the light as far as the longest shadow, touches the frustum. CullFoliageShadows does the same for each instance
+	*/
+	private void RenderShadows(Camera camera, Vector3 cameraPosition, int originX, int originZ, float distance, float reach){
+		Vector3 direction, sweep, min, max;
+		Bounds bounds = new Bounds();
+		float shadowDistance, shadowLength;
+
+		if(!Configurations.grassShadowsOn || !GetShadowDirection(out direction))
+			return;
+
+		shadowDistance = GetShadowDistance(camera, distance);
+		shadowLength = Mathf.Min(QUAD_SIZE / -direction.y, MAX_SHADOW_LENGTH);
+		sweep = direction * shadowLength;
+
+		this.shadowList.pageCount = 0;
+
+		foreach(Entry entry in this.entries.Values){
+			GetChunkBox(entry, originX, originZ, reach, out min, out max);
+
+			if(SquaredDistanceToBox(cameraPosition, min, max) > shadowDistance * shadowDistance)
+				continue;
+
+			bounds.SetMinMax(Vector3.Min(min, min + sweep), Vector3.Max(max, max + sweep));
+
+			if(!GeometryUtility.TestPlanesAABB(this.planes, bounds))
+				continue;
+
+			this.shadowList.AddPages(entry);
+		}
+
+		if(this.shadowList.pageCount == 0)
+			return;
+
+		this.compute.SetVector(SHADOW_SETTINGS_ID, new Vector4(shadowDistance, SHADOW_FADE_START, 0f, 0f));
+		this.compute.SetVector(LIGHT_ID, new Vector4(direction.x, direction.y, direction.z, shadowLength));
+
+		this.shadowList.Cull(this.compute, this.shadowKernel, this.argsKernel);
+		this.shadowList.Draw(new Bounds(cameraPosition, Vector3.one * (shadowDistance + reach + QUAD_SIZE) * 2f));
+	}
+
+	/*
+	Direction the light casting the shadows of the world travels: the sun's or the moon's, whichever has its shadows on (see AmbientHandler.EnableShadow).
+	False when neither casts shadows (caves, Core) or the light is too close to the horizon
+	*/
+	private bool GetShadowDirection(out Vector3 direction){
+		AmbientHandler ambient = this.loader.ambientHandler;
+		Light light = null;
+
+		direction = Vector3.down;
+
+		if(ambient == null)
+			return false;
+
+		if(CastsShadows(ambient.skyDirectionalLight))
+			light = ambient.skyDirectionalLight;
+		else if(CastsShadows(ambient.moonDirectionalLight))
+			light = ambient.moonDirectionalLight;
+
+		if(light == null)
+			return false;
+
+		direction = light.transform.forward;
+		return direction.y < -MIN_SHADOW_ELEVATION;
+	}
+
+	/*
+	Foliage Shadow distance: where the first shadow cascade ends (Shadows volume override of the camera: Max Distance * Split 1), never past the Foliage distance.
+	Blades are only sharp enough to cast in that cascade, so following it keeps them there when the cascades are tuned
+	*/
+	private float GetShadowDistance(Camera camera, float distance){
+		HDCamera hdCamera = HDCamera.GetOrCreate(camera);
+		HDShadowSettings settings = hdCamera.volumeStack != null ? hdCamera.volumeStack.GetComponent<HDShadowSettings>() : null;
+		float cascadeEnd = FALLBACK_SHADOW_DISTANCE;
+
+		if(settings != null){
+			cascadeEnd = settings.maxShadowDistance.value;
+
+			if(settings.cascadeShadowSplitCount.value > 1)
+				cascadeEnd *= settings.cascadeShadowSplit0.value;
+		}
+
+		return Mathf.Min(cascadeEnd, distance);
+	}
+
+	private static bool CastsShadows(Light light){
+		return light != null && light.isActiveAndEnabled && light.shadows != LightShadows.None && light.intensity > 0f;
+	}
+
+	// Box (Unity space) of the Foliage of a chunk: from its lowest to its highest instance, widened by how far the quads reach sideways
+	private static void GetChunkBox(Entry entry, int originX, int originZ, float reach, out Vector3 min, out Vector3 max){
+		// The chunk box already covers half a voxel around the voxel centers
+		float padding = reach - 0.5f;
+
+		min = new Vector3(entry.pos.x * Chunk.chunkWidth - originX - 0.5f - padding, entry.pos.y * Chunk.chunkDepth + entry.minY - 0.5f, entry.pos.z * Chunk.chunkWidth - originZ - 0.5f - padding);
+		max = new Vector3(min.x + Chunk.chunkWidth + 2f*padding, entry.pos.y * Chunk.chunkDepth + entry.maxY - 0.5f + QUAD_SIZE, min.z + Chunk.chunkWidth + 2f*padding);
+	}
+
+	private static float SquaredDistanceToBox(Vector3 point, Vector3 min, Vector3 max){
+		Vector3 closest = Vector3.Max(min, Vector3.Min(point, max));
+
+		return (closest - point).sqrMagnitude;
 	}
 
 	public void Dispose(){
@@ -355,22 +568,17 @@ public class FoliageRenderer{
 			this.instanceBuffer.Release();
 		if(this.chunkBuffer != null)
 			this.chunkBuffer.Release();
-		if(this.pageBuffer != null)
-			this.pageBuffer.Release();
-		if(this.visibleBuffer != null)
-			this.visibleBuffer.Release();
-		if(this.argsBuffer != null)
-			this.argsBuffer.Release();
+		if(this.mainList != null)
+			this.mainList.Release();
+		if(this.shadowList != null)
+			this.shadowList.Release();
 		if(this.instanceMirror.IsCreated)
 			this.instanceMirror.Dispose();
-		if(this.material != null)
-			Object.Destroy(this.material);
 
 		this.instanceBuffer = null;
 		this.chunkBuffer = null;
-		this.pageBuffer = null;
-		this.visibleBuffer = null;
-		this.argsBuffer = null;
+		this.mainList = null;
+		this.shadowList = null;
 		this.material = null;
 		this.compute = null;
 		this.loader = null;
@@ -390,8 +598,12 @@ public class FoliageRenderer{
 			return;
 
 		float share = Mathf.Lerp(MIN_DISTANCE_SHARE, MAX_DISTANCE_SHARE, Configurations.foliageRenderDistance / 100f);
+		float distance = share * World.renderDistance * Chunk.chunkWidth;
 
-		this.material.SetFloat(RENDER_DISTANCE_ID, share * World.renderDistance * Chunk.chunkWidth);
+		this.material.SetFloat(RENDER_DISTANCE_ID, distance);
+
+		if(this.shadowList != null)
+			this.shadowList.material.SetFloat(RENDER_DISTANCE_ID, distance);
 	}
 
 	private float GetDistance(){
@@ -498,23 +710,5 @@ public class FoliageRenderer{
 
 		for(int i=this.chunkMirror.Length-1; i >= oldCapacity; i--)
 			this.freeSlots.Push(i);
-	}
-
-	// Doubles the visible page list. Its entries are written again every frame
-	private void GrowVisiblePages(){
-		System.Array.Resize(ref this.visiblePages, this.visiblePages.Length * 2);
-
-		this.pageBuffer.Release();
-		this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.visiblePages.Length, PAGE_ENTRY_STRIDE);
-	}
-
-	// The visible list must fit every instance of the visible pages
-	private void GrowVisible(int needed){
-		while(this.visibleCapacity < needed)
-			this.visibleCapacity *= 2;
-
-		this.visibleBuffer.Release();
-		this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
-		this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
 	}
 }

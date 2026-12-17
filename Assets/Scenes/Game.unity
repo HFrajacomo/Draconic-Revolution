@@ -1476,8 +1476,8 @@ MonoBehaviour:
   m_MaxDepthBias: 0.001
   m_ShadowResolution:
     m_Override: 512
-    m_UseOverride: 1
-    m_Level: 0
+    m_UseOverride: 0
+    m_Level: 3
   m_ShadowDimmer: 1
   m_VolumetricShadowDimmer: 1
   m_ShadowFadeDistance: 10000
@@ -2554,7 +2554,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 2
+      scalar: 0.8
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -2671,8 +2671,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.05
-      minScalar: 0.1
+      scalar: 0.12
+      minScalar: 0.16
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -2688,8 +2688,8 @@ ParticleSystem:
     startSizeY:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.05
-      minScalar: 0.1
+      scalar: 0.12
+      minScalar: 0.16
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -2961,21 +2961,21 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
-          inSlope: 0
-          outSlope: 0
+          value: 0.3
+          inSlope: 0.7
+          outSlope: 0.7
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
-          time: 0.9864807
-          value: 0.5983944
-          inSlope: 0.39007434
-          outSlope: 0.39007434
+          time: 1
+          value: 1
+          inSlope: 0.7
+          outSlope: 0.7
           tangentMode: 0
           weightedMode: 0
-          inWeight: 0.21917361
+          inWeight: 0.33333334
           outWeight: 0.33333334
         m_PreInfinity: 2
         m_PostInfinity: 2
@@ -7146,7 +7146,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 16
+      scalar: 4
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -7873,37 +7873,19 @@ ParticleSystem:
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
-          time: 0.2288827
+          time: 0.9155308
           value: -0.5164175
-          inSlope: 2.4765706
-          outSlope: 2.4765706
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.2162803
-        - serializedVersion: 3
-          time: 0.32365194
-          value: -0.3953923
-          inSlope: 3.0005386
-          outSlope: 3.0005386
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
-        - serializedVersion: 3
-          time: 0.4978943
-          value: -0.16618347
-          inSlope: 0
-          outSlope: 0
+          inSlope: 0.61914265
+          outSlope: 0.61914265
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
           time: 1
-          value: -0.15
-          inSlope: 0
-          outSlope: 0
+          value: -0.480451
+          inSlope: 0.26869
+          outSlope: 0.26869
           tangentMode: 0
           weightedMode: 0
           inWeight: 0.33333334
@@ -10162,7 +10144,7 @@ ParticleSystem:
   lengthInSec: 10
   simulationSpeed: 1
   stopAction: 0
-  cullingMode: 0
+  cullingMode: 3
   ringBufferMode: 0
   ringBufferLoopRange: {x: 0, y: 1}
   emitterVelocityMode: 1
@@ -10198,7 +10180,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 20
+      scalar: 15
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -10215,7 +10197,7 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 0
-      scalar: -20
+      scalar: 0
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -10297,8 +10279,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.04
-      minScalar: 0.12
+      scalar: 0.08
+      minScalar: 0.14
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -10381,9 +10363,9 @@ ParticleSystem:
         m_RotationOrder: 4
     startRotation:
       serializedVersion: 3
-      minMaxState: 0
+      minMaxState: 3
       scalar: 0
-      minScalar: 0
+      minScalar: 6.2831855
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -10398,9 +10380,9 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 25000
+    maxNumParticles: 35000
     customEmitterVelocity: {x: 0, y: 0, z: 0}
-    size3D: 1
+    size3D: 0
     rotation3D: 0
     gravityModifier:
       serializedVersion: 3
@@ -10520,7 +10502,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 3000
+      scalar: 0
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -10772,8 +10754,8 @@ ParticleSystem:
     curve:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.06981317
-      minScalar: 4.712389
+      scalar: -1.3962634
+      minScalar: 1.3962634
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -10788,7 +10770,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 1
   ColorModule:
-    enabled: 0
+    enabled: 1
     gradient:
       serializedVersion: 2
       minMaxState: 1
@@ -10796,34 +10778,34 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 0.07058824}
-        key1: {r: 0.5166429, g: 0.8390881, b: 0.8490566, a: 1}
-        key2: {r: 1, g: 1, b: 1, a: 0.3137255}
+        key0: {r: 1, g: 1, b: 1, a: 0}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 1}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
         key6: {r: 0, g: 0, b: 0, a: 0}
         key7: {r: 0, g: 0, b: 0, a: 0}
         ctime0: 0
-        ctime1: 9830
-        ctime2: 65535
+        ctime1: 65535
+        ctime2: 0
         ctime3: 0
         ctime4: 0
         ctime5: 0
         ctime6: 0
         ctime7: 0
         atime0: 0
-        atime1: 9638
-        atime2: 65535
-        atime3: 0
+        atime1: 3277
+        atime2: 62258
+        atime3: 65535
         atime4: 0
         atime5: 0
         atime6: 0
         atime7: 0
         m_Mode: 0
-        m_ColorSpace: 0
-        m_NumColorKeys: 3
-        m_NumAlphaKeys: 3
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 4
       minGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -10928,7 +10910,60 @@ ParticleSystem:
     enabled: 1
     x:
       serializedVersion: 3
-      minMaxState: 2
+      minMaxState: 3
+      scalar: 0
+      minScalar: 0
+      maxCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      minCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    y:
+      serializedVersion: 3
+      minMaxState: 3
       scalar: 1
       minScalar: 0
       maxCurve:
@@ -10936,7 +10971,7 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
+          value: -1.8
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -10945,69 +10980,7 @@ ParticleSystem:
           outWeight: 0.33333334
         - serializedVersion: 3
           time: 1
-          value: 0
-          inSlope: 0
-          outSlope: 0
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
-        m_PreInfinity: 2
-        m_PostInfinity: 2
-        m_RotationOrder: 4
-      minCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 2
-        m_PostInfinity: 2
-        m_RotationOrder: 4
-    y:
-      serializedVersion: 3
-      minMaxState: 2
-      scalar: 107
-      minScalar: -60
-      maxCurve:
-        serializedVersion: 2
-        m_Curve:
-        - serializedVersion: 3
-          time: 0
-          value: -0.79535615
-          inSlope: 0
-          outSlope: 0
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.33333334
-        - serializedVersion: 3
-          time: 0.07208064
-          value: -0.7805439
-          inSlope: 0.17323446
-          outSlope: 0.17323446
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.8706597
-          outWeight: 0.5558873
-        - serializedVersion: 3
-          time: 0.11966704
-          value: 0.017473342
-          inSlope: 0.7608186
-          outSlope: 0.7608186
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.42600086
-        - serializedVersion: 3
-          time: 0.49516296
-          value: 0.14232278
-          inSlope: -0.59494877
-          outSlope: 0
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.2582871
-          outWeight: 0.33333334
-        - serializedVersion: 3
-          time: 1
-          value: -0.1
+          value: -1.8
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -11022,7 +10995,7 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: -0.7923584
+          value: -1
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -11030,35 +11003,8 @@ ParticleSystem:
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
-          time: 0.0758531
-          value: -0.78630936
-          inSlope: 0.065627955
-          outSlope: 0.065627955
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.9279833
-          outWeight: 0.23297296
-        - serializedVersion: 3
-          time: 0.13975602
-          value: 0.0010054111
-          inSlope: 0.86594814
-          outSlope: 0.86594814
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.33333334
-          outWeight: 0.2714931
-        - serializedVersion: 3
-          time: 0.5
-          value: 0.054067075
-          inSlope: 0.41194144
-          outSlope: 0
-          tangentMode: 0
-          weightedMode: 0
-          inWeight: 0.22433686
-          outWeight: 0.37690523
-        - serializedVersion: 3
           time: 1
-          value: -0.1
+          value: -1
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -11070,15 +11016,15 @@ ParticleSystem:
         m_RotationOrder: 4
     z:
       serializedVersion: 3
-      minMaxState: 2
-      scalar: 1
+      minMaxState: 3
+      scalar: 0
       minScalar: 0
       maxCurve:
         serializedVersion: 2
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0
+          value: 1
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -11087,7 +11033,7 @@ ParticleSystem:
           outWeight: 0.33333334
         - serializedVersion: 3
           time: 1
-          value: 0
+          value: 1
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -11099,7 +11045,25 @@ ParticleSystem:
         m_RotationOrder: 4
       minCurve:
         serializedVersion: 2
-        m_Curve: []
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
@@ -11471,11 +11435,11 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
   NoiseModule:
-    enabled: 0
+    enabled: 1
     strength:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 1
+      scalar: 0.5
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -11492,7 +11456,7 @@ ParticleSystem:
     strengthY:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 1
+      scalar: 0.15
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -11509,7 +11473,7 @@ ParticleSystem:
     strengthZ:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 1
+      scalar: 0.5
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -11523,8 +11487,8 @@ ParticleSystem:
         m_PreInfinity: 2
         m_PostInfinity: 2
         m_RotationOrder: 4
-    separateAxes: 0
-    frequency: 0.5
+    separateAxes: 1
+    frequency: 0.45
     damping: 1
     octaves: 1
     octaveMultiplier: 0.5
@@ -12001,7 +11965,7 @@ ParticleSystem:
     m_EnergyLossOnCollision:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0
+      scalar: 1
       minScalar: 0
       maxCurve:
         serializedVersion: 2
@@ -12026,7 +11990,7 @@ ParticleSystem:
     voxelSize: 0.5
     collisionMessages: 0
     collidesWithDynamic: 1
-    interiorCollisions: 0
+    interiorCollisions: 1
   TriggerModule:
     enabled: 0
     serializedVersion: 2
