@@ -8,6 +8,7 @@ public class AudioLoader : BaseLoader {
 	private static readonly string VOICES_RESPATH = "Audio/VOICES_LIST";
 	private static readonly string DYN_GROUP_RESPATH = "Audio/DYNAMIC_GROUPS_LIST";
 	private static readonly string BIOME_RESPATH = "Audio/BIOME_MUSIC_LIST";
+	private static readonly string REVERB_RESPATH = "Audio/DYNAMIC_REVERB";
 
 	private static bool isClient;
 
@@ -16,6 +17,7 @@ public class AudioLoader : BaseLoader {
 	private static Dictionary<string, Voice> voices = new Dictionary<string, Voice>();
 	private static Dictionary<string, DynamicMusic> dynamicMusic = new Dictionary<string, DynamicMusic>();
 	private static Dictionary<string, string> biomeMusic = new Dictionary<string, string>();
+	private static DynamicReverbSettings reverbSettings;
 
 
 	public AudioLoader(bool client){
@@ -30,9 +32,12 @@ public class AudioLoader : BaseLoader {
 		ParseVoiceList();
 		ParseDynamicGroupsList();
 		ParseBiomeMusic();
+		ParseReverbSettings();
 
 		return true;
 	}
+
+	public static DynamicReverbSettings GetReverbSettings(){return reverbSettings;}
 
 	public static Sound GetSound(string codename){return sounds[codename];}
 	public static Voice GetVoice(string codename){return voices[codename];}
@@ -115,5 +120,18 @@ public class AudioLoader : BaseLoader {
 		for(int i=0; i < wrapper.data.Length; i++){
 			AudioLoader.biomeMusic.Add(wrapper.data[i].key, wrapper.data[i].value);
 		}
+	}
+
+	private static void ParseReverbSettings(){
+		TextAsset reverbJson = Resources.Load<TextAsset>(REVERB_RESPATH);
+
+		if(reverbJson == null){
+			Debug.Log("Couldn't Locate the DYNAMIC_REVERB while loading the AudioLoader");
+			Application.Quit();
+			return;
+		}
+
+		AudioLoader.reverbSettings = JsonUtility.FromJson<DynamicReverbSettings>(JsonFormatter.RemoveComments(reverbJson.text));
+		AudioLoader.reverbSettings.Validate();
 	}
 }

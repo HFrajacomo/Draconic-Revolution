@@ -1,0 +1,33 @@
+/*
+DYNAMIC_REVERB: settings of the Dynamic Reverb (see Game Details/Dynamic_Reverb.md), which measures the space around the listener
+with voxel rays and turns its size, shape and openness into the parameters of the AudioReverbZone with room-acoustics formulas
+(Eyring decay time, diffuse-field level, image-source early reflections). Surfaces have no materials:
+every block that stops a ray shares the average absorption below. Rays that escape count as open air (fully absorbing).
+Levels are in dB, distances in metres unless said otherwise. Client only.
+*/
+{
+    "rayCount": 64,                     // Rays spread evenly over the whole sphere. More measures small rooms and odd shapes better, but takes longer to refresh fully
+    "raysPerFrame": 16,                 // Rays re-cast each frame (round-robin). rayCount / raysPerFrame = frames for a full refresh. Higher reacts faster but costs more per frame
+    "maxDistance": 48.0,                // Blocks a ray travels before it counts as open air. Higher lets huge caverns read as enclosed (and costs more), lower makes big spaces feel open
+    "metersPerBlock": 1.0,              // Size of a block in metres, used by every physical formula (volume, delays). Raise it to make every space sound bigger
+
+    "surfaceAbsorptionLow": 0.08,       // Average absorption (0-1) of all surfaces at low frequencies (~250 Hz). Above surfaceAbsorptionMid it thins the bass of the reverb (roomLF)
+    "surfaceAbsorptionMid": 0.10,       // Average absorption (0-1) at mid frequencies (~1 kHz). Main control of the decay time: lower = longer and louder reverb everywhere
+    "surfaceAbsorptionHigh": 0.12,      // Average absorption (0-1) at high frequencies (~5 kHz). Higher makes the reverb darker (roomHF, decayHFRatio)
+    "airAbsorptionMid": 0.001,          // Air absorption per metre (energy) at mid frequencies. Only shortens the decay of very large spaces
+    "airAbsorptionHigh": 0.006,         // Air absorption per metre at high frequencies. Higher makes large caverns lose their highs faster (lower decayHFRatio)
+    "minGrazingCosine": 0.2,            // Lowest cosine (0-1) used when a ray hits a surface at a grazing angle, which covers more surface. Lower counts grazing walls as bigger
+
+    "referenceDistance": 3.0,           // Typical distance from the listener to a sound source, used to weigh the reverb against the direct sound. Higher makes all reverb louder
+    "earlyOffsetDb": -6.0,              // Calibration added to the early reflections level. Raise it if walls sound too subtle, lower it if close walls sound harsh
+    "lateOffsetDb": -12.0,              // Calibration added to the late reverb (tail) level. Raise it if tails sound too quiet, lower it if they sound washy
+    "groundReflectionScale": 0.3,       // Weight (0-1) of the floor reflection. 1 is physically correct but can sound phasey outdoors, 0 ignores the floor
+
+    "fullReflectionSolidAngle": 3.1416, // Solid angle (steradians) a wall must cover, seen from the listener, to give a full-strength reflection. Higher makes small walls reflect less
+    "planeTolerance": 1.0,              // Blocks a hit may lie behind a wall plane and still count as part of that wall. Higher merges uneven walls into one plane
+
+    "minDiffusion": 60.0,               // Diffusion (0-100) of a perfectly box-shaped space. Lower gives flat-walled rooms more flutter echo
+    "irregularityGain": 2.0,            // How fast irregular shapes (caves) reach full diffusion (100). Higher makes rough spaces smooth sooner
+    "minDensity": 70.0,                 // Modal density (0-100) of a tiny space. Lower makes small rooms sound boxier
+    "fullDensityVolume": 500.0          // Volume (cubic metres) at which the density reaches 100. Higher keeps medium rooms boxier
+}
