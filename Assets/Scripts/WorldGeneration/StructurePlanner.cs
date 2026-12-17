@@ -90,6 +90,7 @@ public class StructurePlanner{
 		Random rng;
 		float height;
 		int x, y, z, rotation;
+		int2 originMin, originMax;
 
 		this.buffer.Clear();
 
@@ -106,8 +107,17 @@ public class StructurePlanner{
 					continue;
 
 				rotation = rng.NextInt(0, 4);
-				x = rng.NextInt(0, Chunk.chunkWidth);
-				z = rng.NextInt(0, Chunk.chunkWidth);
+
+				// Anchored structures stay inside this chunk where they fit, so CanPlace checks all of them (see Structure.needsAnchor)
+				if(structure.needsAnchor){
+					structure.GetOriginRange(rotation, out originMin, out originMax);
+					x = rng.NextInt(originMin.x, originMax.x);
+					z = rng.NextInt(originMin.y, originMax.y);
+				}
+				else{
+					x = rng.NextInt(0, Chunk.chunkWidth);
+					z = rng.NextInt(0, Chunk.chunkWidth);
+				}
 				height = proto.heightMap[x*(Chunk.chunkWidth+1)+z];
 
 				if(entry.onWater){

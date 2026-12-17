@@ -17,6 +17,12 @@ top voxel is the surface voxel of a column
 Structures with needsSupport need a voxel (ground, water or another structure) right under the lowest voxel of each of their columns,
 so they never hang in the air, like fallen trunks over a waterfall. Like the Free Space test, it only checks the part of the structure
 inside the chunk that places it
+
+Structures with needsAnchor must be held by a solid voxel (rock or another structure, never air or fluids), like fossils in the rock of
+caves: at least one of their voxels must replace a solid voxel, rest on one right under it or hang from one right over it. The structure is
+one rigid body, so a single hold is enough, and the rest of it may overhang. Placements with no hold are rejected, so they never float.
+Like the Free Space test, it only checks the part of the structure inside the chunk that places it, so their origins are picked to keep
+the structure inside that chunk on the axes it fits in (GetOriginRange)
 */
 [Serializable]
 public class Structure
@@ -25,6 +31,7 @@ public class Structure
     public bool considerAir;
     public bool needsBase;
     public bool needsSupport;
+    public bool needsAnchor;
     public bool randomStates;
     public bool crossLayer;
     public bool belowGround;
@@ -128,6 +135,28 @@ public class Structure
         return GetPivotReach();
     }
 
+    /*
+    Origins [min, max) along X (x) and Z (y), inside the chunk, that keep the rotated structure inside the chunk that places it,
+    so its whole body is checked there (see needsAnchor). Axes the structure doesn't fit in get every column of the chunk
+    */
+    public void GetOriginRange(int rotation, out int2 min, out int2 max){
+        int2 pivot = RotatedPivot(rotation);
+        int sizeX = RotatedSizeX(rotation);
+        int sizeZ = RotatedSizeZ(rotation);
+
+        min = new int2(0, 0);
+        max = new int2(Chunk.chunkWidth, Chunk.chunkWidth);
+
+        if(sizeX <= Chunk.chunkWidth){
+            min.x = pivot.x;
+            max.x = Chunk.chunkWidth - sizeX + pivot.x + 1;
+        }
+        if(sizeZ <= Chunk.chunkWidth){
+            min.y = pivot.y;
+            max.y = Chunk.chunkWidth - sizeZ + pivot.y + 1;
+        }
+    }
+
     // Whether a placement fits the terrain of the chunk that places it: its base block and, for FreeSpace structures,
     // the free space in that chunk
     public bool CanPlace(ushort[] voxels, ChunkPos chunk, in StructurePlacement p){
@@ -146,6 +175,9 @@ public class Structure
         }
 
         if(this.needsSupport && !IsSupported(voxels, chunk, in p))
+            return false;
+
+        if(this.needsAnchor && !IsAnchored(voxels, chunk, in p))
             return false;
 
         if(this.fillType != FillType.FreeSpace)
@@ -196,6 +228,43 @@ public class Structure
         }
 
         return true;
+    }
+
+    /*
+    Whether the part of a placement inside a chunk is held by a solid voxel (see needsAnchor): one of its voxels replaces a solid voxel,
+    or has one right under it (resting) or right over it (hanging). A part without voxels holds nothing, so it isn't held
+    */
+    private bool IsAnchored(ushort[] voxels, ChunkPos chunk, in StructurePlacement p){
+        int chunkX = chunk.x*Chunk.chunkWidth;
+        int chunkY = chunk.y*Chunk.chunkDepth;
+        int chunkZ = chunk.z*Chunk.chunkWidth;
+        int x0, x1, y0, y1, z0, z1, minX, minY, minZ;
+        int column, index;
+
+        if(!ClipToChunk(chunk, in p, out x0, out x1, out y0, out y1, out z0, out z1, out minX, out minY, out minZ))
+            return false;
+
+        for(int x=x0; x < x1; x++){
+            for(int z=z0; z < z1; z++){
+                column = (x-chunkX)*Chunk.chunkWidth*Chunk.chunkDepth + (z-chunkZ);
+
+                for(int y=y0; y < y1; y++){
+                    if(this.blocks[StructIndex(x-minX, y-minY, z-minZ, p.rotation)] == 0)
+                        continue;
+
+                    index = column + (y-chunkY)*Chunk.chunkWidth;
+
+                    if(VoxelLoader.CheckSolid(voxels[index]))
+                        return true;
+                    if(y-1 >= chunkY && VoxelLoader.CheckSolid(voxels[index - Chunk.chunkWidth]))
+                        return true;
+                    if(y+1 < chunkY + Chunk.chunkDepth && VoxelLoader.CheckSolid(voxels[index + Chunk.chunkWidth]))
+                        return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // Whether a placement has any voxel inside a chunk

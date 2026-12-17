@@ -10,6 +10,7 @@
 	"offsetZ": 0,
 	"considerAir": false,
 	"needsBase": false,
+	"needsAnchor": true,		// At least one voxel must be in rock, rest on it or hang from it, so the bones never float in caves (see Structure.needsAnchor)
 	"randomStates": false,
 	"crossLayer": false,
 	"type": 0,
