@@ -25,22 +25,16 @@ public static class CharacterCreationData {
 	// Colors
 	private static Color clothesColor1;
 	private static Color clothesColor2;
-	private static Color clothesColor3;
 	private static Color legsColor1;
 	private static Color legsColor2;
-	private static Color legsColor3;
 	private static Color hatsColor1;
 	private static Color hatsColor2;
-	private static Color hatsColor3;
 	private static Color bootsColor1;
 	private static Color bootsColor2;
-	private static Color bootsColor3;
 	private static Color faceColor1;
 	private static Color faceColor2;
-	private static Color faceColor3;
 	private static Color hairColor1;
 	private static Color hairColor2;
-	private static Color hairColor3;
 
 	// General Attributes
 	private static short[] strength = new short[]{0,0,0};
@@ -117,22 +111,16 @@ public static class CharacterCreationData {
 	public static float GetSkinColorLerp(){return skinColor;}
 	public static void SetClothesColor1(Color c){clothesColor1 = c;}
 	public static void SetClothesColor2(Color c){clothesColor2 = c;}
-	public static void SetClothesColor3(Color c){clothesColor3 = c;}
 	public static void SetLegsColor1(Color c){legsColor1 = c;}
 	public static void SetLegsColor2(Color c){legsColor2 = c;}
-	public static void SetLegsColor3(Color c){legsColor3 = c;}
 	public static void SetBootsColor1(Color c){bootsColor1 = c;}
 	public static void SetBootsColor2(Color c){bootsColor2 = c;}
-	public static void SetBootsColor3(Color c){bootsColor3 = c;}
 	public static void SetHatsColor1(Color c){hatsColor1 = c;}
 	public static void SetHatsColor2(Color c){hatsColor2 = c;}
-	public static void SetHatsColor3(Color c){hatsColor3 = c;}
 	public static void SetFaceColor1(Color c){faceColor1 = c;}
 	public static void SetFaceColor2(Color c){faceColor2 = c;}
-	public static void SetFaceColor3(Color c){faceColor3 = c;}
 	public static void SetHairColor1(Color c){hairColor1 = c;}
 	public static void SetHairColor2(Color c){hairColor2 = c;}
-	public static void SetHairColor3(Color c){hairColor3 = c;}
 	public static void SetPrimarySkill(SkillType s){primarySkill = s;}
 	public static void SetSecondarySkill(SkillType s){secondarySkill = s;}
 	public static void SetAlignment(Alignment a){alignment = a;}
@@ -142,22 +130,16 @@ public static class CharacterCreationData {
 	public static CharacterSheet GetCharacterSheet(){return charSheet;}
 	public static Color GetClothesColor1(){return clothesColor1;}
 	public static Color GetClothesColor2(){return clothesColor2;}
-	public static Color GetClothesColor3(){return clothesColor3;}
 	public static Color GetLegsColor1(){return legsColor1;}
 	public static Color GetLegsColor2(){return legsColor2;}
-	public static Color GetLegsColor3(){return legsColor3;}
 	public static Color GetBootsColor1(){return bootsColor1;}
 	public static Color GetBootsColor2(){return bootsColor2;}
-	public static Color GetBootsColor3(){return bootsColor3;}
 	public static Color GetHatsColor1(){return hatsColor1;}
 	public static Color GetHatsColor2(){return hatsColor2;}
-	public static Color GetHatsColor3(){return hatsColor3;}
 	public static Color GetFaceColor1(){return faceColor1;}
 	public static Color GetFaceColor2(){return faceColor2;}
-	public static Color GetFaceColor3(){return faceColor3;}
 	public static Color GetHairColor1(){return hairColor1;}
 	public static Color GetHairColor2(){return hairColor2;}
-	public static Color GetHairColor3(){return hairColor3;}
 	public static SkillType GetPrimarySkill(){return primarySkill;}
 	public static SkillType GetSecondarySkill(){return secondarySkill;}
 	public static Alignment GetAlignment(){return (Alignment)alignment;}
@@ -365,12 +347,12 @@ public static class CharacterCreationData {
 		CharacterSheet sheet = new CharacterSheet();
 		ClothingInfo clothesInfo, legsInfo, bootsInfo, hatsInfo, faceInfo, hairInfo;
 
-		clothesInfo = new ClothingInfo(clothes, clothesColor1, clothesColor2, clothesColor3, isMale);
-		legsInfo = new ClothingInfo(legs, legsColor1, legsColor2, legsColor3, isMale);
-		bootsInfo = new ClothingInfo(boots, bootsColor1, bootsColor2, bootsColor3, isMale);
-		hatsInfo = new ClothingInfo(hats, hatsColor1, hatsColor2, hatsColor3, isMale);
-		faceInfo = new ClothingInfo(face, faceColor1, faceColor2, faceColor3, isMale);
-		hairInfo = new ClothingInfo(hair, hairColor1, hairColor2, hairColor3, isMale);
+		clothesInfo = new ClothingInfo(clothes, clothesColor1, clothesColor2, isMale);
+		legsInfo = new ClothingInfo(legs, legsColor1, legsColor2, isMale);
+		bootsInfo = new ClothingInfo(boots, bootsColor1, bootsColor2, isMale);
+		hatsInfo = new ClothingInfo(hats, hatsColor1, hatsColor2, isMale);
+		faceInfo = new ClothingInfo(face, faceColor1, faceColor2, isMale);
+		hairInfo = new ClothingInfo(hair, hairColor1, hairColor2, isMale);
 
 		sheet.SetName(name);
 		sheet.SetReligion((Religion)religion);

@@ -8,14 +8,16 @@ using UnityEditor;
 using Object = UnityEngine.Object;
 
 /*
-Checks that every model in characters.fbx can be stitched together by CharacterBuilder without seams or wrong deformation
+Checks that every model in CharacterModels/Characters.fbx can be stitched together by CharacterBuilder without seams or wrong deformation
 	- Every bone of a part must exist in the CharacterArmature (bones are matched by name, see CharacterSkeleton)
 	- Every part must use the same bind pose for the same bone. Different bind poses make parts drift apart when the joint bends
 	- Bind poses should match the armature's rest pose in the file
 	- Every vertex must be weighted and its weights must add up to 1
+	- Every texture in CharacterModels/Textures must be 128x128 (a face strip is 128 tall, one 128x128 frame per expression)
 */
 public static class CharacterModelValidator {
-	private static readonly string CHARACTERS_RESPATH = "CharacterModels/characters";
+	private static readonly string CHARACTERS_RESPATH = "CharacterModels/Characters";
+	private static readonly string TEXTURES_RESPATH = "CharacterModels/Textures";
 	private static readonly string ARMATURE_NAME = "CharacterArmature";
 	// Matrix elements are compared relative to their size, since the armature is in centimeters
 	private static readonly float MATRIX_TOLERANCE = 0.001f;
@@ -48,7 +50,7 @@ public static class CharacterModelValidator {
 			Transform armature = instance.transform.Find(ARMATURE_NAME);
 
 			if(armature == null){
-				Debug.LogError($"[CharacterModelValidator] {ARMATURE_NAME} was not found in characters.fbx");
+				Debug.LogError($"[CharacterModelValidator] {ARMATURE_NAME} was not found in Resources/{CHARACTERS_RESPATH}");
 				errors++;
 				return;
 			}
@@ -61,6 +63,8 @@ public static class CharacterModelValidator {
 				partCount++;
 				ValidatePart(smr, armatureBones, bindposes, ref errors, ref warnings);
 			}
+
+			ValidateTextures(ref errors);
 		}
 		finally{
 			Object.DestroyImmediate(instance);
@@ -177,6 +181,18 @@ public static class CharacterModelValidator {
 		if(unnormalized > 0){
 			Debug.LogWarning($"[CharacterModelValidator] {part}: {unnormalized} of {weights.Length} vertices have weights that don't add up to 1. Normalize All in Blender");
 			warnings++;
+		}
+	}
+
+	// Runs outside Play Mode: only read ModelHandler's consts. Any other ModelHandler member runs its static constructor, which loads the models with DontDestroyOnLoad
+	private static void ValidateTextures(ref int errors){
+		int size = ModelHandler.TEXTURE_RESOLUTION;
+
+		foreach(Texture2D tex in Resources.LoadAll<Texture2D>(TEXTURES_RESPATH)){
+			if(tex.height != size || tex.width < size || tex.width % size != 0){
+				Debug.LogError($"[CharacterModelValidator] Texture {tex.name} is {tex.width}x{tex.height}: character textures must be {size}x{size} ({size} tall and a multiple of {size} wide for face strips)");
+				errors++;
+			}
 		}
 	}
 

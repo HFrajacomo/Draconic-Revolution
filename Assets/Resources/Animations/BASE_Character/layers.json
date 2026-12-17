@@ -52,7 +52,7 @@
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.L",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.R",
-				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackShield"
+				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight/BackShield"
 			]
 		},
 		{
@@ -140,7 +140,7 @@
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.L",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.R",
-				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackShield"
+				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight/BackShield"
 			]
 		},
 		{
@@ -188,7 +188,7 @@
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.L",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.R",
-				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackShield"
+				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight/BackShield"
 			]
 		},
 		{
@@ -236,7 +236,7 @@
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.L",
 				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackCurved.R",
-				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackShield"
+				"CharacterArmature/Hips/LowerTorso/UpperTorso/BackStraight/BackShield"
 			]
 		}
 	]

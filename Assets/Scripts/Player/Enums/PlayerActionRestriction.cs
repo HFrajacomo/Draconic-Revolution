@@ -5,5 +5,6 @@ public enum PlayerActionRestriction : byte {
 	SHEATHE,
 	STUNNED,
 	USE_STYLE,
-	SYSTEM
+	SYSTEM,
+	RUN
 }

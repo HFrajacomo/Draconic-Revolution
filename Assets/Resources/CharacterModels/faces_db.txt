@@ -1,4 +1,10 @@
-# Name	Blender_obj_name	Sex	Image_name_in_face_textures_folder	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	DoubleSided   (Texture: the face strip, one 128x128 frame per expression)
+# Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-Face Basic	M_FACE	M	TestFace	N
-Face Basic	F_FACE	F	TestFace	N
+Face Basic	C2_Face	M	Basic_Face	N
+
+Face Basic	C2_Face	F	Basic_Face	N
+
+Face Minimal	C2_Face	M	C2_Face_Minimal	N
+
+Face Minimal	C2_Face	F	C2_Face_Minimal	N

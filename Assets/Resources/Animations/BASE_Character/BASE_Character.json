@@ -1,7 +1,7 @@
 {
 	"controllerName": "BASE_Character",
 	"armatureName": "CharacterArmature",
-	"fbxFile": "Assets/Resources/CharacterModels/characters.fbx",
+	"fbxFile": "Assets/Resources/CharacterModels/Characters.fbx",
 	"layersFile": "Animations/BASE_Character/layers",
 	"statesFile": "Animations/BASE_Character/states",
 	"transitionFile": "Animations/BASE_Character/transitions",

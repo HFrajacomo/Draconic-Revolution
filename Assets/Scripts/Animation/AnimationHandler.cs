@@ -124,22 +124,34 @@ public class AnimationHandler : MonoBehaviour {
 			}
 		}
 		else{
+			bool handled = false;
+
 			for(int i=0; i < givenMap.layers.Length; i++){
 				layerIndex = this.tpAnimator.GetLayerIndex(givenMap.layers[i]);
 				currentMap = AnimationHandler.stateMappings[this.controllerName][AnimationHandler.hashToName[this.controllerName][GetTargetHash(layerIndex)]];
 
 				// Re-playing a state that is already in one of its layers must not restart it nor stop other layers
-				if(givenMap.state == currentMap.state)
+				if(givenMap.state == currentMap.state){
+					handled = true;
 					break;
+				}
 
 				if(givenMap.priority <= currentMap.priority){
 					StopLayer(givenMap.stopLayer);
 					RequestCrossFade(layerIndex, stateName);
 					StopStateInOtherLayers(givenMap, i);
+					handled = true;
 
 					break;
 				}
 			}
+
+			/*
+			A state that couldn't take any of its layers still stops its stopLayers
+				e.g. an Idle requested while an Attack or Sheathe holds the Base layer stops the legs walking in the Bottom layer
+			*/
+			if(!handled)
+				StopLayer(givenMap.stopLayer);
 		}
 
 		// Handling First Person

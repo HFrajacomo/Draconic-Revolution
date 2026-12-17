@@ -1,4 +1,6 @@
-#Comment	Blender_obj_name	Sex	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	DoubleSided   (always part of the character)
+# Essentials are found by name, never by code, so their codes aren't saved anywhere. The hands are part of C2_Torso
 
-Base_Head	M_HEAD	M	N
-Base_Head	F_HEAD	F	N
+Base_Head	C2_Head	M	C2_Skin	N
+
+Base_Head	C2_Head	F	C2_Skin	N

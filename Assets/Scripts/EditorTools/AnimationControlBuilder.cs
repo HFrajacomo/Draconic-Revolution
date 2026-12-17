@@ -278,12 +278,18 @@ public static class AnimationControlBuilder {
 		Object[] allAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(acs.fbxFile);
 
 		AnimationClip clip, auxClip;
+		int copied = 0;
+		int moving = 0;
 
 		foreach(Object asset in allAssets){
 			if(asset is AnimationClip){
 				clip = (AnimationClip)asset;
-				
+
 				if(acs.Contains(clip.name)){
+					copied++;
+					if(HasMotion(clip))
+						moving++;
+
 					AnimationClip newClip = new AnimationClip();
 					EditorUtility.CopySerialized(clip, newClip);
 					AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(newClip);
@@ -305,6 +311,29 @@ public static class AnimationControlBuilder {
 				}
 			}
 		}
+
+		// Blender bakes every take from the armature as it is shown: exported while CharacterArmature is in Rest Position,
+		// every take holds the rest pose and no character animation plays
+		if(copied > 0 && moving == 0)
+			Debug.LogError($"None of the {copied} takes in {acs.fbxFile} move. It was most likely exported from Blender with CharacterArmature in Rest Position: switch it to Pose Position (Armature properties > Pose Position), export the FBX again and run Build Controllers again.");
+	}
+
+	// Whether any curve of the clip changes value
+	private static bool HasMotion(AnimationClip clip){
+		foreach(EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip)){
+			AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
+
+			if(curve == null || curve.length < 2)
+				continue;
+
+			float first = curve.keys[0].value;
+
+			foreach(Keyframe key in curve.keys){
+				if(Mathf.Abs(key.value - first) > 1e-5f)
+					return true;
+			}
+		}
+		return false;
 	}
 
 	private static string SelectAfterPipe(string input){

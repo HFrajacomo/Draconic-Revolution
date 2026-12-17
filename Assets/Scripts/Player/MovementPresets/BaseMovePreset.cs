@@ -144,8 +144,9 @@ public abstract class BaseMovePreset {
         }
 	}
 
-	public virtual float CalculateRunMomentumBoost(Transform transf, Vector3 playerDirection, float currentRunMomentum, float momentum, float movementAlignment){
-        if(momentum == 1 && MainControllerManager.shifting && CheckValidRunDirection(transf, playerDirection)){
+	// A run that is restricted (flags.canRun) decays as if Shift was released
+	public virtual float CalculateRunMomentumBoost(Transform transf, Vector3 playerDirection, float currentRunMomentum, float momentum, float movementAlignment, MovementFlags flags){
+        if(momentum == 1 && flags.isShifting && flags.canRun && CheckValidRunDirection(transf, playerDirection)){
             return Mathf.Clamp(currentRunMomentum + (movementAlignment * GetRunMomentumGrowth() * Time.deltaTime), 0, GetMaxRunningMomentum());
         }
         

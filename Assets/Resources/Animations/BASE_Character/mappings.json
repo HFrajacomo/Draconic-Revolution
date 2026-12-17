@@ -60,62 +60,52 @@
 		{
 			"state": "Attack 1",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 2",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 3",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 4",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 5",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 6",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 7",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 8",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 9",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Attack 10",
 			"layers": ["", "Full Torso"],
-			"priority": 1,
-			"stopLayer": ["Bottom"]
+			"priority": 1
 		},
 		{
 			"state": "Carry Draw",

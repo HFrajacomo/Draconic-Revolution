@@ -65,9 +65,10 @@ public class PlayerMovement : MonoBehaviour
 
         this.flags = new MovementFlags{
             isGrounded = this.controller.isGrounded,
-            isJumping = this.controls.jumping && !this.playerActionController.HasRestriction(PlayerActionRestriction.MOVEMENT),
+            isJumping = this.controls.jumping && !this.playerActionController.HasRestriction(PlayerActionRestriction.MOVEMENT) && !this.playerActionController.HasRestriction(PlayerActionRestriction.JUMP),
             isShifting = MainControllerManager.shifting,
             isControlling = MainControllerManager.ctrl,
+            canRun = !this.playerActionController.HasRestriction(PlayerActionRestriction.RUN),
             collision = this.controller.collisionFlags
         };
 
@@ -83,7 +84,7 @@ public class PlayerMovement : MonoBehaviour
            this.playerActionController.HasRestriction(PlayerActionRestriction.SYSTEM))){
 
             this.momentum = this.movementOrchestrator.CalculateMomentum(this.direction, this.momentum, this.knockbackMomentum, this.movementAlignment, (MovementFlags)this.flags);
-            this.runMomentumBoost = this.movementOrchestrator.CalculateRunMomentumBoost(this.transform, this.direction, this.runMomentumBoost, this.momentum, this.movementAlignment);
+            this.runMomentumBoost = this.movementOrchestrator.CalculateRunMomentumBoost(this.transform, this.direction, this.runMomentumBoost, this.momentum, this.movementAlignment, (MovementFlags)this.flags);
             this.velocity = this.movementOrchestrator.CalculateFinalVelocity(this.direction, this.velocity, this.momentum, this.runMomentumBoost, this.movementAlignment, (MovementFlags)this.flags);
             this.finalMovement = this.movementOrchestrator.CalculateFinalMovement(this.velocity, this.knockbackForce, this.knockbackMomentum, this.gravityMomentum);
 

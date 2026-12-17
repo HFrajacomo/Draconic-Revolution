@@ -66,39 +66,21 @@
 				"events": [
 					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
-						"json": "{\"normalizedTime\": 0.2, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
+						"json": "{\"normalizedTime\": 0.417, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
 					}
 				]
 			},
 			{
 				"state": "Attack 1",
-				"clip": "CharacterArmature_Attack 1 - Sword",
-				"events": [
-					{
-						"type": "AN_AnimationMomentumBehaviour",
-						"json": "{\"normalizedTime\": 0.23, \"direction\": \"directional\", \"momentum\": 3}"
-					}
-				]
+				"clip": "CharacterArmature_Attack 1 - Sword"
 			},
 			{
 				"state": "Attack 2",
-				"clip": "CharacterArmature_Attack 2 - Sword",
-				"events": [
-					{
-						"type": "AN_AnimationMomentumBehaviour",
-						"json": "{\"normalizedTime\": 0.25, \"direction\": \"directional\", \"momentum\": 3}"
-					}
-				]
+				"clip": "CharacterArmature_Attack 2 - Sword"
 			},
 			{
 				"state": "Attack 3",
-				"clip": "CharacterArmature_Attack 3 - Sword",
-				"events": [
-					{
-						"type": "AN_AnimationMomentumBehaviour",
-						"json": "{\"normalizedTime\": 0.33, \"direction\": \"directional\", \"momentum\": 4}"
-					}
-				]
+				"clip": "CharacterArmature_Attack 3 - Sword"
 			},
 			{
 				"state": "Attack 4",

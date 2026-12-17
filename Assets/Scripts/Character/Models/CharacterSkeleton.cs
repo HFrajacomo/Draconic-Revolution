@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /*
-Bone order shared by every character model, taken from the CharacterArmature in characters.fbx
-	characters.fbx is imported with Strip Bones on, so each part only lists the bones it's weighted to, in its own order.
+Bone order shared by every character model, taken from the CharacterArmature in Characters.fbx
+	Characters.fbx is imported with Strip Bones on, so each part only lists the bones it's weighted to, in its own order.
 	Part bones are matched to this order by name, never by index
 */
 public static class CharacterSkeleton {

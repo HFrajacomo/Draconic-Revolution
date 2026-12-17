@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PlayerModelHandler : MonoBehaviour {
 	public ChunkLoader cl;
@@ -10,7 +11,9 @@ public class PlayerModelHandler : MonoBehaviour {
 	private bool isMale;
 
 	[Header("Materials")]
-	public Material plainClothingMaterial;
+	[Tooltip("CharacterMask: colours every model's texture (R = skin, G = primary, B = secondary)")]
+	[FormerlySerializedAs("plainClothingMaterial")]
+	public Material characterMaskMaterial;
 	public Material dragonSkinMaterial;
 	public Material faceMaterial;
 	public Material dragonHornMaterial;
@@ -46,7 +49,7 @@ public class PlayerModelHandler : MonoBehaviour {
 		CharacterBuilder builder;
 		AnimationHandler anim = go.GetComponent<AnimationHandler>();
 
-		builder = new CharacterBuilder(go, AnimationLoader.GetController("BASE_Character"), AnimationLoader.GetController("BASE_Character_FP"), app, this.plainClothingMaterial, this.dragonHornMaterial, this.dragonSkinMaterial, this.faceMaterial, isMale, false);
+		builder = new CharacterBuilder(go, AnimationLoader.GetController("BASE_Character"), AnimationLoader.GetController("BASE_Character_FP"), app, this.characterMaskMaterial, this.dragonHornMaterial, this.dragonSkinMaterial, this.faceMaterial, isMale, false);
 
 		builder.Build();
 		Rescale(app.race, go);
@@ -68,7 +71,7 @@ public class PlayerModelHandler : MonoBehaviour {
 		this.isMale = isMale;
 
 		if(this.characterBuilder == null){
-			this.characterBuilder = new CharacterBuilder(this.parent, AnimationLoader.GetController("BASE_Character"), AnimationLoader.GetController("BASE_Character_FP"), app, this.plainClothingMaterial, this.dragonHornMaterial, this.dragonSkinMaterial, this.faceMaterial, isMale, isPlayerCharacter);
+			this.characterBuilder = new CharacterBuilder(this.parent, AnimationLoader.GetController("BASE_Character"), AnimationLoader.GetController("BASE_Character_FP"), app, this.characterMaskMaterial, this.dragonHornMaterial, this.dragonSkinMaterial, this.faceMaterial, isMale, isPlayerCharacter);
 			this.animationHandler.Init("BASE_Character", this.characterBuilder, isUserCharacter:true);
 			this.playerActionController.UseStyle("BASE_Sword");
 
