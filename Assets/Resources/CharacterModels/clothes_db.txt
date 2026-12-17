@@ -2,5 +2,7 @@
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
 <No Top>	C2_Torso	M	C2_Skin	N
+Basic with Gloves	Basic_Gloves	M	Torso_Gloves	N
 
 <No Top>	C2_Torso	F	C2_Skin	N
+Basic with Gloves	Basic_Gloves	F	Torso_Gloves	N

@@ -16,6 +16,7 @@ The modular character body and its tools: faceted low-poly geometry wearing cris
 | `export_characters.py` | Exports `Characters.fbx`: armature, meshes and every action, baked on every frame without key reduction, with `BodyShape` at rest. Never changes the `.blend`. Run it after any edit in Blender. |
 | `reweight_hands.py` | Re-applies the weight painting of the hands (the part of `C2_Torso` past the wrists) in place, keeping the edited geometry. The wrist rings keep the forearm's weights. |
 | `fill_unweighted.py` | After adding geometry by hand: gives every unweighted vertex (in any part) the weights of the nearest weighted vertex it is connected to, in place. |
+| `reshape_legs.py` | Widens each leg of `C2_Legs` side to side and moves it towards the middle, by height (its `RINGS` table), in place or into a copy (`-- --in-place` / `-- --out file.blend`). Bones, weights, UVs, the hip seam and the ankle seam stay as they are. It applies its change again on every run, so run it once. Used on 2026-12-16: thighs 0.30 → 0.36 wide, crotch gap 0.21 → 0.11. |
 
 Every script is run from the repository root with the `.blend` closed in Blender, for example:
 

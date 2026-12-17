@@ -2,9 +2,9 @@
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
 <No Hair>	-	M	-	N	N
-Short Side Part	C2_Hair_Short_SidePart	M	C2_Hair_Short_SidePart	Y	N
-Long Straight	C2_Hair_Long_Straight	M	C2_Hair_Long_Straight	Y	Y
+Short Side Part	C2_Hair_Short_SidePart	M	C2_Primary	Y	N
+Long Straight	C2_Hair_Long_Straight	M	C2_Primary	Y	Y
 
 <No Hair>	-	F	-	N	N
-Short Side Part	C2_Hair_Short_SidePart	F	C2_Hair_Short_SidePart	Y	N
-Long Straight	C2_Hair_Long_Straight	F	C2_Hair_Long_Straight	Y	Y
+Short Side Part	C2_Hair_Short_SidePart	F	C2_Primary	Y	N
+Long Straight	C2_Hair_Long_Straight	F	C2_Primary	Y	Y
