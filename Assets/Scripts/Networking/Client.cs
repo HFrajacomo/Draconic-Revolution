@@ -306,6 +306,9 @@ public class Client
 			case NetCode.CONTAINERCLOSE:
 				ContainerClose(data);
 				break;
+			case NetCode.SERVERLOG:
+				ServerLog(data, length);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -1046,6 +1049,34 @@ public class Client
 	// Server closed the container, because it was broken or the player is too far from it
 	private void ContainerClose(byte[] data){
 		this.cl.playerInventoryManager.containerManager.ForceClose(ContainerKey.Read(data, 1));
+	}
+
+	// Logs of the local Server, shown in the Admin Console. Only accepted in singleplayer
+	private void ServerLog(byte[] data, int length){
+		if(!World.isClient)
+			return;
+
+		int count = NetDecoder.ReadUshort(data, 1);
+		int pos = 3;
+		int bytesRead;
+		ConsoleEntryType type;
+		int repeat;
+		uint msOfDay;
+		string message;
+		string stackTrace;
+
+		for(int i=0; i < count && pos < length; i++){
+			type = (ConsoleEntryType)data[pos];
+			repeat = NetDecoder.ReadUshort(data, pos+1);
+			msOfDay = NetDecoder.ReadUint(data, pos+3);
+			pos += 7;
+			message = NetDecoder.ReadString16(data, pos, out bytesRead);
+			pos += bytesRead;
+			stackTrace = NetDecoder.ReadString16(data, pos, out bytesRead);
+			pos += bytesRead;
+
+			ConsoleLog.AddRemote(type, message, stackTrace, msOfDay, repeat);
+		}
 	}
 
 	/* ================================================================================ */

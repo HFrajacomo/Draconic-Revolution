@@ -739,6 +739,49 @@ public struct NetMessage
 		key.Write(NetMessage.buffer, 1);
 		this.size = 12;
 	}
+
+	/*
+	Admin Console
+	*/
+
+	// Local Server sending its logs to the Admin Console of its player. Writes entries from start while they fit in maxBytes (the first one always does)
+	// Returns how many entries were written
+	// {CODE}[Count 2] | Count x ([Type 1][Repeat 2][MsOfDay 4][Message String16][StackTrace String16])
+	public int ServerLog(List<ConsoleLogEntry> entries, int start, int maxBytes){
+		int pos = 3;
+		int written = 0;
+		ConsoleLogEntry entry;
+
+		Reset();
+
+		for(int i=start; i < entries.Count; i++){
+			entry = entries[i];
+
+			if(written > 0 && pos + GetMaxServerLogEntrySize(entry) > maxBytes)
+				break;
+
+			NetDecoder.WriteByte((byte)entry.type, NetMessage.buffer, pos);
+			NetDecoder.WriteUshort((ushort)Math.Min(entry.repeat, ushort.MaxValue), NetMessage.buffer, pos+1);
+			NetDecoder.WriteUint(entry.msOfDay, NetMessage.buffer, pos+3);
+			pos += 7;
+			pos += NetDecoder.WriteString16(entry.message, NetMessage.buffer, pos);
+			pos += NetDecoder.WriteString16(entry.stackTrace, NetMessage.buffer, pos);
+			written++;
+		}
+
+		NetDecoder.WriteUshort((ushort)written, NetMessage.buffer, 1);
+		this.size = pos;
+
+		return written;
+	}
+
+	// A UTF-16 char never takes more than 3 bytes in UTF-8
+	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
+		int messageLength = entry.message == null ? 0 : entry.message.Length;
+		int stackTraceLength = entry.stackTrace == null ? 0 : entry.stackTrace.Length;
+
+		return 11 + 3*(messageLength + stackTraceLength);
+	}
 }
 
 // Client and Server are always built together, so codes and layouts can change freely
@@ -796,7 +839,9 @@ public enum NetCode : byte{
 	CONTAINERSLOTS,
 	CONTAINEROP,
 	CONTAINERRESULT,
-	CONTAINERCLOSE
+	CONTAINERCLOSE,
+	REQUESTSERVERLOGS, // Singleplayer Client in Debug Mode asking for the Server logs (Admin Console)
+	SERVERLOG
 }
 
 public enum NetBroadcast{

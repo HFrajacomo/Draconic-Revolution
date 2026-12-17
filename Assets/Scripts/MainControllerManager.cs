@@ -52,6 +52,31 @@ public class MainControllerManager : MonoBehaviour {
         ResetSessionState();
     }
 
+    void OnEnable(){
+        AdminConsole.onToggled += OnAdminConsoleToggled;
+    }
+
+    void OnDisable(){
+        AdminConsole.onToggled -= OnAdminConsoleToggled;
+    }
+
+    // The Admin Console deactivates the PlayerInput while open, and button actions send nothing when cancelled, so held keys are released here
+    private void OnAdminConsoleToggled(bool open){
+        if(open)
+            ReleaseHeldInputs();
+    }
+
+    public void ReleaseHeldInputs(){
+        this.movementX = 0f;
+        this.movementZ = 0f;
+        this.mouseX = 0f;
+        this.mouseY = 0f;
+        this.jumping = false;
+        MainControllerManager.shifting = false;
+        MainControllerManager.ctrl = false;
+        InventoryButton.ResetCtrl();
+    }
+
     public void Update(){
         LOCK_DROP = false;
         LOCK_INTERACT = false;

@@ -328,6 +328,10 @@ public class ChunkLoader : MonoBehaviour
             this.renderDistance = ChunkStreaming.GetRadius(World.renderDistance);
             this.client.Send(this.message);
             this.SENTINFOTOSERVER = true;
+
+            // The local Server sends its logs to the Admin Console. Multiplayer servers never do
+            if(World.isClient && Configurations.DEBUG_MODE)
+                this.client.Send(new NetMessage(NetCode.REQUESTSERVERLOGS));
         }
         else if(!this.CONNECTEDTOSERVER){
             HandleClientCommunication();

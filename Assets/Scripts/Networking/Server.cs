@@ -59,6 +59,9 @@ public class Server {
 	public EntityHandler_Server entityHandler = new EntityHandler_Server();
 	public ChunkStreamer chunkStreamer;
 
+	// Sends the logs of a local Server to the Admin Console of its player. Null in dedicated Servers
+	private ServerLogForwarder logForwarder;
+
 	// Players that know about each player (connectionGraph[player] = clients that have it spawned)
 	public Dictionary<ulong, HashSet<ulong>> connectionGraph;
 	private Dictionary<ChunkPos, HashSet<ulong>> playersInChunk;
@@ -110,7 +113,10 @@ public class Server {
     	this.entityHandler.SetChunkLoader(cl);
     	this.chunkStreamer = new ChunkStreamer(this, cl);
     	this.chunkPayloadCache = new ChunkPayloadCache(Constants.SERVER_CHUNK_PAYLOAD_CACHE_MB);
-    	
+
+    	if(this.isLocal)
+    		this.logForwarder = new ServerLogForwarder(this);
+
     	if(!this.isLocal){
         	this.masterSocket = new Socket(IPAddress.Any.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
     		this.serverIP = new IPEndPoint(0, this.port);
@@ -351,6 +357,10 @@ public class Server {
 		ProcessQueuedChunkChanges();
 		SendEntityUpdates();
 		RunTimers();
+
+		if(this.logForwarder != null)
+			this.logForwarder.Tick();
+
 		FlushAll();
 	}
 
@@ -572,6 +582,9 @@ public class Server {
 				break;
 			case NetCode.CONTAINERCLOSE:
 				ContainerClose(data, id);
+				break;
+			case NetCode.REQUESTSERVERLOGS:
+				RequestServerLogs(id);
 				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
@@ -1567,6 +1580,9 @@ public class Server {
 		connection.Close(flush:true);
 		this.connections.Remove(id);
 
+		if(this.logForwarder != null)
+			this.logForwarder.Unsubscribe(id);
+
 		// Deletes this player for everyone that sees it and forgets the players it sees
 		NetMessage killMessage = new NetMessage(NetCode.ENTITYDELETE);
 		killMessage.EntityDelete(EntityType.PLAYER, GetPlayerNetID(id));
@@ -2144,6 +2160,12 @@ public class Server {
 	// Receives the notice that a client closed a container
 	private void ContainerClose(byte[] data, ulong id){
 		this.cl.containerHandler.Close(id, ContainerKey.Read(data, 1));
+	}
+
+	// Singleplayer player in Debug Mode asking for the Server logs (Admin Console). Dedicated Servers have no forwarder and ignore it
+	private void RequestServerLogs(ulong id){
+		if(this.logForwarder != null)
+			this.logForwarder.Subscribe(id);
 	}
 
 	/*
