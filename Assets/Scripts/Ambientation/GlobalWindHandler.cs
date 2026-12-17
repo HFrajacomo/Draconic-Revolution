@@ -22,8 +22,8 @@ public class GlobalWindHandler{
 	private float currentTick = 0f;
 
 	/*
-	v[0] = Resistant Wind X
-	v[1] = Resistant Wind Z
+	v[0] = Resistant Wind X, soft-limited for the vertex shaders (see SoftLimitWind)
+	v[1] = Resistant Wind Z, soft-limited for the vertex shaders (see SoftLimitWind)
 	v[2] = Transition to rain [0-1]
 	v[3] = Is Raining [0 or 1]
 	*/
@@ -70,6 +70,14 @@ public class GlobalWindHandler{
 	// Most degrees a gust turns the wind away from its heading
 	private static readonly float GUST_VEER = 20f;
 
+	/*
+	Wind of the vertex shaders (_Global_Wind_And_Rain.xy, see SoftLimitWind). They were made for a wind from 0 to 1, but rain and gusts take
+	globalResistantWind up to 3.2, where the Leaves graph's sway exponent, lerp(0.7, 0.3, max(wind.x, wind.y)), turns negative past 1.75
+	and stretches the leaves over tens of blocks. Up to the knee the wind is unchanged, then it eases toward the limit
+	*/
+	private static readonly float SHADER_WIND_KNEE = 0.8f;
+	private static readonly float SHADER_WIND_LIMIT = 1.25f;
+
 	private static readonly int CLOUD_LAYER_ANGLE_DIFF = 40;
 	private static readonly int MAX_CLOUD_MOVEMENT = 300;
 
@@ -103,7 +111,8 @@ public class GlobalWindHandler{
 	/*
 	Runs every frame. worldMinutes is TimeOfDay.GetWorldMinutes(), a continuous clock that never steps, so the wind (and the clouds) can never jump.
 	The noise rows only depend on the World Seed: a new day doesn't swap the wind field, the clock simply keeps moving along it.
-	The wind is a direction, a sustained strength and gusts on top of it, each with its own pace. Rain doubles the strength, gusts included
+	The wind is a direction, a sustained strength and gusts on top of it, each with its own pace. Rain doubles the strength, gusts included.
+	The shaders get a soft-limited copy of the wind (see SoftLimitWind), while the water keeps the full one
 	*/
 	public void UpdateWind(double worldMinutes, float deltaTime, bool isRaining){
 		float cloudSpeed, cloudAngle;
@@ -143,7 +152,8 @@ public class GlobalWindHandler{
 
 		this.globalResistantWind = this.globalWind / MAX_GLOBAL_WIND_POWER;
 
-		this.windShaderInformation = new Vector4(this.globalResistantWind.x, this.globalResistantWind.y, this.currentTick, ConvertBool(this.isRainOn));
+		Vector2 shaderWind = SoftLimitWind(this.globalResistantWind);
+		this.windShaderInformation = new Vector4(shaderWind.x, shaderWind.y, this.currentTick, ConvertBool(this.isRainOn));
 
 		Shader.SetGlobalVector("_Global_Wind_And_Rain", this.windShaderInformation);
 
@@ -156,6 +166,22 @@ public class GlobalWindHandler{
 			SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
 			SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
 		}
+	}
+
+	/*
+	Wind length kept up to SHADER_WIND_KNEE, then eased toward SHADER_WIND_LIMIT with an exponential that starts with the same slope,
+	so the sway never snaps (1.0 -> 0.96, 1.6 -> 1.17, 3.2 -> 1.25). The direction is kept
+	*/
+	private static Vector2 SoftLimitWind(Vector2 wind){
+		float length = wind.magnitude;
+
+		if(length <= SHADER_WIND_KNEE)
+			return wind;
+
+		float range = SHADER_WIND_LIMIT - SHADER_WIND_KNEE;
+		float limited = SHADER_WIND_KNEE + range * (1f - Mathf.Exp(-(length - SHADER_WIND_KNEE) / range));
+
+		return wind * (limited / length);
 	}
 
 	// Heading of the wind in radians: a fast octave that turns it and a slow one that moves the prevailing heading

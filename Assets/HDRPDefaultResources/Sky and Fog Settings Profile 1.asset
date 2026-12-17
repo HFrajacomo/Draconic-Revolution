@@ -236,7 +236,7 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: 20
+    m_Value: -7
   tint:
     m_OverrideState: 1
     m_Value: 0
@@ -602,7 +602,7 @@ MonoBehaviour:
   active: 1
   opacity:
     m_OverrideState: 1
-    m_Value: 0.09262128
+    m_Value: 0.35
   upperHemisphereOnly:
     m_OverrideState: 1
     m_Value: 1
@@ -639,7 +639,7 @@ MonoBehaviour:
       m_Value: 0
     opacityA:
       m_OverrideState: 1
-      m_Value: 0.2
+      m_Value: 1
     altitude:
       m_OverrideState: 1
       m_Value: 2000
@@ -648,7 +648,7 @@ MonoBehaviour:
       m_Value: 0
     tint:
       m_OverrideState: 1
-      m_Value: {r: 0.22460179, g: 0.1808302, b: 0.1029583, a: 1}
+      m_Value: {r: 0.58633333, g: 0.58633333, b: 0.58633333, a: 1}
     exposure:
       m_OverrideState: 1
       m_Value: 0
@@ -659,14 +659,14 @@ MonoBehaviour:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 207.48926
+        customValue: 222.11058
         additiveValue: 0
         multiplyValue: 1
     scrollSpeed:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 56.215908
+        customValue: 168.2654
         additiveValue: 0
         multiplyValue: 1
     flowmap:
@@ -702,7 +702,7 @@ MonoBehaviour:
       m_Value: 1
     opacityA:
       m_OverrideState: 1
-      m_Value: 0.2
+      m_Value: 1
     altitude:
       m_OverrideState: 1
       m_Value: 2000
@@ -711,7 +711,7 @@ MonoBehaviour:
       m_Value: 251
     tint:
       m_OverrideState: 1
-      m_Value: {r: 0, g: 0, b: 0, a: 0}
+      m_Value: {r: 0.58633333, g: 0.58633333, b: 0.58633333, a: 1}
     exposure:
       m_OverrideState: 1
       m_Value: 0
@@ -722,14 +722,14 @@ MonoBehaviour:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 247.48926
+        customValue: 262.1106
         additiveValue: 0
         multiplyValue: 1
     scrollSpeed:
       m_OverrideState: 1
       m_Value:
         mode: 0
-        customValue: 50.594315
+        customValue: 151.43886
         additiveValue: 0
         multiplyValue: 1
     flowmap:
@@ -1157,16 +1157,16 @@ MonoBehaviour:
     m_Value: 700
   maximumHeight:
     m_OverrideState: 1
-    m_Value: 920
+    m_Value: 1070
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 3.5097535
+    m_Value: 4.0166664
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 1
   albedo:
     m_OverrideState: 1
-    m_Value: {r: 0.87, g: 0.87, b: 0.7, a: 0}
+    m_Value: {r: 0.78, g: 0.78, b: 0.78, a: 0}
   globalLightProbeDimmer:
     m_OverrideState: 1
     m_Value: 0.25
@@ -1342,10 +1342,10 @@ MonoBehaviour:
     m_Value: 1
   horizonTint:
     m_OverrideState: 1
-    m_Value: {r: 0.864429, g: 0.343287, b: 0.0582006, a: 1}
+    m_Value: {r: 0.24933334, g: 0.84166664, b: 1, a: 1}
   zenithTint:
     m_OverrideState: 1
-    m_Value: {r: 0.44588283, g: 0.542145, b: 0.5934598, a: 1}
+    m_Value: {r: 1, g: 1, b: 1, a: 1}
   horizonZenithShift:
     m_OverrideState: 1
     m_Value: 1
@@ -1444,10 +1444,10 @@ MonoBehaviour:
     m_Value: 1
   limitMin:
     m_OverrideState: 1
-    m_Value: 0.100000024
+    m_Value: -0.19999999
   limitMax:
     m_OverrideState: 1
-    m_Value: 1.85
+    m_Value: 1.55
   curveMap:
     m_OverrideState: 1
     m_Value:
@@ -2629,7 +2629,7 @@ MonoBehaviour:
     m_Value: {x: 1, y: 1, z: 1, w: -0.07100592}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 0.783609, y: 0.6124597, z: 0.2926209, w: 0}
+    m_Value: {x: 0.7247629, y: 0.6216448, z: 0.47584254, w: 0}
 --- !u!114 &7797046825499312120
 MonoBehaviour:
   m_ObjectHideFlags: 3
