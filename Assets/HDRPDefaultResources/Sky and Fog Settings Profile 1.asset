@@ -2710,16 +2710,16 @@ MonoBehaviour:
     m_Value: 4
   cascadeShadowSplit0:
     m_OverrideState: 1
-    m_Value: 0.231
+    m_Value: 0.08
   cascadeShadowSplit1:
     m_OverrideState: 1
-    m_Value: 0.412
+    m_Value: 0.25
   cascadeShadowSplit2:
     m_OverrideState: 1
-    m_Value: 0.65199995
+    m_Value: 0.55
   cascadeShadowBorder0:
     m_OverrideState: 1
-    m_Value: 0.37333325
+    m_Value: 0.15
   cascadeShadowBorder1:
     m_OverrideState: 1
     m_Value: 0.15

@@ -358,6 +358,8 @@ public static class VoxelDeserializer {
 				return JsonUtility.FromJson<VX_UpdateDecaySecondaryBlockBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_AuraCrystalBehaviour":
 				return JsonUtility.FromJson<VX_AuraCrystalBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
+			case "VX_GroundSupportBehaviour":
+				return JsonUtility.FromJson<VX_GroundSupportBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_ConfigurablePositionBehaviour":
 				return JsonUtility.FromJson<VX_ConfigurablePositionBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "VX_ConfigurableRotationBehaviour":

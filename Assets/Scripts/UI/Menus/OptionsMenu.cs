@@ -35,6 +35,7 @@ public class OptionsMenu : Menu
 	public Slider fov_slider;
 	public Slider foliageDistance_slider;
 	public Toggle particles_toggle;
+	public Toggle grassShadows_toggle;
 
 	[Header("Audio Tab")]
 	public Slider music2D_slider;
@@ -95,6 +96,7 @@ public class OptionsMenu : Menu
 		this.breakAll_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.debugMode_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.particles_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+		this.grassShadows_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 
 		// Set validations
         this.accountID_field.onValidateInput += ValidateAccountID;
@@ -121,11 +123,13 @@ public class OptionsMenu : Menu
 		this.breakAll_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.BREAK_ALL);
 		this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
 		this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
+		this.grassShadows_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.grassShadowsOn);
 
 		this.fullbright_toggle.isOn = Configurations.FULLBRIGHT;
 		this.breakAll_toggle.isOn = Configurations.BREAK_ALL;
 		this.debugMode_toggle.isOn = Configurations.DEBUG_MODE;
 		this.particles_toggle.isOn = Configurations.particlesOn;
+		this.grassShadows_toggle.isOn = Configurations.grassShadowsOn;
 		this.subtitles_toggle.isOn = Configurations.subtitlesOn;
 
 		INIT = true;
@@ -160,6 +164,12 @@ public class OptionsMenu : Menu
 		if(INIT){
 			Configurations.particlesOn = !Configurations.particlesOn;
 			this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
+		}
+	}
+	public void ToggleGrassShadows(){
+		if(INIT){
+			Configurations.grassShadowsOn = !Configurations.grassShadowsOn;
+			this.grassShadows_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.grassShadowsOn);
 		}
 	}
 	public void ToggleBreakAll(){

@@ -1,9 +1,13 @@
 /*
 Foliage culling (see FoliageRenderer). One thread group per visible page of Foliage instances, one thread per instance.
-Keeps the instances inside the Foliage distance and the camera frustum, thins them out with the distance and appends them to _VisibleFoliage,
-which Foliage.shadergraph draws. WriteArgs then turns the amount of visible instances into the arguments of the indirect draw
+CullFoliage keeps the instances inside the Foliage distance and the camera frustum, thins them out with the distance and appends them to _VisibleFoliage,
+which Foliage.shadergraph draws. CullFoliageShadows does the same for the shadow-only draw ("Grass Shadows"): it keeps the instances inside the
+Foliage Shadow distance whose shadow can reach the camera frustum, so blades just outside the view still cast into it.
+WriteArgs then turns the amount of visible instances into the arguments of the indirect draw.
+_VisibleFoliage and _FoliageArgs are bound to different buffers for each draw
 */
 #pragma kernel CullFoliage
+#pragma kernel CullFoliageShadows
 #pragma kernel WriteArgs
 
 // Must follow FoliageRenderer and Foliage.hlsl
@@ -42,6 +46,8 @@ float4 _FoliageOrigin; // xz = floating origin (see WorldOrigin)
 float4 _FoliageSettings; // x = thinning start, y = fade start (fractions of the distance), z = height of the quads, w = farthest the quads reach sideways from the voxel center
 float4 _FoliageThinning; // x = share of instances kept at the distance
 float4 _FoliageFrustum[6]; // Camera planes: xyz = normal (pointing inside), w = distance
+float4 _FoliageShadowSettings; // x = Foliage Shadow distance, y = where the shadows start fading (fraction of the shadow distance)
+float4 _FoliageLight; // xyz = direction the light casting the shadows travels (Unity), w = longest shadow of an instance along it
 
 // PCG hash
 uint Hash(uint value){
@@ -71,29 +77,50 @@ uint BlendCorners(uint4 corners, float2 f){
 	return PackColor(lerp(bottom, top, f.y));
 }
 
-[numthreads(PAGE_SIZE, 1, 1)]
-void CullFoliage(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
+// An instance of a visible page
+struct FoliageCandidate{
+	FoliageChunk chunk;
+	uint2 instance;
+	int3 local; // Voxel coordinates in its chunk
+	int3 block; // Absolute block coordinates
+	float3 position; // Unity position of the bottom center of the voxel
+	float distanceToCamera;
+};
+
+// Reads the instance of a thread. False when the page has fewer instances than threads
+bool LoadCandidate(uint3 group, uint3 thread, out FoliageCandidate candidate){
 	uint2 page = _FoliageVisiblePages[group.x];
 
-	if(thread.x >= (page.y >> 16))
-		return;
+	candidate = (FoliageCandidate)0;
 
-	FoliageChunk chunk = _FoliageChunks[page.y & 0xFFFF];
-	uint2 instance = _FoliageInstances[page.x * PAGE_SIZE + thread.x];
-	int3 local = int3(instance.x & 0x0F, (instance.x >> 8) & 0xFF, (instance.x >> 4) & 0x0F);
-	int3 block = chunk.origin + local;
+	if(thread.x >= (page.y >> 16))
+		return false;
+
+	candidate.chunk = _FoliageChunks[page.y & 0xFFFF];
+	candidate.instance = _FoliageInstances[page.x * PAGE_SIZE + thread.x];
+	candidate.local = int3(candidate.instance.x & 0x0F, (candidate.instance.x >> 8) & 0xFF, (candidate.instance.x >> 4) & 0x0F);
+	candidate.block = candidate.chunk.origin + candidate.local;
+
 	int2 origin = int2(_FoliageOrigin.xz);
 
 	// Voxels are centered on integer coordinates, so the bottom of the voxel is 0.5 below its center
-	float3 position = float3(block.x - origin.x, block.y - 0.5, block.z - origin.y);
+	candidate.position = float3(candidate.block.x - origin.x, candidate.block.y - 0.5, candidate.block.z - origin.y);
+	candidate.distanceToCamera = distance(candidate.position, _FoliageCamera.xyz);
+	return true;
+}
+
+/*
+Foliage distance, thinning and fade of an instance. Both kernels go through it, so the shadows are cast by exactly the instances that are drawn.
+False when the instance is dropped
+*/
+bool KeepCandidate(FoliageCandidate candidate, uint seed, out float fade){
 	float maxDistance = _FoliageCamera.w;
-	float distanceToCamera = distance(position, _FoliageCamera.xyz);
+	float t = candidate.distanceToCamera / maxDistance;
 
-	if(distanceToCamera > maxDistance)
-		return;
+	fade = 0.0;
 
-	uint seed = HashPosition(block);
-	float t = distanceToCamera / maxDistance;
+	if(candidate.distanceToCamera > maxDistance)
+		return false;
 
 	// Thinning: a stable share of the instances is dropped as the distance grows
 	float thinning = saturate((t - _FoliageSettings.x) / max(1.0 - _FoliageSettings.x, 0.0001));
@@ -101,37 +128,104 @@ void CullFoliage(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
 	float rank = (float)(seed & 0xFFFF) / 65535.0;
 
 	if(rank > keep)
-		return;
+		return false;
 
 	// Fade: instances dissolve close to the distance instead of popping
-	float fade = saturate((1.0 - t) / max(1.0 - _FoliageSettings.y, 0.0001));
+	fade = saturate((1.0 - t) / max(1.0 - _FoliageSettings.y, 0.0001));
+
+	return fade > 0.01;
+}
+
+bool InsideFrustum(float3 center, float radius){
+	[unroll]
+	for(int i=0; i < 6; i++){
+		if(dot(_FoliageFrustum[i].xyz, center) + _FoliageFrustum[i].w < -radius)
+			return false;
+	}
+
+	return true;
+}
+
+// Radius of the sphere around the quads of an instance, leaning with the wind. Its center is halfHeight above the bottom of the voxel
+float InstanceRadius(out float halfHeight){
+	halfHeight = _FoliageSettings.z * 0.5;
+	return length(float2(halfHeight, _FoliageSettings.w));
+}
+
+FoliageVisible MakeVisible(FoliageCandidate candidate, uint seed, float fade){
+	// The chunk corners are at -0.5 and 15.5 of its voxel coordinates
+	float2 f = (float2(candidate.local.x, candidate.local.z) + 0.5) / 16.0;
+
+	FoliageVisible visible;
+	visible.position = candidate.position;
+	visible.light = (candidate.instance.y & 0x1FF) | (candidate.instance.x & 0xFFFF0000);
+	visible.baseColor = BlendCorners(candidate.chunk.baseCorners, f);
+	visible.tipColor = BlendCorners(candidate.chunk.tipCorners, f);
+	visible.fade = fade;
+	visible.seed = seed;
+
+	return visible;
+}
+
+[numthreads(PAGE_SIZE, 1, 1)]
+void CullFoliage(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
+	FoliageCandidate candidate;
+	float fade, halfHeight;
+
+	if(!LoadCandidate(group, thread, candidate))
+		return;
+
+	uint seed = HashPosition(candidate.block);
+
+	if(!KeepCandidate(candidate, seed, fade))
+		return;
+
+	// Frustum: sphere around the quads of the instance, leaning with the wind
+	float radius = InstanceRadius(halfHeight);
+
+	if(!InsideFrustum(candidate.position + float3(0.0, halfHeight, 0.0), radius))
+		return;
+
+	_VisibleFoliage.Append(MakeVisible(candidate, seed, fade));
+}
+
+/*
+Shadow casters of the "Grass Shadows" option: the instances drawn by CullFoliage that are inside the Foliage Shadow distance,
+plus the ones outside the camera frustum whose shadow can fall inside it.
+Their fade also drops over the end of the shadow distance, so the shadows dissolve texel by texel instead of stopping at a line
+*/
+[numthreads(PAGE_SIZE, 1, 1)]
+void CullFoliageShadows(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
+	FoliageCandidate candidate;
+	float fade, halfHeight;
+	float shadowDistance = _FoliageShadowSettings.x;
+
+	if(!LoadCandidate(group, thread, candidate))
+		return;
+	if(candidate.distanceToCamera > shadowDistance)
+		return;
+
+	uint seed = HashPosition(candidate.block);
+
+	if(!KeepCandidate(candidate, seed, fade))
+		return;
+
+	float t = candidate.distanceToCamera / shadowDistance;
+
+	fade = min(fade, saturate((1.0 - t) / max(1.0 - _FoliageShadowSettings.y, 0.0001)));
 
 	if(fade <= 0.01)
 		return;
 
-	// Frustum: sphere around the quads of the instance, leaning with the wind
-	float halfHeight = _FoliageSettings.z * 0.5;
-	float3 center = position + float3(0.0, halfHeight, 0.0);
-	float radius = length(float2(halfHeight, _FoliageSettings.w));
+	// Frustum: the sphere of the instance swept along its shadow, as one sphere around the whole sweep
+	float radius = InstanceRadius(halfHeight);
+	float halfSweep = _FoliageLight.w * 0.5;
+	float3 center = candidate.position + float3(0.0, halfHeight, 0.0) + _FoliageLight.xyz * halfSweep;
 
-	[unroll]
-	for(int i=0; i < 6; i++){
-		if(dot(_FoliageFrustum[i].xyz, center) + _FoliageFrustum[i].w < -radius)
-			return;
-	}
+	if(!InsideFrustum(center, radius + halfSweep))
+		return;
 
-	// The chunk corners are at -0.5 and 15.5 of its voxel coordinates
-	float2 f = (float2(local.x, local.z) + 0.5) / 16.0;
-
-	FoliageVisible visible;
-	visible.position = position;
-	visible.light = (instance.y & 0x1FF) | (instance.x & 0xFFFF0000);
-	visible.baseColor = BlendCorners(chunk.baseCorners, f);
-	visible.tipColor = BlendCorners(chunk.tipCorners, f);
-	visible.fade = fade;
-	visible.seed = seed;
-
-	_VisibleFoliage.Append(visible);
+	_VisibleFoliage.Append(MakeVisible(candidate, seed, fade));
 }
 
 // Runs after the amount of visible instances was copied into the first argument

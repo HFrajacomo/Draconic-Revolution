@@ -22,3 +22,12 @@
     "tileBottom": "BASE_Grass_Blade",
     "hitbox": [{"min": [0.1, 0, 0.1], "max": [0.9, 0.45, 0.9]}]
 }
+--->Behaviours
+{
+    "onBlockUpdate": "VX_GroundSupportBehaviour",
+    "placementRule": "VX_GroundSupportBehaviour"
+}
+--->VX_GroundSupportBehaviour
+{
+    // Breaks this voxel when the block below it stops being a full block (solid and not transparent). Takes no parameters
+}

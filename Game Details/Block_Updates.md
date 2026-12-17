@@ -98,6 +98,14 @@ Aura Crystals (`VX_AuraCrystalBehaviour`) always have their base attached to a f
  - Generated crystals pick their support during generation (see the *Generation Events* section of `World_Generation.md`).
  - When their support gets a BREAK or CHANGE and isn't a full block anymore, the crystal breaks, drops itself and sends a BREAK to its neighbors. Supports in chunks that aren't loaded never break a crystal.
 
+## Ground Foliage
+
+Voxels that stand on the block below them, like Grass Blades, use `VX_GroundSupportBehaviour`:
+
+ - They can only be placed on top of a full block (solid and not transparent).
+ - When the block below them sends a BREAK or CHANGE and isn't a full block anymore, they break, run their own `onBreak` behaviours (Grass Blades have none, so they drop nothing) and send a BREAK to their neighbors. BUs from any other neighbor are ignored.
+ - Supports in chunks that aren't loaded never break them.
+
 # Congratulations
 
 Now you know a little bit more about Block Event Management and what was used in order to make your world interact with itself!
