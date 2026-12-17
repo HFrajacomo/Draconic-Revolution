@@ -153,3 +153,32 @@ The report line per clip gives:
 - `wrist_bend_deg`: the largest bend of the wrist away from the FP idle's wrist;
 - `max_step_deg`: the largest per-frame turn of each arm bone and its frame (the strike);
 - `quaternion_keys_flipped`: keys whose sign was flipped to keep the quaternions continuous.
+
+### Third-person clips in `fp_steady.py`
+
+A clip with `space='body'` is a third-person clip: its `path` keys are `(right, forward, height)` from the body's centre line and the floor, and a weapon key can be `('dir', right, up, forward)`. A hand out of reach comes nearer the shoulder, and the elbow bends as a hinge (the upper arm turns about its length instead of the forearm twisting), which big arm moves need. `elbow` keys `(frame, (right, forward, up))` set the side the elbow points to from the shoulder; the elbow follows them exactly and only the weapon's roll in the hand is searched. `elbow='animated'` instead keeps the elbow exactly where the clip already has it, frame by frame, unsmoothed, so a captured strike keeps its own arm motion and only the weapon is re-aimed; with no `path`, the hand keeps its animated path too. `elbow_keep` overrides `ELBOW_KEEP` for one clip. Keep each elbow key well across the shoulder-to-hand line, and keep the hand away from the shoulder joint, or the arm folds and its bend plane spins. `FP_STEADY_DEBUG=1` prints the elbow, the roll and the wrist bend on every frame.
+
+`Attack X - Pickaxe` is built this way as an overhead strike: raised in front of the right shoulder, cocked with the elbow up and the head hanging behind the shoulders (frame 8), whipped over the top and brought down in front, striking at waist height at frame 12. Run `tp_edit.py` on it first (below).
+
+The three third-person sword attacks (`Attack 1/2/3 - Sword`) are built this way too, with `elbow='animated'` and no `path`: the arm keeps its captured motion and only the sword's direction is keyed, because the capture only gave the wrist and the blade went through the head and the body. Attacks 1 and 3 raise the sword upright over the right shoulder, swing it over and down to point ahead and to the left, hold it there through the follow-through, and recover ahead and up into `Idle - Sword`. Attack 2 sweeps up from a guard pointing ahead and holds it high on the right. Run `tp_edit.py` on them first (below), then `fp_steady.py --only "Attack 1 - Sword,Attack 2 - Sword,Attack 3 - Sword"`. The FP sword attacks are hand-edited: never name them in `--only`.
+
+## Editing hand-made third-person clips (`tp_edit.py`)
+
+`tp_edit.py` changes third-person clips in place and keeps their animation. Run it with Blender closed:
+
+```
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\tp_edit.py -- --in-place
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\tp_edit.py -- --only "Sheathe - Sword" --out test.blend
+```
+
+Its `EDITS` table gives, per clip (clips are edited in the table's order, so a clip that others end on comes before them):
+- `arm_out`: (degrees, share). The right upper arm turns that far out from the body, about the body's forward axis, on every frame, and the forearm turns back by that share of it, so the hand moves out with the elbow without tilting the item as much. Applied once per clip (`tp_edit_arm_out` on the action).
+- `start`, `end`: the clip begins / ends exactly on the first frame of that action. The difference fades in over the first 0.3 s / last 0.5 s, on top of the clip's own motion, and a foot that has to move steps instead of sliding (`blend_pose` from `retarget_mocap.py`).
+- `hold`: the share of the clip before which the weapon arm (the torso and the right arm, which carry the hand relative to the belt) must not move. Every weapon Sheathe moves the weapon to the belt at 0.8 of the clip, and every weapon Unsheathe from the belt to the hand at 0.2, so these bones only ease into the end pose after that (and never over more than the last 0.5 s).
+- `grab`: (share, turned), for an Unsheathe. At that share of the clip the item moves from the belt (`BeltStraight.R`) to the hand, so the `normalizedTime` of the clip's `AN_SwitchAttachmentAnchorBehaviour` in the battle style must be the same share. There the right arm is nudged (fading over 5 frames either side) so `Item.R` sits exactly on the belt bone, and `Item.R` takes the belt bone's rotation: the hand takes the item by the hilt as it hangs, with no jump or flip. From there the item turns in the hand into the clip's own grip, reached at `turned` of the clip. Applied once per clip (`tp_edit_grab` on the action).
+- `grip`: `Item.R`, the bone the held item hangs from, takes that action's first-frame pose on every frame, so the item sits in the hand the way that clip holds it. Use it when a clip holds the item turned differently from the clip it ends on: blending the end alone would spin the item in the hand. Before an Unsheathe takes the item from the belt it is not on `Item.R`, so nothing shows there.
+- `twist`: the share of the torso's twist (Hips, LowerTorso, UpperTorso, about the vertical) that is kept. Applied once per clip (`tp_edit_twist` on the action).
+
+Current edits: `Unsheathe - Sword` takes the sword at frame 10 of 24 (0.417, where the hand passes the hilt; `BASE_Sword.json` matches) and turns it into the grip by frame 18; `Idle - Sword` holds the right arm 12 degrees further out (forearm 6 back), and the three sword attacks end on it (Attack 1 also starts on it); `Attack 1 - Torch` ends on `Idle - Torch`; the four Sheathes end on `Idle` (Sword, Pickaxe and Torch hold the arm until 0.8); the four Unsheathes end on their weapon's idle (`Idle - Sword`, `Idle - Unarmed`, `Idle - Pickaxe`, `Idle - Torch`), and `Unsheathe - Pickaxe` takes the grip of `Idle - Pickaxe` (the mocap held the pickaxe turned about 150 degrees around its handle); `Attack X - Pickaxe` keeps 30% of its twist and starts and ends on `Idle - Pickaxe`. For the pickaxe and the three sword attacks, run `fp_steady.py --only` on them afterwards (above). An end already on its pose is left alone, so running it again changes nothing.
+
+`make_fp.py`, `fp_steady.py`, `retarget_mocap.py` and `tp_edit.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.

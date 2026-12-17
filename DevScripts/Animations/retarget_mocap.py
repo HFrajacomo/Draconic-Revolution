@@ -1202,12 +1202,13 @@ def smoother(x):
 	return x * x * x * (x * (6 * x - 15) + 10)
 
 
-def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blended):
+def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blended, n_for=None):
 	"""Makes the clip start (which='start') or end ('end') exactly on the first frame of action `name`. Each channel's
 	difference to that pose, taken at the clip's first or last frame, is added back with a weight of 1 there that fades
 	to 0 over n frames, so the captured motion keeps going underneath. A foot that has to move more than BLEND_STEP lifts
 	in an arc (a step) instead of sliding; when both feet step, the farther one goes first. Changes series in place
-	(and records the weights in blended); returns what it did, for the report."""
+	(and records the weights in blended); returns what it did, for the report. n_for: optional function bone name -> its
+	own blend length (or None for n), such as a weapon arm that must not move before an attachment event."""
 	act = bpy.data.actions.get(name)
 	if act is None:
 		raise SystemExit('No action named "%s" for --%s-pose' % (name, which))
@@ -1218,8 +1219,9 @@ def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blende
 			series[key] = [val] * frames
 			groups[key] = group
 
-	def u_of(t):		# 0 at the clip's first/last frame, 1 at the inner edge of the blend
-		return (t if which == 'start' else frames - 1 - t) / n
+	def u_of(t, bone=''):		# 0 at the clip's first/last frame, 1 at the inner edge of the blend
+		nb = (n_for(bone) if n_for else None) or n
+		return (t if which == 'start' else frames - 1 - t) / max(1, nb)
 
 	# Feet: how far each IK target has to move, and the part of the blend (along u) in which it steps
 	move = {}
@@ -1236,7 +1238,7 @@ def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blende
 		window[stepping[0]], window[stepping[1]] = early, late
 
 	def weight(t, bone):
-		u = u_of(t)
+		u = u_of(t, bone)
 		if u >= 1.0:
 			return 0.0
 		side = bone[-1] if bone.startswith(('IK_KneeTarget.', 'IK_KneePole.')) else None
@@ -1517,6 +1519,10 @@ def fix_existing(arm, rig, args):
 def main():
 	args = parse_args()
 	arm = bpy.data.objects[ARMATURE]
+	# The poses are read by playing the frames, so the armature must be in Pose Position while this runs (the file may
+	# be saved in Rest Position); the setting is put back before saving.
+	pose_position = arm.data.pose_position
+	arm.data.pose_position = 'POSE'
 	rig = Rig(arm)
 	if args.existing:
 		report = fix_existing(arm, rig, args)
@@ -1533,6 +1539,7 @@ def main():
 	if args.report:
 		with open(args.report, 'w') as f:
 			json.dump(report, f, indent=1)
+	arm.data.pose_position = pose_position
 	if args.in_place:
 		bpy.ops.wm.save_mainfile()
 	else:

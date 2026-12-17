@@ -38,6 +38,11 @@ def export(path=FBX_OUT):
 		ob.parent = None
 		ob.matrix_world = mw
 
+	# The takes are baked from the armature as it is shown: in Rest Position every take would hold the rest pose
+	if arm.data.pose_position != 'POSE':
+		print('[C2] CharacterArmature was in Rest Position: switched to Pose Position for the export')
+		arm.data.pose_position = 'POSE'
+
 	# Rest state before baking: no active action, rest body shape
 	if arm.animation_data is not None:
 		arm.animation_data.action = None

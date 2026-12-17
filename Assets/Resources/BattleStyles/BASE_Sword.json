@@ -66,7 +66,7 @@
 				"events": [
 					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
-						"json": "{\"normalizedTime\": 0.2, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
+						"json": "{\"normalizedTime\": 0.417, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
 					}
 				]
 			},

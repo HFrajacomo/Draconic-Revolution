@@ -704,10 +704,15 @@ def on_screen(p):
 def main():
 	args = parse_args()
 	arm = bpy.data.objects[ARMATURE]
+	# The poses are read by playing the frames, so the armature must be in Pose Position while this runs (the file may
+	# be saved in Rest Position); the setting is put back before saving.
+	pose_position = arm.data.pose_position
+	arm.data.pose_position = 'POSE'
 	global CHEST_TO_NECK
 	CHEST_TO_NECK = arm.data.bones['UpperTorso'].matrix_local.inverted() @ arm.data.bones['Neck'].matrix_local
 	if args.make_ref:
 		make_reference(arm)
+		arm.data.pose_position = pose_position
 		return
 	todo = [s.strip() for s in args.only.split(',')] if args.only else [n for n in FP_CLIPS if n not in HAND_MADE]
 	if not args.only:
@@ -721,6 +726,7 @@ def main():
 	for name in todo:
 		src, mode, style = FP_CLIPS[name]
 		print('MAKE_FP', make(arm, name, src, mode, style, refs))
+	arm.data.pose_position = pose_position
 	if args.in_place:
 		bpy.ops.wm.save_mainfile()
 	else:

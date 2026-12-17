@@ -24,8 +24,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: BasicTextureWithColor
-  m_Shader: {fileID: -6465566751694194690, guid: 51dda71a623f5954996b4a997e38c537,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: 51dda71a623f5954996b4a997e38c537, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -194,6 +193,8 @@ Material:
     - _EnableFogOnTransparent: 1
     - _EnableGeometricSpecularAA: 0
     - _EnergyConservingSpecularColor: 1
+    - _EntityLightExtra: 0
+    - _EntityLightNatural: 1
     - _ExcludeFromTUAndAA: 0
     - _HeightAmplitude: 0.02
     - _HeightCenter: 0.5

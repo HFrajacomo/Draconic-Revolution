@@ -33,6 +33,9 @@ Running it again is safe: the animation a clip was rebuilt from (wrist, shoulder
 action (MARK_SRC, MARK_FINGERS), with the wrist path written (MARK_WRIST). While the clip's wrist is still where it was written, the next
 run starts from that kept animation, so it gives the same clip; once the clip is edited, the edited clip is used.
 Re-run it after editing a clip's hand path or keys; make_fp.py leaves these clips alone (see its HAND_MADE).
+A third-person clip works the same way with space='body': its path keys and weapon directions are then in the body's
+terms (right, forward, height; right, up, forward) instead of the FP camera's, and a hand out of reach comes nearer the
+shoulder. Attack X - Pickaxe is built so, after tp_edit.py has cut its torso twist and pinned its ends to the idle.
 """
 import bpy, sys, math, argparse
 import numpy as np
@@ -68,6 +71,15 @@ IDLE_SWORD = 'Idle - Sword -FP'
 #	        camera, or 'start' / 'end' for the pinned pose's hand. Where the arm can't reach that far, the hand
 #	        comes nearer the camera along the same line of sight (REACH), so it still shows at those angles.
 #	lower   optional keys (frame, degrees): how far the hand path is lowered on screen, eased between keys
+#	space   'body' for a third-person clip: path keys are (right, forward, height) in armature units from the body's
+#	        centre line and the floor, and a direction can be ('dir', right, up, forward) in the body's terms
+#	elbow   optional keys (frame, (right, forward, up)): the side the elbow points to from the shoulder, in the body's
+#	        terms, eased between keys. The elbow follows it exactly, and only the weapon's roll in the hand is searched:
+#	        for poses where the wrist alone gives no clear side, such as a weapon raised over the head.
+#	        Or 'animated': the elbow follows the clip's own elbow exactly, frame by frame (not smoothed), and only the
+#	        weapon's roll is searched: for captured motion whose elbow is good but whose wrist (and so the weapon) is not.
+#	elbow_keep   optional: ELBOW_KEEP for this clip. Higher keeps the elbow nearer the animator's, at the cost of more
+#	        wrist bend: for fast animated strikes, where swinging the elbow round to spare the wrist would pop.
 # Clips are done in this order, so a clip pinned to another one's frame sees that clip's new version.
 STEADY = {
 	'Attack 1 - Sword -FP': dict(side='R', idle=IDLE_SWORD, start='idle', end='idle',
@@ -81,6 +93,34 @@ STEADY = {
 	'Attack 3 - Sword -FP': dict(side='R', idle=IDLE_SWORD, start=None, end='idle',
 		blade=((0, 'ne'), (5, 'ne'), (14, 'fwd'), (34, 'fwd'), (41, 'end')),
 		lower=((5, 0.0), (14, 10.0), (24, 0.0))),
+	# Third person sword: the arm keeps its captured motion, elbow included ('animated'); the blade, which the capture
+	# did not give (it only followed the wrist, and went through the head and the body), is keyed so it stays clear
+	# of them. Attacks 1 and 3: raised upright over the right shoulder, away from the head; swung over and down to
+	# point ahead and to the left, held there through the follow-through, ahead of the body; ahead and up on the way
+	# back to the idle. Attack 2, the rising cut: from a guard pointing ahead, swept up and held high on the right.
+	'Attack 1 - Sword': dict(side='R', idle='Idle - Sword', start='idle', end='idle', space='body', elbow='animated',
+		blade=((0, 'start'), (3, ('dir', 0.30, 0.85, -0.40)), (8, ('dir', 0.35, 0.85, -0.40)), (9, ('dir', 0.15, 0.95, 0.25)),
+			(10, ('dir', -0.25, 0.55, 0.80)), (11, ('dir', -0.50, 0.25, 0.83)), (19, ('dir', -0.50, 0.25, 0.83)),
+			(23, ('dir', -0.25, 0.50, 0.83)), (36, 'end'))),
+	'Attack 2 - Sword': dict(side='R', idle='Idle - Sword', start=None, end='idle', space='body', elbow='animated',
+		blade=((0, ('dir', -0.20, 0.50, 0.84)), (3, ('dir', -0.15, 0.55, 0.82)), (5, ('dir', 0.00, 0.70, 0.71)),
+			(7, ('dir', -0.65, 0.55, 0.50)), (25, ('dir', -0.70, 0.62, 0.30)), (31, ('dir', -0.60, 0.75, 0.20)), (41, 'end'))),
+	'Attack 3 - Sword': dict(side='R', idle='Idle - Sword', start=None, end='idle', space='body', elbow='animated',
+		blade=((0, ('dir', 0.30, 0.80, -0.50)), (4, ('dir', 0.30, 0.85, -0.40)), (5, ('dir', 0.15, 0.95, 0.25)),
+			(6, ('dir', -0.25, 0.55, 0.80)), (7, ('dir', -0.50, 0.25, 0.83)), (17, ('dir', -0.50, 0.25, 0.83)),
+			(23, ('dir', -0.25, 0.50, 0.83)), (41, 'end'))),
+	# Third person: an overhead strike. From the idle the pickaxe is raised in front of the right shoulder and over it,
+	# turning up and back (frame 4), until it is cocked: the elbow up in front and the head hanging down behind the shoulders (8). It is
+	# whipped over the top (9-11) and brought straight down in front, the head striking at waist height about 1.8 ahead
+	# at frame 12, as the body's lean peaks; it rebounds a little, then comes back to the idle.
+	'Attack X - Pickaxe': dict(side='R', idle='Idle - Pickaxe', start='idle', end='idle', space='body',
+		path=((0, 'start'), (4, (0.62, 0.40, 2.95)), (6, (0.58, 0.30, 3.65)), (8, (0.45, -0.05, 3.95)), (9, (0.40, 0.25, 3.90)), (10, (0.33, 0.60, 3.50)),
+			(11, (0.26, 0.85, 2.90)), (12, (0.20, 0.95, 2.35)), (15, (0.20, 0.92, 2.42)), (18, (0.30, 0.75, 2.55)), (25, (0.55, 0.30, 2.35)), (31, 'end')),
+		blade=((0, 'start'), (4, ('dir', 0.0, 0.95, -0.30)), (8, ('dir', 0.05, -0.45, -0.89)), (9, ('dir', 0.03, 0.05, -1.0)),
+			(10, ('dir', 0.0, 0.95, -0.30)), (11, ('dir', 0.0, 0.50, 0.87)), (12, ('dir', 0.0, -0.45, 0.89)), (16, ('dir', 0.0, -0.40, 0.92)),
+			(23, ('dir', -0.10, 0.50, 0.86)), (31, 'end')),
+		elbow=((0, (0.3, -0.3, -1.0)), (3, (0.9, 0.0, -0.45)), (5, (0.8, -0.2, -0.55)), (7, (0.6, 0.8, 0.0)), (9, (0.4, 0.6, 0.6)), (11, (0.8, 0.4, -0.1)),
+			(13, (0.7, 0.2, -0.7)), (21, (0.6, 0.0, -0.8)), (31, (0.3, -0.3, -1.0)))),
 }
 PATH_SIGMA = (1.5, 0.5)		# hand path smoothing (frames): while the hand is slow, while it is fast
 PATH_SPEED = (0.01, 0.06)	# hand speed (armature units per frame) counted as slow, as fast
@@ -94,6 +134,7 @@ MARK_FINGERS = 'fp_steady_fingers'				# and the hand's fingers it started from
 TIP_LENGTH = 1.0		# where the weapon's tip is, along its length (the held item's Y axis), for 'aim' keys
 REACH = 0.95			# a designed path keeps the arm within this share of its full stretch
 JOIN_FRAMES = 7			# frames over which a pinned end eases onto its pose
+DEBUG = bool(__import__('os').environ.get('FP_STEADY_DEBUG'))	# per-frame elbow, roll and wrist bend
 
 
 def parse_args():
@@ -181,6 +222,14 @@ def from_view(across, up, dist):
 	return CAMERA + dist * Vector((-math.sin(a) * math.cos(u), -math.cos(a) * math.cos(u), math.sin(u)))
 
 
+def body_point(right, forward, height):
+	return Vector((-float(right), -float(forward), float(height)))
+
+
+def body_of(p):
+	return (-p.x, -p.y, p.z)
+
+
 def pchip(xk, yk, n):
 	"""Monotone cubic through keys (xk, yk), sampled on frames 0..n-1 (held beyond the keys): no overshoot."""
 	xk, yk = np.asarray(xk, dtype=float), np.asarray(yk, dtype=float)
@@ -234,6 +283,8 @@ def weapon_turns(keys, n, idle_item, pinned, wrists, grip):
 	blade0 = (idle_item.to_3x3() @ Vector((0, 1, 0))).normalized()
 	held = grip.to_quaternion().inverted()
 	def turn(label, t):
+		if isinstance(label, tuple) and label[0] == 'dir':		# ('dir', right, up, forward): in the body's terms
+			return blade0.rotation_difference(cam(*label[1:])) @ base
 		if isinstance(label, tuple):		# ('aim', across, up): the tip shows at that point of the screen
 			tip = from_view(label[1], label[2], 1.0)
 			q = base
@@ -290,16 +341,28 @@ def swing_of(circle, E):
 	return math.degrees(math.atan2((E - c).dot(v), (E - c).dot(u)))
 
 
-def solve(Pi, side, S, circle, phi, hand_rot, grip):
+def solve(Pi, side, S, circle, phi, hand_rot, grip, hinge=False):
 	"""Two-bone IK from the FP idle's arm (Pi): shoulder joint S, the elbow at swing phi (degrees) on its circle,
 	the hand turned to hand_rot, TWIST_SHARE of its twist taken by the forearm. Returns the arm's new pose matrices
-	and the wrist's bend from the idle's (degrees)."""
+	and the wrist's bend from the idle's (degrees). hinge: the upper arm also turns about its length so the elbow bends
+	as a hinge, in the plane of the shoulder, elbow and wrist, as in the idle (for big arm moves, such as raising the arm
+	over the head; without it the forearm swings the shortest way, which twists it about its length)."""
 	ua, la, hd, hj, it = (b + side for b in ('UpperArm.', 'LowerArm.', 'Hand.', 'HandJoint.', 'Item.'))
 	Si, Ei, Wi = Pi[ua].translation, Pi[la].translation, Pi[hd].translation
 	c, h, u, v, W = circle
 	p = math.radians(phi)
 	E = c + h * (math.cos(p) * u + math.sin(p) * v)
 	R1 = (Ei - Si).normalized().rotation_difference((E - S).normalized())
+	if hinge:
+		a0 = (Ei - Si).cross(Wi - Ei)
+		a = (E - S).cross(W - E)
+		if a0.length > 1e-6 and a.length > 1e-4:		# not on a straight arm, whose hinge is undefined
+			d = (E - S).normalized()
+			b = R1 @ a0.normalized()
+			b = (b - b.dot(d) * d).normalized()
+			a = a.normalized()
+			a = (a - a.dot(d) * d).normalized()
+			R1 = Quaternion(d, math.atan2(d.dot(b.cross(a)), b.dot(a))) @ R1
 	UA = Matrix.Translation(S) @ (R1.to_matrix() @ Pi[ua].to_3x3()).to_4x4()
 	R2 = (R1 @ (Wi - Ei)).normalized().rotation_difference((W - E).normalized())
 	la_rot = (R2 @ R1).to_matrix() @ Pi[la].to_3x3()
@@ -404,11 +467,13 @@ def steady(arm, name, cfg):
 	w_join = [max(a, b) for a, b in zip(ws, we)]
 
 	# 1. hand path and shoulder
+	body = cfg.get('space') == 'body'
 	if cfg.get('path'):
 		pk = cfg['path']
-		views = [view_of(pins[v][hd].translation) if isinstance(v, str) else v for f, v in pk]
+		to_keys, from_keys = (body_of, body_point) if body else (view_of, from_view)
+		views = [to_keys(pins[v][hd].translation) if isinstance(v, str) else v for f, v in pk]
 		cols = [pchip([f for f, v in pk], [vw[i] for vw in views], n) for i in range(3)]
-		targets = [from_view(cols[0][t], cols[1][t], cols[2][t]) for t in range(n)]
+		targets = [from_keys(cols[0][t], cols[1][t], cols[2][t]) for t in range(n)]
 	else:
 		path = raw[:, 0:3]
 		speed = np.linalg.norm(np.gradient(path, axis=0), axis=1)
@@ -447,7 +512,12 @@ def steady(arm, name, cfg):
 		par = arm.data.bones[sh].parent.name
 		shoulders.append(P[par] @ rest_in_parent(arm, sh) @ (Matrix.Translation(loc) @ q.to_matrix().to_4x4()))
 	joints = [(m @ rest_in_parent(arm, ua)).translation for m in shoulders]
-	if cfg.get('path'):
+	if cfg.get('path') and body:
+		# A designed hand the arm can't reach comes nearer the shoulder (not at pinned ends).
+		full = (Pi[la].translation - Pi[ua].translation).length + (Pi[hd].translation - Pi[la].translation).length
+		near = [joints[t] + (p - joints[t]).normalized() * min((p - joints[t]).length, REACH * full) for t, p in enumerate(targets)]
+		targets = [q.lerp(p, w_join[t]) for t, (p, q) in enumerate(zip(targets, near))]
+	elif cfg.get('path'):
 		# A designed hand the arm can't reach comes nearer the camera along its line of sight (not at pinned ends).
 		full = (Pi[la].translation - Pi[ua].translation).length + (Pi[hd].translation - Pi[la].translation).length
 		dists = []
@@ -470,7 +540,15 @@ def steady(arm, name, cfg):
 
 	# 3. arm: on each frame the elbow swings, and the weapon rolls about its length, to where the wrist bends least,
 	# near the animator's elbow and the keyed roll; both are then smoothed over time
-	if cfg.get('path'):
+	if cfg.get('elbow') == 'animated':		# the clip's own elbow, frame by frame
+		mine = unwrap([swing_of(c, Vector(r[10:13])) for (S, c), r in zip(circles, raw)])
+	elif cfg.get('elbow'):		# keyed elbow sides
+		ek = cfg['elbow']
+		cols = [pchip([f for f, v in ek], [v[i] for f, v in ek], n) for i in range(3)]
+		# Each frame's swing is read off that frame's circle, whose zero turns with the shoulder-to-wrist line, so these
+		# angles are not smoothed over time: the keyed direction already is.
+		mine = unwrap([swing_of(c, c[0] + body_point(cols[0][t], cols[1][t], cols[2][t])) for t, (S, c) in enumerate(circles)])
+	elif cfg.get('path'):
 		mine = np.zeros(n)		# a designed path: near the side the idle bends the elbow to
 	else:
 		mine = gauss(unwrap([swing_of(c, Vector(r[10:13])) for (S, c), r in zip(circles, raw)])[:, None], [ELBOW_SIGMA] * n)[:, 0]
@@ -479,17 +557,21 @@ def steady(arm, name, cfg):
 		return Quaternion(axis, math.radians(psi)) @ hand_rots[t]
 	def cost(t, phi, psi):
 		S, c = circles[t]
-		bend = solve(Pi, side, S, c, phi, rolled(t, psi), grip)[1]
-		return bend * bend + ELBOW_KEEP * (phi - mine[t]) ** 2 + ROLL_KEEP * psi * psi
+		bend = solve(Pi, side, S, c, phi, rolled(t, psi), grip, body)[1]
+		return bend * bend + cfg.get('elbow_keep', ELBOW_KEEP) * (phi - mine[t]) ** 2 + ROLL_KEEP * psi * psi
 	chosen = []
+	swings = (0.0,) if cfg.get('elbow') else np.arange(-150.0, 151.0, 10.0)		# keyed elbows are followed exactly
+	fine = (0.0,) if cfg.get('elbow') else np.arange(-10.0, 11.0, 2.0)
 	for t in range(n):
 		best = min(((cost(t, mine[t] + phi, psi), mine[t] + phi, psi)
-			for phi in np.arange(-150.0, 151.0, 10.0) for psi in np.arange(-90.0, 91.0, 10.0)), key=lambda x: x[0])
+			for phi in swings for psi in np.arange(-90.0, 91.0, 10.0)), key=lambda x: x[0])
 		_, phi0, psi0 = best
 		best = min(((cost(t, phi0 + dp, psi0 + dr), phi0 + dp, psi0 + dr)
-			for dp in np.arange(-10.0, 11.0, 2.0) for dr in np.arange(-10.0, 11.0, 2.0)), key=lambda x: x[0])
+			for dp in fine for dr in np.arange(-10.0, 11.0, 2.0)), key=lambda x: x[0])
 		chosen.append((best[1], best[2]))
-	phis = gauss(unwrap([c[0] for c in chosen])[:, None], [ELBOW_SIGMA] * n)[:, 0]
+	phis = unwrap([c[0] for c in chosen])
+	if not cfg.get('elbow'):
+		phis = gauss(phis[:, None], [ELBOW_SIGMA] * n)[:, 0]
 	psis = gauss(np.array([c[1] for c in chosen])[:, None], [ELBOW_SIGMA] * n)[:, 0]
 	# at pinned ends: the pinned pose's own elbow, and the keyed roll (its weapon key gives the pose's turn)
 	for end, w in (('start', ws), ('end', we)):
@@ -511,7 +593,9 @@ def steady(arm, name, cfg):
 	for t, P in enumerate(frames):
 		S, c = circles[t]
 		new = {sh: shoulders[t]}
-		arm_new, bend = solve(Pi, side, S, c, chosen[t], hand_rots[t], grip)
+		arm_new, bend = solve(Pi, side, S, c, chosen[t], hand_rots[t], grip, body)
+		if DEBUG:
+			print('FP_STEADY_DEBUG f%02d elbow swing %+7.1f roll %+6.1f wrist bend %5.1f' % (t, chosen[t], psis[t], bend))
 		new.update(arm_new)
 		worst['miss'] = max(worst['miss'], (c[4] - targets[t]).length)
 		worst['bend'] = max(worst['bend'], bend)
@@ -570,7 +654,8 @@ def steady(arm, name, cfg):
 				key = ('pose.bones["%s"].rotation_quaternion' % b, i)
 				fc = fcs.get(key) or act.fcurve_ensure_for_datablock(arm, key[0], index=i, group_name=b)
 				write_curve(fc, [r[i] for r in qs])
-			if max(l.length for l in ls) > 1e-5 or ('pose.bones["%s"].location' % b, 0) in fcs:
+			# A connected bone (a fingertip) ignores its location channel: leave that channel as it is.
+			if not arm.data.bones[b].use_connect and (max(l.length for l in ls) > 1e-5 or ('pose.bones["%s"].location' % b, 0) in fcs):
 				for i in range(3):
 					key = ('pose.bones["%s"].location' % b, i)
 					fc = fcs.get(key) or act.fcurve_ensure_for_datablock(arm, key[0], index=i, group_name=b)
@@ -586,6 +671,10 @@ def steady(arm, name, cfg):
 def main():
 	args = parse_args()
 	arm = bpy.data.objects[ARMATURE]
+	# The poses are read by playing the frames, so the armature must be in Pose Position while this runs (the file may
+	# be saved in Rest Position); the setting is put back before saving.
+	pose_position = arm.data.pose_position
+	arm.data.pose_position = 'POSE'
 	todo = [s.strip() for s in args.only.split(',')] if args.only else list(STEADY)
 	for name in todo:
 		if name not in STEADY:
@@ -598,6 +687,7 @@ def main():
 	for name in todo:
 		print('FP_STEADY', steady(arm, name, STEADY[name]))
 	arm.animation_data.action = None
+	arm.data.pose_position = pose_position
 	if args.in_place:
 		bpy.ops.wm.save_mainfile()
 	else:
