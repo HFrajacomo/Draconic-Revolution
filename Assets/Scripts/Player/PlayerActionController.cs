@@ -89,7 +89,7 @@ public class PlayerActionController : MonoBehaviour {
 				if(this.cachedTime != -1f){
 					if(this.cachedTime >= this.hitWindowStart && this.cachedTime < this.attackExitTime && this.comboHit < this.currentStyle.GetComboHits()){
 						this.comboHit++;
-						this.restrictions.Add(PlayerActionRestriction.MOVEMENT);
+						AddAttackRestrictions();
 						this.animator.SetInteger("Attack_Combo", this.comboHit);
 						this.animatorFP.SetInteger("Attack_Combo", this.comboHit);
 						this.registeredAction.Remove(PlayerActionType.PRIMARY_ACTION);
@@ -102,7 +102,7 @@ public class PlayerActionController : MonoBehaviour {
 				this.animatorFP.SetInteger("Attack_Combo", this.comboHit);
 				AddToPlaylist($"Attack {this.comboHit}");
 				this.registeredAction.Remove(PlayerActionType.PRIMARY_ACTION);
-				this.restrictions.Add(PlayerActionRestriction.MOVEMENT);
+				AddAttackRestrictions();
 			}
 		}
 
@@ -687,11 +687,18 @@ public class PlayerActionController : MonoBehaviour {
 
 	private bool IsAttacking(){return this.comboHit > 0;}
 
-	// Single place where a combo is ended, so the MOVEMENT restriction it applies is always lifted
+	// The player can walk in any direction while attacking, but can't run nor jump until the combo ends
+	private void AddAttackRestrictions(){
+		this.restrictions.Add(PlayerActionRestriction.RUN);
+		this.restrictions.Add(PlayerActionRestriction.JUMP);
+	}
+
+	// Single place where a combo is ended, so the restrictions applied by AddAttackRestrictions are always lifted
 	private void CancelCombo(){
 		this.comboHit = 0;
 		this.registeredAction.Remove(PlayerActionType.PRIMARY_ACTION);
-		RemoveRestriction(PlayerActionRestriction.MOVEMENT);
+		RemoveRestriction(PlayerActionRestriction.RUN);
+		RemoveRestriction(PlayerActionRestriction.JUMP);
 		this.animator.SetInteger("Attack_Combo", this.comboHit);
 	}
 

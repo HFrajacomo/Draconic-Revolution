@@ -21,8 +21,9 @@ public class FreecamMovePreset : BaseMovePreset {
 
 	public override bool IsAirborne(MovementFlags flags){return false;}
 
-	public override float CalculateRunMomentumBoost(Transform transf, Vector3 playerDirection, float currentRunMomentum, float momentum, float movementAlignment){
-        if(MainControllerManager.shifting){
+	// Freecam is a debug camera, so action restrictions (flags.canRun) don't apply to it
+	public override float CalculateRunMomentumBoost(Transform transf, Vector3 playerDirection, float currentRunMomentum, float momentum, float movementAlignment, MovementFlags flags){
+        if(flags.isShifting){
             return Mathf.Clamp(currentRunMomentum + (movementAlignment * this.runMomentumGrowth * Time.deltaTime), 0, this.maxRunningMomentum);
         }
         
