@@ -46,6 +46,10 @@ public class ChunkLoader_Server : MonoBehaviour
 	// World Generation
 	public int worldSeed = -1; // 6 number integer
 
+	// Weather forced by the SetWeather command. Saved in the World Data File and sent to every player (WEATHEROVERRIDE)
+	[System.NonSerialized]
+	public WeatherOverride weatherOverride;
+
 	// Persistence
     [System.NonSerialized]
     public RegionFileHandler regionHandler;
@@ -179,6 +183,7 @@ public class ChunkLoader_Server : MonoBehaviour
         NetMessage weatherMessage = new NetMessage(NetCode.SENDNOISE);
         weatherMessage.SendNoise(GenerationSeed.weatherNoise, World.worldSeed);
         this.server.Send(weatherMessage.GetMessage(), weatherMessage.size, this.server.firstConnectedID);
+        this.server.SendWeatherOverride(this.server.firstConnectedID);
 
         this.INITIALIZEDWORLD = true;
         this.time.SetLock(false);

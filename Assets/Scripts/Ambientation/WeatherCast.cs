@@ -15,6 +15,8 @@ using UnityEngine;
 // Then it eases into the real noise for CLEAR_START_EASE_MINUTES.
 //
 // Everything derives from the synced World Seed, Weather Noise and time, so all players see the same weather.
+//
+// Forced weather: the SetWeather command makes the Server send a WeatherOverride, which pulls the noise towards the forced state (see ApplyOverride).
 */
 public class WeatherCast{
 	// Splines
@@ -111,6 +113,11 @@ public class WeatherCast{
 		{WeatherState.CLOUDY1, RAIN_STRENGTH_NONE},
 		{WeatherState.SUNNY, RAIN_STRENGTH_NONE}
 	};
+
+	// Weather forced by the Server (SetWeather command). Blended into the noise after the Clear Start
+	private WeatherOverride weatherOverride;
+	private WeatherOverride previousOverride; // A forced state replaced by another one, easing out under it
+	private long lastWeatherMinute = 0;
 
 	// Noise Values
 	private WeatherState weatherState;
@@ -234,10 +241,42 @@ public class WeatherCast{
 			this.fogFromRandomness = Mathf.Lerp(MIN_FOG_RANDOM, MAX_FOG_RANDOM, this.fogNoise);
 	}
 
-	// Sets calculation for Weather Noise. totalMinutes are the game minutes since day 0 at 00:00
-	public void SetWeatherNoise(int totalMinutes, uint days){
+	/*
+	Weather forced by the Server (WEATHEROVERRIDE). Replaces the previous one
+		When a different state replaces a forced one, the old one eases out under the new one, so the weather goes from the old forced state
+		to the new one instead of jumping back to the natural weather first. The same state (renewed, ended or moved by SetTime) just replaces it
+	*/
+	public void SetOverride(WeatherOverride weatherOverride){
+		if(this.weatherOverride.active && weatherOverride.active && this.weatherOverride.state != weatherOverride.state)
+			this.previousOverride = this.weatherOverride.EndingAt(this.lastWeatherMinute);
+		else if(!weatherOverride.active)
+			this.previousOverride = default(WeatherOverride);
+		else if(this.previousOverride.active && IsShiftOf(this.weatherOverride, weatherOverride))
+			this.previousOverride = this.previousOverride.Shifted(weatherOverride.startMinute - this.weatherOverride.startMinute);
+
+		this.weatherOverride = weatherOverride;
+	}
+
+	// Whether an override is the same one moved by a clock jump (SetTime)
+	private bool IsShiftOf(WeatherOverride current, WeatherOverride next){
+		long shift = next.startMinute - current.startMinute;
+
+		return current.active && current.state == next.state && shift != 0 && next.endMinute - current.endMinute == shift;
+	}
+
+	/*
+	Sets calculation for Weather Noise. totalMinutes are the game minutes since day 0 at 00:00
+	minuteFraction is how far into the current minute the client clock is (0 to 1), so a forced weather eases smoothly instead of once per minute
+	*/
+	public void SetWeatherNoise(int totalMinutes, uint days, float minuteFraction=0f){
 		this.weatherNoise = NoiseMaker.WeatherNoise(totalMinutes*GenerationSeed.weatherNoiseStep, days*GenerationSeed.weatherDayStep + World.worldSeed*GenerationSeed.weatherSeedStep);
 		this.weatherNoise = ApplyClearStart(this.weatherNoise, totalMinutes);
+		this.weatherNoise = ApplyOverride(this.weatherNoise, this.previousOverride, totalMinutes + minuteFraction);
+		this.weatherNoise = ApplyOverride(this.weatherNoise, this.weatherOverride, totalMinutes + minuteFraction);
+		this.lastWeatherMinute = totalMinutes;
+
+		if(this.previousOverride.active && this.previousOverride.IsExpired(totalMinutes))
+			this.previousOverride = default(WeatherOverride);
 
 		WeatherState state = GetCurrentWeather(this.weatherNoise);
 		this.weatherState = state;
@@ -275,6 +314,26 @@ public class WeatherCast{
 		float clearNoise = Mathf.Lerp(CLEAR_START_MIN_NOISE, 1f, (noise+1f)/2f);
 
 		return Mathf.Lerp(clearNoise, noise, Mathf.SmoothStep(0f, 1f, (float)easeMinutes/CLEAR_START_EASE_MINUTES));
+	}
+
+	// Pulls the noise towards the middle of the forced state's range, so the states in between are passed through while it eases in and out
+	private float ApplyOverride(float noise, WeatherOverride forced, double minute){
+		float weight = forced.GetWeight(minute);
+
+		if(weight <= 0f)
+			return noise;
+
+		return Mathf.Lerp(noise, GetStateNoise(forced.state), weight);
+	}
+
+	// Middle of the noise range of a state in the spline (a state in lerpY[i] covers lerpX[i] to lerpX[i+1])
+	private float GetStateNoise(WeatherState state){
+		for(int i=0; i < this.lerpY.Length; i++){
+			if(this.lerpY[i] == state)
+				return (this.lerpX[i] + this.lerpX[i+1]) * 0.5f;
+		}
+
+		return this.weatherNoise;
 	}
 
 	// Picks the rain windows to sample and crossfades them around each window boundary

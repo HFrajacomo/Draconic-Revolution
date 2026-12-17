@@ -10,7 +10,7 @@ We already defined a chunk as a 16x16 area that encompases all blocks in the Y a
 
 ![](../RepoImages/RegionFile.png)
 
-The first 20 bytes of every entry is a Header for a given chunk: `[Biome 1][Last Saved Time 7][BlockSize 4][HPSize 4][StateSize 4]`, which are the chunk biome, the last in-game time it was saved and the sizes of the actual variable data inside the body (`RegionFileHandler.ReadChunkDataSizes`). The image above still shows an older header, which had a pre-generation flag. Chunks are only saved once they're fully generated, so it's gone.
+The first 20 bytes of every entry is a Header for a given chunk: `[Biome 1][Last Saved Time 7][BlockSize 4][HPSize 4][StateSize 4]`, which are the chunk biome, the last simulation time it was saved (the in-game time minus every `SetTime` jump, see [World Data File](#world-data-file)) and the sizes of the actual variable data inside the body (`RegionFileHandler.ReadChunkDataSizes`). The image above still shows an older header, which had a pre-generation flag. Chunks are only saved once they're fully generated, so it's gone.
 
 As you can see, Chunk coordinates is not part of the data saved. So how will someone be able to load a specific chunk whenever the game needs it to? Simple, you don't. Not yet, I mean. Consider that we did add the chunk coordinates to the header of every chunk. To find the chunk you were looking for, you would have to read every header of the file, until you find the coordinates you were looking for. That's simply **way too slow!**
 
@@ -89,11 +89,14 @@ Index files of Regions are read and written in batches, so a Region can have any
 
 ## World Data File
 
-Every world has a **World Data File (world.wdat)** with its seed, the in-game time and the **world spawn**:
+Every world has a **World Data File (world.wdat)** with its seed, the in-game time, the **world spawn**, the forced weather and the clock shift:
 
-`[Seed 4][Day 4][Hour 1][Minute 1][Tick 1][HasSpawn 1][SpawnX 4][SpawnZ 4]`
+`[Seed 4][Day 4][Hour 1][Minute 1][Tick 1][HasSpawn 1][SpawnX 4][SpawnZ 4][HasWeather 1][WeatherState 1][WeatherStart 8][WeatherEnd 8][ClockShift 8]`
 
-Worlds created by the menu (`CreateWorldFile`) and worlds saved before the world spawn existed only have the seed and the time, and get the rest the next time the file is saved.
+Worlds created by the menu (`CreateWorldFile`) only have the seed and the time. Older files may end after the time or after the spawn. Missing blocks are read only when present, keep their defaults (no spawn, no forced weather, a clock shift of 0) and are written the next time the file is saved.
+
+- **Forced weather**: the `WeatherOverride` of the `SetWeather` command, with its start and end in absolute world minutes. Expired ones are saved as no forced weather.
+- **Clock shift**: the sum of every `SetTime` jump, in ticks (`TimeOfDay.clockShiftTicks`). The clock minus the shift is the simulation time, which never jumps. Block updates and the **Last Saved Time** of chunk headers use it, so a `SetTime` never fast-forwards nor rewinds them. See [Admin Console](Admin_Console.md#settime).
 
 The world spawn is the Surface voxel column where players spawn the first time they join the world. It's found by the `SpawnFinder` when the first new player joins: the closest column to the world origin, within `SPAWN_SEARCH_RADIUS` blocks, whose top is solid ground. Air and voxels that don't add to the collider (grass, flowers, leaves) are skipped, a liquid rejects the column and the first voxel that adds to the collider is its ground. Chunks that weren't generated are only generated for the search if their predicted terrain (`WorldGenerator.PredictSurfaceHeightMap`) has dry land, or if their biomes can freeze the sea (`WorldGenerator.CanCoverSea`), so oceans aren't generated just to be checked.
 

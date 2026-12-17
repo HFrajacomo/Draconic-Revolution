@@ -10,6 +10,7 @@ using TMPro;
 
 /*
 Admin Console: an overlay with the logs of the game (see ConsoleLog) and a command line (see ConsoleCommands)
+	While typing, a box above the command line suggests commands and parameter values with their syntax. Tab accepts the selected one, Up/Down change it
 	Only opens in Debug Mode. Opened by typing ' (the character, so it works in any keyboard layout) and closed with ESC
 	Created once at boot and kept between scenes. It has its own Canvas, built from code, so the HUD toggle (F1) never hides it
 
@@ -38,6 +39,10 @@ public class AdminConsole : MonoBehaviour {
 	private static readonly float SCROLLBAR_WIDTH = 10f;
 	private static readonly float SCROLL_SENSITIVITY = 30f;
 	private static readonly float BOTTOM_THRESHOLD = 0.001f;
+	private static readonly int MAX_SUGGESTION_ROWS = 8;
+	private static readonly float SUGGESTION_ROW_HEIGHT = 26f;
+	private static readonly float SUGGESTION_PADDING = 4f;
+	private static readonly float SUGGESTION_GAP = 2f;
 	private static readonly Vector2 SCREEN_MIN = new Vector2(0.1f, 0.1f); // The console takes 80% of the screen in both axes
 	private static readonly Vector2 SCREEN_MAX = new Vector2(0.9f, 0.9f);
 	private static readonly Vector2 REFERENCE_RESOLUTION = new Vector2(1920f, 1080f);
@@ -61,6 +66,8 @@ public class AdminConsole : MonoBehaviour {
 	private static readonly Color ERROR_COLOR = new Color32(0xFF, 0x5A, 0x5A, 0xFF);
 	private static readonly Color STACK_TRACE_COLOR = new Color32(0xB8, 0x48, 0x48, 0xFF);
 	private static readonly Color COMMAND_COLOR = new Color32(0x8C, 0xB4, 0xFF, 0xFF);
+	private static readonly Color SUGGESTION_BACKGROUND_COLOR = new Color(0.08f, 0.08f, 0.1f, 0.95f);
+	private static readonly Color SUGGESTION_SELECTED_COLOR = new Color(1f, 1f, 1f, 0.12f);
 
 	// UI
 	private GameObject root;
@@ -70,6 +77,10 @@ public class AdminConsole : MonoBehaviour {
 	private TMP_InputField inputField;
 	private TMP_FontAsset font;
 	private Queue<TextMeshProUGUI> rows = new Queue<TextMeshProUGUI>(); // From the oldest to the newest, same order as the children of content
+	private RectTransform suggestionBox;
+	private RectTransform[] suggestionRows;
+	private Image[] suggestionBackgrounds;
+	private TextMeshProUGUI[] suggestionTexts;
 
 	// Entries shown
 	private long lastSequence = 0;
@@ -84,6 +95,12 @@ public class AdminConsole : MonoBehaviour {
 	private int openFrame = -1;
 	private List<string> history = new List<string>();
 	private int historyIndex = -1; // -1 when not browsing the history
+	private string recalledLine = null; // Line taken from the history, while it isn't edited. Up/Down keep browsing the history on it
+
+	// Suggestions
+	private List<ConsoleSuggestion> suggestions = new List<ConsoleSuggestion>();
+	private int selectedSuggestion = -1; // -1 when no row can be selected
+	private int firstVisibleSuggestion = 0;
 
 	// State restored when closing
 	private List<PlayerInput> disabledInputs = new List<PlayerInput>();
@@ -156,12 +173,12 @@ public class AdminConsole : MonoBehaviour {
 		KeepFocus();
 	}
 
-	// Runs after the input field handled the keys of the frame, so its caret doesn't overwrite the history's
+	// Runs after the input field handled the keys of the frame, so its caret doesn't overwrite the history's or the completion's
 	void LateUpdate(){
 		if(!AdminConsole.isOpen)
 			return;
 
-		UpdateHistory();
+		UpdateKeys();
 
 		if(this.layoutDirty || this.scrollToBottom){
 			LayoutRebuilder.ForceRebuildLayoutImmediate(this.content);
@@ -244,8 +261,10 @@ public class AdminConsole : MonoBehaviour {
 		this.root.SetActive(true);
 		this.inputField.text = "";
 		this.historyIndex = -1;
+		this.recalledLine = null;
 		this.scrollToBottom = true;
 
+		RefreshSuggestions("");
 		SyncEntries();
 		KeepFocus();
 
@@ -314,9 +333,11 @@ public class AdminConsole : MonoBehaviour {
 	Command line
 	*/
 
-	// The ' that opened the console is not typed in it
+	// The ' that opened the console is not typed in it. Tab completes instead of typing
 	private char ValidateInput(string text, int charIndex, char addedChar){
 		if(addedChar == OPEN_CHARACTER && Time.frameCount <= this.openFrame + 1)
+			return '\0';
+		if(addedChar == '\t')
 			return '\0';
 
 		return addedChar;
@@ -327,10 +348,10 @@ public class AdminConsole : MonoBehaviour {
 			return;
 
 		string line = text.Trim();
-		ConsoleCommandResult result;
 
 		this.inputField.text = "";
 		this.historyIndex = -1;
+		this.recalledLine = null;
 
 		if(line.Length == 0)
 			return;
@@ -338,10 +359,8 @@ public class AdminConsole : MonoBehaviour {
 		AddToHistory(line);
 		ConsoleLog.AddConsole(ConsoleEntryType.COMMAND, line);
 
-		result = ConsoleCommands.Execute(line);
-
-		if(!string.IsNullOrEmpty(result.message))
-			ConsoleLog.AddConsole(result.success ? ConsoleEntryType.COMMAND_OUTPUT : ConsoleEntryType.COMMAND_ERROR, result.message);
+		// Server commands answer later, through CONSOLERESULT
+		ConsoleCommands.ShowResult(ConsoleCommands.Execute(line));
 
 		this.scrollToBottom = true;
 		SyncEntries();
@@ -357,35 +376,150 @@ public class AdminConsole : MonoBehaviour {
 			this.history.RemoveAt(0);
 	}
 
-	// Up goes to older commands, Down to newer ones and then back to an empty line
-	private void UpdateHistory(){
-		if(this.keyboard == null || this.history.Count == 0)
+	/*
+	Tab accepts the selected suggestion
+	Up/Down change the selected suggestion while there is one. On an empty line, or a line taken from the history, they browse the history
+	*/
+	private void UpdateKeys(){
+		if(this.keyboard == null)
 			return;
 
-		if(this.keyboard.upArrowKey.wasPressedThisFrame){
+		if(this.keyboard.tabKey.wasPressedThisFrame){
+			AcceptSuggestion();
+			return;
+		}
+
+		bool up = this.keyboard.upArrowKey.wasPressedThisFrame;
+		bool down = this.keyboard.downArrowKey.wasPressedThisFrame;
+
+		if(!up && !down)
+			return;
+
+		if(this.selectedSuggestion >= 0 && this.recalledLine == null){
+			MoveSuggestion(up ? -1 : 1);
+			this.inputField.MoveTextEnd(false); // The input field moved its caret with the arrow
+		}
+		else{
+			UpdateHistory(up);
+		}
+	}
+
+	// Up goes to older commands, Down to newer ones and then back to an empty line
+	private void UpdateHistory(bool up){
+		if(this.history.Count == 0)
+			return;
+
+		if(up){
 			if(this.historyIndex < 0)
 				this.historyIndex = this.history.Count - 1;
 			else if(this.historyIndex > 0)
 				this.historyIndex--;
 
-			SetInputText(this.history[this.historyIndex]);
+			RecallLine(this.history[this.historyIndex]);
 		}
-		else if(this.keyboard.downArrowKey.wasPressedThisFrame && this.historyIndex >= 0){
+		else if(this.historyIndex >= 0){
 			this.historyIndex++;
 
 			if(this.historyIndex >= this.history.Count){
 				this.historyIndex = -1;
-				SetInputText("");
+				RecallLine("");
 			}
 			else{
-				SetInputText(this.history[this.historyIndex]);
+				RecallLine(this.history[this.historyIndex]);
 			}
 		}
+	}
+
+	private void RecallLine(string line){
+		this.recalledLine = line;
+		SetInputText(line);
 	}
 
 	private void SetInputText(string text){
 		this.inputField.text = text;
 		this.inputField.MoveTextEnd(false);
+	}
+
+	/*
+	=========================================================================
+	Suggestions
+	*/
+
+	// Recomputed only when the text changes
+	private void RefreshSuggestions(string text){
+		if(text != this.recalledLine)
+			this.recalledLine = null;
+
+		ConsoleCommands.GetSuggestions(text, this.suggestions);
+		this.selectedSuggestion = FindSelectableSuggestion(-1, 1);
+		this.firstVisibleSuggestion = 0;
+
+		DrawSuggestions();
+	}
+
+	private void AcceptSuggestion(){
+		if(this.selectedSuggestion < 0)
+			return;
+
+		SetInputText(ConsoleCommands.Complete(this.inputField.text, this.suggestions[this.selectedSuggestion]));
+	}
+
+	private void MoveSuggestion(int step){
+		this.selectedSuggestion = FindSelectableSuggestion(this.selectedSuggestion, step);
+		DrawSuggestions();
+	}
+
+	// The next row that can be selected after start, going around the list. -1 when there is none
+	private int FindSelectableSuggestion(int start, int step){
+		int count = this.suggestions.Count;
+		int index;
+
+		for(int i=1; i <= count; i++){
+			index = ((start + step*i) % count + count) % count;
+
+			if(this.suggestions[index].IsSelectable())
+				return index;
+		}
+
+		return -1;
+	}
+
+	// Shows at most MAX_SUGGESTION_ROWS rows, scrolled so the selected one is visible
+	private void DrawSuggestions(){
+		int count = this.suggestions.Count;
+		int visible = Mathf.Min(count, MAX_SUGGESTION_ROWS);
+		int index;
+
+		if(visible == 0){
+			this.suggestionBox.gameObject.SetActive(false);
+			return;
+		}
+
+		if(this.selectedSuggestion >= 0){
+			if(this.selectedSuggestion < this.firstVisibleSuggestion)
+				this.firstVisibleSuggestion = this.selectedSuggestion;
+			else if(this.selectedSuggestion >= this.firstVisibleSuggestion + MAX_SUGGESTION_ROWS)
+				this.firstVisibleSuggestion = this.selectedSuggestion - MAX_SUGGESTION_ROWS + 1;
+		}
+
+		this.firstVisibleSuggestion = Mathf.Clamp(this.firstVisibleSuggestion, 0, count - visible);
+
+		for(int i=0; i < MAX_SUGGESTION_ROWS; i++){
+			if(i >= visible){
+				this.suggestionRows[i].gameObject.SetActive(false);
+				continue;
+			}
+
+			index = this.firstVisibleSuggestion + i;
+			this.suggestionRows[i].gameObject.SetActive(true);
+			this.suggestionTexts[i].text = this.suggestions[index].display;
+			this.suggestionBackgrounds[i].color = (index == this.selectedSuggestion) ? SUGGESTION_SELECTED_COLOR : Color.clear;
+		}
+
+		Vector2 offsetMax = this.suggestionBox.offsetMax;
+		offsetMax.y = this.suggestionBox.offsetMin.y + visible*SUGGESTION_ROW_HEIGHT + 2f*SUGGESTION_PADDING;
+		this.suggestionBox.offsetMax = offsetMax;
+		this.suggestionBox.gameObject.SetActive(true);
 	}
 
 	/*
@@ -541,6 +675,7 @@ public class AdminConsole : MonoBehaviour {
 
 		BuildOutput(panel);
 		BuildInput(panel);
+		BuildSuggestions(panel); // Drawn over the output
 	}
 
 	private void BuildOutput(RectTransform panel){
@@ -636,6 +771,39 @@ public class AdminConsole : MonoBehaviour {
 		this.inputField.navigation = GetNoNavigation();
 		this.inputField.onValidateInput = ValidateInput;
 		this.inputField.onSubmit.AddListener(Submit);
+		this.inputField.onValueChanged.AddListener(RefreshSuggestions);
+	}
+
+	// A box over the bottom of the output, right above the command line. Its height follows the number of rows. It never blocks the mouse
+	private void BuildSuggestions(RectTransform panel){
+		float bottom = PADDING + INPUT_HEIGHT + SUGGESTION_GAP;
+
+		this.suggestionBox = CreateRect("Suggestions", panel);
+		SetRect(this.suggestionBox, Vector2.zero, new Vector2(1f, 0f), new Vector2(PADDING, bottom), new Vector2(-PADDING, bottom));
+		CreateImage(this.suggestionBox, SUGGESTION_BACKGROUND_COLOR).raycastTarget = false;
+
+		this.suggestionRows = new RectTransform[MAX_SUGGESTION_ROWS];
+		this.suggestionBackgrounds = new Image[MAX_SUGGESTION_ROWS];
+		this.suggestionTexts = new TextMeshProUGUI[MAX_SUGGESTION_ROWS];
+
+		for(int i=0; i < MAX_SUGGESTION_ROWS; i++){
+			RectTransform row = CreateRect("Suggestion", this.suggestionBox);
+			SetRect(row, new Vector2(0f, 1f), Vector2.one, new Vector2(SUGGESTION_PADDING, -(SUGGESTION_PADDING + (i+1)*SUGGESTION_ROW_HEIGHT)), new Vector2(-SUGGESTION_PADDING, -(SUGGESTION_PADDING + i*SUGGESTION_ROW_HEIGHT)));
+
+			this.suggestionRows[i] = row;
+			this.suggestionBackgrounds[i] = CreateImage(row, Color.clear);
+			this.suggestionBackgrounds[i].raycastTarget = false;
+
+			// Rich text is safe here: rows only show command definitions, never typed text or logs
+			TextMeshProUGUI text = CreateText("Text", row, INPUT_TEXT_COLOR);
+			SetRect(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(INPUT_TEXT_MARGIN, 0f), new Vector2(-INPUT_TEXT_MARGIN, 0f));
+			text.alignment = TextAlignmentOptions.MidlineLeft;
+			text.richText = true;
+			text.overflowMode = TextOverflowModes.Ellipsis;
+			this.suggestionTexts[i] = text;
+		}
+
+		this.suggestionBox.gameObject.SetActive(false);
 	}
 
 	private RectTransform CreateRect(string name, Transform parent){

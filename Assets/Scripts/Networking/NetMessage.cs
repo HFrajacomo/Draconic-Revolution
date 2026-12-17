@@ -775,6 +775,32 @@ public struct NetMessage
 		return written;
 	}
 
+	// Client sending a Server command typed in the Admin Console
+	// {CODE}[Line String16]
+	public void SendConsoleCommand(string line){
+		Reset();
+		this.size = 1 + NetDecoder.WriteString16(line, NetMessage.buffer, 1);
+	}
+
+	// Server answering a ConsoleCommand
+	// {CODE}[Success 1][Message String16]
+	public void SendConsoleResult(bool success, string message){
+		Reset();
+		NetDecoder.WriteByte((byte)(success ? 1 : 0), NetMessage.buffer, 1);
+		this.size = 2 + NetDecoder.WriteString16(message, NetMessage.buffer, 2);
+	}
+
+	// Server sending the weather forced by the SetWeather command (Active 0 when there is none)
+	// {CODE}[Active 1][State 1][StartMinute 8][EndMinute 8]
+	public void SendWeatherOverride(WeatherOverride weatherOverride){
+		Reset();
+		NetDecoder.WriteByte((byte)(weatherOverride.active ? 1 : 0), NetMessage.buffer, 1);
+		NetDecoder.WriteByte((byte)weatherOverride.state, NetMessage.buffer, 2);
+		NetDecoder.WriteLong(weatherOverride.startMinute, NetMessage.buffer, 3);
+		NetDecoder.WriteLong(weatherOverride.endMinute, NetMessage.buffer, 11);
+		this.size = 19;
+	}
+
 	// A UTF-16 char never takes more than 3 bytes in UTF-8
 	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
 		int messageLength = entry.message == null ? 0 : entry.message.Length;
@@ -841,7 +867,10 @@ public enum NetCode : byte{
 	CONTAINERRESULT,
 	CONTAINERCLOSE,
 	REQUESTSERVERLOGS, // Singleplayer Client in Debug Mode asking for the Server logs (Admin Console)
-	SERVERLOG
+	SERVERLOG,
+	CONSOLECOMMAND, // Server command typed in the Admin Console
+	CONSOLERESULT,
+	WEATHEROVERRIDE // Weather forced by the SetWeather command
 }
 
 public enum NetBroadcast{

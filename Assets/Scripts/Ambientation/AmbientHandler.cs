@@ -130,6 +130,9 @@ public class AmbientHandler : MonoBehaviour
     private static readonly float LIGHT_VOLUMETRIC_FADE_SPEED = 0.5f;
 
     void OnDestroy(){
+        if(this.timer != null)
+            this.timer.onTimeJump -= RefreshAfterTimeJump;
+
         if(this.skyDiagnostics != null)
             this.skyDiagnostics.Dispose();
         this.skyDiagnostics = null;
@@ -205,7 +208,7 @@ public class AmbientHandler : MonoBehaviour
         this.moonDirectionalLight.color = currentPreset.GetMoonColor(0) * this.moonColorTint;
 
         this.weatherCast.SetFogNoise(this.timer.ToSeconds()*TimeOfDay.ticksForMinute, this.timer.days);
-        this.weatherCast.SetWeatherNoise((int)((this.timer.days*1440) + this.timer.ToSeconds()), this.timer.days);
+        this.weatherCast.SetWeatherNoise((int)((this.timer.days*1440) + this.timer.ToSeconds()), this.timer.days, GetMinuteFraction((int)this.timer.GetFakeTicks()));
 
         this.windHandler.InitRain(this.weatherCast.IsRaining());
 
@@ -216,6 +219,52 @@ public class AmbientHandler : MonoBehaviour
         this.sunRotationCommit = SUN_ROTATION_COMMITS - 1;
         CommitSky();
         this.skyCommitTimer = SKY_COMMIT_INTERVAL;
+
+        this.timer.onTimeJump += RefreshAfterTimeJump;
+    }
+
+    /*
+    The clock jumped (SetTime command): everything driven by the time of day is brought to the new time in this frame, instead of over the next ticks and
+    Sky Commits. The world is as wet as the weather of the new time, since the clock skipped over the rain transition. The wind glides by itself (see GlobalWindHandler)
+    */
+    private void RefreshAfterTimeJump(){
+        int time = this.timer.ToSeconds();
+        uint days = this.timer.days;
+        int savedTick = this.currentTick;
+        float step = (float)this.updateTimer/FRAMES_TO_CHANGE;
+        bool isSurface = this.currentPreset.IsSurface();
+
+        this.delta = 0f;
+        this.lastTime = time;
+
+        this.weatherCast.SetFogNoise((int)((days*TimeOfDay.ticksForMinute*1440) + time*TimeOfDay.ticksForMinute), days);
+        this.weatherCast.SetWeatherNoise((int)((days*1440) + time), days);
+        this.windHandler.InitRain(this.weatherCast.IsRaining());
+
+        // Every phase that Update spreads over the tick modulo (see SetStats, LerpStatus and ApplyWeatherChanges)
+        for(int phase=0; phase < 6; phase++){
+            this.currentTick = phase;
+
+            if(this.isTransitioning)
+                LerpStatus(time);
+            else
+                SetStats(time);
+
+            ApplyWeatherChanges(step, time, phase, days, isSurface, this.isTransitioning);
+        }
+
+        this.currentTick = savedTick;
+        this.lastTick = savedTick;
+
+        // Also turns the sun and the moon
+        this.sunRotationCommit = SUN_ROTATION_COMMITS - 1;
+        CommitSky();
+        this.skyCommitTimer = SKY_COMMIT_INTERVAL;
+    }
+
+    // How far into the current minute the client clock is, from the ticks of TimeOfDay
+    private float GetMinuteFraction(int tick){
+        return Mathf.Clamp01((float)tick / TimeOfDay.ticksForMinute);
     }
 
     void Update(){
@@ -302,7 +351,7 @@ public class AmbientHandler : MonoBehaviour
         // Sampling the Weather Noise
         if(currentTick % 6 == 0){
             weatherCast.SetFogNoise((int)((days*TimeOfDay.ticksForMinute*1440) + (time*TimeOfDay.ticksForMinute+currentTick)), days);
-            weatherCast.SetWeatherNoise((int)((days*1440) + time), days);
+            weatherCast.SetWeatherNoise((int)((days*1440) + time), days, GetMinuteFraction(currentTick));
         }
 
         // Fog Shape and Density & Rain

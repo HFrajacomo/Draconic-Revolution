@@ -65,12 +65,15 @@ public class RegionFileHandler{
 	private static readonly int HEADER_SIZES_OFFSET = 8; // Position of the compressed data sizes in the header
 	public static int chunkSize = Chunk.chunkWidth * Chunk.chunkWidth * Chunk.chunkDepth * 8; // Size in bytes of Chunk payload
 	public static int pdatEntrySize = 32;
+	private static readonly int WEATHER_BLOCK_SIZE = 18; // HASWEATHER, WEATHERSTATE, WEATHERSTART and WEATHEREND of the World Data File
 
 	// Cache
 	private byte[] byteArray = new byte[1];
 	private byte[] intArray = new byte[4];
 	private byte[] timeArray = new byte[7];
 	private byte[] spawnArray = new byte[9];
+	private byte[] weatherArray = new byte[WEATHER_BLOCK_SIZE];
+	private byte[] longArray = new byte[8];
 	private byte[] indexArray = new byte[16];
 	private byte[] headerBuffer = new byte[RegionFileHandler.chunkHeaderSize];
 	private byte[] nameBuffer = new byte[256];
@@ -164,7 +167,12 @@ public class RegionFileHandler{
 	HASSPAWN(1): 1 if the world spawn was already found
 	SPAWNX(4): int, world X of the world spawn column
 	SPAWNZ(4): int, world Z of the world spawn column
-	Worlds created before the spawn existed (and by CreateWorldFile) only have SEED and TIME
+	HASWEATHER(1): 1 if a weather is forced (SetWeather, see WeatherOverride)
+	WEATHERSTATE(1): the forced WeatherState
+	WEATHERSTART(8): long, world minute the forced weather started
+	WEATHEREND(8): long, world minute the forced weather ends
+	CLOCKSHIFT(8): long, sum of every clock jump in ticks (see TimeOfDay.clockShiftTicks)
+	Worlds created before the spawn existed (and by CreateWorldFile) only have SEED and TIME. Blocks missing at the end of older files keep their defaults
 	*/
 	public void SaveWorld(){
 		intArray[0] = (byte)(this.seed >> 24);
@@ -184,6 +192,20 @@ public class RegionFileHandler{
 		WriteInt(spawnArray, 5, this.worldSpawn.y);
 
 		this.worldFile.Write(spawnArray, 0, 9);
+
+		// A forced weather that already eased out is forgotten
+		if(this.cl.weatherOverride.IsExpired(globalTime.GetWorldMinute()))
+			this.cl.weatherOverride = default(WeatherOverride);
+
+		weatherArray[0] = (byte)(this.cl.weatherOverride.active ? 1 : 0);
+		weatherArray[1] = (byte)this.cl.weatherOverride.state;
+		NetDecoder.WriteLong(this.cl.weatherOverride.startMinute, weatherArray, 2);
+		NetDecoder.WriteLong(this.cl.weatherOverride.endMinute, weatherArray, 10);
+
+		this.worldFile.Write(weatherArray, 0, WEATHER_BLOCK_SIZE);
+
+		NetDecoder.WriteLong(globalTime.GetClockShift(), longArray, 0);
+		this.worldFile.Write(longArray, 0, 8);
 	}
 
 	// Loads data from WDAT file
@@ -215,6 +237,18 @@ public class RegionFileHandler{
 
 			this.hasWorldSpawn = spawnArray[0] == 1;
 			this.worldSpawn = new int2(ReadInt(spawnArray, 1), ReadInt(spawnArray, 5));
+		}
+
+		if(this.worldFile.Length - this.worldFile.Position >= WEATHER_BLOCK_SIZE){
+			this.worldFile.Read(weatherArray, 0, WEATHER_BLOCK_SIZE);
+
+			if(weatherArray[0] == 1)
+				this.cl.weatherOverride = new WeatherOverride((WeatherState)weatherArray[1], NetDecoder.ReadLong(weatherArray, 2), NetDecoder.ReadLong(weatherArray, 10));
+		}
+
+		if(this.worldFile.Length - this.worldFile.Position >= 8){
+			this.worldFile.Read(longArray, 0, 8);
+			globalTime.SetClockShift(NetDecoder.ReadLong(longArray, 0));
 		}
 	}
 
@@ -641,8 +675,9 @@ public class RegionFileHandler{
 	}
 
 	// Writes Chunk Header to headerBuffer
+	// The time of a chunk header is the simulation time, so the age of an unloaded chunk ignores clock jumps (see TimeOfDay.SimulationHeader)
 	private void InitializeHeader(Chunk c, int blockSize, int hpSize, int stateSize){
-		timeArray = globalTime.TimeHeader();
+		globalTime.SimulationHeader(timeArray);
 
 		headerBuffer[0] = c.biome;
 

@@ -309,6 +309,12 @@ public class Client
 			case NetCode.SERVERLOG:
 				ServerLog(data, length);
 				break;
+			case NetCode.CONSOLERESULT:
+				ConsoleResult(data);
+				break;
+			case NetCode.WEATHEROVERRIDE:
+				ReceiveWeatherOverride(data);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -1077,6 +1083,25 @@ public class Client
 
 			ConsoleLog.AddRemote(type, message, stackTrace, msOfDay, repeat);
 		}
+	}
+
+	// Answer of a Server command typed in the Admin Console
+	private void ConsoleResult(byte[] data){
+		int bytesRead;
+		bool success = data[1] == 1;
+		string message = NetDecoder.ReadString16(data, 2, out bytesRead);
+
+		ConsoleCommands.ShowResult(ConsoleCommandResult.FromServer(success, message));
+	}
+
+	// Weather forced by the SetWeather command, blended into the natural weather by the WeatherCast. Named apart from the WeatherOverride type it builds
+	private void ReceiveWeatherOverride(byte[] data){
+		WeatherOverride weatherOverride = default(WeatherOverride);
+
+		if(data[1] == 1)
+			weatherOverride = new WeatherOverride((WeatherState)data[2], NetDecoder.ReadLong(data, 3), NetDecoder.ReadLong(data, 11));
+
+		this.cl.ambientHandler.weatherCast.SetOverride(weatherOverride);
 	}
 
 	/* ================================================================================ */
