@@ -54,6 +54,15 @@ When placed, the block points up if the player is looking at least `uprightPitch
 
 The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Leaves use the first bit the same way: on, they opt out of tree felling and leaf decay (leaves placed by a player, and the leaves of bushes). Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.
 
+## Natural Rotation (Optional)
+
+A big flat area of one block shows its top texture repeating on every voxel. To hide that, set `"naturallyRotated": true` in the block's JSON. The top face of each voxel is then turned by 0, 90, 180 or 270 degrees, picked from its world X and Z. Sides and bottom don't change.
+
+- Only for blocks with `"shaderIndex": 0` (OPAQUE) and without `needsRotation`. On any other block, the flag is ignored with an error in the console.
+- The turn doesn't depend on the World Seed: the same X and Z look the same in every world. Every block of a vertical column turns the same way.
+- Use it only for top textures with no direction, like grass, sand, dirt or natural stone. Textures with a pattern that must line up, like bricks, tiles or planks, would point every way.
+- Item icons, held and dropped blocks and damage cracks aren't turned.
+
 ## Custom Hitbox (Optional)
 
 By default, a block is hit by the player's aim (breaking, placing, interacting) as a full 1x1x1 block. **A block without `"hitbox"` in its JSON is always a full block.**

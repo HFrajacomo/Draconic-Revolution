@@ -26,6 +26,7 @@ public static class BlockEncyclopediaECS {
 	public static NativeArray<Vector3> hitboxScaling;
 	public static NativeArray<bool> blockNeedRotation;
 	public static NativeArray<bool> objectNeedRotation;
+	public static NativeArray<bool> blockNaturallyRotated; // Only set on valid blocks (see VoxelLoader.InitBlockEncyclopediaECS)
 	public static NativeArray<bool> blockWashable;
 	public static NativeArray<bool> objectWashable;
 	public static NativeArray<bool> blockAffectLight;
@@ -66,6 +67,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.hitboxScaling = new NativeArray<Vector3>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);		
 		BlockEncyclopediaECS.blockNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectNeedRotation = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
+		BlockEncyclopediaECS.blockNaturallyRotated = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
 		BlockEncyclopediaECS.objectWashable = new NativeArray<bool>(VoxelLoader.GetAmountOfObjects(), Allocator.Persistent);
 		BlockEncyclopediaECS.blockLuminosity = new NativeArray<byte>(VoxelLoader.GetAmountOfBlocks(), Allocator.Persistent);
@@ -99,6 +101,7 @@ public static class BlockEncyclopediaECS {
 		BlockEncyclopediaECS.hitboxScaling.Dispose();
 		BlockEncyclopediaECS.blockNeedRotation.Dispose();
 		BlockEncyclopediaECS.objectNeedRotation.Dispose();
+		BlockEncyclopediaECS.blockNaturallyRotated.Dispose();
 		BlockEncyclopediaECS.blockWashable.Dispose();
 		BlockEncyclopediaECS.objectWashable.Dispose();
 		BlockEncyclopediaECS.blockLuminosity.Dispose();

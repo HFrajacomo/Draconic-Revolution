@@ -239,6 +239,7 @@ public class ChunkBuildSlot{
 			state = this.state,
 			blockTiles = BlockEncyclopediaECS.blockTiles,
 			blockNeedRotation = BlockEncyclopediaECS.blockNeedRotation,
+			blockNaturallyRotated = BlockEncyclopediaECS.blockNaturallyRotated,
 
 			loadAssetList = this.loadAssetList,
 			assetCoordinates = this.assetCoordinates,

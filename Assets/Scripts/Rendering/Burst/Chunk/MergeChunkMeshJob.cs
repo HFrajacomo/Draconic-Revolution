@@ -23,6 +23,8 @@ public struct MergeChunkMeshJob : IJob{
 	public NativeArray<int3> blockTiles;
 	[ReadOnly]
 	public NativeArray<bool> blockNeedRotation;
+	[ReadOnly]
+	public NativeArray<bool> blockNaturallyRotated;
 
 	// Objects
 	public NativeList<int3> loadAssetList;
@@ -120,6 +122,7 @@ public struct MergeChunkMeshJob : IJob{
 		ShaderIndex renderThread = (ShaderIndex)record.material;
 		Vector3 position = new Vector3(x, y+(pos.y*Chunk.chunkDepth), z);
 		bool turned = false;
+		int naturalTurn = 0;
 
 		if(renderThread == ShaderIndex.WATER || renderThread == ShaderIndex.LAVA){
 			BuildChunkJob.VertsByState(cacheCubeVert, dir, state[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z], position);
@@ -137,6 +140,11 @@ public struct MergeChunkMeshJob : IJob{
 
 			turned = IsTurned(dir, axis);
 			AddTexture(cacheCubeUV, dir, record.block, axis, turned);
+
+			if(dir == 4 && blockNaturallyRotated[record.block]){
+				naturalTurn = NaturalRotation.Get(pos.x*Chunk.chunkWidth + x, pos.z*Chunk.chunkWidth + z);
+				RotateTopTexture(cacheCubeUV, naturalTurn);
+			}
 		}
 
 		if(renderThread == ShaderIndex.OPAQUE || renderThread == ShaderIndex.ICE)
@@ -162,7 +170,7 @@ public struct MergeChunkMeshJob : IJob{
 
 		normals.AddRange(cacheCubeNormal);
 
-		CalculateTangent(cacheCubeTangent, dir, turned);
+		CalculateTangent(cacheCubeTangent, dir, turned, naturalTurn);
 		tangents.AddRange(cacheCubeTangent);
 
 		switch(renderThread){
@@ -286,6 +294,39 @@ public struct MergeChunkMeshJob : IJob{
 		array[3] = new Vector3(0, 0, textureID);
 	}
 
+	/*
+	Turns the texture of a top face by 90 degrees per step (see NaturalRotation): vertex i takes the UV vertex (i+turns)%4 had.
+	Only UVs move, so the light and the triangles of each vertex stay the same. CalculateTangent turns the tangent with them
+	*/
+	private void RotateTopTexture(NativeArray<Vector3> array, int turns){
+		if(turns == 0)
+			return;
+
+		Vector3 uv0 = array[0];
+		Vector3 uv1 = array[1];
+		Vector3 uv2 = array[2];
+		Vector3 uv3 = array[3];
+
+		if(turns == 1){
+			array[0] = uv1;
+			array[1] = uv2;
+			array[2] = uv3;
+			array[3] = uv0;
+		}
+		else if(turns == 2){
+			array[0] = uv2;
+			array[1] = uv3;
+			array[2] = uv0;
+			array[3] = uv1;
+		}
+		else{
+			array[0] = uv3;
+			array[1] = uv0;
+			array[2] = uv1;
+			array[3] = uv2;
+		}
+	}
+
 	// Gets UV Map for Liquid blocks
 	/*
 	Cuts a liquid side face down to the part above the surface of the same liquid next to it (see BuildChunkJob.LiquidFaceFloor).
@@ -352,11 +393,20 @@ public struct MergeChunkMeshJob : IJob{
 		normals[3] = normal;
 	}
 
-	// Follows the U direction of the texture. Turned textures have it where V was
-	private void CalculateTangent(NativeArray<Vector4> tangents, int dir, bool turned){
+	/*
+	Follows the U direction of the texture. Turned textures have it where V was.
+	Top faces turned by natural rotation have it turned around +Y by 90 degrees per step (see RotateTopTexture)
+	*/
+	private void CalculateTangent(NativeArray<Vector4> tangents, int dir, bool turned, int naturalTurn){
 		Vector4 tangent;
 
-		if(turned){
+		if(naturalTurn == 1)
+			tangent = new Vector4(0, 0, -1, -1);
+		else if(naturalTurn == 2)
+			tangent = new Vector4(1, 0, 0, -1);
+		else if(naturalTurn == 3)
+			tangent = new Vector4(0, 0, 1, -1);
+		else if(turned){
 			if(dir == 4)
 				tangent = new Vector4(0, 0, -1, -1);
 			else if(dir == 5)
