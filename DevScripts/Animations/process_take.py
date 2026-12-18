@@ -1,24 +1,35 @@
 """
 One command from a video to an action: runs GEM-X, gemx_export.py and retarget_mocap.py in turn.
 
-	python process_take.py walk.mp4 --action "Walk Forward" --mode loop --cycle-length 1.1 --out C:\\temp\\test.blend
-	python process_take.py swing.mp4 --action "Attack 1 - Sword" --mode oneshot --start 2.1 --end 3.4 --duration 1.2 --out ...
+	python process_take.py walk.mp4 --action "Walk Forward" --mode loop --cycle-length 1.1 --blend C:\\temp\\test.blend
+	python process_take.py swing.mp4 --action "Attack 1 - Sword" --mode oneshot --start 2.1 --end 3.4 --duration 1.2 --blend ...
+	python process_take.py goblin_walk.mp4 --input Assets\\BlenderFiles\\Goblin.blend --blend C:\\temp\\goblin_test.blend --action "Goblin Walk" --mode loop
 
 Every option after the video that retarget_mocap.py knows is passed to it (see that file).
 Before GEM-X runs, the video is checked (resolution, missing frames, frame rate) and a warning is printed if it looks like
 a compressed copy instead of the phone's original file.
 
 Options of this script:
+	--input FILE                      the .blend the action is made in (default: Assets/BlenderFiles/Characters.blend). A
+	                                  monster's file such as Goblin.blend works too: its rig is the player's, and an action
+	                                  it doesn't have yet is made new
+	--blend FILE                      where the result is saved (required). When it exists already, the action is added to
+	                                  it: its other actions are kept and an action of the same name is replaced (--input
+	                                  only starts a new file). It is backed up first (to %TEMP%\\mocap_backups). The run
+	                                  stops before GEM-X if Blender has this file open
 	--video-start, --video-duration   the part of the video GEM-X processes, in seconds (at most 60 s)
 	--static-camera                   the phone didn't move
 	--work DIR                        where motion.pt, the .npz and the report go (default: next to the video)
 	--reuse                           skip GEM-X when the motion.pt is already there (to retry the retarget only)
-	--gemx, --blender, --blend        install paths (defaults below)
+	--gemx, --blender                 install paths (defaults below)
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GEMX = r'C:\Users\Henrique\Tools\gem-x'
@@ -32,6 +43,31 @@ def run(cmd, env=None, cwd=None):
 	r = subprocess.run(cmd, env=env, cwd=cwd)
 	if r.returncode != 0:
 		sys.exit(r.returncode)
+
+
+def blender_window_with(path):
+	"""The title of the Blender window that has this file open, if any (Windows: read the window titles)"""
+	if os.name != 'nt':
+		print('(open-file check skipped on this OS: make sure %s is closed in Blender)' % os.path.basename(path))
+		return None
+	try:
+		out = subprocess.run(['tasklist', '/v', '/fo', 'csv', '/fi', 'imagename eq blender.exe'],
+			capture_output=True, timeout=30).stdout.decode('oem', errors='replace')		# the console's code page
+	except Exception as e:
+		sys.exit('Could not check whether Blender has %s open (%s): close it and run again' % (os.path.basename(path), e))
+	name = os.path.basename(path).lower()
+	for line in out.splitlines()[1:]:
+		if name in line.lower():
+			return line.split('","')[-1].strip('"')
+	return None
+
+
+def backup(path):
+	"""Copies a .blend about to be overwritten to %TEMP%\\mocap_backups\\<time>, and returns the copy's path"""
+	folder = os.path.join(tempfile.gettempdir(), 'mocap_backups', time.strftime('%Y%m%d-%H%M%S'))
+	os.makedirs(folder, exist_ok=True)
+	shutil.copy2(path, folder)
+	return os.path.join(folder, os.path.basename(path))
 
 
 def check_video(video, start=None, duration=None):
@@ -91,8 +127,29 @@ def main():
 	ap.add_argument('--reuse', action='store_true')
 	ap.add_argument('--gemx', default=GEMX)
 	ap.add_argument('--blender', default=BLENDER)
-	ap.add_argument('--blend', default=BLEND)
+	ap.add_argument('--input', default=BLEND)
+	ap.add_argument('--blend', required=True)
 	args, rest = ap.parse_known_args()
+
+	# Which file is read and which is written: settled before GEM-X's minutes, so a mistake costs nothing
+	for a in ('--out', '--in-place'):
+		if a in rest:
+			ap.error('%s is set by --blend here: give the output file as --blend (the same file as --input saves into it)' % a)
+	src = os.path.abspath(args.input)
+	dst = os.path.abspath(args.blend)
+	if not os.path.isfile(src):
+		ap.error('--input %s does not exist' % src)
+	if not dst.lower().endswith('.blend'):
+		ap.error('--blend must be a .blend file')
+	# An output that exists already collects the actions: the new one is added to it (its other actions are kept, and an
+	# action of the same name is replaced). --input only starts a new output file
+	opened = dst if os.path.exists(dst) else src
+	in_place = os.path.normcase(opened) == os.path.normcase(dst)
+	if in_place and os.path.normcase(opened) != os.path.normcase(src):
+		print('%s exists: the action is added to it, keeping its other actions (--input is only used to start a new file)' % dst)
+	win = blender_window_with(dst)
+	if win:
+		sys.exit('Blender has %s open (%s): save and close it, then run again' % (os.path.basename(dst), win))
 
 	# Check the retarget's own options now, so a typo fails before GEM-X's minutes, not after them.
 	modes = ('loop', 'idle', 'oneshot')
@@ -132,8 +189,13 @@ def main():
 
 	run([py, os.path.join(REPO, 'DevScripts', 'Animations', 'gemx_export.py'), motion, take, '--soma-assets', soma], env=env, cwd=args.gemx)
 
-	cmd = [args.blender, '-b', args.blend, '--python', os.path.join(REPO, 'DevScripts', 'Animations', 'retarget_mocap.py'), '--',
-		'--take', take, '--report', report] + rest
+	win = blender_window_with(dst)		# again: GEM-X may have run for minutes since the first check
+	if win:
+		sys.exit('Blender has %s open (%s): save and close it, then run again with --reuse' % (os.path.basename(dst), win))
+	if os.path.exists(dst):
+		print('Backed up %s to %s' % (os.path.basename(dst), backup(dst)))
+	cmd = [args.blender, '-b', opened, '--python', os.path.join(REPO, 'DevScripts', 'Animations', 'retarget_mocap.py'), '--',
+		'--take', take, '--report', report] + rest + (['--in-place'] if in_place else ['--out', dst])
 	run(cmd)
 
 

@@ -1,5 +1,7 @@
 """
-Puts a GEM-X motion capture take on CharacterArmature and saves it as an action of Characters.blend.
+Puts a GEM-X motion capture take on CharacterArmature and saves it as an action of the opened file: Characters.blend, or
+a humanoid monster's file such as Goblin.blend (its CharacterArmature is a library override of the player's rig, and the
+feet are kept above the ground by the monster's own foot mesh).
 
 Run headless with Blender (5.1):
 	blender -b Characters.blend --python retarget_mocap.py -- --take walk.npz --action "Walk Forward" --mode loop --cycle-length 1.1 --out test.blend
@@ -8,7 +10,8 @@ Run headless with Blender (5.1):
 	--existing  instead of a take: fix the --action already in the file (a converted clip you may have edited by hand). Its
 	            feet are planted and kept out of the ground and its --start-pose/--end-pose blended, as for a new one-shot;
 	            the rest of its motion and every channel that doesn't change keep their keys. No --take or --mode.
-	--action    the action to replace (it keeps its name, so battle styles and controllers keep working)
+	--action    the action to replace (it keeps its name, so battle styles and controllers keep working); when the file
+	            has no action of that name, a new one is made (with a fake user)
 	--mode      loop     a cycle of locomotion: travel removed, the cleanest cycle picked (clear of the start and stop, one step
 	                     of each foot) and closed
 	            idle     a standing loop: the cleanest stretch of --cycle-length seconds picked and closed
@@ -30,10 +33,14 @@ Run headless with Blender (5.1):
 	                                         turn its own clip off centre
 	--head-straight   take away this share (0 to 1) of the head's turn away from straight ahead, so the eyes stay on the
 	            target while the body twists (default 0: as captured)
-	--grip-from finger, thumb and index pose taken from the first frame of this action (default: --action itself)
+	--grip-from finger, thumb and index pose taken from the first frame of this action (default: --action itself; a new
+	            action without --grip-from keeps the fingers at rest)
 	--start-pose, --end-pose   oneshot: start and/or end exactly on the first frame of this action (an attack begins and ends
 	            in its weapon's idle). The difference fades over --start-blend / --end-blend seconds (default 0.3 / 0.5),
-	            on top of the captured motion, so the move keeps going through the blend; a foot that has to move takes a step
+	            on top of the captured motion, so the move keeps going through the blend; a foot that has to move takes a step.
+	            A bone the clip keys and that action doesn't (fingertips curled by hand) blends to its rest pose. With
+	            --existing, a first or last frame that was set to the pose by itself (the clip snaps to it in one frame) is
+	            replaced by the frame next to it first, so the blend makes the transition
 	--out       save the result as this .blend (the input file is never written unless --in-place is given)
 	--in-place  save into the opened file (make a backup first)
 	--report    write a JSON report here
@@ -131,6 +138,10 @@ TIPTOE_DEG = (15.0, 30.0)	# a planted foot captured toe-down by less than the fi
 BLEND_STEP = 0.08		# --start-pose/--end-pose: a foot that has to move farther than this (rig units) to reach the pose takes a step
 STEP_LIFT = (0.35, 0.25)	# a step lifts the foot by this share of its move, at most this high (rig units)
 STEP_SHARE = 0.6		# when both feet step, each steps in this share of the blend, the farther one first
+SNAP = (3.0, 0.02)		# --existing: an end frame that changes more than this many times as much as the frame next to it does, and more
+				# than this much, was set to a pose by itself (a snap); it is replaced by the frame next to it before the blend
+REST_VALUE = {'location': (0.0, 0.0, 0.0), 'rotation_quaternion': (1.0, 0.0, 0.0, 0.0), 'rotation_euler': (0.0, 0.0, 0.0),
+	'rotation_axis_angle': (0.0, 0.0, 1.0, 0.0), 'scale': (1.0, 1.0, 1.0)}	# a bone channel's value at rest
 LEG_REACH = 0.999		# IK targets are kept within this fraction of the leg's length, so the stretchy IK never stretches (0.999 still lets a knee straighten to about 175 degrees)
 
 
@@ -566,6 +577,15 @@ def pin_feet(ankle, contact, rest_z, flat=False):
 	return out, spans
 
 
+def join_seam(spans, n):
+	"""A loop's frame n - 1 is its frame 0, so a contact that runs across the seam is one contact, not a contact that ends
+	on the last frame plus one that starts on frame 0 (each half would get its own push-off, lifting the heel at the
+	loop's ends while the foot is planted). The joined span is (a, n - 1 + k): its frames past n - 2 are frames 0..k - 1."""
+	if len(spans) < 2 or spans[0][0] != 0 or spans[-1][1] != n:
+		return spans
+	return spans[1:-1] + [(spans[-1][0], n - 1 + spans[0][1])]
+
+
 def contact_weight(n, spans, ease, cyclic):
 	"""(n,) 1 inside the contact spans, easing to 0 over `ease` frames on both sides (a loop's frame n - 1 is its frame 0)"""
 	w = np.zeros(n)
@@ -583,11 +603,12 @@ def contact_weight(n, spans, ease, cyclic):
 
 def late_contact(n, spans, cyclic):
 	"""(n,) 0 up to the middle of each contact, easing to 1 at its last frame, and 1 after it (while the foot eases back
-	into its captured swing). A contact that lasts to the end of a one-shot has no push-off: it stays 0."""
+	into its captured swing). A contact that lasts to the end of a one-shot, or through the whole of a loop (an idle's
+	feet), has no push-off: it stays 0."""
 	w = np.zeros(n)
 	shifts = (-(n - 1), 0, n - 1) if cyclic else (0,)
 	for a, b in spans:
-		if not cyclic and b >= n:
+		if (not cyclic and b >= n) or (cyclic and b - a >= n - 1):
 			continue
 		mid = 0.5 * (a + b - 1)
 		for sh in shifts:
@@ -859,10 +880,11 @@ def keep_reachable(rig, n, contacts, hips, arm_rot, ankle, cyclic):
 	easing down before it and up after it, so they are lowest while a foot is planted and rise in the flight phase, as in
 	a run (a foot off the ground is let go: the IK lifts it towards the hip). Without it a planted foot the leg can't
 	reach would hang in the air. Changes hips in place; returns the deepest drop."""
+	frames = lambda a, b: [u if u < n else u - (n - 1) for u in range(a, b)]	# a loop's contact may run past the seam
 	need = np.zeros(n)
 	for sd in 'LR':
 		for a, b in contacts[sd]:
-			for t in range(a, min(b, n)):
+			for t in frames(a, b):
 				sock = rig.socket(sd, hips[t], Q(arm_rot['Hips'][t]))
 				an = V(ankle[sd][t])
 				R = rig.leg_length[sd] * LEG_REACH * 0.99
@@ -872,7 +894,7 @@ def keep_reachable(rig, n, contacts, hips, arm_rot, ankle, cyclic):
 	drop = np.zeros(n)
 	for sd in 'LR':
 		for a, b in contacts[sd]:
-			depth = float(need[a:min(b, n)].max()) if b > a else 0.0
+			depth = float(max(need[t] for t in frames(a, b))) if b > a else 0.0
 			drop = np.maximum(drop, depth * contact_weight(n, [(a, b)], STRIDE_HIPS_EASE, cyclic))
 	hips[:, 2] -= drop
 	return float(drop.max())
@@ -948,7 +970,9 @@ def retarget(args, arm, rig):
 		sole = sole_height(rig, sd, foot_rot[sd], ankle[sd]) if args.mode == 'oneshot' else None	# one-shots: feet on their toes too
 		c = detect_contacts(ankle[sd], rig.ankle_rest[sd].z, take.fps, sole)
 		ankle[sd], spans = pin_feet(ankle[sd], c, rig.ankle_rest[sd].z, args.flat_feet)
-		contacts[sd] = spans
+		# A loop: one contact across the seam (pinned in two halves above, a cycle apart in the world, which line up
+		# once the travel is removed), so its heel rolls once, where the foot really pushes off
+		contacts[sd] = join_seam(spans, n) if args.mode in ('loop', 'idle') else spans
 
 	# Knee poles: in front of the knee, in the direction the captured knee points
 	knee_dir = {sd: knee_directions(take, sd, foot_rot[sd]) for sd in 'LR'}
@@ -1025,7 +1049,8 @@ def retarget(args, arm, rig):
 
 	# Report: how far planted feet slide (after travel removal a loop's planted foot slides at the stride speed by design)
 	report['contacts'] = {sd: [[int(x), int(y)] for x, y in contacts[sd]] for sd in 'LR'}
-	planted = {sd: [any(x <= tm <= y - 1 for x, y in contacts[sd]) for tm in times] for sd in 'LR'}
+	cyc = args.mode in ('loop', 'idle')
+	planted = {sd: [any(x <= tm <= y - 1 or (cyc and x <= tm + length <= y - 1) for x, y in contacts[sd]) for tm in times] for sd in 'LR'}
 	return dict(R=R, F=F, H=H, A=A, P=P, frames=frames, planted=planted), report
 
 
@@ -1202,6 +1227,31 @@ def smoother(x):
 	return x * x * x * (x * (6 * x - 15) + 10)
 
 
+def unsnap_edge(series, frames, which):
+	"""--existing: a clip whose first (which='start') or last ('end') frame was set to a pose by itself, so the clip snaps
+	to it in one frame, has that frame replaced by the frame next to it, channel by channel (all of a property's
+	components together). The blend to the pose then spreads the change over its frames. Returns the bones changed."""
+	if frames < 4:
+		return []
+	e, e1, e2 = (0, 1, 2) if which == 'start' else (frames - 1, frames - 2, frames - 3)
+	paths = {}
+	for path, i in series:
+		paths.setdefault(path, []).append(i)
+	bones = set()
+	for path, idxs in paths.items():
+		snap = False
+		for i in idxs:
+			v = series[(path, i)]
+			jump, before = abs(v[e] - v[e1]), abs(v[e1] - v[e2])
+			if jump > SNAP[1] and jump > SNAP[0] * before:
+				snap = True
+		if snap:
+			for i in idxs:
+				series[(path, i)][e] = series[(path, i)][e1]
+			bones.add(path.split('"')[1] if '"' in path else path)
+	return sorted(bones)
+
+
 def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blended, n_for=None):
 	"""Makes the clip start (which='start') or end ('end') exactly on the first frame of action `name`. Each channel's
 	difference to that pose, taken at the clip's first or last frame, is added back with a weight of 1 there that fades
@@ -1213,6 +1263,13 @@ def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blende
 	if act is None:
 		raise SystemExit('No action named "%s" for --%s-pose' % (name, which))
 	ref = old_constants(act, slot_id)
+	# A bone channel the clip keys and the pose's action doesn't (fingertips curled by hand, say) is at rest in that
+	# pose, so the clip ends there too instead of popping to it
+	for key in series:
+		path, i = key
+		bone_path, _, prop = path.rpartition('.')
+		if key not in ref and bone_path.startswith('pose.bones[') and bone_path.endswith(']') and prop in REST_VALUE:
+			ref[key] = (REST_VALUE[prop][i], '')
 	edge = 0 if which == 'start' else frames - 1
 	for key, (val, group) in ref.items():
 		if key not in series and key[0].startswith('pose.bones['):
@@ -1291,14 +1348,16 @@ def blend_pose(arm, rig, slot_id, series, groups, frames, which, name, n, blende
 
 def build_action(arm, rig, args, ch, report):
 	slot_id = 'OB' + arm.name
-	old = bpy.data.actions.get(args.action)
-	if old is None:
-		raise SystemExit('No action named "%s" in the file' % args.action)
-	grip = bpy.data.actions.get(args.grip_from or args.action)
-	if grip is None:
+	old = bpy.data.actions.get(args.action)		# None: a new action (a monster's first clips, for example)
+	grip = bpy.data.actions.get(args.grip_from) if args.grip_from else old
+	if args.grip_from and grip is None:
 		raise SystemExit('No action named "%s" for --grip-from' % args.grip_from)
-	constants = old_constants(old, slot_id)
-	grip_vals = old_constants(grip, slot_id)
+	if grip is None:
+		print('NOTE: "%s" is a new action and no --grip-from was given: the fingers stay in their rest pose' % args.action)
+	report['new_action'] = old is None
+	report['grip_from'] = grip.name if grip else None
+	constants = old_constants(old, slot_id) if old else {}
+	grip_vals = old_constants(grip, slot_id) if grip else {}
 	grip_bones = ('Fingers', 'FingerTips', 'Thumb', 'Index', 'IndexTip')
 	for key, (val, group) in grip_vals.items():
 		if any(('pose.bones["%s.' % g) in key[0] for g in grip_bones):
@@ -1400,9 +1459,10 @@ def build_action(arm, rig, args, ch, report):
 		raise SystemExit('The feet came out %.1f degrees off the capture (more than %.1f); nothing was saved. '
 			'The rig\'s foot constraint may have changed.' % (foot_miss, FOOT_MISS_DEG))
 
-	# Replace the old action, keeping its name and its fake user
-	fake = old.use_fake_user
-	bpy.data.actions.remove(old)
+	# Replace the old action, keeping its name and its fake user (a new action gets a fake user)
+	fake = old.use_fake_user if old else True
+	if old:
+		bpy.data.actions.remove(old)
 	new.name = args.action
 	new.use_fake_user = fake or True
 	new['mocap_take'] = report['take']
@@ -1424,6 +1484,7 @@ def fix_existing(arm, rig, args):
 	if slot is None:
 		raise SystemExit('"%s" has no slot for %s' % (args.action, arm.name))
 	ad = arm.animation_data or arm.animation_data_create()
+	shown = (ad.action, ad.action_slot.identifier if ad.action_slot else None)	# put back when done
 	ad.action = act
 	ad.action_slot = slot
 	f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
@@ -1490,7 +1551,9 @@ def fix_existing(arm, rig, args):
 		n_blend = {w: int(v * k) for w, v in n_blend.items()}
 	for which, name in (('start', args.start_pose), ('end', args.end_pose)):
 		if name:
+			snapped = unsnap_edge(series, frames, which)
 			report[which + '_pose'] = blend_pose(arm, rig, slot_id, series, groups, frames, which, name, max(1, n_blend[which]), blended)
+			report[which + '_pose']['unsnapped'] = snapped
 
 	# Write the channels that changed: a key on every frame
 	changed = 0
@@ -1512,13 +1575,19 @@ def fix_existing(arm, rig, args):
 	report['sunk_raised'] = raise_sunk_feet(arm, rig, act, slot_id, f0, frames)
 	still = {sd: [planted[sd][t] and blended[sd][t] == 0.0 for t in range(frames)] for sd in 'LR'}	# steps into a pose lift on purpose
 	report['feet_below_ground'], report['planted_feet_above_ground'] = ground_check(arm, rig, f0, frames, still)
-	ad.action = None
+	ad.action = shown[0]
+	if shown[0] is not None and shown[1] in shown[0].slots:
+		ad.action_slot = shown[0].slots[shown[1]]
 	return report
 
 
 def main():
 	args = parse_args()
-	arm = bpy.data.objects[ARMATURE]
+	# The file's own armature: in a monster's file (Goblin.blend) that is the library override, and the linked original
+	# from Characters.blend, which has the same name, is only its reference
+	arm = next((o for o in bpy.data.objects if o.name == ARMATURE and o.library is None), None)
+	if arm is None:
+		raise SystemExit('The opened file has no %s of its own' % ARMATURE)
 	# The poses are read by playing the frames, so the armature must be in Pose Position while this runs (the file may
 	# be saved in Rest Position); the setting is put back before saving.
 	pose_position = arm.data.pose_position

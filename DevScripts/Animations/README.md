@@ -66,6 +66,22 @@ The script prints a `RETARGET {...}` line and writes `--report`. It holds:
 
 `process_take.py` also checks the video before GEM-X runs, and warns when it is under 720 px, drops frames, or averages under 25 fps.
 
+**Which file `process_take.py` reads and writes:**
+- `--input` is the `.blend` the action is made in. The default is `Characters.blend`.
+- `--blend` is where the result is saved, and it is required. If that file already exists, the new action is added to it: its other actions are kept, and an action with the same name is replaced. `--input` is only used to start a new output file. Giving the same file as `--input` saves into it.
+- An existing output is backed up to `%TEMP%\mocap_backups` first.
+- The run stops before GEM-X if Blender has the output open.
+
+A humanoid monster's file works as the input too, because its `CharacterArmature` is a library override of the player's rig:
+
+```
+python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Goblin.blend --blend Assets\BlenderFiles\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
+```
+
+- An `--action` the file doesn't have yet is made new, with a fake user.
+- A new action's fingers stay at rest, unless `--grip-from` names an action in that file that has a grip (append one first if you need it).
+- The feet are kept out of the ground by the monster's own foot mesh, so the goblin's longer feet are measured, not the player's.
+
 ## How the retarget works
 
 - **Space:** SOMA is metres and Y up. The motion is turned to Z up, scaled by leg length (hip socket to ankle) to the rig, and turned so the character faces −Y. The ground is the median height of the lower ankle while it stands still.
