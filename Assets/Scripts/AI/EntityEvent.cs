@@ -1,75 +1,67 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class EntityEvent
-{
-    public EntityEventType type;
-    public bool zeroCost;
-    public int metaCode;
-    public EntityRadarEvent radarEvent;
-    public Vector3 position;
+/*
+Something that happened to an entity, handled by its brain
+	Events are structs kept in the EntityEventQueue of the entity, so posting one never allocates
+	other is the entity that caused it (if any). otherIncarnation tells if that slot still holds the same entity
+*/
+public struct EntityEvent{
+	public EntityEventType type;
+	public int meta;
+	public int sub;
+	public Vector3 vector;
+	public AbstractAI other;
+	public uint otherIncarnation;
 
-    public EntityEvent(EntityEventType type, bool zeroCost, int meta, EntityRadarEvent radar){
-        this.type = type;
-        this.zeroCost = zeroCost;
-        this.radarEvent = radar;
-        this.metaCode = meta;
-    }
+	public EntityEvent(EntityEventType type, int meta=0, int sub=0){
+		this.type = type;
+		this.meta = meta;
+		this.sub = sub;
+		this.vector = Vector3.zero;
+		this.other = null;
+		this.otherIncarnation = 0;
+	}
 
-    public EntityEvent(EntityEventType type, bool zeroCost, int meta){
-        this.type = type;
-        this.metaCode = meta;
-        this.zeroCost = zeroCost;
-    }
+	public EntityEvent(EntityEventType type, Vector3 vector, int meta=0){
+		this.type = type;
+		this.meta = meta;
+		this.sub = 0;
+		this.vector = vector;
+		this.other = null;
+		this.otherIncarnation = 0;
+	}
 
-    public EntityEvent(EntityEventType type, bool zeroCost, EntityRadarEvent radar, Vector3 position){
-        this.type = type;
-        this.zeroCost = zeroCost;
-        this.radarEvent = radar;
-        this.position = position;
-    }
+	public EntityEvent(EntityEventType type, AbstractAI other, Vector3 vector, int meta, int sub){
+		this.type = type;
+		this.meta = meta;
+		this.sub = sub;
+		this.vector = vector;
+		this.other = other;
+		this.otherIncarnation = other.incarnation;
+	}
 
-    public EntityEvent(EntityEventType type, int meta, EntityRadarEvent radar){
-        this.type = type;
-        this.zeroCost = false;
-        this.radarEvent = radar;
-        this.metaCode = meta;
-    }
-
-    public EntityEvent(EntityEventType type, bool zeroCost, EntityRadarEvent radar){
-        this.type = type;
-        this.zeroCost = zeroCost;
-        this.radarEvent = radar;
-    }
-
-    public EntityEvent(EntityEventType type, int meta){
-        this.type = type;
-        this.zeroCost = false;
-        this.metaCode = meta;
-    }
-
-    public EntityEvent(EntityEventType type, EntityRadarEvent radar){
-        this.type = type;
-        this.zeroCost = false;
-        this.radarEvent = radar;
-    }
-
-    public EntityEvent(EntityEventType type){
-        this.type = type;
-        this.zeroCost = false;
-    }
-
-
+	// Whether the entity that caused the event is still the same living entity
+	public bool IsOtherValid(){
+		return this.other != null && this.other.incarnation == this.otherIncarnation && !this.other.markedForDelete;
+	}
 }
 
+/*
+Types of events. COUNT must stay last: brains index their rule tables with these values
+	BODY_LANDED: the body came to rest
+	BODY_AIRBORNE: the body stopped resting
+	SEES_ENTITY: a perception found an entity. other = entity, meta = filter value, sub = perception index, vector = entity position - eyes
+	PICKED_UP: an entity took this one. vector = offset to the taker
+	TIMER: an age timer fired. meta = timer index of the EntityDefinition
+	ACTION_FINISHED: the durative action of the state ended. meta = 1 if it succeeded
+*/
 public enum EntityEventType : ushort {
-    NOTHING,
-    BLOCKHIT, // Has hit something
-    ISSTANDING, // Is not falling
-    NONGROUNDCOLLISION,
-    AIRBORN,
-    VISION,
-    ITEM_PICKUP,
-    ITEMDEATH
+	NONE,
+	BODY_LANDED,
+	BODY_AIRBORNE,
+	SEES_ENTITY,
+	PICKED_UP,
+	TIMER,
+	ACTION_FINISHED,
+	COUNT
 }

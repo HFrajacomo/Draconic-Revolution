@@ -1,147 +1,123 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Unity.Mathematics;
 
-public abstract class EntityRadar{
-	// Unity Reference
-	protected EntityHandler_Server entityHandler;
+/*
+Runs the scans of PerceptionProfiles
+	Broad phase: the registry's lists of the target types in the chunks that the range touches
+	Narrow phase: distance, field of view, then the profile's filters. Accepted entities become SEES_ENTITY events of the scanner
+	Scans never change other entities, so the chunk lists can't change while they are walked
+*/
+public static class EntityRadar{
+	private static readonly int WORLD_TOP = Chunk.chunkDepth * (Chunk.chunkMaxY + 1) - 1;
 
-	// Identity Information
-	protected EntityID ID;
+	public static void Scan(PerceptionProfile profile, AbstractAI ai, int index){
+		EntityHandler_Server handler = ai.GetHandler();
 
-	// Positional Information
-	protected Vector3 position;
-	protected Vector3 direction;
-	protected CastCoord coords;
+		if(profile.scanIntervalTicks > 1 && (handler.currentTick + (long)(ai.entityCode % (ulong)profile.scanIntervalTicks)) % profile.scanIntervalTicks != 0)
+			return;
 
-	// View Information
-	protected int FOV; // In degrees
-	protected float visionDistance;
-	protected ChunkPos minViewCoord;
-	protected ChunkPos maxViewCoord;
+		EntityRegistry registry = handler.registry;
+		Vector3 eye = ai.GetEyePosition();
+		float range = profile.range;
+		int minX = ChunkOf(eye.x - range);
+		int maxX = ChunkOf(eye.x + range);
+		int minZ = ChunkOf(eye.z - range);
+		int maxZ = ChunkOf(eye.z + range);
+		int minY = LayerOf(eye.y - range);
+		int maxY = LayerOf(eye.y + range);
+		List<int> slots;
+		AbstractAI other;
+		Vector3 delta;
+		int meta;
+		bool accepted;
 
-	// Filter Information
-	protected HashSet<EntityType> entitySubscription = new HashSet<EntityType>();
-	protected HashSet<ChunkPos> analyzableChunks = new HashSet<ChunkPos>();
+		for(int x=minX; x <= maxX; x++){
+			for(int z=minZ; z <= maxZ; z++){
+				for(int y=minY; y <= maxY; y++){
+					for(int t=0; t < profile.targetTypes.Length; t++){
+						slots = registry.GetChunkSlots(new ChunkPos(x, z, y), profile.targetTypes[t]);
 
-	// Cached Information
-	private AbstractAI cachedEntity;
+						if(slots == null)
+							continue;
 
+						for(int i=0; i < slots.Count; i++){
+							other = registry.Get(slots[i]);
 
-	public virtual void Search(ref List<EntityEvent> ieq){
-		GetAnalyzableChunks();
+							if(other == ai || other.markedForDelete)
+								continue;
 
-		foreach(ChunkPos pos in this.analyzableChunks){
-			foreach(EntityType t in this.entitySubscription){
-				switch(t){
-					case EntityType.PLAYER:
-						if(entityHandler.playerObject.ContainsKey(pos)){
-							foreach(ulong code in entityHandler.playerObject[pos].Keys){
-								this.cachedEntity = entityHandler.playerObject[pos][code];
-								AnalyzeEntityDistance(this.cachedEntity, ref ieq);
+							delta = other.position - eye;
+
+							if(delta.x > range || delta.x < -range || delta.y > range || delta.y < -range || delta.z > range || delta.z < -range)
+								continue;
+							if(delta.sqrMagnitude > profile.rangeSqr)
+								continue;
+							if(!InFieldOfView(profile, ai, delta))
+								continue;
+
+							meta = 0;
+							accepted = true;
+
+							for(int f=0; f < profile.filters.Length; f++){
+								if(!profile.filters[f].Accept(ai, other, ref meta)){
+									accepted = false;
+									break;
+								}
 							}
+
+							if(accepted)
+								ai.events.Push(new EntityEvent(EntityEventType.SEES_ENTITY, other, delta, meta, index));
 						}
-						break;
-					case EntityType.DROP:
-						if(entityHandler.dropObject.ContainsKey(pos)){
-							foreach(ulong code in entityHandler.dropObject[pos].Keys){
-								this.cachedEntity = entityHandler.dropObject[pos][code];
-								AnalyzeEntityDistance(this.cachedEntity, ref ieq);
-							}
-						}
-						break;			
+					}
 				}
-
 			}
 		}
 	}
 
-	public void SetTransform(ref Vector3 pos, ref Vector3 dir, ref CastCoord coords){
-		this.position = pos;
-		this.direction = dir;
-		this.coords = coords;
-	}
+	// rotation.y is the yaw of the entity in degrees
+	private static bool InFieldOfView(PerceptionProfile profile, AbstractAI ai, Vector3 delta){
+		float horizontal;
 
-	public Vector3 GetPosition(){
-		return this.position;
-	}
+		if(!profile.limitedHorizontal && !profile.limitedVertical)
+			return true;
 
-	/**
-	 * Checks if the entity found is in viewDistance ignoring walls
-	 */
-	protected void AnalyzeEntityDistance(AbstractAI ai, ref List<EntityEvent> ieq){
-		Vector3 ePos = ai.GetPosition();
+		float length = delta.magnitude;
 
-		if(IsThisEntity(ai.GetID()))
-			return;
+		if(length < 0.0001f)
+			return true;
 
-		if(!PreAnalysisAI(ai))
-			return;
-		
-		// Optimization limits
-		if(Mathf.Abs(this.position.y - ePos.y) > this.visionDistance)
-			return;
-		if(Mathf.Abs(this.position.x - ePos.x) > this.visionDistance)
-			return;
-		if(Mathf.Abs(this.position.z - ePos.z) > this.visionDistance)
-			return;
-
-		if(Vector3.Distance(this.position, ePos) <= this.visionDistance){
-
-			if(!PostAnalysisAI(ai))
-				return;
-
-			CreateEntityRadarEvent(ai, ref ieq);
-		}
-	}
-
-	protected virtual bool PreAnalysisAI(AbstractAI ai){
-		if(ai.markedForDelete || ai.markedForChange)
+		if(profile.limitedVertical && Mathf.Abs(delta.y) / length > profile.sinHalfVertical)
 			return false;
-		return true;
-	}
 
-	protected virtual bool PostAnalysisAI(AbstractAI ai){
-		return true;
-	}
+		if(profile.limitedHorizontal){
+			horizontal = Mathf.Sqrt(delta.x*delta.x + delta.z*delta.z);
 
-	protected virtual void CreateEntityRadarEvent(AbstractAI ai, ref List<EntityEvent> ieq){
-		ieq.Add(new EntityEvent(EntityEventType.VISION, true, new EntityRadarEvent(ai.GetID(), ai.GetPosition(), ai.GetPosition(), ai)));
-	}
+			if(horizontal < 0.0001f)
+				return true;
 
-	protected virtual bool IsThisEntity(EntityID otherID){
-		return this.ID.Equals(otherID);
-	}
+			float yaw = ai.rotation.y * Mathf.Deg2Rad;
+			float dot = (delta.x * Mathf.Sin(yaw) + delta.z * Mathf.Cos(yaw)) / horizontal;
 
-	/**
-	Does a rectangular gathering of the available chunks in the region given the position and visionDistance
-	Currently only does spherical analysis. Cone analysis still has to be coded in
-	*/
-	protected virtual void GetAnalyzableChunks(){
-		ChunkPos minLimit, maxLimit;
-		Vector3 minVector = Vector3.one * -visionDistance;
-		Vector3 maxVector = Vector3.one * visionDistance;
-
-		minLimit = new CastCoord(position + minVector).GetChunkPos();
-		maxLimit = new CastCoord(position + maxVector).GetChunkPos();
-
-		if(minLimit == this.minViewCoord && maxLimit == this.maxViewCoord)
-			return;
-
-		this.analyzableChunks.Clear();
-
-		for(int x = minLimit.x; x <= maxLimit.x; x++){
-			for(int z = minLimit.z; z <= maxLimit.z; z++){
-				for(int y = minLimit.y; y <= maxLimit.y; y++){
-					this.analyzableChunks.Add(new ChunkPos(x, z, y));
-				}
-			}
+			if(dot < profile.cosHalfHorizontal)
+				return false;
 		}
 
-		this.minViewCoord = minLimit;
-		this.maxViewCoord = maxLimit;
+		return true;
 	}
 
+	// Chunk of a world coordinate (voxels are centered on integers)
+	private static int ChunkOf(float value){
+		return Mathf.FloorToInt((value + 0.5f) / Chunk.chunkWidth);
+	}
 
+	private static int LayerOf(float value){
+		int y = Mathf.FloorToInt(value + 0.5f);
+
+		if(y < 0)
+			return 0;
+		if(y > WORLD_TOP)
+			return Chunk.chunkMaxY;
+
+		return y / Chunk.chunkDepth;
+	}
 }

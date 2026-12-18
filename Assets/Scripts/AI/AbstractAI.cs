@@ -1,157 +1,267 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using Unity.Mathematics;
 
+/*
+A server entity, driven by its EntityDefinition (see Game Details/Entity_AI.md)
+	The definition is shared by every entity of its kind and never changes. Everything an entity owns is the runtime state below
+	Tick runs: events → body → perceptions → events → state action → movement → hooks, and then decides if the entity can sleep
+	Subclasses only add the data of their kind (an ItemStack, an inventory) and react to the hooks
+*/
 public abstract class AbstractAI
 {
-    // EntityHandler Reference
-    protected EntityHandler_Server entityHandler;
-    protected ChunkLoader_Server cl;
+	// References
+	protected EntityHandler_Server entityHandler;
+	protected ChunkLoader_Server cl;
+	public EntityDefinition definition;
 
-    public ulong entityCode;
-    public Vector3 position;
-    public Vector3 rotation;
-    public EntityType type;
-    protected CastCoord coords;
-    protected List<EntityEvent> inboundEventQueue;
-    protected TerrainVision terrainVision;
-    protected EntityHitbox hitbox;
-    protected Behaviour behaviour;
-    protected EntityRadar radar;
+	// Identity
+	public ulong entityCode;
+	public EntityType type;
 
-    protected EntityID ID;
-    protected EntityID auxID;
+	// Transform
+	public Vector3 position;
+	public Vector3 rotation;
+	protected CastCoord coords;
+	private Vector3 coordsPosition;
 
-    public bool markedForDelete = false;
-    public bool markedForChange = false;
+	// Registry bookkeeping. Only EntityRegistry changes these
+	public int slot = -1;
+	public uint incarnation;
+	public ChunkPos chunkPos;
+	public int chunkIndex;
+	public bool isActive;
+	public bool keepAwake;
+	public bool markedForDelete = false;
 
-    // Main function to move everything in AI's power
-    public abstract void Tick();
-    public abstract byte GetState();
-    public abstract void LoadState(byte state);
+	// Age, in ticks of EntityHandler_Server.currentTick. timerVersion discards timers of a previous age
+	public long spawnTick;
+	public uint timerVersion;
 
-    public void Construct(EntityType t, ulong code){
-        this.inboundEventQueue = new List<EntityEvent>();
-        this.type = t;
-        this.entityCode = code;
-    }
+	// Runtime state of the definition's components
+	public EntityEventQueue events;
+	public BodyState bodyState;
+	public BrainState brainState;
+	public ActionContext actionContext;
 
-    public void AddToInboundEventQueue(EntityEvent e){
-        this.inboundEventQueue.Add(e);
-    }
+	// Tick cache
+	private Vector3 tickStartPosition;
+	private bool tickStartResting;
 
-    protected virtual void KillEntity(){
-        this.cl.server.SendEntityDelete(this.type, this.entityCode, this.coords.GetChunkPos());
-        this.entityHandler.ScheduleRemove(this.ID);
-        this.markedForDelete = true;
-    }
+	public static readonly ushort LIFESPAN_TIMER = ushort.MaxValue;
 
-    // Used to set initial position in the Constructor of every Child of AbstractAI
-    protected void SetInitialPosition(float3 pos, float3 rot){
-        this.position = new Vector3(pos.x, pos.y, pos.z);
-        this.rotation = new Vector3(rot.x, rot.y, rot.z);
-        this.coords = new CastCoord(this.position);
-        this.ID = GetID();
-    }
 
-    // Sets World transform of AI
-    public void SetPosition(float3 pos, float3 rot){
-        this.position = new Vector3(pos.x, pos.y, pos.z);
-        this.rotation = new Vector3(rot.x, rot.y, rot.z);
-        this.coords = new CastCoord(this.position);
+	protected void Construct(EntityDefinition definition, EntityType t, ulong code, EntityHandler_Server handler, ChunkLoader_Server cl){
+		this.definition = definition;
+		this.type = t;
+		this.entityCode = code;
+		this.entityHandler = handler;
+		this.cl = cl;
+	}
 
-        SetIdentityAndNotifyHandler();
-    }
+	public EntityHandler_Server GetHandler(){return this.entityHandler;}
+	public ChunkLoader_Server GetChunkLoader(){return this.cl;}
 
-    // Sets World transform of AI
-    public void SetPosition(Vector3 pos, Vector3 rot){
-        this.position = pos;
-        this.rotation = rot;
-        this.coords = new CastCoord(this.position);
+	public void Tick(){
+		AIBrain brain = this.definition.brain;
+		uint perceptionMask;
 
-        SetIdentityAndNotifyHandler();
-    }
+		this.tickStartPosition = this.position;
+		this.tickStartResting = this.bodyState.resting;
 
-    // Sets the world position of the "eyes" of the entity
-    public void SetVisionPosition(Vector3 pos){
-        CastCoord coord = new CastCoord(pos);
-        this.radar.SetTransform(ref pos, ref this.rotation, ref coord);
-    }
+		// Events posted since the last tick (by other entities, timers or block changes)
+		brain.ProcessEvents(this);
+		if(this.markedForDelete)
+			return;
 
-    // Sets the world position of the "eyes" as an offset of the AI position
-    public void SetVisionOffset(Vector3 pos){
-        Vector3 newPos = this.position + pos;
-        CastCoord coord = new CastCoord(newPos);
+		if(brain.IsBodyEnabled(this))
+			this.definition.body.Step(this);
 
-        this.radar.SetTransform(ref newPos, ref this.rotation, ref coord);
-    }
+		perceptionMask = brain.GetPerceptionMask(this);
 
-    private void SetIdentityAndNotifyHandler(){
-        EntityID newID = GetID();
+		if(perceptionMask != 0)
+			Perceive(perceptionMask);
 
-        if(this.ID.IsDiffPosition(newID)){
-            this.entityHandler.SchedulePositionChange(new EntityChunkTransaction(this.ID, newID, this));
-            this.ID = newID;
-            this.markedForChange = true;
-        }
-    }
+		// Events of the body and perceptions
+		brain.ProcessEvents(this);
+		if(this.markedForDelete)
+			return;
 
-    public Vector3 GetPosition(){
-        return this.position;
-    }
+		brain.TickAction(this);
+		if(this.markedForDelete)
+			return;
 
-    public ChunkPos GetChunkPos(){
-        return this.coords.GetChunkPos();
-    }
+		if(this.position != this.tickStartPosition || this.bodyState.resting != this.tickStartResting)
+			ApplyMovement();
 
-    public Vector3 GetRotation(){
-        return this.rotation;
-    }
+		OnTickEnd();
 
-    // Forces a TerrainVision.RefreshView() operation
-    public void SetRefreshVision(){
-        this.terrainVision.SetRefresh();
-    }
+		this.keepAwake = ShouldStayAwake();
+	}
 
-    // TerrainVision operation
-    protected void RefreshView(){
-        if(this.terrainVision != null)
-            this.terrainVision.RefreshView(this.coords);
-    }
+	// An entity sleeps when nothing would happen in its next tick
+	public bool ShouldStayAwake(){
+		if(this.events.Count > 0)
+			return true;
 
-    protected byte HandleBehaviour(){
-        if(this.behaviour != null)
-            return this.behaviour.HandleBehaviour(ref this.inboundEventQueue);
-        return 0;
-    }
+		AIBrain brain = this.definition.brain;
 
-    protected void SetHandler(EntityHandler_Server handler){
-        this.entityHandler = handler;
-    }
+		if(brain.HasActiveWork(this))
+			return true;
+		if(brain.IsBodyEnabled(this) && this.definition.body.IsActive(this))
+			return true;
 
-    protected void SetChunkloader(ChunkLoader_Server cl){
-        this.cl = cl;
-    }
+		return false;
+	}
 
-    protected void Install(TerrainVision tv){
-        this.terrainVision = tv;
-        tv.SetHitbox(this.hitbox);
-    }
+	// Adds an event and wakes the entity
+	public void PostEvent(EntityEvent e){
+		if(this.markedForDelete)
+			return;
 
-    protected void Install(Behaviour b){
-        this.behaviour = b;
-    }
+		this.events.Push(e);
+		this.entityHandler.registry.Wake(this);
+	}
 
-    protected void Install(EntityHitbox hit){
-        this.hitbox = hit;
-    }
+	// Makes the body re-check the terrain around it (a block changed in its chunk)
+	public void SetRefreshVision(){
+		this.bodyState.refresh = true;
+		this.entityHandler.registry.Wake(this);
+	}
 
-    protected void Install(EntityRadar radar){
-        this.radar = radar;
-    }
+	public void OnTimer(ushort timerIndex){
+		if(timerIndex == LIFESPAN_TIMER){
+			Despawn();
+			return;
+		}
 
-    public EntityID GetID(){
-        return new EntityID(this.type, this.coords.GetChunkPos(), this.entityCode);
-    }
+		PostEvent(new EntityEvent(EntityEventType.TIMER, timerIndex));
+	}
+
+	// Removes the entity from the world and from every client
+	public virtual void Despawn(){
+		if(this.markedForDelete)
+			return;
+
+		this.cl.server.SendEntityDelete(this.type, this.entityCode, this.chunkPos);
+		this.entityHandler.registry.Kill(this);
+	}
+
+	// Removes the entity without telling clients
+	public void Discard(){
+		this.entityHandler.registry.Kill(this);
+	}
+
+	// Age ---------------------------------------------------
+
+	public int GetAge(){
+		return (int)(this.entityHandler.currentTick - this.spawnTick);
+	}
+
+	// Sets the age, rescheduling the lifespan and every age timer
+	public void SetAge(int age){
+		this.spawnTick = this.entityHandler.currentTick - age;
+		this.timerVersion++;
+		ScheduleTimers();
+	}
+
+	/*
+	Schedules the lifespan and the age timers of the definition from spawnTick
+		An expired lifespan fires in the next tick. Age timers that were already passed don't fire
+	*/
+	public void ScheduleTimers(){
+		EntityTimerQueue timers = this.entityHandler.timers;
+		long now = this.entityHandler.currentTick;
+		long tick;
+
+		if(this.definition.lifespanTicks > 0){
+			tick = this.spawnTick + this.definition.lifespanTicks;
+
+			if(tick <= now)
+				tick = now + 1;
+
+			timers.Push(new EntityTimer(tick, this.slot, this.incarnation, this.timerVersion, LIFESPAN_TIMER));
+		}
+
+		for(int i=0; i < this.definition.ageTimerTicks.Length; i++){
+			tick = this.spawnTick + this.definition.ageTimerTicks[i];
+
+			if(tick <= now)
+				continue;
+
+			timers.Push(new EntityTimer(tick, this.slot, this.incarnation, this.timerVersion, (ushort)i));
+		}
+	}
+
+	// Transform ---------------------------------------------
+
+	// Used in the constructor of every child, before the entity is added to the registry
+	protected void SetInitialPosition(float3 pos, float3 rot){
+		this.position = new Vector3(pos.x, pos.y, pos.z);
+		this.rotation = new Vector3(rot.x, rot.y, rot.z);
+		RefreshCoords();
+	}
+
+	// Sets the transform from outside the simulation (players). The entity changes chunk right away
+	public void SetTransform(Vector3 pos, Vector3 rot){
+		this.position = pos;
+		this.rotation = rot;
+		RefreshCoords();
+
+		if(this.slot >= 0)
+			this.entityHandler.registry.UpdateChunk(this, this.coords.GetChunkPos());
+	}
+
+	// Recalculates the voxel coordinates of the position, if it moved since the last time
+	public void RefreshCoords(){
+		if(this.coordsPosition == this.position && this.coords.active)
+			return;
+
+		this.coords = new CastCoord(this.position);
+		this.coordsPosition = this.position;
+	}
+
+	public CastCoord GetCoords(){
+		RefreshCoords();
+		return this.coords;
+	}
+
+	public Vector3 GetPosition(){return this.position;}
+	public Vector3 GetRotation(){return this.rotation;}
+	public Vector3 GetEyePosition(){return this.position + this.definition.eyeOffset;}
+	public ChunkPos GetChunkPos(){return this.coords.GetChunkPos();}
+	public EntityKey GetKey(){return new EntityKey(this.type, this.entityCode);}
+	public EntityID GetID(){return new EntityID(this.type, this.coords.GetChunkPos(), this.entityCode);}
+
+	private void ApplyMovement(){
+		ChunkPos previous = this.chunkPos;
+
+		RefreshCoords();
+		this.entityHandler.registry.UpdateChunk(this, this.coords.GetChunkPos());
+
+		OnMoved(previous);
+	}
+
+	private void Perceive(uint mask){
+		PerceptionProfile[] perception = this.definition.perception;
+
+		for(int i=0; i < perception.Length; i++){
+			if((mask & (1u << i)) == 0)
+				continue;
+
+			perception[i].Scan(this, i);
+		}
+	}
+
+	// Hooks -------------------------------------------------
+
+	// The entity moved (or started/stopped resting) during its tick. previousChunk is where it was before
+	protected virtual void OnMoved(ChunkPos previousChunk){}
+
+	// Last step of every tick
+	protected virtual void OnTickEnd(){}
+
+	// Persistence -------------------------------------------
+
+	public virtual byte GetState(){return 0;}
+	public virtual void LoadState(byte state){}
 }

@@ -1,184 +1,74 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using Unity.Mathematics;
 
+/*
+An item stack lying in the world. Its behaviour is defined in Resources/Entities/DroppedItem.json
+	This class keeps the stack, who dropped it, and whether a player already took it (claimed)
+	Movement is published to clients through the Server at the end of each tick it moved in
+*/
 public class DroppedItemAI : AbstractAI
 {
-    public ulong playerCode;
-    public ItemStack its;
+	public ulong playerCode;
+	public ItemStack its;
 
-    private EntityTerrainCollision cachedTerrainCollision;
-    private int collisionFlag;
+	private bool createdByPlayer;
+	private bool claimed;
 
-    public DroppedItemAI(float3 pos, float3 rot, float3 move, ulong code, ushort itemCode, byte amount, EntityHandler_Server handler, ChunkLoader_Server cl){
-        this.Construct(EntityType.DROP, code);
-
-        this.SetInitialPosition(pos, rot);
-        this.Install(EntityHitbox.ITEM);
-        this.SetChunkloader(cl);
-        this.SetHandler(handler);
-        this.its = new ItemStack(itemCode, amount);
-
-        this.Install(new ProjectileTerrainVision(cl));
-        this.Install(new DroppedItemBehaviour(this.position, this.rotation, move, this.its, false));
-        this.Install(new ItemEntityRadar(this.position, this.rotation, this.coords, this.its, this.GetID(), handler));
-    }
-
-    public DroppedItemAI(float3 pos, float3 rot, float3 move, ulong code, ushort itemCode, byte amount, ulong playerCode, EntityHandler_Server handler, ChunkLoader_Server cl){
-        this.Construct(EntityType.DROP, code);
-        this.SetInitialPosition(pos, rot);
-        this.Install(EntityHitbox.ITEM);
-        this.SetChunkloader(cl);
-        this.SetHandler(handler);
-        this.playerCode = playerCode;
-        this.its = new ItemStack(itemCode, amount);
-
-        this.Install(new ProjectileTerrainVision(cl));
-        this.Install(new DroppedItemBehaviour(this.position, this.rotation, move, this.its, playerCode != ulong.MaxValue));
-        this.Install(new ItemEntityRadar(this.position, this.rotation, this.coords, this.its, this.GetID(), handler));
-    }
-
-    // Used when loading dropped items from memory
-    public DroppedItemAI(float3 pos, ulong code, Item item, byte amount, byte state, EntityHandler_Server handler, ChunkLoader_Server cl){
-        this.Construct(EntityType.DROP, code);
-        this.SetInitialPosition(pos, new float3(0,0,0));
-        this.Install(EntityHitbox.ITEM);
-        this.SetChunkloader(cl);
-        this.SetHandler(handler);
-        this.its = new ItemStack(item, amount);
-
-        this.Install(new ProjectileTerrainVision(cl));
-        this.Install(new DroppedItemBehaviour(this.position, this.rotation, new float3(0,0,0), this.its, false));
-        this.Install(new ItemEntityRadar(this.position, this.rotation, this.coords, this.its, this.GetID(), handler));
-
-        LoadState(state);
-    }
-
-    // Used when creating Item Drops from Block breaking mechanic
-    public DroppedItemAI(float3 pos, float3 move, ulong code, Item item, byte amount, EntityHandler_Server handler, ChunkLoader_Server cl){
-        this.Construct(EntityType.DROP, code);
-        this.SetInitialPosition(pos, new float3(0,0,0));
-        this.Install(EntityHitbox.ITEM);
-        this.SetChunkloader(cl);
-        this.SetHandler(handler);
-        this.its = new ItemStack(item, amount);
-
-        this.Install(new ProjectileTerrainVision(cl));
-        this.Install(new DroppedItemBehaviour(this.position, this.rotation, move, this.its, false));
-        this.Install(new ItemEntityRadar(this.position, this.rotation, this.coords, this.its, this.GetID(), handler));
-    }
+	public static readonly string DEFINITION_NAME = "DroppedItem";
 
 
-    public override void Tick(){
-        byte moveCode;
+	/*
+	Creates a dropped item
+		launch: movement it's thrown with. playerCode: who dropped it (ulong.MaxValue if nobody), who can't pick it up for a while
+	*/
+	public DroppedItemAI(EntityDefinition definition, float3 pos, float3 rot, float3 launch, ulong code, ItemStack its, ulong playerCode, EntityHandler_Server handler, ChunkLoader_Server cl){
+		this.Construct(definition, EntityType.DROP, code, handler, cl);
+		this.SetInitialPosition(pos, rot);
+		this.its = its;
+		this.playerCode = playerCode;
+		this.createdByPlayer = playerCode != ulong.MaxValue;
 
-        // Refresh Vision
-        if(!IsOnPickupMode()){
-            if(this.terrainVision.RefreshView(this.coords) > 0){
-                this.collisionFlag = this.terrainVision.CollidedAround();
+		definition.body.Initialize(this, new Vector3(launch.x, launch.y, launch.z));
+	}
 
-                if(this.collisionFlag > 0){
-                    this.inboundEventQueue.Add(new EntityEvent(EntityEventType.NONGROUNDCOLLISION, this.collisionFlag));
-                }
-                else{
-                    this.cachedTerrainCollision = this.terrainVision.GroundCollision();
-                    if(this.cachedTerrainCollision != EntityTerrainCollision.NONE){
-                        this.inboundEventQueue.Add(new EntityEvent(EntityEventType.ISSTANDING));
-                    }
-                    else{
-                        this.inboundEventQueue.Add(new EntityEvent(EntityEventType.AIRBORN));
-                    }
-                }
-            }
+	public ItemStack GetItemStack(){return this.its;}
 
-            // Entity Vision
-            if(!((DroppedItemBehaviour)this.behaviour).IsStanding()){
-                this.radar.Search(ref this.inboundEventQueue);
-            }
-        }
-            
-        moveCode = this.behaviour.HandleBehaviour(ref this.inboundEventQueue);
+	public byte GetItemStackAmount(){return this.its.GetAmount();}
 
-        // If entity died
-        if(moveCode == byte.MaxValue){
-            this.KillEntity();
-            return;
-        }
+	public void SetItemStackAmount(byte amount){this.its.SetAmount(amount);}
 
-        // Movement is sent to clients at the end of the frame, together with every other entity that moved
-        if(moveCode != 3){
-            ChunkPos previousChunk = this.coords.GetChunkPos();
+	public bool IsStanding(){return this.bodyState.resting;}
 
-            SetPosition(this.behaviour.position, this.behaviour.rotation);
-            this.radar.SetTransform(ref this.behaviour.position, ref this.behaviour.rotation, ref this.coords);
+	public bool IsCreatedByPlayer(){return this.createdByPlayer;}
 
-            // Clients that can only see one of the chunks spawn or delete it
-            if(previousChunk != this.coords.GetChunkPos())
-                this.cl.server.MoveDropBetweenChunks(this, previousChunk);
+	public void ClearOwner(){this.createdByPlayer = false;}
 
-            this.cl.server.MarkDropMoved(this);
-        }
-    }
+	// A player is taking this item: nothing else can see it as available anymore
+	public bool IsClaimed(){return this.claimed;}
 
-    public ItemStack GetItemStack(){
-        return this.its;
-    }
+	public void Claim(){this.claimed = true;}
 
-    public void SetItemStackAmount(){
-    }
+	protected override void OnMoved(ChunkPos previousChunk){
+		// Clients that can only see one of the chunks spawn or delete it
+		if(previousChunk != this.chunkPos)
+			this.cl.server.MoveDropBetweenChunks(this, previousChunk);
 
-    private float SetRotationAsStopFlag(DroppedItemBehaviour behaviour){
-        if(behaviour.IsStanding())
-            return 1;
-        return 0;
-    }
+		this.cl.server.MarkDropMoved(this);
+	}
 
-    public bool IsStanding(){
-        return ((DroppedItemBehaviour)this.behaviour).IsStanding();
-    }
+	// Persistence: 1 if it's resting on the ground
+	public override byte GetState(){
+		return (byte)(this.bodyState.resting ? 1 : 0);
+	}
 
-    public void SetItemStackAmount(byte b){
-        this.its.SetAmount(b);
-    }
+	public override void LoadState(byte state){
+		if(state != 1)
+			return;
 
-    public byte GetItemStackAmount(){
-        return this.its.GetAmount();
-    }
-
-    public void SetLifespan(int life){
-        ((DroppedItemBehaviour)this.behaviour).SetLifespan(life);
-    }
-
-    private void SetStanding(bool flag){
-        ((DroppedItemBehaviour)this.behaviour).SetStanding(flag);
-    }
-
-    public int GetLifespan(){
-        return ((DroppedItemBehaviour)this.behaviour).GetLifespan();
-    }
-
-    public bool IsOnPickupMode(){
-        return ((DroppedItemBehaviour)this.behaviour).IsOnPickupMode();
-    }
-
-    public void SetPickupMode(){
-        ((DroppedItemBehaviour)this.behaviour).SetPickupMode();
-    }
-
-    public bool IsCreatedByPlayer(){
-        return ((DroppedItemBehaviour)this.behaviour).IsCreatedByPlayer();
-    }
-
-    public override byte GetState(){
-        return (byte)SetRotationAsStopFlag((DroppedItemBehaviour)this.behaviour);
-    }
-
-    public override void LoadState(byte state){
-        // Is standing
-        if(state == 1){
-            this.SetStanding(true);
-            this.cl.server.MarkDropMoved(this);
-        }
-    }
+		this.bodyState.resting = true;
+		this.bodyState.velocity = Vector3.zero;
+		this.bodyState.refresh = false;
+		this.PostEvent(new EntityEvent(EntityEventType.BODY_LANDED));
+		this.cl.server.MarkDropMoved(this);
+	}
 }

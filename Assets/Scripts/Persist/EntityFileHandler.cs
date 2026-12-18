@@ -285,13 +285,13 @@ public class EntityFileHandler{
 					continue;
 
 				if(storageType == MemoryStorageType.ITEM){
-					this.entityHandler.AddItem(position, item, amount, state, this.cl);
+					this.entityHandler.AddItem(position, item, amount, state, ticksPassed + currentTick, this.cl);
 				}
 				else if(storageType == MemoryStorageType.WEAPON){
-					this.entityHandler.AddItem(position, weapon, amount, state, this.cl);
+					this.entityHandler.AddItem(position, weapon, amount, state, ticksPassed + currentTick, this.cl);
 				}
 				else if(storageType == MemoryStorageType.SUBWEAPON){
-					this.entityHandler.AddItem(position, subWeapon, amount, state, this.cl);
+					this.entityHandler.AddItem(position, subWeapon, amount, state, ticksPassed + currentTick, this.cl);
 				}
 
 			}
@@ -302,8 +302,14 @@ public class EntityFileHandler{
 		}
 	}
 
+	// currentTick is the age the item was saved with. Both are in ticks of TimeOfDay.tickRate
 	private bool HasPassedItemLifespan(int ticksPassed, int currentTick){
-		return ticksPassed + currentTick >= Constants.ITEM_ENTITY_LIFE_SPAN_TICKS;
+		int lifespan = this.entityHandler.GetDropLifespanTicks();
+
+		if(lifespan <= 0)
+			return false;
+
+		return (long)ticksPassed + currentTick >= lifespan;
 	}
 
 	private void EncodeEntityInformation(List<AbstractAI> entityList){
@@ -317,6 +323,11 @@ public class EntityFileHandler{
 			switch(this.cachedAI.GetID().type){
 				case EntityType.DROP:
 					this.cachedDropItem = (DroppedItemAI)this.cachedAI;
+
+					// Already in a player's inventory, flying to them
+					if(this.cachedDropItem.IsClaimed())
+						break;
+
 					WriteDroppedItem(this.cachedDropItem);
 					break;
 				default:
@@ -343,7 +354,7 @@ public class EntityFileHandler{
 				mainIndex += 2;
 				mainBuffer[mainIndex] = this.cachedIts.GetAmount();
 				mainIndex++;
-				NetDecoder.WriteInt(ai.GetLifespan(), mainBuffer, mainIndex);
+				NetDecoder.WriteInt(ai.GetAge(), mainBuffer, mainIndex);
 				mainIndex += 4;
 				NetDecoder.WriteFloat3(ai.GetPosition(), mainBuffer, mainIndex);
 				mainIndex += 12;
@@ -363,7 +374,7 @@ public class EntityFileHandler{
 				mainIndex++;
 				mainBuffer[mainIndex] = (byte)this.cachedWeapon.extraEffect;
 				mainIndex++;
-				NetDecoder.WriteInt(ai.GetLifespan(), mainBuffer, mainIndex);
+				NetDecoder.WriteInt(ai.GetAge(), mainBuffer, mainIndex);
 				mainIndex += 4;
 				NetDecoder.WriteFloat3(ai.GetPosition(), mainBuffer, mainIndex);
 				mainIndex += 12;
@@ -381,7 +392,7 @@ public class EntityFileHandler{
 				mainIndex += 4;
 				mainBuffer[mainIndex] = this.cachedIts.GetAmount();
 				mainIndex++;
-				NetDecoder.WriteInt(ai.GetLifespan(), mainBuffer, mainIndex);
+				NetDecoder.WriteInt(ai.GetAge(), mainBuffer, mainIndex);
 				mainIndex += 4;
 				NetDecoder.WriteFloat3(ai.GetPosition(), mainBuffer, mainIndex);
 				mainIndex += 12;

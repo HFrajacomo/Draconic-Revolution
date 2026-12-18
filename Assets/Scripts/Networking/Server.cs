@@ -1037,7 +1037,7 @@ public class Server {
 		}
 
 		// Make entities in this chunk update their TerrainVision
-		this.entityHandler.SetRefreshVision(EntityType.DROP, chunkPos);
+		this.entityHandler.SetRefreshVision(chunkPos);
 	}
 
 	/*
@@ -1148,7 +1148,7 @@ public class Server {
 		}
 
 		// Sends the updated voxel to loaded clients
-		this.entityHandler.SetRefreshVision(EntityType.DROP, pos);
+		this.entityHandler.SetRefreshVision(pos);
 		SendBlockUpdate(BUDCode.BREAK, pos, x, y, z, 0, ushort.MaxValue, ushort.MaxValue);
 		this.cl.regionHandler.SaveChunk(chunk);
 	}
@@ -1503,7 +1503,6 @@ public class Server {
 		float3 dir = new float3(NetDecoder.ReadAngle(data, 13), NetDecoder.ReadAngle(data, 15), 0f);
 		uint timestamp = NetDecoder.ReadUint(data, 17);
 		PlayerData pdat;
-		ChunkPos cp;
 
 		if(!this.cl.regionHandler.allPlayerData.TryGetValue(id, out pdat))
 			return;
@@ -1514,13 +1513,8 @@ public class Server {
 		pdat.SetPosition(pos.x, pos.y, pos.z);
 		pdat.SetDirection(dir.x, dir.y, dir.z);
 
-		cp = pdat.GetChunkPos();
-
-		// Sets EntityHandler
-		if(!this.entityHandler.Contains(EntityType.PLAYER, cp, id))
-			this.entityHandler.AddPlayer(cp, id, pos, dir, cl);
-
-		this.entityHandler.SetPosition(EntityType.PLAYER, id, cp, pos, dir);
+		// Sets EntityHandler. The player entity is created with its first position and changes chunk by itself
+		this.entityHandler.SetPlayerPosition(id, pos, dir);
 
 		this.movedPlayers.Add(id);
 	}
@@ -1641,7 +1635,7 @@ public class Server {
 
 		pdat = this.cl.regionHandler.allPlayerData[id];
 
-		this.entityHandler.Remove(EntityType.PLAYER, pdat.GetChunkPos(), id);
+		this.entityHandler.RemovePlayer(id);
 		this.entityHandler.RemoveSheet(id);
 
 		this.cl.regionHandler.SavePlayers();
@@ -1691,9 +1685,6 @@ public class Server {
 					players.Remove(id);
 				else
 					this.playersInChunk.Remove(lastPos);
-
-				if(this.entityHandler.Contains(EntityType.PLAYER, lastPos, id))
-					this.entityHandler.Remove(EntityType.PLAYER, lastPos, id);
 			}
 		}
 

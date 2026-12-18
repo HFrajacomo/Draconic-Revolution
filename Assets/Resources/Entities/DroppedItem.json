@@ -1,0 +1,97 @@
+/*
+DroppedItem: an item stack lying in the world (blocks broken, items thrown by players, containers emptied).
+It falls and slides as a projectile, floats on liquids, merges into resting stacks of the same item while falling,
+and despawns after its lifespan. Players pick it up through their own PickupRadar (see Player.json), which sends it PickedUp.
+Durations are in seconds and speeds in blocks per second, so they don't depend on the server tick rate.
+See Game Details/Entity_AI.md and SOPs/add_new_entity.md
+*/
+{
+    "name": "DroppedItem",                          // Must match this file's name and its line in ENTITY_LIST.txt
+    "entityType": "DROP",                           // EntityType it's stored, saved and sent to clients as
+    "hitbox": {"x": 0.5, "y": 0.1, "z": 0.5},       // Size of the hitbox in blocks
+    "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
+    "eyeOffset": {"x": 0, "y": 0, "z": 0},          // Where perceptions look from, relative to the position
+    "lifespanSeconds": 640,                         // Despawns after this long (counted while its chunk is unloaded too). 0 means forever
+
+    "body": {
+        "type": "ProjectileBody",                   // Falls, hits walls, rests on the ground and floats on liquids
+        "gravity": 8.82,                            // Downward acceleration in blocks/s²
+        "maxFallSpeed": 18,                         // Fastest it can fall, in blocks/s
+        "buoyancy": 16.875,                         // Upward acceleration while inside a liquid column, in blocks/s²
+        "maxRiseSpeed": 3,                          // Fastest it can rise in a liquid, in blocks/s
+        "liquidSpeedKeptPerSecond": 0.401,          // Fraction of its sideways speed kept after one second in a liquid (drag)
+        "launchVectorRate": 30,                     // Launch vectors (Item.GenerateForceVector and thrown items) are in blocks per tick of this rate
+        "restHeight": 0.4,                          // Height above the voxel center it rests at (0.9 above the floor)
+        "wallPushback": 1,                          // How far it's pushed back out of a wall it flew into, from the wall voxel center
+        "floatHeight": 0.3                          // Height above the liquid voxel center it floats at
+    },
+
+    "terrainVision": {
+        "type": "Point"                             // Only reads the voxel it's in, the one above and the one below
+    },
+
+    "perception": [
+        {
+            "name": "MergeRadar",                   // Name states use to turn this perception on
+            "range": 1.25,                          // Distance in blocks it sees other entities at
+            "fovHorizontal": 0,                     // View angle in degrees. 0 sees all around
+            "fovVertical": 0,                       // Vertical view angle in degrees. 0 sees all around
+            "lineOfSight": "NONE",                  // NONE: sees through every block
+            "targets": ["DROP"],                    // EntityTypes it looks for
+            "scanIntervalSeconds": 0,               // Time between scans. 0 scans every tick
+            "filters": [
+                {"type": "MergeableStack"}          // Only resting stacks of the same item that aren't full nor being picked up
+            ]
+        }
+    ],
+
+    "brain": {
+        "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules
+        "selector": {"type": "Triggers"},           // States only change through the "goto" of rules
+        "initialState": "Falling",                  // State entered when spawned. Loaded items that were resting go to Resting right away
+
+        // Rules that apply in every state
+        "anyState": [
+            {
+                "trigger": {"type": "Age", "seconds": 1.667},   // Fires once, when the item is this old
+                "action": {"type": "ClearOwner"}                // The player who dropped it can pick it up from now on
+            },
+            {
+                "trigger": {"type": "PickedUp"},                // A player took the whole stack
+                "goto": "PickedUp",                             // Flies to the player and despawns
+                "priority": 10                                  // Rules with higher priority are tested first
+            }
+        ],
+
+        "states": [
+            {
+                "name": "Falling",                              // Moving through the air or a liquid
+                "perception": ["MergeRadar"],                   // Looks for stacks to merge into while in this state
+                "rules": [
+                    {
+                        "trigger": {"type": "SeesEntity", "perception": "MergeRadar"},  // A stack passed the MergeRadar filters
+                        "action": {"type": "MergeStack"}                                // Moves as much as fits into it, despawning if emptied
+                    },
+                    {
+                        "trigger": {"type": "BodyLanded"},      // Came to rest on the ground or on a liquid surface
+                        "goto": "Resting"
+                    }
+                ]
+            },
+            {
+                "name": "Resting",                              // Lying still. No perception and no action, so it sleeps and costs nothing
+                "rules": [
+                    {
+                        "trigger": {"type": "BodyAirborne"},    // The voxel under it was removed
+                        "goto": "Falling"
+                    }
+                ]
+            },
+            {
+                "name": "PickedUp",                             // Being taken by a player
+                "disableBody": true,                            // No physics while flying to the player
+                "action": {"type": "PickupFlight", "seconds": 0.3}  // Flies to the player in this long, then despawns
+            }
+        ]
+    }
+}
