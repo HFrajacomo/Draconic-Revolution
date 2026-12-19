@@ -39,8 +39,8 @@ public class IT_PlaceBlockBehaviour : ItemBehaviour{
 		if(loader.GetBlock(targetBlock) != 0 || loader.placementPredictor.Has(targetBlock))
 			return false;
 
-		// Voxels that add to the terrain collider can't be placed inside players
-		if(VoxelLoader.CheckAddsToCollider(blockCode) && (loader.playerMovement.OccupiesVoxel(x, y, z) || loader.client.entityHandler.IsVoxelOccupiedByPlayer(x, y, z)))
+		// Voxels that add to the terrain collider can't be placed inside players or MOBs
+		if(VoxelLoader.CheckAddsToCollider(blockCode) && (loader.playerMovement.OccupiesVoxel(x, y, z) || loader.client.entityHandler.IsVoxelOccupiedByPlayer(x, y, z) || loader.client.entityHandler.IsVoxelOccupiedByMob(x, y, z)))
 			return false;
 
 		NetMessage message = new NetMessage(NetCode.PLACEBLOCK);

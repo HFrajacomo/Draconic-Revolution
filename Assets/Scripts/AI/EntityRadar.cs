@@ -4,7 +4,9 @@ using UnityEngine;
 /*
 Runs the scans of PerceptionProfiles
 	Broad phase: the registry's lists of the target types in the chunks that the range touches
-	Narrow phase: distance, field of view, then the profile's filters. Accepted entities become SEES_ENTITY events of the scanner
+	Narrow phase: distance, field of view, the profile's filters, then line of sight (the most expensive test) last.
+	Accepted entities become SEES_ENTITY events of the scanner. nearestOnly keeps only the nearest one, and skips the rays of farther candidates
+	tracksTarget refreshes the brain's target memory when the target is accepted, and posts TARGET_LOST once when it's gone or unseen for too long
 	Scans never change other entities, so the chunk lists can't change while they are walked
 */
 public static class EntityRadar{
@@ -27,9 +29,16 @@ public static class EntityRadar{
 		int maxY = LayerOf(eye.y + range);
 		List<int> slots;
 		AbstractAI other;
+		AbstractAI tracked = profile.tracksTarget ? ai.brainState.GetValidTarget() : null;
+		AbstractAI best = null;
 		Vector3 delta;
+		Vector3 bestDelta = Vector3.zero;
+		float sqr;
+		float bestSqr = float.MaxValue;
 		int meta;
+		int bestMeta = 0;
 		bool accepted;
+		bool trackedSeen = false;
 
 		for(int x=minX; x <= maxX; x++){
 			for(int z=minZ; z <= maxZ; z++){
@@ -50,7 +59,11 @@ public static class EntityRadar{
 
 							if(delta.x > range || delta.x < -range || delta.y > range || delta.y < -range || delta.z > range || delta.z < -range)
 								continue;
-							if(delta.sqrMagnitude > profile.rangeSqr)
+							sqr = delta.sqrMagnitude;
+
+							if(sqr > profile.rangeSqr)
+								continue;
+							if(profile.nearestOnly && sqr >= bestSqr && other != tracked)
 								continue;
 							if(!InFieldOfView(profile, ai, delta))
 								continue;
@@ -65,12 +78,63 @@ public static class EntityRadar{
 								}
 							}
 
-							if(accepted)
+							if(!accepted)
+								continue;
+							if(profile.lineOfSightMode == LineOfSightMode.RAY && !CanSee(profile, handler.terrain, eye, other))
+								continue;
+
+							if(other == tracked)
+								trackedSeen = true;
+
+							if(!profile.nearestOnly){
 								ai.events.Push(new EntityEvent(EntityEventType.SEES_ENTITY, other, delta, meta, index));
+							}
+							else if(sqr < bestSqr){
+								best = other;
+								bestSqr = sqr;
+								bestDelta = delta;
+								bestMeta = meta;
+							}
 						}
 					}
 				}
 			}
+		}
+
+		if(best != null)
+			ai.events.Push(new EntityEvent(EntityEventType.SEES_ENTITY, best, bestDelta, bestMeta, index));
+
+		if(profile.tracksTarget)
+			UpdateTargetMemory(profile, ai, tracked, trackedSeen, handler.currentTick);
+	}
+
+	// The middle of the other entity, or its eyes when the middle is hidden (behind a low wall)
+	private static bool CanSee(PerceptionProfile profile, TerrainReader terrain, Vector3 eye, AbstractAI other){
+		bool[] blockers = profile.GetViewBlockers();
+
+		if(LineOfSight.IsClear(terrain, blockers, eye, other.GetCenterPosition()))
+			return true;
+
+		return LineOfSight.IsClear(terrain, blockers, eye, other.GetEyePosition());
+	}
+
+	private static void UpdateTargetMemory(PerceptionProfile profile, AbstractAI ai, AbstractAI tracked, bool seen, long now){
+		if(!ai.brainState.HasTarget())
+			return;
+
+		if(tracked != null && seen){
+			ai.brainState.targetLastSeenPosition = tracked.position;
+			ai.brainState.targetLastSeenTick = now;
+			ai.brainState.targetLostPosted = false;
+			return;
+		}
+
+		if(ai.brainState.targetLostPosted)
+			return;
+
+		if(tracked == null || now - ai.brainState.targetLastSeenTick > profile.memoryTicks){
+			ai.brainState.targetLostPosted = true;
+			ai.events.Push(new EntityEvent(EntityEventType.TARGET_LOST));
 		}
 	}
 

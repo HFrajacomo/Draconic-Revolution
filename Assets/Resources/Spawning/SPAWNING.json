@@ -1,0 +1,44 @@
+/*
+Natural spawning settings, read by the SpawnLoader (both builds) and used by the Server's SpawnScheduler.
+Each layer is split into regions of regionChunks x regionChunks chunks. Every region takes one spawn table per category from
+Tables/ (picked by the category's noise, like biomes from climate boxes). Populations are counted and capped per spawn cell.
+Only cells within playerRadiusCells of a player's cell (with a loaded chunk) are active, so far loaded chunks never spawn,
+and players standing together share their cells and caps.
+A category with no tables in Tables/ never spawns. See Game Details/Entity_Spawning.md and SOPs/add_new_spawn_table.md
+*/
+{
+    "cellChunks": 4,                                // Size of a spawn cell, in chunks per side (4 = 64x64 blocks). Caps are counted per cell
+    "regionChunks": 32,                             // Size of a region, in chunks per side (32 = 512x512 blocks). Must be a multiple of cellChunks
+    "blendBlocks": 64,                              // Near a region border (closer than this), up to 50% of attempts use the tables of the region across it
+    "maxAttemptsPerTick": 8,                        // Most spawn attempts the Server runs in one tick (40 per second), over every category
+    "minPlayerDistance": 24,                        // Blocks. Nothing spawns closer than this to a player
+    "groupRadius": 4,                               // Blocks. The rest of a group spawns this close to its first MOB
+    "playerRadiusCells": 2,                         // Cells. Only cells this many cells from a player's cell spawn (2 = a 5x5 square of cells, 320x320 blocks)
+
+    "categories": [                                 // Every category that can spawn. A MOB's spawnCategory says which one it counts in
+        {
+            "name": "HOSTILE",                      // Monsters
+            "capPerCell": 6,                        // Most HOSTILE MOBs in a cell (natural or not). Attempts stop at the cap
+            "attemptsPerCellPerMinute": 6,          // Spawn attempts per active cell per minute. Failed attempts are lost, so this is the most
+            "noiseScale": 4                         // Regions per noise unit: bigger makes larger areas with the same table
+        },
+        {
+            "name": "PASSIVE",                      // Animals
+            "capPerCell": 8,                        // Most PASSIVE MOBs in a cell
+            "attemptsPerCellPerMinute": 4,          // Spawn attempts per active cell per minute
+            "noiseScale": 4                         // Regions per noise unit
+        },
+        {
+            "name": "AMBIENT",                      // Small life that is only there for atmosphere (bats, birds)
+            "capPerCell": 6,                        // Most AMBIENT MOBs in a cell
+            "attemptsPerCellPerMinute": 4,          // Spawn attempts per active cell per minute
+            "noiseScale": 4                         // Regions per noise unit
+        },
+        {
+            "name": "AQUATIC",                      // Creatures that live in liquids
+            "capPerCell": 6,                        // Most AQUATIC MOBs in a cell
+            "attemptsPerCellPerMinute": 4,          // Spawn attempts per active cell per minute
+            "noiseScale": 4                         // Regions per noise unit
+        }
+    ]
+}

@@ -51,9 +51,15 @@ public class DroppedItemAI : AbstractAI
 	protected override void OnMoved(ChunkPos previousChunk){
 		// Clients that can only see one of the chunks spawn or delete it
 		if(previousChunk != this.chunkPos)
-			this.cl.server.MoveDropBetweenChunks(this, previousChunk);
+			this.cl.server.MoveEntityBetweenChunks(this, previousChunk);
 
-		this.cl.server.MarkDropMoved(this);
+		this.cl.server.MarkEntityMoved(this);
+	}
+
+	public override bool TryBuildSpawnMessage(out NetMessage message){
+		message = new NetMessage(NetCode.DROPSPAWN);
+		message.DropSpawn((uint)this.entityCode, this.position.x, this.position.y, this.position.z, IsStanding(), this.rotation.y, this.rotation.z, (ushort)this.its.GetID(), this.its.GetAmount(), NetMessage.GetTimestamp());
+		return true;
 	}
 
 	// Persistence: 1 if it's resting on the ground
@@ -69,6 +75,6 @@ public class DroppedItemAI : AbstractAI
 		this.bodyState.velocity = Vector3.zero;
 		this.bodyState.refresh = false;
 		this.PostEvent(new EntityEvent(EntityEventType.BODY_LANDED));
-		this.cl.server.MarkDropMoved(this);
+		this.cl.server.MarkEntityMoved(this);
 	}
 }

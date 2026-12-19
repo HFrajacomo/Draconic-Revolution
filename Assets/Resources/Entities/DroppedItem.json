@@ -12,6 +12,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
     "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
     "eyeOffset": {"x": 0, "y": 0, "z": 0},          // Where perceptions look from, relative to the position
     "lifespanSeconds": 640,                         // Despawns after this long (counted while its chunk is unloaded too). 0 means forever
+    "onUnload": "SAVE",                             // SAVE or DESPAWN: saved with its chunk when it leaves every player's render distance
 
     "body": {
         "type": "ProjectileBody",                   // Falls, hits walls, rests on the ground and floats on liquids

@@ -22,6 +22,7 @@ public class EntityRegistry{
 	private Stack<ChunkEntities> chunkPool = new Stack<ChunkEntities>();
 	private List<int>[] active = new List<int>[TYPE_COUNT];
 	private List<int> pendingFree = new List<int>();
+	private int[] typeCounts = new int[TYPE_COUNT];
 
 	// Entity codes of the types the Server numbers itself. Players use their account ID
 	private AvailabilityQueue[] codes = new AvailabilityQueue[TYPE_COUNT];
@@ -40,6 +41,9 @@ public class EntityRegistry{
 	public int Count{get{return this.lookup.Count;}}
 
 	public int ActiveCount(EntityType type){return this.active[(int)type].Count;}
+
+	// Living entities of a type
+	public int CountOf(EntityType type){return this.typeCounts[(int)type];}
 
 	public ulong AllocateCode(EntityType type){
 		return this.codes[(int)type].Pop();
@@ -70,6 +74,7 @@ public class EntityRegistry{
 		ai.keepAwake = false;
 
 		this.lookup.Add(new EntityKey(ai.type, ai.entityCode), slot);
+		this.typeCounts[(int)ai.type]++;
 		AddToChunk(ai, ai.GetChunkPos());
 	}
 
@@ -122,13 +127,15 @@ public class EntityRegistry{
 
 		ai.markedForDelete = true;
 		this.lookup.Remove(new EntityKey(ai.type, ai.entityCode));
+		this.typeCounts[(int)ai.type]--;
 		RemoveFromChunk(ai);
 		this.pendingFree.Add(ai.slot);
+		ai.OnRemoved();
 	}
 
-	// Puts an entity in the active list of its type, so it ticks from the next pass over that list
+	// Puts an entity in the active list of its type, so it ticks from the next pass over that list. Dormant entities stay asleep
 	public void Wake(AbstractAI ai){
-		if(ai.markedForDelete || ai.slot < 0)
+		if(ai.markedForDelete || ai.slot < 0 || ai.dormant)
 			return;
 
 		ai.keepAwake = true;

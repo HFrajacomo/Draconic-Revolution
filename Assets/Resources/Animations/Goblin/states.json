@@ -1,0 +1,36 @@
+/*
+States of the Goblin AnimatorController. Each one plays a take of Goblin.fbx directly ("clip"), without placeholders
+Clients pick them by name through the stances of Resources/Entities/Goblin.json ("idle", "move", "air")
+*/
+{
+	"data": [
+		{
+			"name": "Idle",                     // Calm stance, standing still
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": true,             // Played when the goblin appears
+			"clip": "Goblin Idle"               // Take played
+		},
+		{
+			"name": "Walk",                     // Calm stance, moving
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Walking"            // Take played
+		},
+		{
+			"name": "Combat Idle",              // Combat stance, standing still
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack Idle"        // Take played
+		},
+		{
+			"name": "Combat Walk",              // Combat stance, moving (chasing)
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack Walk"        // Take played
+		}
+	]
+}

@@ -42,6 +42,8 @@ public class AnimationLoader : BaseLoader {
 	}
 
 	public static RuntimeAnimatorController GetController(string controller){return controllers[controller];}
+	// False when the controller wasn't built (Editor Tools/Animations/Build Controllers)
+	public static bool TryGetController(string controller, out RuntimeAnimatorController result){return controllers.TryGetValue(controller, out result);}
 	public static AnimationStateMapping[] GetAnimationMapping(string controller){return stateMappings[controller];}
 	public static bool ContainsMapping(string controller){return stateMappings.ContainsKey(controller);}
 	public static BoneAnchorPoint[] GetAnchorMapping(string controller){return anchorMappings[controller];}

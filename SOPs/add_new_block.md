@@ -74,3 +74,18 @@ Blocks that don't fill their voxel, like grass blades, slabs or stairs, can list
 ```
 
 A slab would be `[{"min": [0, 0, 0], "max": [1, 0.5, 1]}]`, and a block can list several boxes. Aiming at the empty part of the voxel goes through it, to whatever is behind. Boxes outside 0 to 1, or with a min not smaller than its max, are ignored with an error in the console. The hitbox only changes the aim for now: it doesn't rotate with `needsRotation` and doesn't change the collision. Objects don't use it, since their hitbox is the `Hitbox` mesh of their model.
+## Movement Effects (Optional)
+
+A block can change how things move through it. The same numbers move the player (on the client) and monsters (`WalkerBody`, on the Server), so a block is tuned once for both. See `Assets/Scripts/AI/Pathing/VoxelMoveEffects.cs`.
+
+| Behaviour | Applies while | Example |
+|---|---|---|
+| `VX_PlayerMovementStepMultiplyBehaviour` in `onPlayerStepEnter` and `onPlayerStepExit` | Standing on the block. It lasts while airborne, until landing on another block or entering a liquid | `BASE_Ice` |
+| `VX_PlayerMovementEnterMultiplyBehaviour` in `onPlayerBodyEnter`/`onPlayerHeadEnter`, with `VX_PlayerMovementExitMultiplyBehaviour` in `onPlayerBodyExit`/`onPlayerHeadExit` | The body or head is inside the block (it must not be collidable). `"onlyApplyOnce": true` counts it once when both are in it | `BASE_Leaves` |
+| `VX_LiquidBehaviour` in `onPlayerBodyEnter` | Inside the liquid | `BASE_Water`, `BASE_Lava` |
+
+Every value is a multiplier (1 changes nothing). Monsters use these ones:
+- **Player movement behaviours:** `maxSpeed` (top speed), `momentumGrowth` (how fast they speed up), `drag` (how fast they slow down: a low value makes them slide), `minimumMomentumToStop` (when they stop dead) and `gravityAcceleration` (gravity and the fastest fall).
+- **Liquids:** `onBodyMovementMultiplierMaxSpeed` and `onBodyMovementMultiplierDrag`.
+
+The other values only change the player. Slow or slippery blocks also cost more to walk through for the monster pathfinder, so monsters go around them when the detour is short. Every multiplier must be bigger than 0 (`minimumMomentumToStop` can be 0), or loading stops with a clear message.

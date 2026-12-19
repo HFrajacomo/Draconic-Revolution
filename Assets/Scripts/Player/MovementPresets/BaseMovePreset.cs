@@ -41,7 +41,7 @@ public abstract class BaseMovePreset {
 
     public BaseMovePreset(CharacterSheet sheet){
     	this.playerSheet = sheet;
-    	this.maxNaturalSpeed = 2 + (sheet.GetSpeed().GetFinal())/5f;
+    	this.maxNaturalSpeed = SecondaryAttributeCalculator.CalculateMoveSpeed(sheet.GetSpeed().GetFinal());
 		this.drag = 3.5f;
 		this.jumpHeight = 5.4f;
 		this.momentumGrowth = 2.4f;

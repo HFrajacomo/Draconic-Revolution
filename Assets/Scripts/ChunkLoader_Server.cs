@@ -92,6 +92,12 @@ public class ChunkLoader_Server : MonoBehaviour
         if(this.worldGen != null)
             this.worldGen.DestroyNativeMemory();
 
+        // Path jobs first: they read the pathing tables
+        if(this.server != null)
+            this.server.entityHandler.Dispose();
+
+        EntityLoader.DisposeNative();
+
         if(this.playerServerInventory != null)
             this.playerServerInventory.Destroy();
 
@@ -465,11 +471,12 @@ public class ChunkLoader_Server : MonoBehaviour
                 this.loadedChunks.Remove(pos);
                 RemoveChunk(pos);
                 this.vfx.RemoveChunk(pos, isServer:true);
-                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+                // Leaves every player's render distance: DESPAWN entities are deleted instead of saved
+                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:true);
                 return true;
             }
 
-            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:false);
 
             return false;
         }
@@ -519,7 +526,7 @@ public class ChunkLoader_Server : MonoBehaviour
         if(!this.chunks.ContainsKey(pos) || this.loadedChunks.ContainsKey(pos))
             return;
 
-        this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+        this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:true);
         RemoveChunk(pos);
 
         if(this.vfx.Contains(pos, isServer:true))
@@ -530,10 +537,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
 
     // Saves all entities
-    // Used whenever Server is shutdown
+    // Used whenever Server is shutdown. DESPAWN entities are saved too: they're only deleted when their chunk leaves every player's render distance
     private void ForceUnloadAll(){
         foreach(ChunkPos pos in this.chunks.Keys){
-            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:false);
         }
     }
 

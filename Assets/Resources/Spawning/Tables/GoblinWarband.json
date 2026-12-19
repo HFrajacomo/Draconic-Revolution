@@ -1,0 +1,57 @@
+/*
+GoblinWarband: Surface regions of high danger, where larger goblin groups gather at night.
+Its danger box sits above GoblinLands, so warband regions are surrounded by goblin lands, not quiet ones.
+The second rule spawns goblins strictly on top of the terrain (SURFACE), so warbands also gather in the open, not only in caves.
+*/
+{
+    "name": "GoblinWarband",                        // Must match this file's name and its line in SPAWN_TABLE_LIST.txt
+    "category": "HOSTILE",                          // HOSTILE, PASSIVE, AMBIENT or AQUATIC. Every entity in the rules must have this spawnCategory
+    "layer": "SURFACE",                             // SURFACE, UNDERGROUND, HELL or CORE: the layer whose regions can take this table
+    "noise": [                                      // Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions
+        {
+            "danger": [0.62, 1.0],                  // [min, max] of the danger noise (1 is included). About 26% of the regions
+            "wildness": [0.0, 1.0],                 // [min, max] of the wildness noise. Not used to split goblin tables yet
+            "priority": 0                           // When several boxes hold a region's values, the highest priority wins
+        }
+    ],
+    "rules": [                                      // What can spawn, picked by weight on each attempt
+        {
+            "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
+            "weight": 15,                           // Chance of this rule against the other rules of the table
+            "groupMin": 2,                          // Fewest MOBs spawned together
+            "groupMax": 4,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "GROUND",                  // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 6,                        // Most Goblins in a spawn cell, on top of the HOSTILE cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // The chunk's biome is one of these
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest", "BASE_Savannah"]  // Codenames of BIOME_LIST.txt
+                },
+                {
+                    "type": "TimeOfDay",            // Only during the night of the Server's clock
+                    "from": "19:00",                // Start, included (HH:MM)
+                    "to": "05:00"                   // End, excluded. Before "from", so the range goes past midnight
+                }
+            ]
+        },
+        {
+            "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
+            "weight": 10,                           // Chance of this rule against the other rules of the table
+            "groupMin": 2,                          // Fewest MOBs spawned together
+            "groupMax": 4,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "SURFACE",                 // On top of the terrain only: the highest opaque ground of the column, never in caves nor on leaves
+            "capPerCell": 6,                        // Most Goblins in a spawn cell, on top of the HOSTILE cap. Counts the Goblins of both rules
+            "conditions": [                         // All of them must pass. The same as the rule above
+                {
+                    "type": "Biome",                // The chunk's biome is one of these
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest", "BASE_Savannah"]  // Codenames of BIOME_LIST.txt
+                },
+                {
+                    "type": "TimeOfDay",            // Only during the night of the Server's clock
+                    "from": "19:00",                // Start, included (HH:MM)
+                    "to": "05:00"                   // End, excluded. Before "from", so the range goes past midnight
+                }
+            ]
+        }
+    ]
+}

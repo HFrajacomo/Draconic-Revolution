@@ -42,7 +42,7 @@ public class Server {
 	private Dictionary<ulong, int> playerCarryStyles;
 	private Dictionary<ulong, uint> playerPositionTimestamps;
 
-	// Players are identified in the network by a NetID that lasts for the session. Dropped items use their entity code
+	// Players are identified in the network by a NetID that lasts for the session. Dropped items and MOBs use their entity code
 	private Dictionary<ulong, uint> playerNetIDs;
 	private uint nextNetID = 1;
 
@@ -54,7 +54,8 @@ public class Server {
 	// Entity movement sent at the end of the frame
 	private EntityUpdateBatcher entityUpdates = new EntityUpdateBatcher();
 	private HashSet<ulong> movedPlayers = new HashSet<ulong>();
-	private Dictionary<DroppedItemAI, uint> movedDrops = new Dictionary<DroppedItemAI, uint>();
+	// Dropped items and MOBs that moved this frame, with the time they moved
+	private Dictionary<AbstractAI, uint> movedEntities = new Dictionary<AbstractAI, uint>();
 
 	public EntityHandler_Server entityHandler = new EntityHandler_Server();
 	public ChunkStreamer chunkStreamer;
@@ -86,7 +87,8 @@ public class Server {
 	private List<ChunkPos> cachedChunks = new List<ChunkPos>();
 	private List<uint> cachedPlayerDeletes = new List<uint>();
 	private List<uint> cachedDropDeletes = new List<uint>();
-	private List<DroppedItemAI> cachedDrops = new List<DroppedItemAI>();
+	private List<uint> cachedMobDeletes = new List<uint>();
+	private List<AbstractAI> cachedEntities = new List<AbstractAI>();
 	private byte[] deleteBatchBuffer = new byte[256];
 
 	public Server(ChunkLoader_Server cl){
@@ -753,11 +755,11 @@ public class Server {
 			}
 		}
 
-		// Dropped items in the chunk
-		this.entityHandler.GetDropsInChunk(pos, this.cachedDrops);
+		// Dropped items and MOBs in the chunk
+		this.entityHandler.GetNetworkedEntitiesInChunk(pos, this.cachedEntities);
 
-		for(int i=0; i < this.cachedDrops.Count; i++)
-			SendDropSpawn(this.cachedDrops[i], id);
+		for(int i=0; i < this.cachedEntities.Count; i++)
+			SendEntitySpawn(this.cachedEntities[i], id);
 	}
 
 	// Spawns a player for a client, with everything needed to show its current state
@@ -786,40 +788,38 @@ public class Server {
 		SendVoxelLightSnapshot(player, recipient);
 	}
 
-	// Spawns a dropped item for a client
-	private void SendDropSpawn(DroppedItemAI drop, ulong recipient){
-		NetMessage message = BuildDropSpawn(drop);
-		this.Send(message.GetMessage(), message.size, recipient);
+	// Spawns a dropped item or MOB for a client (see AbstractAI.TryBuildSpawnMessage)
+	private void SendEntitySpawn(AbstractAI ai, ulong recipient){
+		NetMessage message;
+
+		if(ai.TryBuildSpawnMessage(out message))
+			this.Send(message.GetMessage(), message.size, recipient);
 	}
 
-	private NetMessage BuildDropSpawn(DroppedItemAI drop){
-		NetMessage message = new NetMessage(NetCode.DROPSPAWN);
-		message.DropSpawn((uint)drop.entityCode, drop.position.x, drop.position.y, drop.position.z, drop.IsStanding(), drop.rotation.y, drop.rotation.z, (ushort)drop.its.GetID(), drop.its.GetAmount(), NetMessage.GetTimestamp());
-		return message;
+	// Spawns a newly created dropped item or MOB for every client that has its chunk
+	public void BroadcastEntitySpawn(AbstractAI ai){
+		NetMessage message;
+
+		if(ai.TryBuildSpawnMessage(out message))
+			SendToClients(ai.GetChunkPos(), message);
 	}
 
-	// Spawns a newly created dropped item for every client that has its chunk
-	public void BroadcastDropSpawn(DroppedItemAI drop){
-		NetMessage message = BuildDropSpawn(drop);
-		SendToClients(drop.GetChunkPos(), message);
+	// Sends the movement of a dropped item or MOB at the end of the frame
+	public void MarkEntityMoved(AbstractAI ai){
+		this.movedEntities[ai] = NetMessage.GetTimestamp();
 	}
 
-	// Sends the movement of a dropped item at the end of the frame
-	public void MarkDropMoved(DroppedItemAI drop){
-		this.movedDrops[drop] = NetMessage.GetTimestamp();
-	}
-
-	// Spawns or deletes a dropped item for the clients that started or stopped seeing it after it changed chunks
-	public void MoveDropBetweenChunks(DroppedItemAI drop, ChunkPos previousChunk){
+	// Spawns or deletes a dropped item or MOB for the clients that started or stopped seeing it after it changed chunks
+	public void MoveEntityBetweenChunks(AbstractAI ai, ChunkPos previousChunk){
 		HashSet<ulong> previousClients;
 		HashSet<ulong> newClients;
-		ChunkPos newChunk = drop.GetChunkPos();
+		ChunkPos newChunk = ai.GetChunkPos();
 		bool hasPrevious = this.cl.loadedChunks.TryGetValue(previousChunk, out previousClients);
 		bool hasNew = this.cl.loadedChunks.TryGetValue(newChunk, out newClients);
 
 		if(hasPrevious){
 			NetMessage killMessage = new NetMessage(NetCode.ENTITYDELETE);
-			killMessage.EntityDelete(EntityType.DROP, (uint)drop.entityCode);
+			killMessage.EntityDelete(ai.type, (uint)ai.entityCode);
 
 			foreach(ulong client in previousClients){
 				if(hasNew && newClients.Contains(client))
@@ -830,7 +830,10 @@ public class Server {
 		}
 
 		if(hasNew){
-			NetMessage spawnMessage = BuildDropSpawn(drop);
+			NetMessage spawnMessage;
+
+			if(!ai.TryBuildSpawnMessage(out spawnMessage))
+				return;
 
 			foreach(ulong client in newClients){
 				if(hasPrevious && previousClients.Contains(client))
@@ -855,6 +858,7 @@ public class Server {
 
 		this.cachedPlayerDeletes.Clear();
 		this.cachedDropDeletes.Clear();
+		this.cachedMobDeletes.Clear();
 
         if(this.playersInChunk.TryGetValue(pos, out players)){
 	        foreach(ulong code in players){
@@ -870,24 +874,31 @@ public class Server {
 	        players.Remove(id);
 	    }
 
-	    // Drops that were already deleted or that moved to another chunk aren't included
-	    this.entityHandler.GetDropsInChunk(pos, this.cachedDrops);
+	    // Entities that were already deleted or that moved to another chunk aren't included
+	    this.entityHandler.GetNetworkedEntitiesInChunk(pos, this.cachedEntities);
 
-	    for(int i=0; i < this.cachedDrops.Count; i++)
-	    	this.cachedDropDeletes.Add((uint)this.cachedDrops[i].entityCode);
+	    for(int i=0; i < this.cachedEntities.Count; i++){
+	    	if(this.cachedEntities[i].type == EntityType.MOB)
+	    		this.cachedMobDeletes.Add((uint)this.cachedEntities[i].entityCode);
+	    	else
+	    		this.cachedDropDeletes.Add((uint)this.cachedEntities[i].entityCode);
+	    }
 
-	    SendEntityDeleteBatch(id, this.cachedPlayerDeletes, this.cachedDropDeletes);
+	    SendEntityDeleteBatch(id, this.cachedPlayerDeletes, this.cachedDropDeletes, this.cachedMobDeletes);
 
         if(this.cl.UnloadChunk(pos, id))
 	    	this.entityHandler.UnloadChunk(pos);
 	}
 
-	// Deletes many entities of a client in a single message
-	private void SendEntityDeleteBatch(ulong id, List<uint> players, List<uint> drops){
-		if(players.Count == 0 && drops.Count == 0)
+	/*
+	Deletes many entities of a client in a single message
+		{CODE}[PlayerCount 2][NetIDs 4 each][DropCount 2][IDs 4 each][MobCount 2][IDs 4 each]
+	*/
+	private void SendEntityDeleteBatch(ulong id, List<uint> players, List<uint> drops, List<uint> mobs){
+		if(players.Count == 0 && drops.Count == 0 && mobs.Count == 0)
 			return;
 
-		int size = 5 + (players.Count + drops.Count) * 4;
+		int size = 7 + (players.Count + drops.Count + mobs.Count) * 4;
 		int offset = 1;
 
 		if(this.deleteBatchBuffer.Length < size)
@@ -907,6 +918,14 @@ public class Server {
 
 		for(int i=0; i < drops.Count; i++){
 			NetDecoder.WriteUint(drops[i], this.deleteBatchBuffer, offset);
+			offset += 4;
+		}
+
+		NetDecoder.WriteUshort((ushort)mobs.Count, this.deleteBatchBuffer, offset);
+		offset += 2;
+
+		for(int i=0; i < mobs.Count; i++){
+			NetDecoder.WriteUint(mobs[i], this.deleteBatchBuffer, offset);
 			offset += 4;
 		}
 
@@ -984,8 +1003,8 @@ public class Server {
 			return;
 		}
 
-		// Voxels that add to the terrain collider can't be placed inside players
-		if(VoxelLoader.CheckAddsToCollider(blockCode) && IsInsidePlayer(id, inJump, chunkPos, lastCoord.GetWorldX(), lastCoord.GetWorldY(), lastCoord.GetWorldZ())){
+		// Voxels that add to the terrain collider can't be placed inside players or MOBs
+		if(VoxelLoader.CheckAddsToCollider(blockCode) && (IsInsidePlayer(id, inJump, chunkPos, lastCoord.GetWorldX(), lastCoord.GetWorldY(), lastCoord.GetWorldZ()) || IsInsideMob(chunkPos, lastCoord.GetWorldX(), lastCoord.GetWorldY(), lastCoord.GetWorldZ()))){
 			SendPlacementDenied(id, itemID, inventoryCode, slot, actionSlot, actionID, lastCoord);
 			return;
 		}
@@ -1064,6 +1083,38 @@ public class Server {
 
 					if(!pdat.CheckValidPlacement(x, y, z, PlayerHitbox.GetScale(race), code == placerID && placerInJump))
 						return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/*
+	Whether a voxel is inside any MOB, dormant ones included. A MOB's hitbox can cross into neighbor chunks, so the MOBs of the
+	8 horizontal neighbors and of the layers right above and below are checked too
+	*/
+	private bool IsInsideMob(ChunkPos pos, int x, int y, int z){
+		List<int> slots;
+		AbstractAI ai;
+
+		for(int dy=-1; dy <= 1; dy++){
+			for(int dx=-1; dx <= 1; dx++){
+				for(int dz=-1; dz <= 1; dz++){
+					slots = this.entityHandler.registry.GetChunkSlots(new ChunkPos(pos.x+dx, pos.z+dz, pos.y+dy), EntityType.MOB);
+
+					if(slots == null)
+						continue;
+
+					for(int i=0; i < slots.Count; i++){
+						ai = this.entityHandler.registry.Get(slots[i]);
+
+						if(ai == null || ai.markedForDelete)
+							continue;
+
+						if(EntityHitbox.OverlapsVoxel(ai.position, ai.definition.hitbox, x, y, z))
+							return true;
+					}
 				}
 			}
 		}
@@ -1528,11 +1579,12 @@ public class Server {
 		return 0;
 	}
 
-	// Sends the movement of every player and dropped item that moved this frame, in a single message per client
+	// Sends the movement of every player, dropped item and MOB that moved this frame, in a single message per client
 	private void SendEntityUpdates(){
 		HashSet<ulong> recipients;
 		PlayerData pdat;
-		DroppedItemAI drop;
+		AbstractAI ai;
+		MobAI mob;
 		uint netID;
 		uint timestamp;
 
@@ -1553,21 +1605,29 @@ public class Server {
 			this.movedPlayers.Clear();
 		}
 
-		if(this.movedDrops.Count > 0){
-			foreach(KeyValuePair<DroppedItemAI, uint> item in this.movedDrops){
-				drop = item.Key;
+		if(this.movedEntities.Count > 0){
+			foreach(KeyValuePair<AbstractAI, uint> item in this.movedEntities){
+				ai = item.Key;
 
 				// Its ENTITYDELETE was already broadcasted
-				if(drop.markedForDelete)
+				if(ai.markedForDelete)
 					continue;
-				if(!this.cl.loadedChunks.TryGetValue(drop.GetChunkPos(), out recipients))
+				if(!this.cl.loadedChunks.TryGetValue(ai.GetChunkPos(), out recipients))
 					continue;
 
-				foreach(ulong recipient in recipients)
-					this.entityUpdates.AddDrop(this, recipient, (uint)drop.entityCode, drop.position, drop.IsStanding(), item.Value);
+				if(ai.type == EntityType.DROP){
+					foreach(ulong recipient in recipients)
+						this.entityUpdates.AddDrop(this, recipient, (uint)ai.entityCode, ai.position, ai.bodyState.resting, item.Value);
+				}
+				else if(ai.type == EntityType.MOB){
+					mob = (MobAI)ai;
+
+					foreach(ulong recipient in recipients)
+						this.entityUpdates.AddMob(this, recipient, (uint)mob.entityCode, mob.position, mob.rotation.y, mob.GetNetworkFlags(), item.Value);
+				}
 			}
 
-			this.movedDrops.Clear();
+			this.movedEntities.Clear();
 		}
 
 		this.entityUpdates.Flush(this);

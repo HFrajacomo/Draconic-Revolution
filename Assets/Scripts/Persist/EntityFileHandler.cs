@@ -38,6 +38,19 @@ public class EntityFileHandler{
 	private ChunkPos cachedRegionPos;
 	private AbstractAI cachedAI;
 	private DroppedItemAI cachedDropItem;
+	private MonsterBars cachedBars;
+
+	//// MOB -> 35
+	// EntityType [1]
+	// RecordLength [2]: bytes after this field (32 now). Later fields are appended, and readers skip what they don't know
+	// DefinitionID [2]: its line in ENTITY_LIST. Unknown IDs are skipped
+	// Position [12]
+	// Yaw [2]
+	// Age [4]: in ticks of TimeOfDay.tickRate
+	// Health, Mana, Power, Sanity, Protection, Poise [2 each]: current bars of its MonsterSheet. Records without them (20 bytes) load at full bars
+	private static readonly int MOB_RECORD_LENGTH = 32;
+	// Records saved before the bars were added
+	private static readonly int MOB_RECORD_LENGTH_NO_BARS = 20;
 
 	////  Drop Item type Item -> 22
 	// EntityType [1]
@@ -100,7 +113,12 @@ public class EntityFileHandler{
 	}
 
 	// Saves an entire chunk-worth of entities
-	public void SaveChunkEntities(ChunkPos pos, List<AbstractAI> entityList){
+	/*
+	Writes the entities of a chunk
+		releasing: the chunk is leaving every player's render distance. Entities whose definition is DESPAWN aren't written, so they're
+		gone once the chunk is unloaded. Saves of chunks that stay loaded (and the one on shutdown) write them
+	*/
+	public void SaveChunkEntities(ChunkPos pos, List<AbstractAI> entityList, bool releasing){
 		long chunkCode = GetLinearRegionCoords(pos);
 		long seekPosition = 0;
 
@@ -109,7 +127,7 @@ public class EntityFileHandler{
 		mainIndex = 0;
 
 
-		EncodeEntityInformation(entityList);
+		EncodeEntityInformation(entityList, releasing);
 
 		// If chunk data exists
 		if(IsIndexed(pos)){
@@ -295,11 +313,57 @@ public class EntityFileHandler{
 				}
 
 			}
+			else if(type == EntityType.MOB){
+				i += ReadMob(i, ticksPassed);
+			}
 			else{
 				// NOT IMPLEMENTED
 				break;
 			}
 		}
+	}
+
+	// Recreates a MOB record that starts at index (after its EntityType). Returns the bytes read
+	private int ReadMob(int index, int ticksPassed){
+		int length = NetDecoder.ReadUshort(mainBuffer, index);
+		ushort definitionID;
+		float3 position;
+		float yaw;
+		int age;
+		EntityDefinition definition;
+		MonsterBars? bars = null;
+
+		if(length < MOB_RECORD_LENGTH_NO_BARS)
+			return 2 + length;
+
+		definitionID = NetDecoder.ReadUshort(mainBuffer, index+2);
+		position = NetDecoder.ReadFloat3(mainBuffer, index+4);
+		yaw = NetDecoder.ReadAngle(mainBuffer, index+16);
+		age = NetDecoder.ReadInt(mainBuffer, index+18);
+
+		if(length >= MOB_RECORD_LENGTH)
+			bars = new MonsterBars(NetDecoder.ReadUshort(mainBuffer, index+22), NetDecoder.ReadUshort(mainBuffer, index+24), NetDecoder.ReadUshort(mainBuffer, index+26),
+				NetDecoder.ReadUshort(mainBuffer, index+28), NetDecoder.ReadUshort(mainBuffer, index+30), NetDecoder.ReadUshort(mainBuffer, index+32));
+
+		if(definitionID >= EntityLoader.Count())
+			return 2 + length;
+
+		definition = EntityLoader.GetDefinition(definitionID);
+
+		if(definition.type != EntityType.MOB)
+			return 2 + length;
+
+		age = (int)Math.Min((long)age + ticksPassed, int.MaxValue);
+
+		if(definition.lifespanTicks > 0 && age >= definition.lifespanTicks)
+			return 2 + length;
+
+		// Saved after falling out of the world
+		if(position.y < MobAI.MIN_WORLD_Y)
+			return 2 + length;
+
+		this.entityHandler.SpawnMob(definition, position, yaw, age, false, bars);
+		return 2 + length;
 	}
 
 	// currentTick is the age the item was saved with. Both are in ticks of TimeOfDay.tickRate
@@ -312,12 +376,16 @@ public class EntityFileHandler{
 		return (long)ticksPassed + currentTick >= lifespan;
 	}
 
-	private void EncodeEntityInformation(List<AbstractAI> entityList){
+	private void EncodeEntityInformation(List<AbstractAI> entityList, bool releasing){
 		// Encodes Entity information
 		for(int i=0; i < entityList.Count; i++){
 			this.cachedAI = entityList[i];
 
 			if(this.cachedAI.markedForDelete)
+				continue;
+
+			// Deleted instead of saved when its chunk leaves every player's render distance
+			if(releasing && this.cachedAI.definition.unloadBehaviour == EntityUnloadBehaviour.DESPAWN)
 				continue;
 
 			switch(this.cachedAI.GetID().type){
@@ -330,10 +398,38 @@ public class EntityFileHandler{
 
 					WriteDroppedItem(this.cachedDropItem);
 					break;
+				case EntityType.MOB:
+					WriteMob(this.cachedAI);
+					break;
 				default:
 					break;
 			}
 		}
+	}
+
+	// Adds a MOB to MainBuffer
+	private void WriteMob(AbstractAI ai){
+		mainBuffer[mainIndex] = (byte)EntityType.MOB;
+		mainIndex++;
+		NetDecoder.WriteUshort((ushort)MOB_RECORD_LENGTH, mainBuffer, mainIndex);
+		mainIndex += 2;
+		NetDecoder.WriteUshort(ai.definition.id, mainBuffer, mainIndex);
+		mainIndex += 2;
+		NetDecoder.WriteFloat3(ai.GetPosition(), mainBuffer, mainIndex);
+		mainIndex += 12;
+		NetDecoder.WriteAngle(ai.rotation.y, mainBuffer, mainIndex);
+		mainIndex += 2;
+		NetDecoder.WriteInt(ai.GetAge(), mainBuffer, mainIndex);
+		mainIndex += 4;
+
+		this.cachedBars = ((MobAI)ai).GetMonsterSheet().GetBars();
+		NetDecoder.WriteUshort(this.cachedBars.health, mainBuffer, mainIndex);
+		NetDecoder.WriteUshort(this.cachedBars.mana, mainBuffer, mainIndex+2);
+		NetDecoder.WriteUshort(this.cachedBars.power, mainBuffer, mainIndex+4);
+		NetDecoder.WriteUshort(this.cachedBars.sanity, mainBuffer, mainIndex+6);
+		NetDecoder.WriteUshort(this.cachedBars.protection, mainBuffer, mainIndex+8);
+		NetDecoder.WriteUshort(this.cachedBars.poise, mainBuffer, mainIndex+10);
+		mainIndex += 12;
 	}
 
 	// Adds Dropped Item entity information to MainBuffer

@@ -4,7 +4,7 @@ using System;
 [Serializable]
 public class PointTerrainVision : TerrainVision{
 	public override void PostDeserialize(EntityDefinition definition){
-		this.radiusHorizontal = 0;
-		this.radiusVertical = 1;
+		this.visionHorizontal = 0;
+		this.visionVertical = 1;
 	}
 }

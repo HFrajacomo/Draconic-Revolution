@@ -54,6 +54,9 @@ Types of events. COUNT must stay last: brains index their rule tables with these
 	PICKED_UP: an entity took this one. vector = offset to the taker
 	TIMER: an age timer fired. meta = timer index of the EntityDefinition
 	ACTION_FINISHED: the durative action of the state ended. meta = 1 if it succeeded
+	TARGET_LOST: the remembered target (BrainState.target) died, left, or wasn't seen for the memorySeconds of a tracking perception
+	PATH_READY: a path asked to the PathScheduler arrived. meta = 1 if it reaches the goal, 0 if it only gets closer to it
+	PATH_FAILED: a path asked to the PathScheduler couldn't be found
 */
 public enum EntityEventType : ushort {
 	NONE,
@@ -63,5 +66,8 @@ public enum EntityEventType : ushort {
 	PICKED_UP,
 	TIMER,
 	ACTION_FINISHED,
+	TARGET_LOST,
+	PATH_READY,
+	PATH_FAILED,
 	COUNT
 }

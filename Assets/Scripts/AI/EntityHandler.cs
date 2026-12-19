@@ -19,6 +19,12 @@ public class EntityHandler
 	private Dictionary<ulong, ushort> playerItem;
 	private Dictionary<ulong, bool> playerItemOrActionInHand;
 	private Dictionary<ulong, ItemEntity> dropObject;
+	private Dictionary<ulong, GameObject> mobObject;
+	// Animator and face of each MOB
+	private Dictionary<ulong, MobVisual> mobVisuals;
+	// Hitbox of each MOB (its definition's), used to refuse placing voxels inside it
+	private Dictionary<ulong, Vector3> mobHitbox;
+	private MobModelCache mobModels;
 	private Dictionary<ulong, int> playerBattleStyle;
 	private Dictionary<ulong, int> playerCarryStyle;
 	private Dictionary<ulong, Dictionary<string, EntitySFXData>> playerActiveLoopSFX;
@@ -47,6 +53,9 @@ public class EntityHandler
 		this.playerHead = new Dictionary<ulong, Transform>();
 		this.playerItem = new Dictionary<ulong, ushort>();
 		this.dropObject = new Dictionary<ulong, ItemEntity>();
+		this.mobObject = new Dictionary<ulong, GameObject>();
+		this.mobVisuals = new Dictionary<ulong, MobVisual>();
+		this.mobHitbox = new Dictionary<ulong, Vector3>();
 		this.playerAnimations = new Dictionary<ulong, AnimationHandler>();
 		this.pendingPlayerAnimations = new Dictionary<ulong, Dictionary<int, AnimationData>>();
 		this.pendingPlayerAnimatorParameters = new Dictionary<ulong, Dictionary<int, float>>();
@@ -62,6 +71,7 @@ public class EntityHandler
 		this.cachedPendingHoldCodes = new List<ulong>();
 		this.cl = cl;
 		this.playerModelHandler = cl.playerModelHandler;
+		this.mobModels = new MobModelCache(cl.playerModelHandler.characterMaskMaterial);
 		BASE_CONTROLLER = AnimationLoader.GetController("BASE_Character");
 	}
 
@@ -82,6 +92,11 @@ public class EntityHandler
 				ie.SetVisible(this.cl.playerPositionHandler.IsInPlayerRenderDistance(ie.transform.position));
 			}
 		}
+		else if(currentTogglingCounter == 2){
+			foreach(GameObject mob in this.mobObject.Values){
+				mob.SetActive(this.cl.playerPositionHandler.IsInPlayerRenderDistance(mob.transform.position));
+			}
+		}
 
 		currentTogglingCounter++;
 	}
@@ -97,6 +112,9 @@ public class EntityHandler
 		else if(type == EntityType.DROP){
 			this.dropObject[code].SetVisible(this.cl.playerPositionHandler.IsInPlayerRenderDistance(pos));
 		}
+		else if(type == EntityType.MOB){
+			this.mobObject[code].SetActive(this.cl.playerPositionHandler.IsInPlayerRenderDistance(pos));
+		}
 	}
 
 
@@ -106,6 +124,8 @@ public class EntityHandler
 			return this.playerObject.ContainsKey(code);
 		else if(type == EntityType.DROP)
 			return this.dropObject.ContainsKey(code);
+		else if(type == EntityType.MOB)
+			return this.mobObject.ContainsKey(code);
 		return false;
 	}
 
@@ -123,6 +143,21 @@ public class EntityHandler
 			race = this.playerSheet.TryGetValue(pair.Key, out sheet) && sheet != null ? sheet.GetRace() : Race.HUMAN;
 
 			if(PlayerHitbox.OverlapsVoxel(WorldOrigin.ToAbsolute(t.position), t.eulerAngles.y, PlayerHitbox.GetScale(race), x, y, z))
+				return true;
+		}
+
+		return false;
+	}
+
+	// Whether a voxel (absolute world coordinates) is inside a MOB. Their positions are interpolated, so the Server has the final say
+	public bool IsVoxelOccupiedByMob(int x, int y, int z){
+		GameObject mob;
+
+		foreach(KeyValuePair<ulong, Vector3> pair in this.mobHitbox){
+			if(!this.mobObject.TryGetValue(pair.Key, out mob) || mob == null)
+				continue;
+
+			if(EntityHitbox.OverlapsVoxel(WorldOrigin.ToAbsolute(mob.transform.position), pair.Value, x, y, z))
 				return true;
 		}
 
@@ -294,6 +329,57 @@ public class EntityHandler
 		RunSingleActivation(EntityType.DROP, code, pos);
 	}
 
+	// Creates a MOB from the model of its definition. Returns false if it has no usable model (the MOB is then ignored by this client)
+	public bool AddMob(ulong code, ushort definitionID, float3 pos, float yaw){
+		MobVisual visual = this.mobModels.Instantiate(definitionID, code, new Vector3(pos.x, pos.y, pos.z), yaw);
+
+		if(visual == null)
+			return false;
+
+		visual.root.AddComponent<EntityVoxelLight>().SetChunkLoader(this.cl);
+		this.mobObject.Add(code, visual.root);
+		this.mobVisuals.Add(code, visual);
+		this.mobHitbox[code] = EntityLoader.GetDefinition(definitionID).hitbox;
+		RunSingleActivation(EntityType.MOB, code, pos);
+		return true;
+	}
+
+	public void SetMobTransform(ulong code, Vector3 pos, float yaw){
+		GameObject mob;
+
+		if(this.mobObject.TryGetValue(code, out mob))
+			mob.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+	}
+
+	public void SetMobFlags(ulong code, byte flags){
+		MobVisual visual;
+
+		if(this.mobVisuals.TryGetValue(code, out visual))
+			visual.SetFlags(flags);
+	}
+
+	// Brain state of a MOB: changes its stance and expression
+	public void SetMobState(ulong code, byte state){
+		MobVisual visual;
+
+		if(this.mobVisuals.TryGetValue(code, out visual))
+			visual.SetState(state);
+	}
+
+	// Health of a MOB, kept for health bars
+	public void SetMobHealth(ulong code, ushort health, ushort maxHealth){
+		MobVisual visual;
+
+		if(this.mobVisuals.TryGetValue(code, out visual))
+			visual.SetHealth(health, maxHealth);
+	}
+
+	// Animates every MOB and its face. Once per frame, after SmoothMovement placed them
+	public void UpdateMobVisuals(float deltaTime){
+		foreach(MobVisual visual in this.mobVisuals.Values)
+			visual.Tick(deltaTime);
+	}
+
 	// States are identified by their short name hash (Animator.StringToHash)
 	public void AnimateBone(ulong code, int stateHash, int layer){
 		if(!this.playerAnimations.ContainsKey(code))
@@ -371,6 +457,13 @@ public class EntityHandler
 			GameObject.Destroy(this.dropObject[code].gameObject);
 			this.dropObject.Remove(code);
 		}
+		else if(type == EntityType.MOB){
+			this.mobObject[code].SetActive(false);
+			GameObject.Destroy(this.mobObject[code]);
+			this.mobObject.Remove(code);
+			this.mobVisuals.Remove(code);
+			this.mobHitbox.Remove(code);
+		}
 	}
 
 	public void ToggleItemAnimation(EntityType type, ulong code, float f){
@@ -413,6 +506,9 @@ public class EntityHandler
 
 			return this.playerObject[id.code];
 		}
+		if(id.type == EntityType.MOB)
+			return this.mobObject[id.code];
+
 		return this.playerObject[id.code];
 	}
 

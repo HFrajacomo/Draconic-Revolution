@@ -4,7 +4,8 @@ using UnityEngine;
 Reads voxels of the Server's loaded chunks for the entity simulation, in absolute world block coordinates
 	Consecutive reads usually hit the same chunk, so the last chunk found is kept and the chunk dictionary is skipped
 	Chunks can be unloaded or replaced between ticks, so EntityHandler_Server invalidates the cache before every tick
-	Unloaded chunks and positions outside the world read as air (0)
+	GetBlock and GetState read unloaded chunks and positions outside the world as air (0)
+	TryGetBlock tells them apart: walking bodies and the pathfinder treat unloaded chunks and the bottom of the world as walls
 */
 public class TerrainReader{
 	private ChunkLoader_Server cl;
@@ -12,7 +13,7 @@ public class TerrainReader{
 	private ChunkPos cachedPos;
 	private bool hasCache;
 
-	private static readonly int WORLD_HEIGHT = Chunk.chunkDepth * (Chunk.chunkMaxY + 1);
+	public static readonly int WORLD_HEIGHT = Chunk.chunkDepth * (Chunk.chunkMaxY + 1);
 
 
 	public TerrainReader(ChunkLoader_Server cl){
@@ -36,6 +37,48 @@ public class TerrainReader{
 			return 0;
 
 		return chunk.data.GetCell(x - this.cachedPos.x*Chunk.chunkWidth, y - this.cachedPos.y*Chunk.chunkDepth, z - this.cachedPos.z*Chunk.chunkWidth);
+	}
+
+	/*
+	Block code of a voxel. Returns false if its chunk isn't loaded or it's below the world
+		Above the world is air (true, 0)
+	*/
+	public bool TryGetBlock(int x, int y, int z, out ushort block){
+		Chunk chunk;
+
+		if(y >= WORLD_HEIGHT){
+			block = 0;
+			return true;
+		}
+
+		if(!TryGetChunk(x, y, z, out chunk)){
+			block = 0;
+			return false;
+		}
+
+		block = chunk.data.GetCell(x - this.cachedPos.x*Chunk.chunkWidth, y - this.cachedPos.y*Chunk.chunkDepth, z - this.cachedPos.z*Chunk.chunkWidth);
+		return true;
+	}
+
+	// Whether the chunk of a voxel is loaded. Above the world counts as loaded, below it doesn't
+	public bool IsLoaded(int x, int y, int z){
+		Chunk chunk;
+
+		if(y >= WORLD_HEIGHT)
+			return true;
+
+		return TryGetChunk(x, y, z, out chunk);
+	}
+
+	// Gets the loaded chunk that holds a voxel, and the position of the chunk
+	public bool TryGetChunkAt(int x, int y, int z, out Chunk chunk, out ChunkPos pos){
+		if(!TryGetChunk(x, y, z, out chunk)){
+			pos = default(ChunkPos);
+			return false;
+		}
+
+		pos = this.cachedPos;
+		return true;
 	}
 
 	public ushort GetState(int x, int y, int z){
@@ -69,7 +112,7 @@ public class TerrainReader{
 		return true;
 	}
 
-	private static int FloorDiv(int a, int b){
+	public static int FloorDiv(int a, int b){
 		return a >= 0 ? a / b : ((a + 1) / b) - 1;
 	}
 }

@@ -3,7 +3,7 @@ using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CharacterSheet{
+public class CharacterSheet : CreatureSheet{
 	// Runtime Information
 	private byte hotbarSlot;
 	private byte attackHotbarSlot;
@@ -20,46 +20,12 @@ public class CharacterSheet{
 	private byte cronology;
 	private int battleStyleCode;
 
-	// Handler
-	private SpecialEffectHandler specialEffectHandler;
-
 	// Visuals
 	private CharacterAppearance characterAppearance;
 
-	// Main Bars
-	private DepletableAttribute health;
-	private DepletableAttribute mana;
-	private DepletableAttribute power;
-	private DepletableAttribute sanity;
-	private DepletableAttribute protection;
+	// Bars, attributes, resistances, speed, defenses and flags shared with monsters are in CreatureSheet
 	private DepletableAttribute equipmentWeight;
-	private DepletableAttribute poise;
-
-	// Base Attributes
-	private Attribute strength;
-	private Attribute precision;
-	private Attribute vitality;
-	private Attribute evasion;
-	private Attribute magic;
-	private Attribute charisma;
-
-	// Secondary Attributes
-	private Attribute fireResistance;
-	private Attribute coldResistance;
-	private Attribute lightningResistance;
-	private Attribute poisonResistance;
-	private Attribute curseResistance;
-	private Attribute speed;
-
-	// Defense values
-	private ushort physicalDefense;
-	private ushort magicalDefense;
-	private float damageReductionMultiplier;
-
-	// Flags
-	private bool hasBlood;
 	private bool isWeaponDrawn;
-	private bool isImortal;
 
 	// Equipment
 	private Item rightHand;
@@ -85,9 +51,7 @@ public class CharacterSheet{
 	private List<string> DEBUG_LIST = new List<string>();
 
 
-	public CharacterSheet(){
-		this.specialEffectHandler = new SpecialEffectHandler();
-
+	public CharacterSheet() : base(){
 		this.skillDict.Add(SkillType.ALCHEMY, null);
 		this.skillDict.Add(SkillType.ARTIFICING, null);
 		this.skillDict.Add(SkillType.BLOODMANCY, null);
@@ -125,33 +89,9 @@ public class CharacterSheet{
 	public bool GetGender() {return this.isMale;}
 	public byte GetCronology() {return this.cronology;}
 	public int GetBattleStyleCode() {return this.battleStyleCode;}
-	public SpecialEffectHandler GetSpecialEffectHandler() {return this.specialEffectHandler;}
 	public CharacterAppearance GetCharacterAppearance() {return this.characterAppearance;}
-	public DepletableAttribute GetHealth() {return this.health;}
-	public DepletableAttribute GetMana() {return this.mana;}
-	public DepletableAttribute GetPower() {return this.power;}
-	public DepletableAttribute GetSanity() {return this.sanity;}
-	public DepletableAttribute GetProtection() {return this.protection;}
 	public DepletableAttribute GetEquipmentWeight() {return this.equipmentWeight;}
-	public Attribute GetStrength() {return this.strength;}
-	public Attribute GetPrecision() {return this.precision;}
-	public Attribute GetVitality() {return this.vitality;}
-	public Attribute GetEvasion() {return this.evasion;}
-	public Attribute GetMagic() {return this.magic;}
-	public Attribute GetCharisma() {return this.charisma;}
-	public Attribute GetFireResistance() {return this.fireResistance;}
-	public Attribute GetColdResistance() {return this.coldResistance;}
-	public Attribute GetLightningResistance() {return this.lightningResistance;}
-	public Attribute GetPoisonResistance() {return this.poisonResistance;}
-	public Attribute GetCurseResistance() {return this.curseResistance;}
-	public Attribute GetSpeed() {return this.speed;}
-	public DepletableAttribute GetPoise() {return this.poise;}
-	public ushort GetPhysicalDefense() {return this.physicalDefense;}
-	public ushort GetMagicalDefense() {return this.magicalDefense;}
-	public float GetDamageReductionMultiplier() {return this.damageReductionMultiplier;}
-	public bool HasBlood() {return this.hasBlood;}
 	public bool IsWeaponDrawn() {return this.isWeaponDrawn;}
-	public bool IsImortal() {return this.isImortal;}
 	public SkillType GetMainSkill() {return this.mainSkill;}
 	public SkillType GetSecondarySkill() {return this.secondarySkill;}
 	public byte GetHotbarSlot() {return this.hotbarSlot;}
@@ -168,33 +108,9 @@ public class CharacterSheet{
 	public void SetGender(bool isMale) {this.isMale = isMale;}
 	public void SetCronology(byte c) {this.cronology = c;}
 	public void SetBattleStyleCode(int code) {this.battleStyleCode = code;}
-	public void SetSpecialEffectHandler(SpecialEffectHandler s) {this.specialEffectHandler = s;}
 	public void SetCharacterAppearance(CharacterAppearance c) {this.characterAppearance = c;}
-	public void SetHealth(DepletableAttribute h) {this.health = h;}
-	public void SetMana(DepletableAttribute m) {this.mana = m;}
-	public void SetPower(DepletableAttribute p) {this.power = p;}
-	public void SetSanity(DepletableAttribute s) {this.sanity = s;}
-	public void SetProtection(DepletableAttribute p) {this.protection = p;}
 	public void SetEquipmentWeight(DepletableAttribute e) {this.equipmentWeight = e;}
-	public void SetStrength(Attribute s) {this.strength = s;}
-	public void SetPrecision(Attribute p) {this.precision = p;}
-	public void SetVitality(Attribute v) {this.vitality = v;}
-	public void SetEvasion(Attribute e) {this.evasion = e;}
-	public void SetMagic(Attribute m) {this.magic = m;}
-	public void SetCharisma(Attribute c) {this.charisma = c;}
-	public void SetFireResistance(Attribute f) {this.fireResistance = f;}
-	public void SetColdResistance(Attribute c) {this.coldResistance = c;}
-	public void SetLightningResistance(Attribute l) {this.lightningResistance = l;}
-	public void SetPoisonResistance(Attribute p) {this.poisonResistance = p;}
-	public void SetCurseResistance(Attribute c) {this.curseResistance = c;}
-	public void SetSpeed(Attribute s) {this.speed = s;}
-	public void SetPoise(DepletableAttribute p) {this.poise = p;}
-	public void SetPhysicalDefense(ushort p) {this.physicalDefense = p;}
-	public void SetMagicalDefense(ushort m) {this.magicalDefense = m;}
-	public void SetDamageReductionMultiplier(float d) {this.damageReductionMultiplier = d;}
-	public void SetHasBlood(bool h) {this.hasBlood = h;}
 	public void SetIsWeaponDrawn(bool i) {this.isWeaponDrawn = i;}
-	public void SetIsImortal(bool i) {this.isImortal = i;}
 	public void SetSkill(SkillType type, SkillExp exp) {this.skillDict[type] = exp;}
 	public void SetMainSkill(SkillType m) {this.mainSkill = m;}
 	public void SetSecondarySkill(SkillType s) {this.secondarySkill = s;}
@@ -261,7 +177,7 @@ public class CharacterSheet{
 		this.DEBUG_LIST.Add("Appearance: " + GetCharacterAppearance());
 		this.DEBUG_LIST.Add("HotbarSlot: " + GetHotbarSlot());
 
-		foreach(SpecialEffect fx in this.specialEffectHandler.GetAllEffects()){
+		foreach(SpecialEffect fx in GetSpecialEffectHandler().GetAllEffects()){
 			this.DEBUG_LIST.Add("Effect: " + fx);
 		}
 

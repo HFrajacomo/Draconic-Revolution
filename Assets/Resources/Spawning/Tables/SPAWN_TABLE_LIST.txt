@@ -1,0 +1,5 @@
+# Spawn tables of this folder, one file name per line (without .json). Only listed tables are loaded.
+# Order doesn't matter: regions pick tables by their noise boxes, not by position. Lines starting with # or a space are ignored.
+Quiet
+GoblinLands
+GoblinWarband

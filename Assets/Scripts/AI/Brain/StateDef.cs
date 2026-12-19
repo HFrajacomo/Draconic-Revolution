@@ -4,7 +4,7 @@ using System;
 A state of a HierarchicalStateMachineBrain
 	Only leaf states are ever current. A parent state gives its rules to its children and sends gotos to its initialChild
 	perception lists the perceptions that scan while in this state. disableBody stops the body
-	animation and expression are read by clients (not used yet)
+	animation (a stance) and expression are shown by clients, through the model of the definition (ModelDescriptor). Empty ones are inherited from the parent
 */
 [Serializable]
 public class StateDef{

@@ -28,11 +28,14 @@ public class DepletableAttribute{
 		return this.current == this.maximum;
 	}
 
-	// Returns true if is zeroed
+	// Returns true if is zeroed. Stops at 0: a bigger amount doesn't wrap around
 	public bool Subtract(ushort amount){
-		this.current = (ushort)(this.current - amount);
+		if(amount >= this.current)
+			this.current = 0;
+		else
+			this.current = (ushort)(this.current - amount);
 
-		return this.current <= 0 && !CAN_GO_BELOW_ZERO;
+		return this.current == 0 && !CAN_GO_BELOW_ZERO;
 	}
 
 	// Sets the DepletableAttribute to go below zero (especially useful for Rage mode, where your HP can go below zero)
@@ -40,7 +43,13 @@ public class DepletableAttribute{
 		this.CAN_GO_BELOW_ZERO = value;
 	}
 
-	public float GetFloat(){return (float)this.current/this.maximum;}
+	// Fraction of the maximum left. 0 for bars with a maximum of 0
+	public float GetFloat(){
+		if(this.maximum == 0)
+			return 0f;
+
+		return (float)this.current/this.maximum;
+	}
 
 	public ushort GetCurrentValue(){return this.current;}
 	public ushort GetMaximumValue(){return this.maximum;}

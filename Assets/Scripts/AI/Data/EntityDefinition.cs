@@ -19,15 +19,37 @@ public class EntityDefinition{
 	public float lifespanSeconds;
 	public PathingProfile pathing;
 	public ModelDescriptor model;
+	// MOBs only: the stats every MOB of the kind starts with (see MonsterSheet)
+	public MonsterStats stats;
+	// SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance. See EntityUnloadBehaviour
+	public string onUnload;
+	// MOBs only: HOSTILE, PASSIVE, AMBIENT or AQUATIC. MOBs without it never spawn naturally. See SpawnCategory
+	public string spawnCategory;
+	// Blocks. 0: always simulated. Otherwise it stops (dormant) while no player is this close. See EntityHandler_Server.UpdateDormancy
+	public float activationRadius;
+	// Blocks. MOBs with a WalkerBody closer than this push each other apart. 0: off
+	public float separationRadius;
 
 	[NonSerialized] public ushort id;
 	[NonSerialized] public EntityType type;
 	[NonSerialized] public EntityHitbox entityHitbox;
+	[NonSerialized] public EntityUnloadBehaviour unloadBehaviour;
+	[NonSerialized] public SpawnCategory spawnCategoryType;
+	[NonSerialized] public bool hasSpawnCategory;
 	[NonSerialized] public int lifespanTicks;
 	[NonSerialized] public EntityBody body;
 	[NonSerialized] public TerrainVision terrainVision;
 	[NonSerialized] public PerceptionProfile[] perception;
 	[NonSerialized] public AIBrain brain;
+	[NonSerialized] public MovementCapability[] movement;
+	// Movement capabilities of each kind, null when the definition doesn't have it
+	[NonSerialized] public MV_Walk walk;
+	[NonSerialized] public MV_Jump jump;
+	[NonSerialized] public MV_Fall fall;
+	// JsonUtility always creates nested objects, so these tell if the JSON actually had them
+	[NonSerialized] public bool hasPathing;
+	[NonSerialized] public bool hasModel;
+	[NonSerialized] public bool hasStats;
 	// Delay of each age timer (TR_Age), in ticks. Indexes are the timer indexes of EntityTimers
 	[NonSerialized] public int[] ageTimerTicks = new int[0];
 	[NonSerialized] private List<int> ageTimerBuilder;
@@ -50,13 +72,39 @@ public class EntityDefinition{
 		List<string> elements;
 		string value;
 
-		PolymorphicJson.WarnUnknownKeys(json, typeof(EntityDefinition), fileName, "body", "terrainVision", "perception", "brain");
+		PolymorphicJson.WarnUnknownKeys(json, typeof(EntityDefinition), fileName, "body", "terrainVision", "perception", "brain", "movement");
+
+		definition.hasPathing = PolymorphicJson.GetValue(json, "pathing") != null;
+		definition.hasModel = PolymorphicJson.GetValue(json, "model") != null;
+
+		if(!definition.hasPathing)
+			definition.pathing = null;
+		if(!definition.hasModel)
+			definition.model = null;
+		else
+			PolymorphicJson.WarnUnknownKeys(PolymorphicJson.GetValue(json, "model"), typeof(ModelDescriptor), fileName + ".model");
+
+		value = PolymorphicJson.GetValue(json, "stats");
+		definition.hasStats = value != null;
+
+		if(!definition.hasStats)
+			definition.stats = null;
+		else{
+			PolymorphicJson.WarnUnknownKeys(value, typeof(MonsterStats), fileName + ".stats");
+			definition.stats.ReadPresentKeys(value);
+		}
 
 		value = PolymorphicJson.GetValue(json, "body");
 		definition.body = value == null ? new ExternalBody() : AITypeRegistry.CreateBody(value, fileName + ".body");
 
 		value = PolymorphicJson.GetValue(json, "terrainVision");
 		definition.terrainVision = value == null ? null : AITypeRegistry.CreateTerrainVision(value, fileName + ".terrainVision");
+
+		elements = PolymorphicJson.SplitArray(PolymorphicJson.GetValue(json, "movement"));
+		definition.movement = new MovementCapability[elements.Count];
+
+		for(int i=0; i < elements.Count; i++)
+			definition.movement[i] = AITypeRegistry.CreateMovement(elements[i], $"{fileName}.movement[{i}]");
 
 		elements = PolymorphicJson.SplitArray(PolymorphicJson.GetValue(json, "perception"));
 		definition.perception = new PerceptionProfile[elements.Count];
@@ -83,7 +131,44 @@ public class EntityDefinition{
 
 		this.type = parsedType;
 		this.entityHitbox = new EntityHitbox(new float3(this.hitbox.x, this.hitbox.y, this.hitbox.z), this.skinWidth);
+
+		if(string.IsNullOrEmpty(this.onUnload))
+			this.unloadBehaviour = EntityUnloadBehaviour.SAVE;
+		else if(this.type == EntityType.PLAYER)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: players are saved in their own files, so they can't have onUnload");
+		else if(!Enum.TryParse(this.onUnload, out this.unloadBehaviour) || !Enum.IsDefined(typeof(EntityUnloadBehaviour), this.unloadBehaviour))
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: onUnload {this.onUnload} isn't SAVE or DESPAWN");
+
+		// Players have a CharacterSheet. Only monsters are built from stats, and they need them
+		if(this.type == EntityType.MOB && !this.hasStats)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: MOBs need stats");
+		if(this.type != EntityType.MOB && this.hasStats)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: only MOBs have stats");
+		if(this.hasStats)
+			this.stats.PostDeserialize(this);
+
+		this.hasSpawnCategory = !string.IsNullOrEmpty(this.spawnCategory);
+
+		if(this.hasSpawnCategory && this.type != EntityType.MOB)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: only MOBs spawn naturally, so only they have a spawnCategory");
+		if(this.hasSpawnCategory && (!Enum.TryParse(this.spawnCategory, out this.spawnCategoryType) || !Enum.IsDefined(typeof(SpawnCategory), this.spawnCategoryType)))
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: spawnCategory {this.spawnCategory} isn't HOSTILE, PASSIVE, AMBIENT or AQUATIC");
 		this.lifespanTicks = SecondsToTicks(this.lifespanSeconds);
+
+		if(this.activationRadius < 0f || this.separationRadius < 0f)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: activationRadius and separationRadius can't be negative");
+
+		// Movement first: terrain vision, body, pathing and actions read it
+		foreach(MovementCapability capability in this.movement){
+			capability.PostDeserialize(this);
+
+			if(capability is MV_Walk)
+				this.walk = (MV_Walk)SetOnce(this.walk, capability);
+			else if(capability is MV_Jump)
+				this.jump = (MV_Jump)SetOnce(this.jump, capability);
+			else if(capability is MV_Fall)
+				this.fall = (MV_Fall)SetOnce(this.fall, capability);
+		}
 
 		if(this.perception.Length > MAX_PERCEPTIONS)
 			throw new DeserializationErrorException($"[EntityDefinition] {this.name} has more than {MAX_PERCEPTIONS} perceptions");
@@ -106,11 +191,27 @@ public class EntityDefinition{
 
 		this.body.PostDeserialize(this);
 
+		if(this.hasPathing)
+			this.pathing.PostDeserialize(this);
+
+		if(this.hasModel)
+			this.model.PostDeserialize(this);
+
 		// Triggers register their age timers here
 		this.ageTimerBuilder = new List<int>();
 		this.brain.PostDeserialize(this);
 		this.ageTimerTicks = this.ageTimerBuilder.ToArray();
 		this.ageTimerBuilder = null;
+
+		// Stances and expressions of the brain states (needs the states' parents)
+		if(this.hasModel)
+			this.model.ResolveStates(this);
+	}
+
+	// Frees the native memory of the definition (Server only)
+	public void Dispose(){
+		if(this.hasPathing)
+			this.pathing.Dispose();
 	}
 
 	public int GetPerceptionIndex(string perceptionName){
@@ -131,5 +232,12 @@ public class EntityDefinition{
 
 		this.ageTimerBuilder.Add(SecondsToTicks(seconds));
 		return this.ageTimerBuilder.Count - 1;
+	}
+
+	private MovementCapability SetOnce(MovementCapability current, MovementCapability capability){
+		if(current != null)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: movement {capability.type} is declared twice");
+
+		return capability;
 	}
 }

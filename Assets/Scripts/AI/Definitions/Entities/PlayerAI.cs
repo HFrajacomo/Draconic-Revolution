@@ -20,6 +20,11 @@ public class PlayerAI : AbstractAI
 		this.psi = cl.playerServerInventory;
 	}
 
+	// The player's CharacterSheet, while it's loaded
+	public override CreatureSheet GetSheet(){
+		return this.entityHandler.FindSheet(this.entityCode);
+	}
+
 	/*
 	Puts as much of a stack as fits in the player's inventory and returns how many items were taken
 		If the item went to an empty slot that is the one in hand, the hold event of the item runs and other players are told

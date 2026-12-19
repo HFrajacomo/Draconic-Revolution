@@ -419,6 +419,41 @@ public struct NetMessage
 		this.size = 29;
 	}
 
+	// Server tells a Client that a MOB became visible to it. Flags are MobAI.FLAG_* (grounded, moving, jumping). State is its brain state
+	// {CODE}[ID 4][DefinitionID 2][Pos 12][Yaw 2][Flags][State][Health 2][MaxHealth 2][Timestamp 4]
+	public void MobSpawn(uint id, ushort definitionID, Vector3 pos, float yaw, byte flags, byte state, ushort health, ushort maxHealth, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(definitionID, NetMessage.buffer, 5);
+		NetDecoder.WriteFloat3(pos, NetMessage.buffer, 7);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 19);
+		NetDecoder.WriteByte(flags, NetMessage.buffer, 21);
+		NetDecoder.WriteByte(state, NetMessage.buffer, 22);
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 23);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 25);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 27);
+		this.size = 31;
+	}
+
+	// Server tells the Clients that see a MOB that its brain state changed. Clients show the state's stance and expression (ModelDescriptor)
+	// {CODE}[ID 4][State]
+	public void MobState(uint id, byte state){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(state, NetMessage.buffer, 5);
+		this.size = 6;
+	}
+
+	// Server tells the Clients that see a MOB that its health changed (kept by clients for health bars)
+	// {CODE}[ID 4][Health 2][MaxHealth 2]
+	public void MobHealth(uint id, ushort health, ushort maxHealth){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 5);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 7);
+		this.size = 9;
+	}
+
 	// Server tells a Client to delete an entity
 	// {CODE}[EntityType][ID 4]
 	public void EntityDelete(EntityType type, uint id){
@@ -870,7 +905,10 @@ public enum NetCode : byte{
 	SERVERLOG,
 	CONSOLECOMMAND, // Server command typed in the Admin Console
 	CONSOLERESULT,
-	WEATHEROVERRIDE // Weather forced by the SetWeather command
+	WEATHEROVERRIDE, // Weather forced by the SetWeather command
+	MOBSPAWN, // A MOB became visible to a client
+	MOBSTATE, // The brain state of a MOB changed (its stance and expression)
+	MOBHEALTH // The health of a MOB changed
 }
 
 public enum NetBroadcast{

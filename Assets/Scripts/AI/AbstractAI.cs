@@ -32,6 +32,8 @@ public abstract class AbstractAI
 	public bool isActive;
 	public bool keepAwake;
 	public bool markedForDelete = false;
+	// Far from every player (EntityHandler_Server.UpdateDormancy): it sleeps and can't be woken until a player comes close. Timers still fire
+	public bool dormant;
 
 	// Age, in ticks of EntityHandler_Server.currentTick. timerVersion discards timers of a previous age
 	public long spawnTick;
@@ -45,6 +47,7 @@ public abstract class AbstractAI
 
 	// Tick cache
 	private Vector3 tickStartPosition;
+	private Vector3 tickStartRotation;
 	private bool tickStartResting;
 
 	public static readonly ushort LIFESPAN_TIMER = ushort.MaxValue;
@@ -66,6 +69,7 @@ public abstract class AbstractAI
 		uint perceptionMask;
 
 		this.tickStartPosition = this.position;
+		this.tickStartRotation = this.rotation;
 		this.tickStartResting = this.bodyState.resting;
 
 		// Events posted since the last tick (by other entities, timers or block changes)
@@ -90,8 +94,11 @@ public abstract class AbstractAI
 		if(this.markedForDelete)
 			return;
 
-		if(this.position != this.tickStartPosition || this.bodyState.resting != this.tickStartResting)
+		if(this.position != this.tickStartPosition || this.rotation != this.tickStartRotation || this.bodyState.resting != this.tickStartResting)
 			ApplyMovement();
+		// Moving can remove it (a MOB that fell out of the world)
+		if(this.markedForDelete)
+			return;
 
 		OnTickEnd();
 
@@ -100,6 +107,8 @@ public abstract class AbstractAI
 
 	// An entity sleeps when nothing would happen in its next tick
 	public bool ShouldStayAwake(){
+		if(this.dormant)
+			return false;
 		if(this.events.Count > 0)
 			return true;
 
@@ -228,6 +237,8 @@ public abstract class AbstractAI
 	public Vector3 GetPosition(){return this.position;}
 	public Vector3 GetRotation(){return this.rotation;}
 	public Vector3 GetEyePosition(){return this.position + this.definition.eyeOffset;}
+	// Middle of the hitbox. Positions are at the feet of walking entities and players
+	public Vector3 GetCenterPosition(){return new Vector3(this.position.x, this.position.y + this.definition.hitbox.y * 0.5f, this.position.z);}
 	public ChunkPos GetChunkPos(){return this.coords.GetChunkPos();}
 	public EntityKey GetKey(){return new EntityKey(this.type, this.entityCode);}
 	public EntityID GetID(){return new EntityID(this.type, this.coords.GetChunkPos(), this.entityCode);}
@@ -259,6 +270,22 @@ public abstract class AbstractAI
 
 	// Last step of every tick
 	protected virtual void OnTickEnd(){}
+
+	// The entity left the world (despawned, discarded or unloaded with its chunk). Called once, by EntityRegistry.Kill
+	public virtual void OnRemoved(){}
+
+	// Stats -------------------------------------------------
+
+	// Stats of the entity: a CharacterSheet for players, a MonsterSheet for MOBs. Null for entities without stats (dropped items)
+	public virtual CreatureSheet GetSheet(){return null;}
+
+	// Network -----------------------------------------------
+
+	// Message that spawns the entity in clients. False if clients don't show this kind of entity
+	public virtual bool TryBuildSpawnMessage(out NetMessage message){
+		message = default(NetMessage);
+		return false;
+	}
 
 	// Persistence -------------------------------------------
 

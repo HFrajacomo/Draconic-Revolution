@@ -1,0 +1,4 @@
+// transitions of the Goblin animation set: none. Monster states are played from code by name (see Goblin.json in this folder)
+{
+	"data": []
+}

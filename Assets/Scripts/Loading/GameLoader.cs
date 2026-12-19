@@ -24,6 +24,7 @@ public class GameLoader : MonoBehaviour {
 	private AnchorLoader anchorLoader;
 	private ParticleEmissionLoader particleEmissionLoader;
 	private EntityLoader entityLoader;
+	private SpawnLoader spawnLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -51,6 +52,7 @@ public class GameLoader : MonoBehaviour {
         this.anchorLoader = new AnchorLoader(this.isClient);
         this.particleEmissionLoader = new ParticleEmissionLoader(this.isClient);
 		this.entityLoader = new EntityLoader(this.isClient);
+		this.spawnLoader = new SpawnLoader(this.isClient);
 		
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
@@ -71,6 +73,8 @@ public class GameLoader : MonoBehaviour {
 		this.attachmentLoader.Load();
 		// Entity definitions can name any other content, so they load last
 		this.entityLoader.Load();
+		// Spawn tables name entities, biomes and voxels
+		this.spawnLoader.Load();
 
 
 		this.itemLoader.RunPostDeserializationRoutine();
@@ -78,6 +82,7 @@ public class GameLoader : MonoBehaviour {
 		this.structureLoader.RunPostDeserializationRoutine();
 		this.actionLoader.RunPostDeserializationRoutine();
 		this.entityLoader.RunPostDeserializationRoutine();
+		this.spawnLoader.RunPostDeserializationRoutine();
 
 		if(!testScene){
 			if(this.isClient)

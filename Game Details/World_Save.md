@@ -74,6 +74,21 @@ Chunks are read from disk by the `ChunkReader`, a background thread, so loading 
 
 While a chunk is being read, its queued saves are held back, since saving it may move it to another position of the file. At most `SERVER_MAX_PENDING_READS` chunks are read at the same time. Reads requested in a tick are usually finished and loaded in that same tick, within the load time budget.
 
+## Entity Files
+
+The entities of a chunk (dropped items and MOBs; players are saved in their own files) are saved by the `EntityFileHandler` with the Region logic: every Region has an **Entity Data File (.edf)** with its index and hole files, named `e{RegionX}x{RegionZ}_{Layer}`. A chunk's entry is `[Size 4]` followed by one record per entity, each starting with its `EntityType`. Entities that were already removed (`markedForDelete`, like an item flying to a player) aren't saved. Neither are entities whose definition has `"onUnload": "DESPAWN"` when their chunk leaves every player's render distance (`SaveChunkEntities(..., releasing:true)` from `UnloadChunk` and `ReleaseChunk`): they're deleted instead. They are saved on shutdown (`ForceUnloadAll`) and while their chunk stays loaded for other players.
+
+| Record | Layout |
+|---|---|
+| DROP, item | `[DROP][ITEM][State 1][ItemID 2][Amount 1][Age 4][Pos 12]` |
+| DROP, weapon | `[DROP][WEAPON][State 1][ItemID 2][Durability 4][RefineLevel 1][Enchantment 1][Age 4][Pos 12]` |
+| DROP, sub-weapon | `[DROP][SUBWEAPON][State 1][ItemID 2][Durability 4][Amount 1][Age 4][Pos 12]` |
+| MOB | `[MOB][RecordLength 2][DefinitionID 2][Pos 12][Yaw 2][Age 4][Health 2][Mana 2][Power 2][Sanity 2][Protection 2][Poise 2]` |
+
+- **Ages** are in ticks of `TimeOfDay.tickRate`. When a chunk is loaded, the time it spent unloaded is added, and entities past their lifespan aren't recreated.
+- **State** of a drop is 1 when it was resting.
+- **MOB records** start with the number of bytes after the length (32 now), so later fields (inventory) can be appended: readers use the fields they know and skip the rest. The six bars are the current values of the MOB's `MonsterSheet`; their maximums come from the definition, so saved values are clamped to them. Records saved before the bars existed (20 bytes) load with full bars. A record with an unknown `DefinitionID` (its line in `ENTITY_LIST`), or one that isn't a MOB definition, is skipped. A loaded MOB starts in the `initialState` of its brain, with no target or path.
+
 ## Container Files
 
 The items inside containers (chests and other voxels with `VX_ContainerBehaviour`) are saved by the `ContainerFileHandler`, using the same Region logic: every Region has its own **Container Data File (.cdf)**, **Container Index File (.cind)** and **Container Hole File (.chle)**, named `c{RegionX}x{RegionZ}_{Layer}`.

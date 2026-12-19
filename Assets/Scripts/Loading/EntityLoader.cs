@@ -49,9 +49,48 @@ public class EntityLoader : BaseLoader {
 		return true;
 	}
 
+	// Voxel tables first: line of sight, pathing profiles and walking bodies are built from them
 	public override void RunPostDeserializationRoutine(){
+		NavTables.Build();
+		VoxelMoveEffects.Build();
+
 		foreach(EntityDefinition definition in definitions)
 			definition.PostDeserialize();
+	}
+
+	// Frees the native memory of every definition and of the voxel tables. Called by the Server when it closes, after the PathScheduler stopped
+	public static void DisposeNative(){
+		foreach(EntityDefinition definition in definitions)
+			definition.Dispose();
+
+		NavTables.Dispose();
+		VoxelMoveEffects.Dispose();
+	}
+
+	public static int Count(){return definitions.Length;}
+
+	// Names of the definitions of an EntityType, in ID order (console suggestions)
+	public static string[] GetNames(EntityType type){
+		List<string> names = new List<string>();
+
+		foreach(EntityDefinition definition in definitions){
+			if(definition.type == type)
+				names.Add(definition.name);
+		}
+
+		return names.ToArray();
+	}
+
+	public static bool TryGetDefinition(string codename, out EntityDefinition definition){
+		ushort id;
+
+		if(codenameToID.TryGetValue(codename, out id)){
+			definition = definitions[id];
+			return true;
+		}
+
+		definition = null;
+		return false;
 	}
 
 	public static EntityDefinition GetDefinition(ushort id){return definitions[id];}

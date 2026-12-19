@@ -47,15 +47,17 @@ Deep-dive technical docs (read them before changing these systems):
 - [Game Details/Dynamic_Reverb.md](../Game%20Details/Dynamic_Reverb.md), which covers the voxel acoustic probe that drives the listener's `AudioReverbZone`. Tune it in `Resources/Audio/DYNAMIC_REVERB.json`
 - [Game Details/Admin_Console.md](../Game%20Details/Admin_Console.md), which covers the Debug Mode console: log capture, the overlay, input blocking, forwarding of singleplayer Server logs and adding commands
 - [Game Details/Entity_AI.md](../Game%20Details/Entity_AI.md), which covers the server entity pipeline: JSON entity definitions, the entity registry, sleeping entities, timers, the state machine brain, bodies, terrain vision and perception
+- [Game Details/Entity_Spawning.md](../Game%20Details/Entity_Spawning.md), which covers natural spawning: regions and their spawn tables, border blending, spawn cells and caps, conditions and the server light estimate
 
 ## Adding Content
 
-Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes, ambient profiles, particle emitters and entities. Content is **only imported if registered** in its list file:
+Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes, ambient profiles, particle emitters, entities and spawn tables. Content is **only imported if registered** in its list file:
 - `Assets/Resources/Voxels/Blocks/BLOCK_LIST.txt`, plus `NORMAL_INTENSITY.txt`
 - `Assets/Resources/Voxels/Objects/OBJECT_LIST.txt`
 - `Assets/Resources/Items/ITEM_LIST.txt`
 - `Assets/Resources/Actions/ACTION_LIST.txt`
 - `Assets/Resources/Entities/ENTITY_LIST.txt` (append only: an entity's ID is its position in the list). Server entity definitions, see `SOPs/add_new_entity.md`
+- `Assets/Resources/Spawning/Tables/SPAWN_TABLE_LIST.txt` (natural spawn tables; global settings in `Assets/Resources/Spawning/SPAWNING.json`), see `SOPs/add_new_spawn_table.md`
 - `Assets/Resources/World Generation/Structures/Standalone/STRUCTURE_LIST.txt`, plus the structure groups in `Assets/Resources/World Generation/Structures/Group/STRUCTUREGROUPS.json`
 - `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
 - `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`

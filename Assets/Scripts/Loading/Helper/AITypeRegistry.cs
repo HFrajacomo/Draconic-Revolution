@@ -14,6 +14,8 @@ public static class AITypeRegistry{
 				return Read<ProjectileBody>(json, context);
 			case "ExternalBody":
 				return Read<ExternalBody>(json, context);
+			case "WalkerBody":
+				return Read<WalkerBody>(json, context);
 			default:
 				throw Unknown("body", type, context);
 		}
@@ -25,6 +27,8 @@ public static class AITypeRegistry{
 		switch(type){
 			case "Point":
 				return Read<PointTerrainVision>(json, context);
+			case "Box":
+				return Read<BoxTerrainVision>(json, context);
 			default:
 				throw Unknown("terrainVision", type, context);
 		}
@@ -59,6 +63,8 @@ public static class AITypeRegistry{
 				return Read<TR_PickedUp>(json, context);
 			case "ActionFinished":
 				return Read<TR_ActionFinished>(json, context);
+			case "TargetLost":
+				return Read<TR_TargetLost>(json, context);
 			default:
 				throw Unknown("trigger", type, context);
 		}
@@ -80,8 +86,31 @@ public static class AITypeRegistry{
 				return Read<AA_ClearOwner>(json, context);
 			case "PickupFlight":
 				return Read<AA_PickupFlight>(json, context);
+			case "SetTarget":
+				return Read<AA_SetTarget>(json, context);
+			case "ClearTarget":
+				return Read<AA_ClearTarget>(json, context);
+			case "Wander":
+				return Read<AA_Wander>(json, context);
+			case "GoToEntity":
+				return Read<AA_GoToEntity>(json, context);
 			default:
 				throw Unknown("action", type, context);
+		}
+	}
+
+	public static MovementCapability CreateMovement(string json, string context){
+		string type = RequireType(json, context);
+
+		switch(type){
+			case "Walk":
+				return Read<MV_Walk>(json, context);
+			case "Jump":
+				return Read<MV_Jump>(json, context);
+			case "Fall":
+				return Read<MV_Fall>(json, context);
+			default:
+				throw Unknown("movement", type, context);
 		}
 	}
 
@@ -94,6 +123,43 @@ public static class AITypeRegistry{
 			default:
 				throw Unknown("selector", type, context);
 		}
+	}
+
+	// Conditions of spawn rules (Resources/Spawning/Tables). Any and Not read their own children
+	public static SpawnCondition CreateSpawnCondition(string json, string context){
+		string type = RequireType(json, context);
+		SpawnCondition condition;
+
+		switch(type){
+			case "Biome":
+				condition = Read<SC_Biome>(json, context);
+				break;
+			case "Height":
+				condition = Read<SC_Height>(json, context);
+				break;
+			case "Light":
+				condition = Read<SC_Light>(json, context);
+				break;
+			case "TimeOfDay":
+				condition = Read<SC_TimeOfDay>(json, context);
+				break;
+			case "GroundBlock":
+				condition = Read<SC_GroundBlock>(json, context);
+				break;
+			case "Any":
+				condition = JsonUtility.FromJson<SC_Any>(json);
+				PolymorphicJson.WarnUnknownKeys(json, typeof(SC_Any), context, "conditions");
+				break;
+			case "Not":
+				condition = JsonUtility.FromJson<SC_Not>(json);
+				PolymorphicJson.WarnUnknownKeys(json, typeof(SC_Not), context, "condition");
+				break;
+			default:
+				throw Unknown("spawn condition", type, context);
+		}
+
+		condition.Parse(json, context);
+		return condition;
 	}
 
 	public static AIBrain CreateBrain(string json, string context){

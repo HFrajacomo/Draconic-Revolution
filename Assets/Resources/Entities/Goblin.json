@@ -1,0 +1,208 @@
+/*
+Goblin: the first monster. It wanders around and chases the players it sees, holding right next to them (attacks come later).
+It walks on the ground, climbs 1-block ledges and drops into holes up to 2 blocks deep, never deeper.
+It only sees players within 16 blocks, in front of it and not behind walls. It stops (dormant) while no player is within 64 blocks.
+Spawns naturally from the HOSTILE spawn tables (Resources/Spawning/Tables), or with the Admin Console (Spawn Goblin). Deleted when its chunk leaves every player's render distance, but saved when the world closes.
+Its stats (MonsterSheet) make it a weak, quick monster: 40 health, and it runs a little faster than a player walks.
+Clients draw it with the MonsterMask shader (one material, its face drawn from a strip) and animate it with the Goblin animation set.
+Durations are in seconds, speeds in blocks per second and distances in blocks, so they don't depend on the server tick rate.
+See Game Details/Entity_AI.md and SOPs/add_new_entity.md
+*/
+{
+    "name": "Goblin",                               // Must match this file's name and its line in ENTITY_LIST.txt
+    "entityType": "MOB",                            // EntityType it's stored, saved and sent to clients as
+    "hitbox": {"x": 0.6, "y": 1.3, "z": 0.6},       // Size of the body in blocks. The position is the middle of its feet
+    "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
+    "eyeOffset": {"x": 0, "y": 1.1, "z": 0},        // Where it sees from, relative to its feet
+    "lifespanSeconds": 0,                           // 0: never despawns by age
+    "activationRadius": 64,                         // Stops (dormant, costs nothing) while no player is this close
+    "separationRadius": 0.5,                        // Goblins closer than this push each other apart, so groups don't stack
+    "onUnload": "DESPAWN",                          // SAVE or DESPAWN: deleted instead of saved when its chunk leaves every player's render distance
+    "spawnCategory": "HOSTILE",                     // Spawns naturally as a HOSTILE (see Resources/Spawning). Left out: only spawned by commands
+
+    "stats": {
+        "strength": 2,                              // Base attributes, like a player's
+        "precision": 3,
+        "vitality": 1,                              // Health (20 × vitality + 20 = 40) and poise (1) come from it, like a player's
+        "evasion": 3,
+        "magic": 0,
+        "charisma": 0,
+        "fireResistance": 0,                        // Base resistances
+        "coldResistance": 0,
+        "lightningResistance": 0,
+        "poisonResistance": 2,                      // Goblins live in filth: a little poison resistance
+        "curseResistance": 0,
+        "speed": 0,                                 // Speed attribute: walks at 2 + speed/5 blocks/s (2), runs at that × runMultiplier of Walk
+        "mana": 0,                                  // Maximum mana. Monsters have no skills, so mana, power, sanity and protection are given here
+        "power": 0,                                 // Maximum power
+        "sanity": 0,                                // Maximum sanity
+        "protection": 0,                            // Maximum protection
+        "physicalDefense": 0,                       // Defenses against physical and magical damage
+        "magicalDefense": 0,
+        "damageReductionMultiplier": 1,             // Multiplier of the damage it takes (1 = normal)
+        "hasBlood": true,                           // Bleeds when hit
+        "isImmortal": false                         // Never dies when true
+    },
+
+    "body": {
+        "type": "WalkerBody",                       // Walks on the ground with the movement below, collides like players do
+        "gravity": 15.6,                            // Downward acceleration in blocks/s² (the same as players)
+        "maxFallSpeed": 25,                         // Fastest it can fall, in blocks/s (the same as players)
+        "buoyancy": 20,                             // Upward acceleration while its middle is in a liquid, in blocks/s²
+        "maxRiseSpeed": 2,                          // Fastest it rises in a liquid, in blocks/s. Its speed in a liquid comes from the liquid's voxel
+        "acceleration": 2.4,                        // Momentum gained per second while walking (1 = full speed), the same as players. Ice and leaves multiply it
+        "drag": 3.5,                                // Momentum lost per second with no intent or turning back, the same as players. Ice makes it slide (x0.07)
+        "stopMomentum": 0.3                         // With no intent it stops dead at or below this share of full speed, the same as players
+    },
+
+    "terrainVision": {
+        "type": "Box",                              // Knows the voxels in a box around it. Jumps and edges are only decided with these
+        "radiusHorizontal": 2,                      // Blocks to each side. Must reach past the hitbox to see the ledge in front of it
+        "radiusVertical": 3                         // Blocks up and down. Must cover its height plus the Jump height, and the Fall maxHeight
+    },
+
+    "movement": [
+        {
+            "type": "Walk",                         // Walks on flat ground, never cutting corners. Walking speed comes from stats.speed
+            "runMultiplier": 2.25,                  // Running speed = walking speed × this (2 × 2.25 = 4.5 blocks/s, used to chase)
+            "turnSpeedDegrees": 360                 // How fast it turns, in degrees/s
+        },
+        {
+            "type": "Jump",                         // Jumps up ledges when the path climbs or a low wall is in the way
+            "height": 1,                            // Tallest ledge it climbs, in blocks
+            "jumpSpeed": 0                          // Upward speed of the jump in blocks/s. 0 calculates the speed that clears the height
+        },
+        {
+            "type": "Fall",                         // Drops down into holes
+            "maxHeight": 2                          // Deepest drop it accepts, in blocks. It never walks off deeper edges
+        }
+    ],
+
+    "pathing": {
+        "agentWidth": 1,                            // Voxels its body takes sideways
+        "agentHeight": 2,                           // Voxels its body takes upwards
+        "avoidBlocks": ["BASE_Lava"],               // Voxels it never walks into. Walking next to them costs more
+        "enterLiquids": true,                       // Paths may wade into water and swim at its surface. Lava stays avoided (avoidBlocks)
+        "liquidCost": 1,                            // Extra cost of each step in water, on top of its slowdown (x0.6). A water step costs about 2.7, so it prefers land
+        "searchRadiusHorizontal": 24,               // Blocks around it the pathfinder sees sideways (covers a 20-block stride)
+        "searchRadiusVertical": 8,                  // Blocks around it the pathfinder sees up and down
+        "maxSearchNodes": 4096,                     // Most voxels one search may expand before it gives up with the closest path
+        "repathSeconds": 0.5                        // Least time between two searches of the same goblin
+    },
+
+    "perception": [
+        {
+            "name": "Sight",                        // Name states use to turn this perception on
+            "range": 16,                            // Distance in blocks from the eyes it sees players at
+            "fovHorizontal": 140,                   // View angle in degrees, around where it faces
+            "fovVertical": 120,                     // Vertical view angle in degrees
+            "lineOfSight": "RAY",                   // A voxel ray from its eyes must reach the player's middle or eyes
+            "blockedBy": "COLLIDERS",               // Voxels that block the ray: the ones players collide with
+            "seeThrough": [],                       // Voxel names taken out of blockedBy (like glass)
+            "alsoBlockedBy": [],                    // Voxel names added to blockedBy
+            "liquidsBlock": false,                  // Whether liquids block the ray too
+            "targets": ["PLAYER"],                  // EntityTypes it looks for
+            "nearestOnly": true,                    // Only reports the nearest player it sees
+            "tracksTarget": true,                   // Keeps track of the player it chases while it sees it
+            "memorySeconds": 4,                     // Forgets the chased player after not seeing it for this long (TargetLost)
+            "scanIntervalSeconds": 0.25             // Time between scans
+        }
+    ],
+
+    "brain": {
+        "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules
+        "selector": {"type": "Triggers"},           // States only change through the "goto" of rules
+        "initialState": "Wander",                   // State entered when spawned or loaded
+
+        "states": [
+            {
+                "name": "Wander",                   // Walks around at random, looking for players
+                "perception": ["Sight"],            // Looking for players while wandering
+                "animation": "Calm",                // Stance shown by clients (model.stances)
+                "expression": "Normal",             // Face shown by clients (model.expressions)
+                "action": {
+                    "type": "Wander",               // Random strides, each one a path to a random point
+                    "strideDistance": 20,           // A stride never takes it farther than this from where it started
+                    "speed": "WALK",                // Walks (Walk speed)
+                    "pauseSeconds": 1,              // Shortest pause after each stride
+                    "pauseSecondsMax": 4            // Longest pause after each stride
+                },
+                "rules": [
+                    {
+                        "trigger": {"type": "SeesEntity", "perception": "Sight"},   // Saw a player
+                        "action": {"type": "SetTarget"},                            // Remembers it
+                        "goto": "Chase"                                             // and goes after it
+                    }
+                ]
+            },
+            {
+                "name": "Chase",                    // Runs to the remembered player and holds next to it
+                "perception": ["Sight"],            // Keeps seeing the player, so it isn't forgotten
+                "animation": "Combat",              // Stance shown by clients: ready to fight
+                "expression": "Evil",               // Evil grin while chasing
+                "action": {
+                    "type": "GoToEntity",           // Walks straight at it when it can, otherwise follows paths
+                    "speed": "RUN",                 // Runs (Walk runSpeed)
+                    "stopDistance": 1.5,            // Holds this far from the player, facing it
+                    "giveUpSeconds": 8              // Gives up when it didn't get closer for this long (unreachable)
+                },
+                "rules": [
+                    {
+                        "trigger": {"type": "TargetLost"},                          // The player left, died or wasn't seen for memorySeconds
+                        "action": {"type": "ClearTarget"},                          // Forgets it
+                        "goto": "Wander"                                            // and wanders again
+                    },
+                    {
+                        "trigger": {"type": "ActionFinished", "result": "FAIL"},    // Gave up: the player is unreachable or gone
+                        "action": {"type": "ClearTarget"},                          // Forgets it
+                        "goto": "Wander"                                            // and wanders again
+                    }
+                ]
+            }
+        ]
+    },
+
+    "model": {                                              // How clients draw and animate it (ModelDescriptor)
+        "modelPath": "MonsterModels/Goblin",                // FBX under Resources, exported from Assets/BlenderFiles/Monsters/Goblin.blend
+        "scale": 0.315,                                     // Transform scale: the player factor 0.45 × 0.7
+        "material": "MonsterModels/MonsterMask",            // Template material under Resources. Every goblin shares one copy of it
+        "maskTexture": "MonsterModels/Textures/Goblin",     // 128² RGB mask under Resources: R skin, G primary, B secondary
+        "skinColor": "#7C8A54",                             // Color of the mask's red channel (skin). Same as Goblin.blend's preview material
+        "primaryColor": "#6E543C",                          // Color of the mask's green channel (clothes)
+        "secondaryColor": "#AC9C74",                        // Color of the mask's blue channel (belts, details)
+        "eyeColor": "#ECC840",                              // Color of the face's blue pixels (eyes)
+        "hairColor": "#2E2820",                             // Color of the face's red = blue pixels (eyebrows)
+
+        "faceTexture": "MonsterModels/Textures/Goblin_Face",    // Strip of 32×32 face frames under Resources, side by side
+        "faceRect": {"x": 96, "y": 0, "size": 32},          // Square of the mask the face is UV'd into, in pixels from its top left
+        "expressions": [                                    // Named faces: frame of the strip, and the frame shown while blinking (-1 = never blinks)
+            {"name": "Normal", "frame": 0, "blinkFrame": 3},    // Calm. Blinks into frame 3 (Normal with eyes shut)
+            {"name": "Evil", "frame": 1, "blinkFrame": 4},      // Evil grin. Blinks into frame 4 (Evil grin with eyes shut)
+            {"name": "Pain", "frame": 2, "blinkFrame": -1}      // Eyes already shut: never blinks
+        ],
+        "defaultExpression": "Normal",                      // Face of states without an expression
+        "blinkSeconds": 3,                                  // Least time between blinks
+        "blinkRandomSeconds": 3,                            // Up to this much more, at random, so goblins don't blink together
+        "blinkDurationSeconds": 0.15,                       // How long the eyes stay shut
+
+        "animatorController": "Goblin",                     // Animation set of Resources/Animations (Build Controllers)
+        "stances": [                                        // Animator states played while idle, moving and in the air (air empty = keep the grounded one)
+            {
+                "name": "Calm",                             // Wandering
+                "idle": "Idle",                             // Goblin Idle
+                "move": "Walk",                             // Goblin Walking
+                "air": "",                                  // No falling clip: keeps playing the grounded one
+                "moveAnimationSpeed": 0.66                  // Blocks/s Goblin Walking shows at 1x (measured from its planted foot in Goblin.blend)
+            },
+            {
+                "name": "Combat",                           // Chasing a player
+                "idle": "Combat Idle",                      // Goblin Attack Idle
+                "move": "Combat Walk",                      // Goblin Attack Walk
+                "air": "",                                  // No falling clip: keeps playing the grounded one
+                "moveAnimationSpeed": 0.65                  // Blocks/s Goblin Attack Walk shows at 1x (measured from its planted foot in Goblin.blend, 30-frame cycle)
+            }
+        ],
+        "defaultStance": "Calm",                            // Stance of states without an animation
+        "fadeSeconds": 0.2                                  // Crossfade time between animator states
+    }
+}

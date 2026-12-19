@@ -134,6 +134,9 @@ public class VoxelLoader : BaseLoader {
 
 	public static ushort GetAmountOfBlocks(){return amountOfBlocks;}
 	public static ushort GetAmountOfObjects(){return amountOfObjects;}
+	// Voxels actually loaded (the size of the code space). Lower than GetAmountOfBlocks when the list has texture-only entries without a JSON
+	public static int GetLoadedBlockCount(){return blockBook.Length;}
+	public static int GetLoadedObjectCount(){return objectBook.Length;}
 
 	public static void InitBlockEncyclopediaECS(){
     	// Loads all blocks

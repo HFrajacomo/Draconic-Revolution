@@ -23,15 +23,32 @@ public abstract class ConsoleCommand {
 
 	// Checks the arguments without running the command. error explains what is wrong
 	public bool Validate(string[] args, out string error){
-		if(args.Length != this.parameters.Length){
-			error = this.name + " takes " + this.parameters.Length + (this.parameters.Length == 1 ? " parameter" : " parameters") + ", but got " + args.Length;
+		int required = GetRequiredCount();
+		int total = this.parameters.Length;
+
+		if(args.Length < required || args.Length > total){
+			if(required == total)
+				error = this.name + " takes " + total + (total == 1 ? " parameter" : " parameters") + ", but got " + args.Length;
+			else
+				error = this.name + " takes " + required + " to " + total + " parameters, but got " + args.Length;
+
 			return false;
 		}
 
 		return ValidateArguments(args, out error);
 	}
 
-	// Checks the values of the arguments. Their count was already checked
+	// Parameters that can't be left out (the ones before the first optional one)
+	public int GetRequiredCount(){
+		for(int i=0; i < this.parameters.Length; i++){
+			if(this.parameters[i].optional)
+				return i;
+		}
+
+		return this.parameters.Length;
+	}
+
+	// Checks the values of the arguments. Their count was already checked: optional ones may be missing
 	protected virtual bool ValidateArguments(string[] args, out string error){
 		error = null;
 		return true;
@@ -45,12 +62,12 @@ public abstract class ConsoleCommand {
 		return ConsoleCommandResult.Fail(this.name + " doesn't run on the Server");
 	}
 
-	// SetTime <HH:MM>
+	// SetTime <HH:MM>, Spawn <entity> [count]
 	public string GetSyntax(){
 		StringBuilder builder = new StringBuilder(this.name);
 
 		for(int i=0; i < this.parameters.Length; i++)
-			builder.Append(" <").Append(this.parameters[i].name).Append('>');
+			builder.Append(' ').Append(this.parameters[i].GetDisplayName());
 
 		return builder.ToString();
 	}
@@ -66,10 +83,14 @@ public abstract class ConsoleCommand {
 			builder.Append("\nParameters:");
 
 		for(int i=0; i < this.parameters.Length; i++){
-			builder.Append("\n  <").Append(this.parameters[i].name).Append(">  ").Append(this.parameters[i].description);
+			string[] options = this.parameters[i].GetOptions();
 
-			if(this.parameters[i].options != null)
-				builder.Append("\n      Values: ").Append(string.Join(", ", this.parameters[i].options));
+			builder.Append("\n  ").Append(this.parameters[i].GetDisplayName()).Append("  ").Append(this.parameters[i].description);
+
+			if(this.parameters[i].optional)
+				builder.Append(" (optional)");
+			if(options != null)
+				builder.Append("\n      Values: ").Append(string.Join(", ", options));
 		}
 
 		builder.Append("\nFlags:\n  -h  Shows this help");

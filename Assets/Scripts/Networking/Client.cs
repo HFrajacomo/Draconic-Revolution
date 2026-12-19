@@ -237,6 +237,15 @@ public class Client
 			case NetCode.DROPSPAWN:
 				DropSpawn(data);
 				break;
+			case NetCode.MOBSPAWN:
+				MobSpawn(data);
+				break;
+			case NetCode.MOBSTATE:
+				MobState(data);
+				break;
+			case NetCode.MOBHEALTH:
+				MobHealth(data);
+				break;
 			case NetCode.ENTITYUPDATES:
 				EntityUpdates(data);
 				break;
@@ -578,6 +587,46 @@ public class Client
 		}
 	}
 
+	// Receives a MOB that became visible. Its model is built from the definition's model descriptor (MobModelCache)
+	private void MobSpawn(byte[] data){
+		ulong code = NetDecoder.ReadUint(data, 1);
+		ushort definitionID = NetDecoder.ReadUshort(data, 5);
+		float3 pos = WorldOrigin.ToUnity(NetDecoder.ReadFloat3(data, 7));
+		float yaw = NetDecoder.ReadAngle(data, 19);
+		byte flags = data[21];
+		byte state = data[22];
+		ushort health = NetDecoder.ReadUshort(data, 23);
+		ushort maxHealth = NetDecoder.ReadUshort(data, 25);
+		uint timestamp = NetDecoder.ReadUint(data, 27);
+
+		// Spawned again without being deleted
+		if(this.entityHandler.Contains(EntityType.MOB, code)){
+			this.smoothMovement.AddSnapshot(EntityType.MOB, code, timestamp, pos, new float3(0f, yaw, 0f));
+			this.entityHandler.SetMobFlags(code, flags);
+			this.entityHandler.SetMobState(code, state);
+			this.entityHandler.SetMobHealth(code, health, maxHealth);
+			return;
+		}
+
+		if(!this.entityHandler.AddMob(code, definitionID, pos, yaw))
+			return;
+
+		this.entityHandler.SetMobFlags(code, flags);
+		this.entityHandler.SetMobState(code, state);
+		this.entityHandler.SetMobHealth(code, health, maxHealth);
+		this.smoothMovement.AddMob(code, timestamp, pos, yaw);
+	}
+
+	// Receives a new brain state of a MOB: its stance and expression change
+	private void MobState(byte[] data){
+		this.entityHandler.SetMobState(NetDecoder.ReadUint(data, 1), data[5]);
+	}
+
+	// Receives the new health of a MOB
+	private void MobHealth(byte[] data){
+		this.entityHandler.SetMobHealth(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUshort(data, 5), NetDecoder.ReadUshort(data, 7));
+	}
+
 	// Receives the movement of every visible entity that moved in a Server frame
 	private void EntityUpdates(byte[] data){
 		int offset = 1;
@@ -617,6 +666,23 @@ public class Client
 
 			offset += EntityUpdateBatcher.DROP_ENTRY_SIZE;
 		}
+
+		count = NetDecoder.ReadUshort(data, offset);
+		offset += 2;
+
+		for(int i=0; i < count; i++){
+			code = NetDecoder.ReadUint(data, offset);
+
+			if(this.entityHandler.Contains(EntityType.MOB, code)){
+				pos = WorldOrigin.ToUnity(NetDecoder.ReadFloat3(data, offset+4));
+				timestamp = NetDecoder.ReadUint(data, offset+19);
+
+				this.smoothMovement.AddSnapshot(EntityType.MOB, code, timestamp, pos, new float3(0f, NetDecoder.ReadAngle(data, offset+16), 0f));
+				this.entityHandler.SetMobFlags(code, data[offset+18]);
+			}
+
+			offset += EntityUpdateBatcher.MOB_ENTRY_SIZE;
+		}
 	}
 
 	// Receives entity deletion command
@@ -642,6 +708,14 @@ public class Client
 
 		for(int i=0; i < count; i++){
 			RemoveEntity(EntityType.DROP, NetDecoder.ReadUint(data, offset));
+			offset += 4;
+		}
+
+		count = NetDecoder.ReadUshort(data, offset);
+		offset += 2;
+
+		for(int i=0; i < count; i++){
+			RemoveEntity(EntityType.MOB, NetDecoder.ReadUint(data, offset));
 			offset += 4;
 		}
 	}
@@ -1111,6 +1185,7 @@ public class Client
 		this.entityHandler.RunEntityActivation();
 		this.entityHandler.RunPendingItemHolds();
 		this.smoothMovement.MoveEntities();
+		this.entityHandler.UpdateMobVisuals(Time.deltaTime);
 	}
 
 	// Received positions are buffered in Unity space (see FloatingOrigin)

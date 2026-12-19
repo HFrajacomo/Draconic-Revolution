@@ -5,6 +5,8 @@ using Unity.Mathematics;
 /*
 Owns the server entity simulation and the CharacterSheets of online players
 	Entities are stored in the EntityRegistry, ticked by RunEntities (TimeOfDay, at TimeOfDay.tickRate) and woken by timers and events
+	Paths are searched off the main thread by the PathScheduler: started at the end of a tick and delivered at the start of the next one
+	MOBs far from every player are dormant (UpdateDormancy) and cost nothing until a player comes close
 	See Game Details/Entity_AI.md
 */
 public class EntityHandler_Server
@@ -17,8 +19,19 @@ public class EntityHandler_Server
 	public EntityRegistry registry;
 	public EntityTimerQueue timers;
 	public TerrainReader terrain;
+	// Natural spawning. Made on the first tick after the world is initialized, since its regions come from the world seed
+	public SpawnScheduler spawner;
+	public PathScheduler paths;
 	// Ticks simulated since the Server started. Ages and timers count in it
 	public long currentTick = 0;
+
+	// Every MOB (for dormancy) and every player
+	private List<MobAI> mobs = new List<MobAI>();
+	private List<AbstractAI> players = new List<AbstractAI>();
+	private int dormantMobs = 0;
+
+	// Ticks between two passes of UpdateDormancy
+	private static readonly int DORMANCY_INTERVAL = 20;
 
 	private EntityDefinition dropDefinition;
 	private EntityDefinition playerDefinition;
@@ -39,22 +52,28 @@ public class EntityHandler_Server
 		this.registry = new EntityRegistry();
 		this.timers = new EntityTimerQueue();
 		this.terrain = new TerrainReader(null);
+		this.paths = new PathScheduler(this.terrain);
 	}
 
 	public void SetChunkLoader(ChunkLoader_Server cl){
 		this.cl = cl;
 		this.terrain.SetChunkLoader(cl);
+		this.spawner = null;
 	}
 
 	// Simulation --------------------------------------------
 
-	// Runs one simulation tick: fires due timers, ticks awake entities and frees the ones that died
+	/*
+	Runs one simulation tick: delivers the paths found since the last tick, fires due timers, updates dormancy,
+	ticks awake entities, frees the ones that died and starts the path searches asked for in this tick
+	*/
 	public void RunEntities(){
 		EntityTimer timer;
 		AbstractAI ai;
 
 		this.currentTick++;
 		this.terrain.Invalidate();
+		this.paths.Complete();
 
 		while(this.timers.TryPopDue(this.currentTick, out timer)){
 			ai = this.registry.Get(timer.slot, timer.incarnation);
@@ -65,9 +84,65 @@ public class EntityHandler_Server
 			ai.OnTimer(timer.timerIndex);
 		}
 
+		if(this.currentTick % DORMANCY_INTERVAL == 0)
+			UpdateDormancy();
+
 		this.registry.TickActive();
 		this.registry.Sweep();
+
+		if(this.spawner == null && this.cl != null && this.cl.INITIALIZEDWORLD)
+			this.spawner = new SpawnScheduler(this.cl, this);
+		if(this.spawner != null)
+			this.spawner.Tick();
+
+		this.paths.Dispatch();
 	}
+
+	// Stops the path jobs and frees their memory. Called by the Server when it closes
+	public void Dispose(){
+		this.paths.Dispose();
+	}
+
+	/*
+	MOBs with an activationRadius stop (dormant) while no player is that close, and wake up when one is
+		Dormant MOBs are asleep: they aren't ticked and events don't wake them. Their timers (lifespan) still fire
+	*/
+	private void UpdateDormancy(){
+		MobAI mob;
+		float radius, dx, dy, dz;
+		bool near;
+
+		this.dormantMobs = 0;
+
+		for(int i=0; i < this.mobs.Count; i++){
+			mob = this.mobs[i];
+			radius = mob.definition.activationRadius;
+			near = radius <= 0f;
+
+			for(int p=0; !near && p < this.players.Count; p++){
+				dx = this.players[p].position.x - mob.position.x;
+				dy = this.players[p].position.y - mob.position.y;
+				dz = this.players[p].position.z - mob.position.z;
+				near = dx*dx + dy*dy + dz*dz <= radius*radius;
+			}
+
+			if(near && mob.dormant){
+				mob.dormant = false;
+				this.registry.Wake(mob);
+			}
+			else if(!near && !mob.dormant){
+				mob.dormant = true;
+			}
+
+			if(mob.dormant)
+				this.dormantMobs++;
+		}
+	}
+
+	public int GetDormantMobCount(){return this.dormantMobs;}
+
+	public List<MobAI> GetMobs(){return this.mobs;}
+	public List<AbstractAI> GetPlayers(){return this.players;}
 
 	// Adds a new entity to the world and starts it. initialAge is in ticks
 	private void Spawn(AbstractAI ai, int initialAge){
@@ -103,6 +178,9 @@ public class EntityHandler_Server
 	// Removes every entity of a chunk that isn't a player. Their data was already saved
 	public void UnloadChunk(ChunkPos pos){
 		this.registry.KillChunk(pos);
+
+		if(this.spawner != null)
+			this.spawner.ForgetChunk(pos);
 	}
 
 	// Gets all entities of a chunk that are saved with it (players are not). The list is reused by the next call
@@ -119,22 +197,11 @@ public class EntityHandler_Server
 		return this.cachedEntities;
 	}
 
-	// Gets the living dropped items that are in a chunk
-	public void GetDropsInChunk(ChunkPos pos, List<DroppedItemAI> output){
-		List<int> slots = this.registry.GetChunkSlots(pos, EntityType.DROP);
-		AbstractAI ai;
-
+	// Gets the living entities of a chunk that clients see through chunk messages (dropped items and MOBs). Players are synchronized on their own
+	public void GetNetworkedEntitiesInChunk(ChunkPos pos, List<AbstractAI> output){
 		output.Clear();
-
-		if(slots == null)
-			return;
-
-		for(int i=0; i < slots.Count; i++){
-			ai = this.registry.Get(slots[i]);
-
-			if(!ai.markedForDelete)
-				output.Add((DroppedItemAI)ai);
-		}
+		AddChunkEntities(pos, EntityType.DROP, output);
+		AddChunkEntities(pos, EntityType.MOB, output);
 	}
 
 	private void AddChunkEntities(ChunkPos pos, EntityType type, List<AbstractAI> output){
@@ -186,15 +253,20 @@ public class EntityHandler_Server
 			return;
 		}
 
-		Spawn(new PlayerAI(GetPlayerDefinition(), pos, dir, code, this, this.cl), 0);
+		PlayerAI player = new PlayerAI(GetPlayerDefinition(), pos, dir, code, this, this.cl);
+
+		Spawn(player, 0);
+		this.players.Add(player);
 	}
 
 	// Removes the entity of a player that left. The CharacterSheet is handled by RemoveSheet
 	public void RemovePlayer(ulong code){
 		AbstractAI ai;
 
-		if(this.registry.TryGet(new EntityKey(EntityType.PLAYER, code), out ai))
+		if(this.registry.TryGet(new EntityKey(EntityType.PLAYER, code), out ai)){
 			ai.Discard();
+			this.players.Remove(ai);
+		}
 
 		this.playerAnimatorParameters.Remove(code);
 	}
@@ -229,9 +301,52 @@ public class EntityHandler_Server
 		Spawn(ai, age);
 
 		if(broadcast)
-			this.cl.server.BroadcastDropSpawn(ai);
+			this.cl.server.BroadcastEntitySpawn(ai);
 
 		return code;
+	}
+
+	// MOBs ---------------------------------------------------
+
+	/*
+	Adds a MOB of a definition. pos is its feet and yaw its facing in degrees. age is in ticks
+		broadcast spawns it in the clients that have its chunk. MOBs loaded with their chunk reach clients with the chunk instead
+		bars are the current bars of a saved MOB. Without them it starts with full bars
+	*/
+	public MobAI SpawnMob(EntityDefinition definition, float3 pos, float yaw, int age, bool broadcast, MonsterBars? bars = null){
+		if(definition.type != EntityType.MOB)
+			throw new System.ArgumentException("[EntityHandler_Server] " + definition.name + " isn't a MOB");
+
+		ulong code = this.registry.AllocateCode(EntityType.MOB);
+		MobAI ai = new MobAI(definition, pos, yaw, code, this, this.cl);
+
+		if(bars.HasValue)
+			ai.GetMonsterSheet().LoadBars(bars.Value);
+
+		Spawn(ai, age);
+		ai.MarkSpawnSent();
+
+		ai.mobIndex = this.mobs.Count;
+		this.mobs.Add(ai);
+
+		if(broadcast)
+			this.cl.server.BroadcastEntitySpawn(ai);
+
+		return ai;
+	}
+
+	// Called by MobAI.OnRemoved when it leaves the world
+	public void RemoveMob(MobAI ai){
+		int index = ai.mobIndex;
+		int last = this.mobs.Count - 1;
+
+		if(index < 0 || index > last || this.mobs[index] != ai)
+			return;
+
+		this.mobs[index] = this.mobs[last];
+		this.mobs[index].mobIndex = index;
+		this.mobs.RemoveAt(last);
+		ai.mobIndex = -1;
 	}
 
 	// Character Sheets --------------------------------------
