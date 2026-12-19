@@ -292,17 +292,7 @@ public struct NetMessage
 		this.size = 13;
 	}
 
-	// Client damages a voxel
-	// {CODE}[ChunkPos][Local 2][Damage 2]
-	public void BlockDamage(ChunkPos pos, int x, int y, int z, ushort damage){
-		Reset();
-		NetDecoder.WriteChunkPos(pos, NetMessage.buffer, 1);
-		NetDecoder.WriteLocalPos(x, y, z, NetMessage.buffer, 10);
-		NetDecoder.WriteUshort(damage, NetMessage.buffer, 12);
-		this.size = 14;
-	}
-
-	// Server sends the new HP of a damaged voxel to Clients (uses the BLOCKDAMAGE NetCode)
+	// Server sends the new HP of a damaged voxel to Clients (BLOCKDAMAGE). Voxels are only damaged by attacks (VoxelDamageApplier)
 	// {CODE}[ChunkPos][Local 2][HP 2][ShouldRedraw]
 	public void BlockHP(ChunkPos pos, int x, int y, int z, ushort newHP, bool shouldRedrawChunk){
 		Reset();
@@ -480,16 +470,51 @@ public struct NetMessage
 		this.size = 9;
 	}
 
+	// Server tells clients a projectile was launched. Attack is its code in ATTACK_LIST (its AD_Projectile says how it flies and looks)
+	// Position is absolute, velocity in blocks/s
+	// {CODE}[ID 4][Attack 2][Position 12][Velocity 12][Timestamp 4]
+	public void ProjSpawn(uint id, ushort attack, Vector3 position, Vector3 velocity, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 5);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 7);
+		NetDecoder.WriteFloat3(velocity, NetMessage.buffer, 19);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 31);
+		this.size = 35;
+	}
+
+	// Server tells clients a projectile stopped at an absolute position. Hit: it hit an entity or a voxel there
+	// {CODE}[ID 4][Position 12][Hit]
+	public void ProjEnd(uint id, Vector3 position, bool hit){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 5);
+		NetDecoder.WriteBool(hit, NetMessage.buffer, 17);
+		this.size = 18;
+	}
+
 	// Client tells the Server that a swing of its battle style landed (AN_AttackHitBehaviour). The Server checks and resolves the hit
-	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4]
-	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp){
+	// Voxel: the voxel of the player's crosshair, damaged when the swing hits no entity (the Server checks its reach)
+	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][HasVoxel][ChunkPos][Local 2]
+	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel){
 		Reset();
 		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
 		NetDecoder.WriteByte(comboHit, NetMessage.buffer, 3);
 		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 4);
 		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 6);
 		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 8);
-		this.size = 12;
+		NetDecoder.WriteBool(hasVoxel, NetMessage.buffer, 12);
+
+		if(hasVoxel){
+			NetDecoder.WriteChunkPos(voxel.GetChunkPos(), NetMessage.buffer, 13);
+			NetDecoder.WriteLocalPos(voxel.blockX, voxel.blockY, voxel.blockZ, NetMessage.buffer, 22);
+		}
+		else{
+			NetDecoder.WriteChunkPos(new ChunkPos(0, 0, 0), NetMessage.buffer, 13);
+			NetDecoder.WriteLocalPos(0, 0, 0, NetMessage.buffer, 22);
+		}
+
+		this.size = 24;
 	}
 
 	// Server tells the Clients that see a MOB to play an animator state once (an attack), then go back to its stance
@@ -989,7 +1014,9 @@ public enum NetCode : byte{
 	PLAYERKNOCKBACK, // Hits pushed the player (Server to its client)
 	HITAREA, // Debug: the volume of an attack that was executed (SeeHitArea, Server to admin clients)
 	MOBTARGET, // The player a MOB targets changed (Server to the clients that see it, for health bars)
-	PLAYERBARS // The health or poise of a player changed (Server to its client, for the HUD)
+	PLAYERBARS, // The health or poise of a player changed (Server to its client, for the HUD)
+	PROJSPAWN, // A projectile was launched (Server to the clients with its launch chunk): they fly it themselves
+	PROJEND // A projectile stopped (Server to the same clients)
 }
 
 public enum NetBroadcast{

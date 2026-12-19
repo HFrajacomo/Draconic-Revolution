@@ -7,6 +7,8 @@ Server only. Resolves every hit of the simulation, owned by the EntityHandler_Se
 	At the end of the entity tick (Resolve) every packet is resolved in the order it was queued, so results never depend on which
 	entity ticked first. Then each target that was hit is finished once: its knockback, its HURT and STAGGER events, and its death
 	Packets queued while resolving (a death action that attacks) wait for the next tick
+	Voxels: an attack that hit no entity hands its voxel to HitVoxel. Its VOXEL packets are applied after every entity packet
+	(VoxelDamageApplier). Monsters' ones are dropped while the world rule mobVoxelDamage is false
 
 	Poise: a DAMAGE packet takes its poise from the target's poise bar. Poise refills poiseRegenPerSecond after poiseRegenDelaySeconds
 	without hits (COMBAT.json). At 0 it refills at once and a non-player target is staggered (AIBrain.Stagger)
@@ -21,6 +23,7 @@ public class CombatSystem{
 
 	private List<DamagePacket> queued = new List<DamagePacket>();
 	private List<DamagePacket> resolving = new List<DamagePacket>();
+	private List<DamagePacket> voxelPackets = new List<DamagePacket>();
 	private List<HitSummary> summaries = new List<HitSummary>();
 	private Dictionary<AbstractAI, int> summaryIndexes = new Dictionary<AbstractAI, int>();
 	private List<PoiseRegen> poiseRegens = new List<PoiseRegen>();
@@ -71,6 +74,30 @@ public class CombatSystem{
 
 		for(int i=0; i < effects.Length; i++){
 			if(effects[i].Build(in hit, out packet))
+				this.queued.Add(packet);
+		}
+	}
+
+	// A voxel hit by an attack that hit no entity: every effect that reaches voxels makes its packet now
+	public void HitVoxel(in VoxelHit hit){
+		DamagePacket packet;
+		AttackEffect[] effects;
+		ChunkLoader_Server cl;
+
+		if(hit.attack == null || !hit.attack.damagesVoxels || !hit.voxel.active)
+			return;
+
+		if(hit.attackerType != EntityType.PLAYER){
+			cl = this.handler.GetChunkLoader();
+
+			if(cl == null || cl.worldRules == null || !cl.worldRules.mobVoxelDamage)
+				return;
+		}
+
+		effects = hit.attack.effects;
+
+		for(int i=0; i < effects.Length; i++){
+			if(effects[i].BuildVoxel(in hit, out packet))
 				this.queued.Add(packet);
 		}
 	}
@@ -193,8 +220,12 @@ public class CombatSystem{
 			this.resolving = this.queued;
 			this.queued = swap;
 
-			for(int i=0; i < this.resolving.Count; i++)
-				ResolvePacket(this.resolving[i]);
+			for(int i=0; i < this.resolving.Count; i++){
+				if(this.resolving[i].kind == DamagePacketKind.VOXEL)
+					this.voxelPackets.Add(this.resolving[i]);
+				else
+					ResolvePacket(this.resolving[i]);
+			}
 
 			this.resolving.Clear();
 
@@ -203,6 +234,11 @@ public class CombatSystem{
 
 			this.summaries.Clear();
 			this.summaryIndexes.Clear();
+
+			for(int i=0; i < this.voxelPackets.Count; i++)
+				VoxelDamageApplier.Apply(this.handler.GetChunkLoader(), this.voxelPackets[i]);
+
+			this.voxelPackets.Clear();
 		}
 
 		if(this.barsChanged.Count > 0)

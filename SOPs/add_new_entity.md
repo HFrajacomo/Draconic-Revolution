@@ -137,7 +137,7 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
 | `PickedUp` | | A player took this item |
 | `ActionFinished` | `result`: `ANY`, `SUCCESS` or `FAIL` | The state's durative action ended |
 | `TargetLost` | | The target wasn't seen for `memorySeconds`, or it's gone |
-| `TargetInRange` | `distance`, `height` (1.5), `perception` | A perception sees the target, and the closest point of its hitbox is within `distance` (and `height` above or below) of the entity's middle |
+| `TargetInRange` | `distance`, `minDistance` (0), `height` (1.5), `perception`, `attackReady` | A perception sees the target, and the closest point of its hitbox is between `minDistance` and `distance` (and within `height` above or below) of the entity's middle. With `attackReady`, only once that attack's cooldown is over |
 | `Hurt` | `minDamage` (0) | The entity took at least `minDamage` health this tick. `SetTarget` then targets the attacker |
 | `Staggered` | | The entity's poise broke (its action was stopped) |
 

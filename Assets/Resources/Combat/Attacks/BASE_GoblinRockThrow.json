@@ -1,0 +1,45 @@
+/*
+The goblin's rock throw: a stone lobbed in an arc onto a target 5 to 14 blocks away. Used by the Throw state of the goblin's
+brain (Resources/Entities/Goblin.json), which also sets its animation and timing. A rock that hits nobody chips the block it
+lands on (unless the world rule mobVoxelDamage is off).
+*/
+{
+    "name": "BASE_GoblinRockThrow",                 // Must match the file's name and its line in ATTACK_LIST.txt
+    "targets": ["PLAYER", "MOB"],                   // EntityTypes it can hit
+    "relations": ["HOSTILE"],                       // Only enemies (FACTIONS.json): rocks fly through other goblins
+    "cooldownSeconds": 4,                           // Least time between two throws by the same goblin
+
+    "delivery": {
+        "type": "Projectile",                       // Flies through the world, stepped by the Server each tick
+        "speed": 18,                                // Launch speed, in blocks per second (reaches up to 16 blocks on flat ground)
+        "gravity": 20,                              // Downward pull, in blocks per second squared
+        "radius": 0.15,                             // Size of the rock against hitboxes, in blocks
+        "maxDistance": 24,                          // Blocks it can fly before it disappears
+        "maxTargets": 1,                            // Stops at the first target it hits
+        "aimArc": true,                             // Lobbed so it lands on the middle of the target
+        "launchOffset": 0.5,                        // Blocks ahead of the goblin's eyes it's thrown from
+        "texture": "Projectiles/Stone",             // Drawn as Resources/Projectiles/Stone.png, always facing the camera
+        "spinDegrees": 720                          // Turns in place while flying, in degrees per second (looks only)
+    },
+
+    "effects": [
+        {
+            "type": "Damage",                       // Takes health from the target
+            "attackType": "BLUNT",                  // Reduced by the target's physical defense
+            "element": "NONE",                      // No elemental resistance applies
+            "poise": 5,                             // Poise taken from the target
+            "terms": [
+                {
+                    "type": "Attribute",            // A part of the damage that comes from an attribute of the attacker
+                    "attribute": "STRENGTH",        // The goblin's Strength (stats in Goblin.json), taken when the rock is thrown
+                    "multiplier": 1.5               // Strength x 1.5
+                }
+            ]
+        },
+        {
+            "type": "Knockback",                    // Pushes the target away from the attacker
+            "force": 2,                             // Push speed, in blocks per second
+            "up": 1                                 // Upward push, in blocks per second
+        }
+    ]
+}

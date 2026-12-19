@@ -30,6 +30,15 @@ public class BlocklikeObject
 	public ushort maximumRotationScaleState;
 	public ushort maxHP;
 	public bool indestructible;
+	// Combat (optional, 0 by default): defense and resistances against attacks (VoxelDefense, DamageResolver.ResolveVoxel)
+	public float physicalDefense;
+	public float magicalDefense;
+	public float fireResistance;
+	public float coldResistance;
+	public float lightningResistance;
+	public float poisonResistance;
+	public float curseResistance;
+	public float voxelBreakResistance;
 
 	// Texture tile code
 	private int textureID;
@@ -116,15 +125,9 @@ public class BlocklikeObject
     Calculates how damage should be calculated for a block
 	based on damage, damage type and damange flags on blocks
     */
-    public int CalculateDamage(ushort blockDamage){
-    	if(blockDamage <= 0)
-    		return 0;
-
-    	if(this.indestructible)
-	    	return 0;
-
-    	return Mathf.CeilToInt(Mathf.Sqrt(blockDamage));
-    }
+	public VoxelDefense GetDefense(){
+		return new VoxelDefense(this.physicalDefense, this.magicalDefense, this.fireResistance, this.coldResistance, this.lightningResistance, this.poisonResistance, this.curseResistance, this.voxelBreakResistance);
+	}
 
     // Events GET/SET
     public List<VoxelBehaviour> GetOnBlockUpdate() { return onBlockUpdate; }

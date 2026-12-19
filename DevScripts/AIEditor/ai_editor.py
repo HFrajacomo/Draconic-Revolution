@@ -294,6 +294,7 @@ def references():
         read_list(os.path.join(RESOURCES, "Voxels", "Objects", "OBJECT_LIST.txt"))
     refs["BIOME"] = read_list(os.path.join(RESOURCES, "World Generation", "Biomes", "BIOME_LIST.txt"))
     refs["ATTACK"] = read_list(os.path.join(RESOURCES, "Combat", "Attacks", "ATTACK_LIST.txt"))
+    refs["ITEM"] = read_list(os.path.join(RESOURCES, "Items", "ITEM_LIST.txt"))
     refs["FACTION"] = []
     try:
         factions = jsonc.strip(jsonc.parse(read_text(os.path.join(RESOURCES, "Combat", "FACTIONS.json")))).get("factions", [])

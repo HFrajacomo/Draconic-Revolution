@@ -573,9 +573,6 @@ public class Server {
 			case NetCode.BATCHLOADBUD:
 				BatchLoadBUD(data, id);
 				break;
-			case NetCode.BLOCKDAMAGE:
-				BlockDamage(data, id);
-				break;
 			case NetCode.SENDINVENTORY:
 				SendInventory(data, length, id);
 				break;
@@ -1169,7 +1166,7 @@ public class Server {
 	}
 
 	// Breaks the voxel in a position, running its break events
-	private void ApplyBreak(ChunkPos pos, int x, int y, int z){
+	public void ApplyBreak(ChunkPos pos, int x, int y, int z){
 		Chunk chunk;
 		ushort blockCode;
 		CastCoord lastCoord;
@@ -1266,68 +1263,6 @@ public class Server {
 		}
 
 		this.SendAccumulatedChunks();
-	}
-
-	// Receives a block damage from client and processes block HP
-	private void BlockDamage(byte[] data, ulong id){
-		ChunkPos pos = NetDecoder.ReadChunkPos(data, 1);
-		int x, y, z;
-		ushort blockDamage = NetDecoder.ReadUshort(data, 12);
-		Chunk c;
-
-		// Auxiliary
-		int currentHP, actualDamage;
-		ushort block;
-		int decalBefore, decalAfter;
-		NetMessage message;
-
-		NetDecoder.ReadLocalPos(data, 10, out x, out y, out z);
-
-		if(!this.cl.Contains(pos))
-			return;
-
-		c = this.cl.GetChunk(pos);
-
-		block = c.data.GetCell(x, y, z);
-
-		// Break All (admin option): breaks any block in one hit, indestructible ones included. Air is never broken
-		if(blockDamage == Constants.BREAK_ALL_DAMAGE){
-			if(block != 0)
-				ApplyBreak(pos, x, y, z);
-			return;
-		}
-
-		currentHP = c.metadata.GetHP(x, y, z);
-
-		if(currentHP == 0 || currentHP == ushort.MaxValue){
-			if(block <= ushort.MaxValue/2)
-				currentHP = BlockEncyclopediaECS.blockHP[block];
-			else
-				currentHP = BlockEncyclopediaECS.objectHP[ushort.MaxValue - block];
-		}
-
-		actualDamage = VoxelLoader.GetDamageReceived(block, blockDamage);
-
-		if(actualDamage == 0)
-			return;
-
-		decalBefore = GetDecalCode(block, currentHP);
-		currentHP -= actualDamage;
-		decalAfter = GetDecalCode(block, currentHP);
-
-		// If block has broken
-		if(currentHP <= 0){
-			ApplyBreak(pos, x, y, z);
-		}
-		// If damage wasn't significant enough for a decal change
-		else{
-			c.metadata.SetHP(x, y, z, (ushort)currentHP);
-
-			message = new NetMessage(NetCode.BLOCKDAMAGE);
-			message.BlockHP(pos, x, y, z, (ushort)currentHP, decalBefore != decalAfter);
-			SendToClients(pos, message);
-			this.cl.regionHandler.SaveChunk(c);
-		}
 	}
 
 	/*
@@ -1584,6 +1519,10 @@ public class Server {
 		ushort code = NetDecoder.ReadUshort(data, 1);
 		float pitch = NetDecoder.ReadAngle(data, 4);
 		float yaw = NetDecoder.ReadAngle(data, 6);
+		bool hasVoxel = NetDecoder.ReadBool(data, 12);
+		ChunkPos voxelChunk = NetDecoder.ReadChunkPos(data, 13);
+		int voxelX, voxelY, voxelZ;
+		AttackAim aim;
 		AbstractAI player;
 		CharacterSheet sheet;
 		AttackDefinition attack;
@@ -1605,9 +1544,17 @@ public class Server {
 
 		player.StartAttackCooldown(attack, Mathf.CeilToInt(attack.cooldownTicks * PLAYER_ATTACK_COOLDOWN_TOLERANCE));
 
+		NetDecoder.ReadLocalPos(data, 22, out voxelX, out voxelY, out voxelZ);
+
+		// The crosshair voxel is only a claim: the delivery checks its reach and sight (AD_Melee)
+		if(hasVoxel)
+			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ));
+		else
+			aim = new AttackAim(yaw, pitch, null);
+
 		// Between ticks: chunks may have changed since the terrain cache was filled
 		this.entityHandler.terrain.Invalidate();
-		attack.Execute(player, yaw, pitch);
+		attack.Execute(player, in aim);
 	}
 
 	// Gets the sender timestamp of the last position received from a player. Used for Snapshot Interpolation in Clients

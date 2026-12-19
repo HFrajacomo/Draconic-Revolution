@@ -24,6 +24,7 @@ The goblin's basic claw slash. Used by the Attack action of Goblin.json. Base da
     "relations": ["HOSTILE"],                       // Relations it hits: HOSTILE, NEUTRAL, ALLY (HOSTILE if left out)
     "hitSelf": false,                               // It can hit the attacker itself (heals on self)
     "cooldownSeconds": 1.2,                         // Least time between two uses by the same entity
+    "voxelDamage": "FALLBACK",                      // FALLBACK (default): damages the voxel it reaches when it hit no entity. NEVER: never touches voxels
 
     "delivery": {
         "type": "Melee",                            // Hits what is in front of the attacker
@@ -60,7 +61,33 @@ The goblin's basic claw slash. Used by the Attack action of Goblin.json. Base da
 
 Every monster's basic melee attack uses `Attribute STRENGTH × 2`.
 
-**Heals:** a heal attack uses a `Heal` effect, with `relations` `["ALLY"]` and `hitSelf` true.
+**Heals:** a heal attack uses a `Heal` effect, with `relations` `["ALLY"]` and `hitSelf` true. Give it `"voxelDamage": "NEVER"`.
+
+**Voxels:** only `Damage` effects hurt voxels, and only when the attack hit no entity. Voxels take 10% (`voxelNonBreakMultiplier` in `COMBAT.json`) of damage whose element isn't `VOXEL_BREAK`, so give tools that should mine well the `VOXEL_BREAK` element. A player's swing mines the voxel under the crosshair if it's within the delivery's reach.
+
+**Projectiles:** use a `Projectile` delivery instead of `Melee`:
+
+```
+    "delivery": {
+        "type": "Projectile",                       // Flies through the world and hits what it passes
+        "speed": 18,                                // Launch speed, in blocks per second
+        "gravity": 20,                              // Fall, in blocks per second squared (0: flies straight)
+        "radius": 0.15,                             // Size against hitboxes, in blocks
+        "maxDistance": 24,                          // Blocks it flies before it disappears
+        "maxTargets": 1,                            // Targets it hits before stopping (0: every one on its way)
+        "aimArc": true,                             // Monsters lob it onto the middle of their target
+        "launchOffset": 0.5,                        // Blocks ahead of the eyes it starts from
+        "texture": "Projectiles/Stone",             // Drawn as this picture of Resources, always facing the camera
+        "spinDegrees": 720                          // Spin while flying, in degrees per second
+    },
+```
+
+Give it exactly one way to be drawn:
+- `texture`: a picture in `Resources/Projectiles/` (path without extension), 32×32 pixel art like an item's. It always faces the camera, so round things (stones, orbs) never look flat.
+- `item`: an item of `ITEM_LIST.txt`, drawn like a dropped item.
+- `prefab`: a prefab path in `Resources` (arrows, fireballs with trails).
+
+On flat ground it reaches at most speed² / gravity blocks: the monster's `TargetInRange` distance should stay below that. Its damage is taken from the thrower's stats when it's thrown.
 
 ## Step 3a: Give it to a monster
 
@@ -78,7 +105,7 @@ In the monster's `Resources/Entities/<Name>.json`, do the following:
    }
    ```
    with rules `ActionFinished → Chase`, `Staggered → Chase` and `TargetLost → ClearTarget → Wander`.
-3. In the chasing state, add a rule `{"trigger": {"type": "TargetInRange", "distance": <reach>, "perception": "Sight"}, "goto": "Attack"}`.
+3. In the chasing state, add a rule `{"trigger": {"type": "TargetInRange", "distance": <reach>, "perception": "Sight"}, "goto": "Attack"}`. For a ranged attack, add `"minDistance"` (so it doesn't fire when it's about to melee) and `"attackReady": "<attack>"` (so it only goes to that state once the cooldown is over), like the goblin's `Throw` state.
 4. If the animation is new, add it to `Resources/Animations/<Set>/states.json` and run *Editor Tools > Animations > Build Controllers*.
 
 ## Step 3b: Give it to a weapon swing
@@ -101,6 +128,7 @@ In the third-person battle style (`Resources/BattleStyles/<Style>.json`, not the
 - Loading logs nothing from `AttackLoader`, `AITypeRegistry` or `AnimationLoader`.
 - With `Health` and `Damage` (Admin Console), the numbers match the terms and the target's defenses.
 - The attack doesn't hit through walls, and doesn't hit relations it doesn't list.
-- `SeeHitArea true` (Admin Console) draws the volume of each attack as it lands: red when it hit, yellow when it missed.
+- `SeeHitArea true` (Admin Console) draws the volume of each attack as it lands: red when it hit, yellow when it missed. Projectiles show their predicted path.
+- An attack that misses every entity chips the voxel it reaches (cracks appear), unless it's `NEVER` or, for monsters, the world rule `mobVoxelDamage` is off.
 
 Both a **Client build** and a **Server build** (then run `fix_server.bat`) are needed after adding attacks.

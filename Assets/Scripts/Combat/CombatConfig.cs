@@ -4,6 +4,7 @@ using System;
 The global settings of combat, read from Resources/Combat/COMBAT.json by the AttackLoader
 	Poise: a hit takes the attack's poise from the target's poise bar. It starts refilling poiseRegenDelaySeconds after the last hit.
 	At 0 it refills at once and a monster is staggered for staggerSeconds: its durative action stops and restarts afterwards
+	Voxels take voxelNonBreakMultiplier of damage that isn't VOXEL_BREAK (DamageResolver.ResolveVoxel)
 	Health bars (client only): the player's HUD (PlayerBarsHUD) and the bars above monsters (EnemyHealthBars)
 	See Game Details/Combat.md
 */
@@ -19,6 +20,8 @@ public class CombatConfig{
 	public float poiseRegenPerSecond;
 	[AIDoc("Seconds a monster stays staggered when its poise breaks")]
 	public float staggerSeconds;
+	[AIDoc("Fraction of damage that isn't VOXEL_BREAK that voxels take, rounded up (0 to 1). VOXEL_BREAK (pickaxes) is never reduced by it")]
+	public float voxelNonBreakMultiplier;
 
 	[AIDoc("Blocks from the camera within which monsters show their health bar")]
 	public float enemyBarDistance;
@@ -49,6 +52,8 @@ public class CombatConfig{
 			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: enemyBarDistance, enemyBarHurtSeconds, enemyBarFadeSeconds, damageTrailDelaySeconds, damageTrailSeconds and poiseHideSeconds can't be negative");
 		if(this.lowHealthFraction < 0f || this.lowHealthFraction > 1f)
 			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: lowHealthFraction must be between 0 and 1");
+		if(this.voxelNonBreakMultiplier < 0f || this.voxelNonBreakMultiplier > 1f)
+			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: voxelNonBreakMultiplier must be between 0 and 1");
 
 		this.poiseRegenDelayTicks = EntityDefinition.SecondsToTicks(this.poiseRegenDelaySeconds);
 		this.poiseRegenPerTick = this.poiseRegenPerSecond / TimeOfDay.tickRate;

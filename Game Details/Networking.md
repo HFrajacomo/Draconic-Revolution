@@ -83,7 +83,9 @@ Since attachment switches and weapon effects come from the events of the owner's
 **Player bars.** `PlayerAI.SendBars` sends `PLAYERBARS` (health and poise) to the player's own client when they change, the same way. The client updates its `CharacterSheet` and the HUD. See [Combat.md](Combat.md#health-bars).
 
 **Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
-- **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds) and the aim. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position.
+- **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds), the aim and the voxel under the crosshair. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position. The voxel is only a claim: it's damaged only when the swing hit no entity, after the Server checked its reach and sight. This is also how players mine: clients never send block damage.
+- **`PROJSPAWN` / `PROJEND`:** sent to the clients that have the chunk a projectile was launched from. Clients fly it themselves from its launch point and velocity, so there are no per-tick updates.
+- **`BLOCKDAMAGE`:** Server → client only: a voxel's new HP after an attack damaged it (`VoxelDamageApplier`).
 - **`MOBANIM`:** sent to the clients that see the MOB's chunk when a monster's `Attack` action starts a swing. Clients play that animator state once, then go back to the stance.
 - **`PLAYERKNOCKBACK`:** sent only to the player that was hit. Its client calls `PlayerMovement.AddKnockback`.
 
@@ -143,7 +145,6 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | PLACEMENTDENIED | S→C | ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2, ChunkPos 9, Local 2 |
 | BATCHLOADBUD | C→S | ChunkPos 9, Count 2, Count × Local 2 |
 | INTERACT | C→S | ChunkPos 9, Local 2, Facing 1 |
-| BLOCKDAMAGE | C→S | ChunkPos 9, Local 2, Damage 2 |
 | BLOCKDAMAGE | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 |
 | VFXDATA / VFXCHANGE | S→C | ChunkPos 9, Local 2, Facing 1, Block 2, State 2 |
 | VFXBREAK / SFXPLAY | S→C | ChunkPos 9, Local 2, Block 2, State 2 |
@@ -160,7 +161,9 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | MOBTARGET | S→C | ID 4, Target 8 (AccountID of the targeted player, 0 for none) |
 | PLAYERBARS | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 | MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
-| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4 |
+| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
+| PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4 |
+| PROJEND | S→C | ID 4, Pos 12, Hit 1 |
 | PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
 | HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |

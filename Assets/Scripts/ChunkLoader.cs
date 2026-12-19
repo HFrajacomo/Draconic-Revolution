@@ -98,6 +98,10 @@ public class ChunkLoader : MonoBehaviour
     // Health and poise bars above monsters (see EnemyHealthBars)
     private EnemyHealthBars enemyBars;
 
+    // Projectiles the Server launched nearby, flown here from PROJSPAWN (see ProjectileVisuals)
+    [System.NonSerialized]
+    public ProjectileVisuals projectileVisuals;
+
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
     public PlayerBarsHUD playerBarsHUD;
@@ -172,6 +176,7 @@ public class ChunkLoader : MonoBehaviour
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
         this.enemyBars = new EnemyHealthBars();
+        this.projectileVisuals = new ProjectileVisuals(this);
         if(this.hotbarHandler != null)
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.foliage = new FoliageRenderer(this);
@@ -253,6 +258,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeLighting();
         DisposeItemShadows();
         DisposeEnemyBars();
+        DisposeProjectileVisuals();
         DisposeFoliage();
         DisposeParticles();
         WorldOrigin.Reset();
@@ -269,6 +275,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeLighting();
         DisposeItemShadows();
         DisposeEnemyBars();
+        DisposeProjectileVisuals();
         DisposeFoliage();
         DisposeParticles();
 
@@ -317,6 +324,14 @@ public class ChunkLoader : MonoBehaviour
 
         this.enemyBars.Dispose();
         this.enemyBars = null;
+    }
+
+    private void DisposeProjectileVisuals(){
+        if(this.projectileVisuals == null)
+            return;
+
+        this.projectileVisuals.Dispose();
+        this.projectileVisuals = null;
     }
 
     // Chunks remove their Foliage when destroyed, so they must be destroyed first
@@ -438,6 +453,9 @@ public class ChunkLoader : MonoBehaviour
             // After MoveEntities and the floating origin, so bars sit above this frame's MOB positions
             if(this.enemyBars != null)
                 this.enemyBars.Render(this.client.entityHandler, this.playerRaycast.playerCamera);
+            // After the floating origin, so projectiles are placed at this frame's positions
+            if(this.projectileVisuals != null)
+                this.projectileVisuals.Update(Time.deltaTime);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions

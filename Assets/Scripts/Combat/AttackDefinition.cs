@@ -7,6 +7,8 @@ An attack (Resources/Combat/Attacks/<name>.json, listed in ATTACK_LIST.txt), sha
 	their battle style's swings. Timing that depends on a rig (windup, the frame that hits) lives with the animation, not here,
 	so one attack serves every rig
 	delivery: how it reaches its targets. targets and relations: what it may hit (TargetResolver). effects: what it does to each one
+	voxelDamage: FALLBACK (default) damages the voxel it reaches when it hit no entity (its Damage effects, reduced by the voxel's
+	defenses). NEVER: voxels are never damaged. Players mine this way: there is no other way to break voxels
 	Its code is its line in ATTACK_LIST.txt (client and Server load the same list, so PLAYERATTACK carries the code)
 	See Game Details/Combat.md and SOPs/add_new_attack.md
 */
@@ -24,6 +26,8 @@ public class AttackDefinition{
 	public bool hitSelf;
 	[AIDoc("Least time between two uses by the same entity, in seconds")]
 	public float cooldownSeconds;
+	[AIDoc("FALLBACK: when it hits no entity, it damages the voxel it reaches (how players mine). NEVER: voxels are never damaged. Left out: FALLBACK"), AIEnum("FALLBACK", "NEVER"), AIOptional]
+	public string voxelDamage;
 
 	[AIDoc("How it reaches its targets"), AIChild("delivery")]
 	[NonSerialized] public AttackDelivery delivery;
@@ -33,6 +37,7 @@ public class AttackDefinition{
 	[NonSerialized] public int code;
 	[NonSerialized] public EntityType[] targetTypes;
 	[NonSerialized] public int cooldownTicks;
+	[NonSerialized] public bool damagesVoxels;
 	[NonSerialized] private int typeMask;
 	[NonSerialized] private int relationMask;
 
@@ -101,18 +106,37 @@ public class AttackDefinition{
 		if(this.effects.Length == 0)
 			throw new DeserializationErrorException($"[AttackDefinition] {this.name} has no effects: it would do nothing");
 
+		if(string.IsNullOrEmpty(this.voxelDamage) || this.voxelDamage == "FALLBACK")
+			this.damagesVoxels = true;
+		else if(this.voxelDamage == "NEVER")
+			this.damagesVoxels = false;
+		else
+			throw new DeserializationErrorException($"[AttackDefinition] {this.name}: voxelDamage {this.voxelDamage} isn't FALLBACK or NEVER");
+
 		this.cooldownTicks = EntityDefinition.SecondsToTicks(this.cooldownSeconds);
 		this.delivery.PostDeserialize(this, this.name + ".delivery");
 
-		for(int i=0; i < this.effects.Length; i++)
+		for(int i=0; i < this.effects.Length; i++){
+			this.effects[i].index = i;
 			this.effects[i].PostDeserialize(this, $"{this.name}.effects[{i}]");
+		}
 	}
 
 	public bool HitsType(EntityType type){return (this.typeMask & (1 << (int)type)) != 0;}
 	public bool HitsRelation(FactionRelation relation){return (this.relationMask & (1 << (int)relation)) != 0;}
 
-	// Runs the attack from an entity. yaw and pitch (degrees) are where it aims. Returns how many targets it hit
-	public int Execute(AbstractAI attacker, float yaw, float pitch){
-		return this.delivery.Execute(this, attacker, yaw, pitch);
+	// Runs the attack from an entity, aimed by aim. Returns how many targets it hit now (projectiles hit later: 0)
+	public int Execute(AbstractAI attacker, in AttackAim aim){
+		return this.delivery.Execute(this, attacker, in aim);
+	}
+
+	// The amounts of every effect from the attacker's stats now, by effect index (projectiles carry it until they land)
+	public float[] TakeSnapshot(AbstractAI attacker){
+		float[] snapshot = new float[this.effects.Length];
+
+		for(int i=0; i < this.effects.Length; i++)
+			snapshot[i] = this.effects[i].Snapshot(attacker);
+
+		return snapshot;
 	}
 }

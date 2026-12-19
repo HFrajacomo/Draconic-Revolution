@@ -87,7 +87,7 @@ public class AA_Attack : AIAction{
 			if(now < ai.actionContext.untilTick)
 				return ActionStatus.RUNNING;
 
-			this.definition.Execute(ai, ai.rotation.y, GetPitch(ai, target));
+			this.definition.Execute(ai, new AttackAim(ai.rotation.y, GetPitch(ai, target), target));
 
 			if(ai.markedForDelete)
 				return ActionStatus.FAIL;

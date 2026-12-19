@@ -4,7 +4,8 @@ using UnityEngine;
 One effect of one hit on one target, queued in the CombatSystem and resolved at the end of the entity tick
 	Made by an AttackEffect when an attack hits (AttackEffect.Build). amount is the raw amount of the attacker's terms, taken at the moment
 	of the hit: the attacker may change or die before the packet is resolved. The target's defenses are only applied when it's resolved
-	attacker is null for damage that has no source (console commands)
+	attacker is null for damage that has no source (console commands), or whose attacker is gone (projectiles)
+	VOXEL packets have no target: they damage their voxel, and attackerType tells players from monsters for world rules (mobVoxelDamage)
 	flags: room for the modifiers of future formulas (critical hits, ignored defense...). See the FLAG_ constants
 */
 public struct DamagePacket{
@@ -13,6 +14,7 @@ public struct DamagePacket{
 	public AbstractAI attacker;
 	public uint attackerIncarnation;
 	public int attackerFaction;
+	public EntityType attackerType;
 	public AbstractAI target;
 	public uint targetIncarnation;
 
@@ -25,6 +27,8 @@ public struct DamagePacket{
 	// KNOCKBACK: velocity added to the target, in blocks/s
 	public Vector3 vector;
 	public Vector3 hitPoint;
+	// VOXEL: the voxel damaged
+	public CastCoord voxel;
 	public int flags;
 
 	// Not reduced by the target's defense (still by its resistance)
@@ -38,8 +42,9 @@ public struct DamagePacket{
 		this.attacker = attacker;
 		this.attackerIncarnation = attacker != null ? attacker.incarnation : 0;
 		this.attackerFaction = attacker != null ? attacker.definition.factionIndex : -1;
+		this.attackerType = attacker != null ? attacker.type : EntityType.MOB;
 		this.target = target;
-		this.targetIncarnation = target.incarnation;
+		this.targetIncarnation = target != null ? target.incarnation : 0;
 		this.attackCode = attackCode;
 		this.attackType = AttackType.TRUE;
 		this.element = Element.NONE;
@@ -47,7 +52,15 @@ public struct DamagePacket{
 		this.poise = 0f;
 		this.vector = Vector3.zero;
 		this.hitPoint = hitPoint;
+		this.voxel = new CastCoord(false);
 		this.flags = 0;
+	}
+
+	// A VOXEL packet
+	public DamagePacket(in VoxelHit hit){
+		this = new DamagePacket(DamagePacketKind.VOXEL, hit.attacker, null, hit.attack != null ? hit.attack.code : -1, hit.hitPoint);
+		this.attackerType = hit.attackerType;
+		this.voxel = hit.voxel;
 	}
 
 	// The target is still the same living entity

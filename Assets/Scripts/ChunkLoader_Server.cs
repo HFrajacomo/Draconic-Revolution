@@ -54,6 +54,8 @@ public class ChunkLoader_Server : MonoBehaviour
     [System.NonSerialized]
     public RegionFileHandler regionHandler;
     [System.NonSerialized]
+    public WorldRules worldRules;
+    [System.NonSerialized]
     public EntityFileHandler entityFileHandler;
     [System.NonSerialized]
     public ContainerHandler_Server containerHandler;
@@ -150,6 +152,7 @@ public class ChunkLoader_Server : MonoBehaviour
         bool isEmptyInventory;
 
         this.regionHandler = new RegionFileHandler(this);
+        this.worldRules = new WorldRules(this.regionHandler.GetWorldDir());
         this.entityFileHandler = new EntityFileHandler(this);
         this.containerHandler = new ContainerHandler_Server(this);
         this.chunkReader = new ChunkReader();

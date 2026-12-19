@@ -17,6 +17,8 @@ public class ItemEntity : MonoBehaviour {
 	private Mesh mesh;
 	private Material[] materialInstances; // Instanced by this renderer, so they must be destroyed with it
 	private ItemStack its;
+	// Drawn instead of the item's picture (projectiles with a texture, see ProjectileVisuals)
+	private Texture2D textureOverride;
 	private Vector3 initialForce = new Vector3(0f, 0f, 0f);
 	private Animator animator;
 	private bool isRotation = false;
@@ -97,9 +99,14 @@ public class ItemEntity : MonoBehaviour {
 		this.its = its;
 	}
 
+	// Draws this picture instead of an item's. Call before the first frame (Start builds the mesh)
+	public void SetTexture(Texture2D texture){
+		this.textureOverride = texture;
+	}
+
 
 	public void BuildMesh(){
-		if(this.its == null)
+		if(this.its == null && this.textureOverride == null)
 			return;
 
 		if(this.mesh == null)
@@ -114,7 +121,7 @@ public class ItemEntity : MonoBehaviour {
 		if(this.materialInstances == null)
 			this.materialInstances = this.meshRenderer.materials;
 
-		this.materialInstances[0].SetTexture("_Texture", ItemLoader.GetSprite(this.its));
+		this.materialInstances[0].SetTexture("_Texture", this.textureOverride != null ? this.textureOverride : ItemLoader.GetSprite(this.its));
 
 		this.meshFilter.sharedMesh = this.mesh;
 	}

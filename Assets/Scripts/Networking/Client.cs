@@ -262,6 +262,12 @@ public class Client
 			case NetCode.PLAYERBARS:
 				PlayerBars(data);
 				break;
+			case NetCode.PROJSPAWN:
+				ProjSpawn(data);
+				break;
+			case NetCode.PROJEND:
+				ProjEnd(data);
+				break;
 			case NetCode.ENTITYUPDATES:
 				EntityUpdates(data);
 				break;
@@ -655,6 +661,25 @@ public class Client
 	}
 
 	// Receives the health and poise of the own player: kept in its sheet and shown by the HUD
+	// A projectile was launched near this player: it's flown here (ProjectileVisuals)
+	private void ProjSpawn(byte[] data){
+		uint id = NetDecoder.ReadUint(data, 1);
+		ushort attack = NetDecoder.ReadUshort(data, 5);
+		float3 position = NetDecoder.ReadFloat3(data, 7);
+		float3 velocity = NetDecoder.ReadFloat3(data, 19);
+
+		if(this.cl.projectileVisuals != null)
+			this.cl.projectileVisuals.Spawn(id, attack, new Vector3(position.x, position.y, position.z), new Vector3(velocity.x, velocity.y, velocity.z));
+	}
+
+	private void ProjEnd(byte[] data){
+		uint id = NetDecoder.ReadUint(data, 1);
+		float3 position = NetDecoder.ReadFloat3(data, 5);
+
+		if(this.cl.projectileVisuals != null)
+			this.cl.projectileVisuals.End(id, new Vector3(position.x, position.y, position.z));
+	}
+
 	private void PlayerBars(byte[] data){
 		ushort health = NetDecoder.ReadUshort(data, 1);
 		ushort maxHealth = NetDecoder.ReadUshort(data, 3);

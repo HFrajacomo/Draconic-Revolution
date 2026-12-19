@@ -5,6 +5,7 @@ using System.Collections.Generic;
 Damages the target (type "Damage")
 	The amount is the sum of the terms over the attacker's sheet (DamageResolver.Offense). The target's defense against attackType
 	and its resistance to element reduce it when the packet is resolved (DamageResolver.Mitigate). poise is taken from the target's poise
+	It's the only effect that reaches voxels (BuildVoxel): the voxel's defense and resistance reduce it (DamageResolver.ResolveVoxel)
 */
 [AIDoc("Damages the target: the sum of the terms, reduced by its defense against attackType and its resistance to element")]
 [Serializable]
@@ -32,7 +33,7 @@ public class AE_Damage : AttackEffect{
 		if(string.IsNullOrEmpty(this.element))
 			this.parsedElement = Element.NONE;
 		else if(!Enum.TryParse(this.element, out this.parsedElement) || !Enum.IsDefined(typeof(Element), this.parsedElement))
-			throw new DeserializationErrorException($"[AE_Damage] {context}: element {this.element} isn't NONE, FIRE, COLD, LIGHTNING, POISON or CURSE");
+			throw new DeserializationErrorException($"[AE_Damage] {context}: element {this.element} isn't NONE, FIRE, COLD, LIGHTNING, POISON, CURSE or VOXEL_BREAK");
 		if(this.terms.Length == 0)
 			throw new DeserializationErrorException($"[AE_Damage] {context} has no terms: its amount would always be 0");
 		if(this.poise < 0f)
@@ -46,11 +47,27 @@ public class AE_Damage : AttackEffect{
 		packet = new DamagePacket(DamagePacketKind.DAMAGE, hit.attacker, hit.target, hit.GetAttackCode(), hit.hitPoint);
 		packet.attackType = this.parsedType;
 		packet.element = this.parsedElement;
-		packet.amount = DamageResolver.Offense(this.terms, hit.attacker);
+		packet.amount = GetAmount(hit.snapshot, this.terms, hit.attacker);
 		packet.poise = this.poise;
 
-		DamageResolver.ApplyDealingModifiers(ref packet, hit.attacker);
+		if(hit.attacker != null)
+			DamageResolver.ApplyDealingModifiers(ref packet, hit.attacker);
 		return true;
+	}
+
+	public override bool BuildVoxel(in VoxelHit hit, out DamagePacket packet){
+		packet = new DamagePacket(in hit);
+		packet.attackType = this.parsedType;
+		packet.element = this.parsedElement;
+		packet.amount = GetAmount(hit.snapshot, this.terms, hit.attacker);
+
+		if(hit.attacker != null)
+			DamageResolver.ApplyDealingModifiers(ref packet, hit.attacker);
+		return packet.amount > 0f;
+	}
+
+	public override float Snapshot(AbstractAI attacker){
+		return DamageResolver.Offense(this.terms, attacker);
 	}
 
 	// The terms of a Damage or Heal effect

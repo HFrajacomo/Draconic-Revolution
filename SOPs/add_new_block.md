@@ -89,3 +89,14 @@ Every value is a multiplier (1 changes nothing). Monsters use these ones:
 - **Liquids:** `onBodyMovementMultiplierMaxSpeed` and `onBodyMovementMultiplierDrag`.
 
 The other values only change the player. Slow or slippery blocks also cost more to walk through for the monster pathfinder, so monsters go around them when the detour is short. Every multiplier must be bigger than 0 (`minimumMomentumToStop` can be 0), or loading stops with a clear message.
+
+
+## Voxel Defenses (Optional)
+
+Attacks damage a voxel when they hit no entity, and players mine through their swings. A block or object can resist that damage with these optional fields, all 0 by default:
+
+- `physicalDefense`: lowers SLASH, PIERCE and BLUNT damage (× 100 / (100 + defense)).
+- `magicalDefense`: lowers MAGIC damage the same way. TRUE damage ignores both.
+- `fireResistance`, `coldResistance`, `lightningResistance`, `poisonResistance`, `curseResistance`, `voxelBreakResistance`: percentages taken off the damage of that element (negative values make it take more).
+
+Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.

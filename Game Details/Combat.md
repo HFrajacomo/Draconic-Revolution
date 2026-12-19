@@ -58,6 +58,7 @@ The current attacks:
 | `BASE_PickaxeSwing` | `BASE_Pickaxe` Attack 1–3 (one shared clip) | Melee, reach 2.5, narrow (20°), 1 target | weapon + Strength × 2, BLUNT, VOXEL_BREAK | 0.4 s |
 | `BASE_Punch` | `BASE_Unarmed` Attack 1–3 | Melee, reach 1.7, narrow (20°), 1 target | Strength × 2, BLUNT | 0.25 s |
 | `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, reach 1.8, 1 target | Strength × 2, BLUNT, FIRE | 0.5 s |
+| `BASE_GoblinRockThrow` | Goblin's `Throw` state (5–14 blocks) | Projectile, speed 18, gravity 20, lobbed, texture `Projectiles/Stone` | Strength × 1.5, BLUNT, poise 5 | 4 s |
 
 Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`.
 
@@ -68,6 +69,7 @@ Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with
     "relations": ["HOSTILE"],           // Relations it hits (HOSTILE if left out)
     "hitSelf": false,                   // It may hit the attacker itself
     "cooldownSeconds": 1.2,             // Per attacker
+    "voxelDamage": "FALLBACK",          // FALLBACK (default): damages the voxel it reaches when it hit no entity. NEVER: never
     "delivery": {"type": "Melee", ...},
     "effects": [{"type": "Damage", ...}, {"type": "Knockback", ...}]
 }
@@ -90,6 +92,39 @@ Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with
 - **Push:** the push direction is horizontal, from the attacker to the target.
 
 Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTACK`), from their eyes at their Server position. Monsters slash along their facing, pitched at the middle of their target (`AA_Attack`).
+
+When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#voxel-damage)).
+
+**Projectile** (`AD_Projectile`) launches something that flies; `Execute` only launches it and the hits come later:
+- **Flight:** leaves `launchOffset` blocks ahead of the eyes at `speed` blocks/s and falls with `gravity` (blocks/s², 0 = straight) for at most `maxDistance` blocks.
+- **Aim:** players throw along their look direction. With `aimArc`, a monster lobs it on the lower ballistic arc that lands on the middle of its target, or at 45° when the target is out of reach. `GetRange` (used by `AA_Attack`) is the flat-ground reach, speed² / gravity, capped at `maxDistance`.
+- **Hitting:** `ProjectileSystem` (Server, owned by `EntityHandler_Server`) steps every projectile once per tick, after the entities ticked and before `CombatSystem.Resolve`:
+  1. gravity, then a segment from the old position to the new one;
+  2. a voxel walk along the segment finds the first solid voxel (`CombatSight` blockers);
+  3. hitboxes (grown by `radius`) the segment passes before that voxel are hit through `CombatSystem.Hit`, nearest first, up to `maxTargets` (0 = every one). The thrower is never hit.
+  4. It stops on the voxel (which it damages if it hit no entity), when out of targets, after `maxDistance`, in an unloaded chunk or below the world.
+- **Stats at launch:** each effect's amount is taken when it's launched (`AttackEffect.Snapshot`, kept per projectile), and the thrower's faction is kept too, so a rock still lands as thrown after its goblin died.
+- **Look (clients only):** exactly one of `item` (drawn like a dropped item), `texture` (a picture of Resources, like `Projectiles/Stone`, on the same quad but always facing the camera) or `prefab` (a Resources path); `spinDegrees` spins it (pictures turn in place). Clients get `PROJSPAWN` and fly it themselves with the same gravity (`ProjectileVisuals`), stop it on their own solid voxels, and hide it at `PROJEND`.
+- Projectiles are plain structs: never entities, never saved.
+
+### Voxel damage
+
+Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, the default). A swing at a goblin standing in front of a wall only hurts the goblin.
+- **Which voxel:**
+  - **Players:** the client sends the voxel under its crosshair in `PLAYERATTACK`. The Server only uses it if it's loaded, isn't air or liquid, lies within the delivery's reach (+0.1) of the eyes and nothing solid is in between (`CombatSight.CanReachVoxel`).
+  - **Monster melee:** a voxel walk from the eyes along the aim, within reach, finds the first voxel (`CombatSight.FindVoxel`). Blocks use their `VoxelShape` boxes; objects count as their whole cell, because the Server has no object meshes.
+  - **Projectiles:** the voxel they stopped on.
+- **Packets:** only `Damage` effects reach voxels (`BuildVoxel`). They become VOXEL packets, resolved after every entity packet of the tick, so the order stays deterministic.
+- **Amount** (`DamageResolver.ResolveVoxel`, a placeholder like `Mitigate`):
+  - × `voxelNonBreakMultiplier` (`COMBAT.json`, 0.1) unless the element is VOXEL_BREAK, which isn't reduced;
+  - × 100 / (100 + defense): physical for SLASH, PIERCE and BLUNT, magical for MAGIC, none for TRUE;
+  - × (1 − resistance / 100) for the element (VOXEL_BREAK has its own resistance);
+  - rounded up, at least 1. Air, liquids and indestructible voxels take nothing.
+- **Voxel defenses:** optional fields in each block and object JSON (`physicalDefense`, `magicalDefense`, `fireResistance`, `coldResistance`, `lightningResistance`, `poisonResistance`, `curseResistance`, `voxelBreakResistance`), all 0 by default. `VoxelLoader` copies them into a flat `VoxelDefense` array by voxel code.
+- **Applying:** `VoxelDamageApplier` does what mining used to: HP in the chunk's metadata, crack decals, `BLOCKDAMAGE` to clients, `Server.ApplyBreak` (drops, block updates) and saving the chunk.
+- **World rule:** with `mobVoxelDamage=false` in the world's `rules.cfg` (see [World_Save.md](World_Save.md#world-rules)), voxel hits whose attacker isn't a player are dropped.
+
+**Mining is attacking.** There is no separate block break any more: a drawn tool mines with its swing, at the swing's reach and speed. While sheathed nothing swings, so nothing mines. The pickaxe deals VOXEL_BREAK and mines at full damage; every other swing deals 10% to voxels. The old Break All debug option is gone.
 
 ### Effects and terms
 
@@ -116,7 +151,7 @@ Every monster's basic melee attack is `Attribute STRENGTH × 2`. New formula pie
 - `Element`: NONE, FIRE, COLD, LIGHTNING, POISON, CURSE or VOXEL_BREAK.
   - FIRE to CURSE each use their own resistance on the `CreatureSheet`.
   - NONE is never resisted.
-  - VOXEL_BREAK is the element of tools that break voxels (the pickaxe). Creatures have no resistance to it, so they take it like NONE. Voxels will resist it, or take more of it, once attacks can damage voxels (Phase C3, resistances in each voxel JSON).
+  - VOXEL_BREAK is the element of tools that break voxels (the pickaxe). Creatures have no resistance to it, so they take it like NONE. Against voxels it isn't reduced by `voxelNonBreakMultiplier`, and `voxelBreakResistance` in a voxel's JSON can resist it (see [Voxel damage](#voxel-damage)).
 
 ## Damage pipeline
 
@@ -209,12 +244,12 @@ The death state can't have a parent or children, and its rules can't `goto`.
 2. **Windup:** sends `MOBANIM` (clients play `animation` once, then go back to the stance), then resolves the delivery after `windupSeconds`.
 3. **Recovery:** waits `recoverySeconds`, then finishes with SUCCESS.
 
-The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) → Chase.
+The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) → Chase. Between 5 and 14 blocks, once its rock throw is off cooldown (`TargetInRange` with `minDistance` and `attackReady`), it goes Chase → Throw → Chase instead.
 
-**Players.** `AN_AttackHitBehaviour` is an event on the Attack states of a third-person battle style (copies in `-FP` styles are ignored, so it's never sent twice). On the local player it sends `PLAYERATTACK`: attack code, combo hit, aim pitch and yaw, timestamp. `Server.PlayerAttack` then:
+**Players.** `AN_AttackHitBehaviour` is an event on the Attack states of a third-person battle style (copies in `-FP` styles are ignored, so it's never sent twice). On the local player it sends `PLAYERATTACK`: attack code, combo hit, aim pitch and yaw, timestamp, and the voxel under the crosshair (if any). `Server.PlayerAttack` then:
 1. checks that the attack belongs to the player's current battle style (`BattleStyleData.HasAttack`);
 2. checks its cooldown, allowing 75% of it for network jitter;
-3. resolves the delivery from the player's Server position along the sent yaw.
+3. resolves the delivery from the player's Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
 
 ## Health bars
 
@@ -262,13 +297,16 @@ These commands run on the Server and need admin rights:
 | `Invulnerable` | Toggles the nearest MOB's `invulnerable` flag |
 | `SeeHitArea <true\|false>` | Shows the volume of every attack executed within 128 blocks of you, for 1.5 s: red when it hit something, yellow when it didn't, with the hitbox points it hit as white cubes |
 
-`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
+`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
 
 ## Network
 
 | Message | Direction | Layout |
 |---|---|---|
-| `PLAYERATTACK` | C→S | Attack 2, ComboHit 1, Pitch 2, Yaw 2, Timestamp 4 |
+| `PLAYERATTACK` | C→S | Attack 2, ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
+| `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4 (to clients with the launch chunk) |
+| `PROJEND` | S→C | ID 4, Position 12, Hit 1 |
+| `BLOCKDAMAGE` | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 (a voxel's new HP) |
 | `MOBANIM` | S→C | ID 4, StateHash 4, Timestamp 4 |
 | `PLAYERKNOCKBACK` | S→owner | Velocity 12 |
 | `HITAREA` | S→admin | Attack 2, Origin 12, Yaw 2, Pitch 2, Count 1, Count × Point 12 (debug, `SeeHitArea`) |
@@ -283,7 +321,9 @@ See [Networking.md](Networking.md).
 - **Per tick:** idle and wandering entities cost nothing new. A chasing goblin adds one distance check per Sight scan.
 - **One melee hit:** a box and angle test for each candidate in at most a few chunks, plus one sight ray per candidate (a few µs in total).
 - **Resolving:** about 1 µs per packet, once per tick.
-- **Network:** about 16 B per player swing and 17 B per monster attack. Bars: 13 B per monster hit, at most 10 × 13 B per second while a monster's poise refills, 14 B per target change, 9 B per change of a player's bars.
+- **One projectile:** per tick, gravity, a voxel walk of at most a cell or two, and a slab test per entity in 1–4 chunks (about 1–3 µs; 100 projectiles ≈ 0.2 ms). Clients move one pooled object per frame.
+- **Voxel hits:** one short voxel walk when a swing hit nobody, then one array lookup per defense and the same HP code mining always had.
+- **Network:** about 28 B per player swing (24 B message) and 17 B per monster attack; 39 B + 22 B per projectile (spawn and end), with no per-tick updates. Bars: 13 B per monster hit, at most 10 × 13 B per second while a monster's poise refills, 14 B per target change, 9 B per change of a player's bars.
 - **Bars on the client:** one count check per frame without bars; with bars, 24 vertices each rebuilt per frame and one draw call for all. The HUD costs nothing while idle.
 
 ## Adding things

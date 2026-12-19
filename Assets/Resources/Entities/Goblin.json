@@ -165,6 +165,16 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                         "goto": "Attack"                                                               // so it attacks
                     },
                     {
+                        "trigger": {
+                            "type": "TargetInRange",        // The player is too far to slash but close enough to hit with a rock
+                            "minDistance": 5,               // At least this far, so it doesn't throw when it's about to slash
+                            "distance": 14,                 // At most this far
+                            "perception": "Sight",          // Seen, not just heard or remembered
+                            "attackReady": "BASE_GoblinRockThrow"   // Only when its last throw was long enough ago (cooldownSeconds)
+                        },
+                        "goto": "Throw"                     // so it throws a rock, then keeps chasing
+                    },
+                    {
                         "trigger": {"type": "TargetLost"},                          // The player left, died or wasn't seen for memorySeconds
                         "action": {"type": "ClearTarget"},                          // Forgets it
                         "goto": "Wander"                                            // and wanders again
@@ -196,6 +206,35 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                     },
                     {
                         "trigger": {"type": "Staggered"},                           // Its poise broke: the swing was cut short
+                        "goto": "Chase"                                             // so it chases again once the stagger ends
+                    },
+                    {
+                        "trigger": {"type": "TargetLost"},                          // The player left, died or wasn't seen for memorySeconds
+                        "action": {"type": "ClearTarget"},                          // Forgets it
+                        "goto": "Wander"                                            // and wanders again
+                    }
+                ]
+            },
+            {
+                "name": "Throw",                    // Throws a rock at the player, then chases again
+                "perception": ["Sight"],            // Keeps seeing the player, so it isn't forgotten
+                "animation": "Combat",              // Stance shown by clients around the throw
+                "expression": "Evil",               // Evil grin while throwing
+                "action": {
+                    "type": "Attack",               // Faces the player, throws, then recovers
+                    "attack": "BASE_GoblinRockThrow",   // Attack of Resources/Combat/Attacks
+                    "animation": "Attack 2",        // Animator state played by clients when the throw starts (Goblin Attack 2)
+                    "windupSeconds": 0.5,           // From the start of the throw to the moment the rock leaves its hand
+                    "recoverySeconds": 0.6,         // Stands still after the throw, before chasing again
+                    "faceTarget": true              // Turns to face the player while winding up
+                },
+                "rules": [
+                    {
+                        "trigger": {"type": "ActionFinished"},                      // Threw, or the player got out of range
+                        "goto": "Chase"                                             // so it chases again
+                    },
+                    {
+                        "trigger": {"type": "Staggered"},                           // Its poise broke: the throw was cut short
                         "goto": "Chase"                                             // so it chases again once the stagger ends
                     },
                     {

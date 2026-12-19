@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using UnityEngine;
 
 /*
@@ -10,6 +11,9 @@ a monster's aim at its target)
 	A target is hit when its hitbox enters that slice. The point of its hitbox tested is the one closest to the eyes inside the slab
 	requireSight: a voxel ray from the eyes must reach that point (or the target's middle), so swings don't hit through walls
 	The nearest maxTargets are hit (0: every one). Each hit pushes away from the attacker
+	Voxels: when it hits no entity, it damages a voxel within reach (attacks with voxelDamage FALLBACK). Players: the voxel of their
+	crosshair (AttackAim.voxel), checked here: loaded, not air or liquid, within reach (+VOXEL_REACH_SLACK) and not behind a wall.
+	Monsters: the first voxel along their aim (CombatSight.FindVoxel)
 */
 [AIDoc("A slash in front of the attacker along where it aims: hits what enters a thin slice of a sphere around its eyes")]
 [Serializable]
@@ -30,6 +34,8 @@ public class AD_Melee : AttackDelivery{
 	private static readonly int WORLD_TOP = Chunk.chunkDepth * (Chunk.chunkMaxY + 1) - 1;
 	// Targets closer than this sideways are inside the attacker: always in the angle
 	private static readonly float INSIDE_DISTANCE = 0.05f;
+	// Blocks a player's crosshair voxel may be beyond reach (the client and the Server see the player at slightly different places)
+	private static readonly float VOXEL_REACH_SLACK = 0.1f;
 
 	private struct Candidate{
 		public AbstractAI target;
@@ -61,14 +67,16 @@ public class AD_Melee : AttackDelivery{
 
 	public override float GetRange(){return this.reach;}
 
-	public override int Execute(AttackDefinition attack, AbstractAI attacker, float yaw, float pitch){
+	public override int Execute(AttackDefinition attack, AbstractAI attacker, in AttackAim aim){
+		float yaw = aim.yaw;
+		float pitch = aim.pitch;
 		EntityHandler_Server handler = attacker.GetHandler();
 		EntityRegistry registry = handler.registry;
 		Vector3 origin = attacker.GetEyePosition();
 		Vector3 forward = new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
-		Quaternion aim = GetAim(yaw, pitch);
-		Quaternion toAim = Quaternion.Inverse(aim);
-		Vector3 normal = aim * Vector3.up;
+		Quaternion rotation = GetAim(yaw, pitch);
+		Quaternion toAim = Quaternion.Inverse(rotation);
+		Vector3 normal = rotation * Vector3.up;
 		Vector3 local;
 		float vertical = Mathf.Max(this.reach, this.height);
 		int minX = ChunkOf(origin.x - this.reach);
@@ -83,6 +91,9 @@ public class AD_Melee : AttackDelivery{
 		Vector3 point, delta, push;
 		float across;
 		int count;
+		bool voxelHit = false;
+		CastCoord voxel = new CastCoord(false);
+		Vector3 voxelPoint = origin;
 
 		candidates.Clear();
 
@@ -133,6 +144,9 @@ public class AD_Melee : AttackDelivery{
 
 		count = this.maxTargets > 0 ? Mathf.Min(this.maxTargets, candidates.Count) : candidates.Count;
 
+		if(count == 0 && attack.damagesVoxels)
+			voxelHit = FindVoxel(handler.terrain, attacker, origin, rotation * Vector3.forward, in aim, out voxel, out voxelPoint);
+
 		// SeeHitArea: admins watching see the volume tested and the points hit
 		if(handler.combat.HasHitAreaViewers()){
 			hitPoints.Clear();
@@ -140,8 +154,14 @@ public class AD_Melee : AttackDelivery{
 			for(int i=0; i < count; i++)
 				hitPoints.Add(candidates[i].point);
 
+			if(voxelHit)
+				hitPoints.Add(voxelPoint);
+
 			handler.combat.SendHitArea(attack, origin, yaw, pitch, hitPoints);
 		}
+
+		if(voxelHit)
+			handler.combat.HitVoxel(new VoxelHit(attack, attacker, attacker.type, voxel, voxelPoint, null));
 
 		for(int i=0; i < count; i++){
 			other = candidates[i].target;
@@ -202,6 +222,48 @@ public class AD_Melee : AttackDelivery{
 		for(int i=firstVertex; i < vertices.Count; i++)
 			vertices[i] = aim * vertices[i];
 
+		return true;
+	}
+
+	/*
+	The voxel a swing that hit no entity damages. Players: the voxel of their crosshair, if the Server agrees it's within reach and
+	not behind a wall. Others: the first voxel along the aim, within reach
+	*/
+	private bool FindVoxel(TerrainReader terrain, AbstractAI attacker, Vector3 origin, Vector3 forward, in AttackAim aim, out CastCoord voxel, out Vector3 point){
+		int x, y, z;
+		ushort block;
+		float reach = this.reach + VOXEL_REACH_SLACK;
+		int3 cell;
+
+		voxel = new CastCoord(false);
+		point = origin;
+
+		if(attacker.type == EntityType.PLAYER){
+			if(!aim.hasVoxel || !aim.voxel.active)
+				return false;
+
+			x = aim.voxel.GetWorldX();
+			y = aim.voxel.GetWorldY();
+			z = aim.voxel.GetWorldZ();
+
+			if(!terrain.TryGetBlock(x, y, z, out block) || block == 0 || VoxelLoader.CheckLiquid(block))
+				return false;
+
+			point = CombatSight.ClosestPointOfVoxel(x, y, z, origin);
+
+			if((point - origin).sqrMagnitude > reach * reach)
+				return false;
+			if(!CombatSight.CanReachVoxel(terrain, origin, x, y, z))
+				return false;
+
+			voxel = aim.voxel;
+			return true;
+		}
+
+		if(!CombatSight.FindVoxel(terrain, origin, forward, this.reach, out cell, out point))
+			return false;
+
+		voxel = VoxelDamageApplier.ToCoord(cell.x, cell.y, cell.z);
 		return true;
 	}
 

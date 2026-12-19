@@ -26,6 +26,19 @@ public static class TargetResolver{
 		return true;
 	}
 
+	/*
+	Question 2 for a hit whose attacker may be gone (a projectile whose thrower died): the faction it was thrown by decides.
+	A living attacker goes through every layer, like GetRelation. No attacker and no faction (-1): hostile to everything
+	*/
+	public static FactionRelation GetRelation(AbstractAI attacker, int attackerFaction, AbstractAI target){
+		if(attacker != null)
+			return GetRelation(attacker, target);
+		if(attackerFaction < 0)
+			return FactionRelation.HOSTILE;
+
+		return FactionTable.Get(attackerFaction, target.definition.factionIndex);
+	}
+
 	// Question 2. attacker null (console commands, the world) is hostile to everything
 	public static FactionRelation GetRelation(AbstractAI attacker, AbstractAI target){
 		FactionRelation relation;
@@ -49,6 +62,11 @@ public static class TargetResolver{
 
 	// All three questions, plus the attack's target types
 	public static bool CanHit(AttackDefinition attack, AbstractAI attacker, AbstractAI target){
+		return CanHit(attack, attacker, attacker != null ? attacker.definition.factionIndex : -1, target);
+	}
+
+	// The same, for an attacker that may be gone (null) but whose faction is known
+	public static bool CanHit(AttackDefinition attack, AbstractAI attacker, int attackerFaction, AbstractAI target){
 		FactionRelation relation;
 
 		if(!attack.HitsType(target.type))
@@ -56,7 +74,7 @@ public static class TargetResolver{
 		if(!IsHittable(target))
 			return false;
 
-		relation = GetRelation(attacker, target);
+		relation = GetRelation(attacker, attackerFaction, target);
 
 		if(relation == FactionRelation.SELF)
 			return attack.hitSelf;

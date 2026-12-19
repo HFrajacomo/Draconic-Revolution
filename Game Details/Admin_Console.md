@@ -84,6 +84,8 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
 | `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
 | `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
+| `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
+| `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |
 
 Parameters shown as `[name]` are optional and can be left out. Command names and values are case-insensitive. Any command followed by `-h` (anywhere in the line) prints its syntax, description, every parameter with its accepted values, and the `-h` flag itself. `-h` is handled by `ConsoleCommands` for every command, so commands never implement it.
 

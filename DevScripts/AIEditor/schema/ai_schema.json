@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "4a72d50e25e3bb9f27edf2ef52e2cd62b73b7930",
-    "newestTicks": 639332688738432249,
-    "count": 147
+    "hash": "d5bf173d028827628faac779e3c91fc87796ac55",
+    "newestTicks": 639332993884757840,
+    "count": 154
   },
   "version": 1,
-  "generated": "2026-12-19T09:28:05Z",
+  "generated": "2026-12-19T17:57:45Z",
   "documents": [
     {
       "title": "Entities",
@@ -307,6 +307,10 @@
         {
           "name": "Melee",
           "class": "AD_Melee"
+        },
+        {
+          "name": "Projectile",
+          "class": "AD_Projectile"
         }
       ]
     },
@@ -725,6 +729,18 @@
           "default": 0
         },
         {
+          "key": "voxelDamage",
+          "doc": "FALLBACK: when it hits no entity, it damages the voxel it reaches (how players mine). NEVER: voxels are never damaged. Left out: FALLBACK",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "FALLBACK",
+            "NEVER"
+          ],
+          "default": ""
+        },
+        {
           "key": "delivery",
           "doc": "How it reaches its targets",
           "optional": false,
@@ -773,6 +789,14 @@
         {
           "key": "staggerSeconds",
           "doc": "Seconds a monster stays staggered when its poise breaks",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "voxelNonBreakMultiplier",
+          "doc": "Fraction of damage that isn't VOXEL_BREAK that voxels take, rounded up (0 to 1). VOXEL_BREAK (pickaxes) is never reduced by it",
           "optional": false,
           "array": false,
           "type": "float",
@@ -1136,13 +1160,21 @@
       "fields": []
     },
     "TR_TargetInRange": {
-      "doc": "A perception sees the brain's target within distance (from its middle to the target's hitbox, like melee reach)",
+      "doc": "A perception sees the brain's target between minDistance and distance (from its middle to the target's hitbox, like melee reach), optionally only when an attack is ready",
       "polymorphic": true,
       "fields": [
         {
           "key": "distance",
           "doc": "Blocks from its middle to the closest point of the target's hitbox",
           "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "minDistance",
+          "doc": "The target must be at least this far (same measure as distance). Left out: 0",
+          "optional": true,
           "array": false,
           "type": "float",
           "default": 0
@@ -1162,6 +1194,15 @@
           "array": false,
           "type": "string",
           "ref": "PERCEPTION",
+          "default": ""
+        },
+        {
+          "key": "attackReady",
+          "doc": "Only fires when this attack's cooldown passed. Empty: always",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "ATTACK",
           "default": ""
         }
       ]
@@ -1652,6 +1693,103 @@
           "array": false,
           "type": "bool",
           "default": true
+        }
+      ]
+    },
+    "AD_Projectile": {
+      "doc": "Throws or shoots a projectile that flies, falls with gravity and hits what it passes, then stops on the first solid voxel",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "speed",
+          "doc": "Launch speed, in blocks per second",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "gravity",
+          "doc": "How fast it falls, in blocks per second squared. 0: flies straight",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "radius",
+          "doc": "Radius of the projectile, in blocks: it hits hitboxes it passes this close to",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxDistance",
+          "doc": "Farthest it flies, in blocks along its path, before it disappears",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxTargets",
+          "doc": "Most entities it hits before stopping, nearest first. Left out: 1. 0: every one on its way",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 1
+        },
+        {
+          "key": "aimArc",
+          "doc": "Monsters lob it in an arc that lands on the middle of their target (uses gravity). Players always throw along their aim",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "launchOffset",
+          "doc": "Blocks ahead of the eyes, along the aim, where it starts. Left out: 0.5",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0.5
+        },
+        {
+          "key": "item",
+          "doc": "Item drawn as the projectile (like a dropped item). Use one of item, texture or prefab",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "ITEM",
+          "default": ""
+        },
+        {
+          "key": "texture",
+          "doc": "Picture of Resources (path without extension, e.g. Projectiles/Stone) drawn as the projectile, always facing the camera. Use one of item, texture or prefab",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "prefab",
+          "doc": "Prefab of Resources drawn as the projectile (arrows, fireballs with trails). Use one of item, texture or prefab",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "spinDegrees",
+          "doc": "Degrees per second the drawn projectile turns while flying (pictures turn in place, items and prefabs around their side)",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
         }
       ]
     },

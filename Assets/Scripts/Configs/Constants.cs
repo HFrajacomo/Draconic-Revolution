@@ -26,10 +26,6 @@ public static class Constants
     public static readonly int DECAL_STAGE_SIZE = 4;
     public static readonly float DECAL_OFFSET = 0.001f;
 
-    // Block Damage
-    // Damage sent by the Break All admin option. The Server breaks any block hit by it at once, indestructible ones included
-    public static readonly ushort BREAK_ALL_DAMAGE = ushort.MaxValue;
-
     // Chunk Loading
     public static readonly int CHUNK_LOADING_VERTICAL_CHUNK_DISTANCE = 50;
 

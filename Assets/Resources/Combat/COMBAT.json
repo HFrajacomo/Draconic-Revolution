@@ -7,6 +7,7 @@ Damage formulas live in the attacks (Combat/Attacks) and in DamageResolver, not 
     "poiseRegenDelaySeconds": 2,                    // Poise starts coming back this long after the last hit that took poise
     "poiseRegenPerSecond": 10,                      // Poise regained per second once it comes back, up to the maximum
     "staggerSeconds": 0.6,                          // How long a monster stays staggered when its poise breaks: its action stops, then starts again
+    "voxelNonBreakMultiplier": 0.1,                 // Voxels take this fraction (rounded up) of damage that isn't VOXEL_BREAK, so only tools like pickaxes mine fast
 
     "enemyBarDistance": 32,                         // Monsters farther than this many blocks from the camera never show their health bar
     "enemyBarHurtSeconds": 6,                       // A monster's health bar stays this long after its last hit (it also shows while it targets you)

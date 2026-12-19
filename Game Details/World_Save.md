@@ -117,6 +117,16 @@ The world spawn is the Surface voxel column where players spawn the first time t
 
 The world spawn is checked again whenever a new player is created, and searched again if it stopped being solid ground (flooded or dug out). If no column is found, players spawn over the topmost voxel of the world origin and nothing is saved.
 
+## World Rules
+
+Every world has a **`rules.cfg`** in its folder with the rules that change gameplay for that world. It's plain text, one `key=value` per line, and `#` starts a comment. `WorldRules` (owned by `ChunkLoader_Server`) reads it when the world opens and writes it with the defaults, each with a comment, when it's missing. It's the same in singleplayer and on dedicated servers. Unknown keys are logged and ignored, and missing ones keep their defaults.
+
+| Rule | Default | Effect |
+|---|---|---|
+| `mobVoxelDamage` | `true` | Attacks by non-players (monster slashes, goblin rocks) may damage voxels. With `false`, only players' attacks do (see [Combat.md](Combat.md#voxel-damage)) |
+
+The `Rules` and `SetRule` admin commands list and change them; `SetRule` saves the file at once. See [Admin Console](Admin_Console.md#commands).
+
 # Congratulations
 
 Now you know a little bit more about Disk Space management and what was used in order to save everything you see and do!

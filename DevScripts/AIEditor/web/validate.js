@@ -196,6 +196,7 @@ function checkRef(value, kind, path, info, report){
 		case "MOB":
 		case "ATTACK":
 		case "FACTION":
+		case "ITEM":
 			if(refs[kind] && !refs[kind].includes(value))
 				report("error", path, `${value} isn't a ${refLabel(kind)}`);
 			return;
@@ -219,7 +220,7 @@ function checkRef(value, kind, path, info, report){
 function refLabel(kind){
 	return {STATE: "state", PERCEPTION: "perception", STANCE: "stance", EXPRESSION: "expression", VOXEL: "voxel of BLOCK_LIST or OBJECT_LIST",
 		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST", ATTACK: "attack of ATTACK_LIST",
-		FACTION: "faction of FACTIONS.json"}[kind] || kind.toLowerCase();
+		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST"}[kind] || kind.toLowerCase();
 }
 
 function elementName(value, i){
@@ -517,6 +518,11 @@ function checkRules(rules, path, byName, schema, report){
 		}
 		if(number(r.cooldownSeconds) < 0)
 			report("error", rp + ".cooldownSeconds", "cooldownSeconds can't be negative");
+		if(isObject(r.trigger) && r.trigger.type === "TargetInRange"){
+			const min = number(r.trigger.minDistance);
+			if(min < 0 || min > number(r.trigger.distance))
+				report("error", rp + ".trigger.minDistance", "minDistance must be between 0 and distance");
+		}
 	});
 }
 
@@ -685,6 +691,8 @@ function checkAttack(a, report){
 		report("error", at + ".relations", "SELF isn't a relation: use hitSelf for the attacker itself");
 	if(number(a.cooldownSeconds) < 0)
 		report("error", at + ".cooldownSeconds", "cooldownSeconds can't be negative");
+	if(a.voxelDamage !== undefined && a.voxelDamage !== "" && a.voxelDamage !== "FALLBACK" && a.voxelDamage !== "NEVER")
+		report("error", at + ".voxelDamage", "voxelDamage must be FALLBACK or NEVER");
 	if(!delivery)
 		report("error", at + ".delivery", "The attack has no delivery");
 	else if(delivery.type === "Melee"){
@@ -696,6 +704,28 @@ function checkAttack(a, report){
 			report("error", at + ".delivery.height", "height can't be negative");
 		if(number(delivery.maxTargets) < 0)
 			report("error", at + ".delivery.maxTargets", "maxTargets can't be negative (0: no limit)");
+	}
+	else if(delivery.type === "Projectile"){
+		const dp = at + ".delivery";
+		if(number(delivery.speed) <= 0)
+			report("error", dp + ".speed", "speed must be bigger than 0");
+		if(number(delivery.gravity) < 0)
+			report("error", dp + ".gravity", "gravity can't be negative (0: flies straight)");
+		if(number(delivery.radius) < 0)
+			report("error", dp + ".radius", "radius can't be negative");
+		if(number(delivery.maxDistance) <= 0)
+			report("error", dp + ".maxDistance", "maxDistance must be bigger than 0");
+		if(number(delivery.maxTargets) < 0)
+			report("error", dp + ".maxTargets", "maxTargets can't be negative (0: no limit)");
+		if(number(delivery.launchOffset) < 0)
+			report("error", dp + ".launchOffset", "launchOffset can't be negative");
+		if([delivery.item, delivery.texture, delivery.prefab].filter(v => !!v).length !== 1)
+			report("error", dp, "A projectile needs exactly one of item, texture or prefab: it's how clients draw it");
+		if(number(delivery.gravity) > 0 && number(delivery.speed) > 0){
+			const reach = number(delivery.speed) * number(delivery.speed) / number(delivery.gravity);
+			if(reach < number(delivery.maxDistance) * 0.25)
+				report("info", dp, `On flat ground it reaches only about ${reach.toFixed(1)} blocks (speed\u00b2 / gravity)`);
+		}
 	}
 	if(effects.length === 0)
 		report("error", at + ".effects", "The attack has no effects: it would do nothing");
@@ -753,6 +783,8 @@ function checkCombatConfig(c, report){
 	}
 	if(number(c.lowHealthFraction) < 0 || number(c.lowHealthFraction) > 1)
 		report("error", at + ".lowHealthFraction", "lowHealthFraction must be between 0 and 1");
+	if(number(c.voxelNonBreakMultiplier) < 0 || number(c.voxelNonBreakMultiplier) > 1)
+		report("error", at + ".voxelNonBreakMultiplier", "voxelNonBreakMultiplier must be between 0 and 1");
 }
 
 function checkSpawningConfig(s, report){

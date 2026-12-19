@@ -26,6 +26,15 @@ public class Blocks
 	public ushort maxHP;
 	public bool indestructible;
 	public VoxelHitbox[] hitbox; // Boxes hit by the player's raycast (see VoxelShape). None means a full 1x1x1 block
+	// Combat (optional, 0 by default): defense and resistances against attacks (VoxelDefense, DamageResolver.ResolveVoxel)
+	public float physicalDefense;
+	public float magicalDefense;
+	public float fireResistance;
+	public float coldResistance;
+	public float lightningResistance;
+	public float poisonResistance;
+	public float curseResistance;
+	public float voxelBreakResistance;
 	
 	// Texture tile code
 	public string tileTop;
@@ -112,15 +121,9 @@ public class Blocks
     Calculates how damage should be calculated for a block
 	based on damage, damage type and damange flags on blocks
     */
-    public int CalculateDamage(ushort blockDamage){
-    	if(blockDamage <= 0)
-    		return 0;
-
-		if(this.indestructible)
-	    	return 0;
-
-    	return Mathf.CeilToInt(Mathf.Sqrt(blockDamage));
-    }
+	public VoxelDefense GetDefense(){
+		return new VoxelDefense(this.physicalDefense, this.magicalDefense, this.fireResistance, this.coldResistance, this.lightningResistance, this.poisonResistance, this.curseResistance, this.voxelBreakResistance);
+	}
 
     // Events GET/SET
     public List<VoxelBehaviour> GetOnBlockUpdate() { return onBlockUpdate; }

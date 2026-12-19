@@ -6,7 +6,8 @@ using UnityEngine;
 How an attack reaches its targets. Picked by "type" from an AttackDefinition's "delivery" (see AITypeRegistry.DELIVERIES)
 	Execute runs on the Server when the attack lands (AA_Attack after its windup, or a player's PLAYERATTACK): it finds the targets,
 	keeps the ones the attack can hit (TargetResolver.CanHit) and hands each one to CombatSystem.Hit
-	Melee now. Direct, Projectile and Area come in Phase C3
+	When it hits no entity, it hands the voxel it reached to CombatSystem.HitVoxel (attacks with voxelDamage FALLBACK)
+	Melee hits at once. Projectile launches a projectile, which hits later (ProjectileSystem). Area and Direct come later
 */
 [Serializable]
 public abstract class AttackDelivery{
@@ -17,8 +18,8 @@ public abstract class AttackDelivery{
 	// Farthest it hits, in blocks from the attacker's middle. Brains wait until their target is this close (AA_Attack)
 	public abstract float GetRange();
 
-	// Finds and hits the targets. yaw and pitch (degrees) are where the attacker aims. Returns how many targets were hit
-	public abstract int Execute(AttackDefinition attack, AbstractAI attacker, float yaw, float pitch);
+	// Finds and hits the targets, aimed by aim (see AttackAim). Returns how many targets were hit now
+	public abstract int Execute(AttackDefinition attack, AbstractAI attacker, in AttackAim aim);
 
 	/*
 	Debug (SeeHitArea command, clients only): the volume Execute tests, as triangles around the origin it was executed from (0, 0, 0)

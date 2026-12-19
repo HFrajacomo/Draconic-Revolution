@@ -24,6 +24,8 @@ public class EntityHandler_Server
 	public SpawnScheduler spawner;
 	public PathScheduler paths;
 	public CombatSystem combat;
+	// Projectiles in flight (AD_Projectile). Stepped after the entities, before combat resolves
+	public ProjectileSystem projectiles;
 	// Ticks simulated since the Server started. Ages and timers count in it
 	public long currentTick = 0;
 
@@ -56,10 +58,14 @@ public class EntityHandler_Server
 		this.terrain = new TerrainReader(null);
 		this.paths = new PathScheduler(this.terrain);
 		this.combat = new CombatSystem(this);
+		this.projectiles = new ProjectileSystem(this);
 	}
+
+	public ChunkLoader_Server GetChunkLoader(){return this.cl;}
 
 	public void SetChunkLoader(ChunkLoader_Server cl){
 		this.cl = cl;
+		this.projectiles.Clear();
 		this.terrain.SetChunkLoader(cl);
 		this.spawner = null;
 	}
@@ -91,6 +97,7 @@ public class EntityHandler_Server
 			UpdateDormancy();
 
 		this.registry.TickActive();
+		this.projectiles.Step();
 		this.combat.Resolve();
 		this.registry.Sweep();
 

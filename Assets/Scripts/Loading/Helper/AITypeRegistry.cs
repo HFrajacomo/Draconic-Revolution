@@ -67,7 +67,8 @@ public static class AITypeRegistry{
 
 	// Attacks (Resources/Combat/Attacks): how they reach targets, what they do, and the parts of their amounts
 	public static readonly AITypeTable<AttackDelivery> DELIVERIES = new AITypeTable<AttackDelivery>("delivery", "delivery")
-		.Add<AD_Melee>("Melee");
+		.Add<AD_Melee>("Melee")
+		.Add<AD_Projectile>("Projectile");
 
 	public static readonly AITypeTable<AttackEffect> ATTACK_EFFECTS = new AITypeTable<AttackEffect>("attackEffect", "attack effect")
 		.Add<AE_Damage>("Damage", "terms")

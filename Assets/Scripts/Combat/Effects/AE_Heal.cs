@@ -22,7 +22,11 @@ public class AE_Heal : AttackEffect{
 
 	public override bool Build(in AttackHit hit, out DamagePacket packet){
 		packet = new DamagePacket(DamagePacketKind.HEAL, hit.attacker, hit.target, hit.GetAttackCode(), hit.hitPoint);
-		packet.amount = DamageResolver.Offense(this.terms, hit.attacker);
+		packet.amount = GetAmount(hit.snapshot, this.terms, hit.attacker);
 		return packet.amount > 0f;
+	}
+
+	public override float Snapshot(AbstractAI attacker){
+		return DamageResolver.Offense(this.terms, attacker);
 	}
 }

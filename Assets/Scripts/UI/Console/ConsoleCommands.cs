@@ -29,7 +29,9 @@ public static class ConsoleCommands {
 		new HealCommand(),
 		new GodCommand(),
 		new InvulnerableCommand(),
-		new SeeHitAreaCommand()
+		new SeeHitAreaCommand(),
+		new SetRuleCommand(),
+		new RulesCommand()
 	};
 
 	// Suggestion box colors (rich text)
