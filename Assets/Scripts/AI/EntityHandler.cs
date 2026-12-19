@@ -22,6 +22,8 @@ public class EntityHandler
 	private Dictionary<ulong, GameObject> mobObject;
 	// Animator and face of each MOB
 	private Dictionary<ulong, MobVisual> mobVisuals;
+	// MOBs whose health bar may be visible: they target the local player, were hurt recently, or their bar is fading out (EnemyHealthBars)
+	private List<MobVisual> barVisuals;
 	// Hitbox of each MOB (its definition's), used to refuse placing voxels inside it
 	private Dictionary<ulong, Vector3> mobHitbox;
 	private MobModelCache mobModels;
@@ -55,6 +57,7 @@ public class EntityHandler
 		this.dropObject = new Dictionary<ulong, ItemEntity>();
 		this.mobObject = new Dictionary<ulong, GameObject>();
 		this.mobVisuals = new Dictionary<ulong, MobVisual>();
+		this.barVisuals = new List<MobVisual>();
 		this.mobHitbox = new Dictionary<ulong, Vector3>();
 		this.playerAnimations = new Dictionary<ulong, AnimationHandler>();
 		this.pendingPlayerAnimations = new Dictionary<ulong, Dictionary<int, AnimationData>>();
@@ -366,17 +369,54 @@ public class EntityHandler
 			visual.SetState(state);
 	}
 
-	// Health of a MOB, kept for health bars. Losing health shows its hurt face
-	public void SetMobHealth(ulong code, ushort health, ushort maxHealth){
+	// Health and poise of a MOB, kept for health bars. Losing health shows its hurt face and its health bar
+	public void SetMobHealth(ulong code, ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
 		MobVisual visual;
 
 		if(!this.mobVisuals.TryGetValue(code, out visual))
 			return;
 
-		if(health < visual.GetHealth())
+		if(visual.SetHealth(health, maxHealth, poise, maxPoise)){
 			visual.ShowHurt();
+			AddBar(visual);
+		}
+	}
 
-		visual.SetHealth(health, maxHealth);
+	// The player a MOB targets (MOBTARGET, MOBSPAWN). A MOB that targets the local player shows its health bar
+	public void SetMobTarget(ulong code, ulong accountID){
+		MobVisual visual;
+
+		if(!this.mobVisuals.TryGetValue(code, out visual))
+			return;
+
+		visual.targetsLocalPlayer = accountID != 0 && accountID == Configurations.accountID;
+
+		if(visual.targetsLocalPlayer)
+			AddBar(visual);
+	}
+
+	// MOBs whose health bar may be visible (EnemyHealthBars removes those whose bar faded out)
+	public List<MobVisual> GetBarVisuals(){return this.barVisuals;}
+
+	public void AddBar(MobVisual visual){
+		if(visual.barIndex >= 0)
+			return;
+
+		visual.barIndex = this.barVisuals.Count;
+		this.barVisuals.Add(visual);
+	}
+
+	public void RemoveBar(MobVisual visual){
+		int index = visual.barIndex;
+		int last = this.barVisuals.Count - 1;
+
+		if(index < 0)
+			return;
+
+		this.barVisuals[index] = this.barVisuals[last];
+		this.barVisuals[index].barIndex = index;
+		this.barVisuals.RemoveAt(last);
+		visual.barIndex = -1;
 	}
 
 	// A MOB plays an animator state once (MOBANIM)
@@ -474,6 +514,8 @@ public class EntityHandler
 			this.mobObject[code].SetActive(false);
 			GameObject.Destroy(this.mobObject[code]);
 			this.mobObject.Remove(code);
+			if(this.mobVisuals.TryGetValue(code, out MobVisual removedVisual))
+				RemoveBar(removedVisual);
 			this.mobVisuals.Remove(code);
 			this.mobHitbox.Remove(code);
 		}

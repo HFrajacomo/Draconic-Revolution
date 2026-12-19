@@ -60,6 +60,7 @@ public class PlayerSheetController : MonoBehaviour {
 	public HDAdditionalLightData GetLightData(){return this.HDRPLightData;}
 	public RealisticLight GetRealisticLight(){return this.realisticLight;}
 
+	// Unused: the Server refuses sheets from connected players (only character creation sends one). Bars come from PLAYERBARS
 	public void SendToServer(){
 		NetMessage message = new NetMessage(NetCode.SENDCHARSHEET);
 		message.SendCharSheet(Configurations.accountID, this.sheet);

@@ -16,6 +16,8 @@ How clients build and animate the entity's model (the "model" of an EntityDefini
 	A stance names the animator states played while idle, moving and in the air (air empty = keep the grounded one)
 	moveAnimationSpeed is the speed (blocks/s) the move clip shows at 1x: the clip is played faster or slower to match the real speed
 	Brain states choose a stance (their "animation") and an expression. Empty ones are inherited from the parent state, else the defaults
+
+	Health bar: healthBarHeight is how many blocks above the feet the bar over the monster is drawn (EnemyHealthBars). Left out: hitbox height + 0.35
 */
 [AIDoc("How clients draw and animate the entity: its model, mask colors, face strip and animation stances")]
 [Serializable]
@@ -57,6 +59,8 @@ public class ModelDescriptor{
 	public string hurtExpression;
 	[AIDoc("How long the hurt face lasts. Left out: 0.4"), AIOptional]
 	public float hurtSeconds;
+	[AIDoc("Blocks above the feet where its health bar is drawn. Left out: hitbox height + 0.35"), AIOptional]
+	public float healthBarHeight;
 
 	[AIDoc("Animation set of Resources/Animations (Build Controllers). Empty: not animated"), AIRef("ANIMATION_SET")]
 	public string animatorController;
@@ -66,6 +70,9 @@ public class ModelDescriptor{
 	public string defaultStance;
 	[AIDoc("Crossfade time between animator states")]
 	public float fadeSeconds;
+
+	// Blocks between the top of the hitbox and the health bar when healthBarHeight is left out
+	public static readonly float DEFAULT_BAR_CLEARANCE = 0.35f;
 
 	[NonSerialized] public Color skin;
 	[NonSerialized] public Color primary;
@@ -131,6 +138,8 @@ public class ModelDescriptor{
 
 		if(this.hurtSeconds <= 0f)
 			this.hurtSeconds = 0.4f;
+		if(this.healthBarHeight <= 0f)
+			this.healthBarHeight = definition.hitbox.y + DEFAULT_BAR_CLEARANCE;
 		this.defaultStanceIndex = string.IsNullOrEmpty(this.defaultStance) ? 0 : FindStance(this.defaultStance, context);
 	}
 

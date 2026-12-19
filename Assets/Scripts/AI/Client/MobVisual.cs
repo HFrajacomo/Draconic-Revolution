@@ -12,8 +12,10 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 	MaterialPropertyBlocks (merged with EntityVoxelLight's), so every MOB of a definition shares one material
 	Expressions with a blinkFrame blink: every blinkSeconds plus up to blinkRandomSeconds, for blinkDurationSeconds
 
-	Health: the MOB's current and maximum health as the Server sent them (MOBSPAWN, MOBHEALTH), kept for health bars
-	When MOBHEALTH lowers it, the model's hurtExpression is shown for hurtSeconds (no blinking meanwhile)
+	Health: the MOB's current and maximum health and poise as the Server sent them (MOBSPAWN, MOBHEALTH), drawn by EnemyHealthBars
+	When MOBHEALTH lowers its health, the model's hurtExpression is shown for hurtSeconds (no blinking meanwhile),
+	and its health bar shows for enemyBarHurtSeconds (COMBAT.json). The bar also shows while it targets the local player (MOBTARGET)
+	The bar's fade and damage trail are kept here, animated by EnemyHealthBars
 
 	Actions: MOBANIM plays an animator state once (an attack). It crossfades in, plays at normal speed until its clip ends,
 	then the stance takes over again. States the controller doesn't have are ignored
@@ -40,6 +42,20 @@ public class MobVisual{
 	// Health
 	private ushort health;
 	private ushort maxHealth;
+	private ushort poise;
+	private ushort maxPoise;
+	private bool hasHealth;
+
+	// Health bar (EnemyHealthBars). Times are Time.time
+	public bool targetsLocalPlayer;
+	public float barShowUntil;
+	public float barAlpha;
+	public float trailFraction = 1f;
+	public float trailHoldUntil;
+	// Fraction of the bar drained per second, set when the drain starts (0: not draining)
+	public float trailSpeed;
+	// Index in EntityHandler's list of bars that may be visible, -1 when not in it
+	public int barIndex = -1;
 
 	// Face
 	private int shownFrame = -1;
@@ -92,13 +108,42 @@ public class MobVisual{
 		ShowFrame(GetExpressionFrame());
 	}
 
-	public void SetHealth(ushort health, ushort maxHealth){
+	// True when its health went down (not the first value it received)
+	public bool SetHealth(ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
+		bool hurt = this.hasHealth && health < this.health;
+		float now = Time.time;
+
 		this.health = health;
 		this.maxHealth = maxHealth;
+		this.poise = poise;
+		this.maxPoise = maxPoise;
+
+		if(hurt){
+			CombatConfig config = AttackLoader.GetConfig();
+
+			this.barShowUntil = now + config.enemyBarHurtSeconds;
+			// A new hit while the trail drains holds it again from where it is
+			this.trailHoldUntil = now + config.damageTrailDelaySeconds;
+			this.trailSpeed = 0f;
+		}
+		// The first value, and heals, move the trail with the health
+		if(!this.hasHealth || GetHealthFraction() > this.trailFraction)
+			this.trailFraction = GetHealthFraction();
+
+		this.hasHealth = true;
+		return hurt;
 	}
 
 	public ushort GetHealth(){return this.health;}
 	public ushort GetMaxHealth(){return this.maxHealth;}
+	public ushort GetPoise(){return this.poise;}
+	public ushort GetMaxPoise(){return this.maxPoise;}
+	public float GetHealthFraction(){return this.maxHealth == 0 ? 0f : (float)this.health / this.maxHealth;}
+	public float GetPoiseFraction(){return this.maxPoise == 0 ? 0f : (float)this.poise / this.maxPoise;}
+	// Blocks above the root (its feet) where its health bar is drawn
+	public float GetBarHeight(){return this.model.healthBarHeight;}
+	// The root is destroyed with the MOB
+	public bool IsRemoved(){return this.root == null;}
 
 	// Its health went down: shows the hurt face for a while
 	public void ShowHurt(){

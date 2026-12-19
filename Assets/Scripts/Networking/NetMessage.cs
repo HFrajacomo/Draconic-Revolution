@@ -420,8 +420,9 @@ public struct NetMessage
 	}
 
 	// Server tells a Client that a MOB became visible to it. Flags are MobAI.FLAG_* (grounded, moving, jumping). State is its brain state
-	// {CODE}[ID 4][DefinitionID 2][Pos 12][Yaw 2][Flags][State][Health 2][MaxHealth 2][Timestamp 4]
-	public void MobSpawn(uint id, ushort definitionID, Vector3 pos, float yaw, byte flags, byte state, ushort health, ushort maxHealth, uint timestamp){
+	// Target is the AccountID of the player it targets, 0 when none (health bars)
+	// {CODE}[ID 4][DefinitionID 2][Pos 12][Yaw 2][Flags][State][Health 2][MaxHealth 2][Poise 2][MaxPoise 2][Target 8][Timestamp 4]
+	public void MobSpawn(uint id, ushort definitionID, Vector3 pos, float yaw, byte flags, byte state, ushort health, ushort maxHealth, ushort poise, ushort maxPoise, ulong target, uint timestamp){
 		Reset();
 		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
 		NetDecoder.WriteUshort(definitionID, NetMessage.buffer, 5);
@@ -431,8 +432,11 @@ public struct NetMessage
 		NetDecoder.WriteByte(state, NetMessage.buffer, 22);
 		NetDecoder.WriteUshort(health, NetMessage.buffer, 23);
 		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 25);
-		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 27);
-		this.size = 31;
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 27);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 29);
+		NetDecoder.WriteLong(target, NetMessage.buffer, 31);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 39);
+		this.size = 43;
 	}
 
 	// Server tells the Clients that see a MOB that its brain state changed. Clients show the state's stance and expression (ModelDescriptor)
@@ -444,13 +448,35 @@ public struct NetMessage
 		this.size = 6;
 	}
 
-	// Server tells the Clients that see a MOB that its health changed (kept by clients for health bars)
-	// {CODE}[ID 4][Health 2][MaxHealth 2]
-	public void MobHealth(uint id, ushort health, ushort maxHealth){
+	// Server tells the Clients that see a MOB that its health or poise changed (kept by clients for health bars)
+	// {CODE}[ID 4][Health 2][MaxHealth 2][Poise 2][MaxPoise 2]
+	public void MobHealth(uint id, ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
 		Reset();
 		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
 		NetDecoder.WriteUshort(health, NetMessage.buffer, 5);
 		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 7);
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 9);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 11);
+		this.size = 13;
+	}
+
+	// Server tells the Clients that see a MOB which player it targets now: the AccountID, 0 when none or not a player (health bars)
+	// {CODE}[ID 4][Target 8]
+	public void MobTarget(uint id, ulong target){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteLong(target, NetMessage.buffer, 5);
+		this.size = 13;
+	}
+
+	// Server tells a Client the current and maximum health and poise of its own player (HUD)
+	// {CODE}[Health 2][MaxHealth 2][Poise 2][MaxPoise 2]
+	public void PlayerBars(ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
+		Reset();
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 3);
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 5);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 7);
 		this.size = 9;
 	}
 
@@ -961,7 +987,9 @@ public enum NetCode : byte{
 	PLAYERATTACK, // A swing of a player's battle style landed (client to Server)
 	MOBANIM, // A MOB plays an animator state once (its attacks)
 	PLAYERKNOCKBACK, // Hits pushed the player (Server to its client)
-	HITAREA // Debug: the volume of an attack that was executed (SeeHitArea, Server to admin clients)
+	HITAREA, // Debug: the volume of an attack that was executed (SeeHitArea, Server to admin clients)
+	MOBTARGET, // The player a MOB targets changed (Server to the clients that see it, for health bars)
+	PLAYERBARS // The health or poise of a player changed (Server to its client, for the HUD)
 }
 
 public enum NetBroadcast{

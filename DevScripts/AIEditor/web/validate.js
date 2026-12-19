@@ -744,6 +744,15 @@ function checkCombatConfig(c, report){
 		report("error", at + ".playerMinimumHealth", "playerMinimumHealth must be at least 1: player death isn't designed yet");
 	if(number(c.poiseRegenDelaySeconds) < 0 || number(c.poiseRegenPerSecond) < 0 || number(c.staggerSeconds) < 0)
 		report("error", at, "poiseRegenDelaySeconds, poiseRegenPerSecond and staggerSeconds can't be negative");
+
+	const barTimes = ["enemyBarDistance", "enemyBarHurtSeconds", "enemyBarFadeSeconds", "damageTrailDelaySeconds", "damageTrailSeconds", "poiseHideSeconds"];
+
+	for(const field of barTimes){
+		if(number(c[field]) < 0)
+			report("error", at + "." + field, field + " can't be negative");
+	}
+	if(number(c.lowHealthFraction) < 0 || number(c.lowHealthFraction) > 1)
+		report("error", at + ".lowHealthFraction", "lowHealthFraction must be between 0 and 1");
 }
 
 function checkSpawningConfig(s, report){

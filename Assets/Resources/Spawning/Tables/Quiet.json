@@ -8,7 +8,7 @@ It has no rules on purpose. It sits next to GoblinLands in the danger noise, so 
     "layer": "SURFACE",                             // SURFACE, UNDERGROUND, HELL or CORE: the layer whose regions can take this table
     "noise": [                                      // Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions
         {
-            "danger": [0.0, 0.00],                  // [min, max) of the danger noise. Below 0.40 is about 30% of the regions
+            "danger": [0.0, 0.01],                  // [min, max) of the danger noise. Below 0.40 is about 30% of the regions
             "wildness": [0.0, 1.0],                 // [min, max) of the wildness noise. Not used to split goblin tables yet
             "priority": 0                           // When several boxes hold a region's values, the highest priority wins
         }

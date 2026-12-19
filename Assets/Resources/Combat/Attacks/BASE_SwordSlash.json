@@ -13,7 +13,7 @@ at the frame of the swing that hits. Damage is the sword's damage plus Strength 
         "reach": 2,                                 // Blocks from the player's eyes to the closest point of the target's hitbox
         "angle": 67.5,                              // Width of the slash, in degrees, centered on where the player looks
         "height": 0.2,                              // Half the thickness of the slash: blocks above or below its plane (tilts with the look direction)
-        "maxTargets": 1,                            // Hits up to the 3 closest targets
+        "maxTargets": 1,                            // Hits only the closest target
         "requireSight": true                        // Doesn't hit through walls
     },
 

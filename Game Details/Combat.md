@@ -38,7 +38,9 @@ All are in `Assets/Scripts/Combat/`, except where noted.
 | `CombatSystem` | Queues packets during a tick and resolves them at its end. Owned by `EntityHandler_Server` (`handler.combat`) |
 | `TargetResolver` | Can this entity be hit, and what is the attacker's relation to it |
 | `FactionTable` / `FactionConfig` | The directional faction matrix from `FACTIONS.json` |
-| `CombatConfig` | `COMBAT.json`: player health floor, poise regeneration, stagger time |
+| `CombatConfig` | `COMBAT.json`: player health floor, poise regeneration, stagger time, health bar settings |
+| `EnemyHealthBars` | Client: the health and poise bars above monsters, in one mesh and one draw call |
+| `UI/HUD/PlayerBarsHUD` | Client: the player's Health and Poise bars on the HUD |
 | `CombatSight` | Voxel ray used by deliveries so hits don't go through walls |
 | `AI/Actions/AA_Attack` | Brain action of monsters |
 | `AI/Triggers/TR_TargetInRange`, `TR_Hurt`, `TR_Staggered` | Triggers for attacking, being hit and being staggered |
@@ -51,11 +53,11 @@ The current attacks:
 
 | Attack | Used by | Delivery | Damage | Cooldown |
 |---|---|---|---|---|
-| `BASE_GoblinSlash` | Goblin's `Attack` action | Melee | Strength × 2, BLUNT | 1.2 s |
-| `BASE_SwordSlash` | `BASE_Sword` Attack 1–3 | Melee, up to 3 targets | weapon + Strength × 2, SLASH | 0.25 s |
-| `BASE_PickaxeSwing` | `BASE_Pickaxe` Attack 1–3 (one shared clip) | Melee, narrow, 1 target | weapon × 0.5 + Strength × 2, PIERCE, VOXEL_BREAK | 0.4 s |
-| `BASE_Punch` | `BASE_Unarmed` Attack 1–3 | Melee, short, 1 target | Strength × 2, BLUNT | 0.25 s |
-| `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, up to 2 targets | weapon (0) + Strength × 2, BLUNT, FIRE | 0.5 s |
+| `BASE_GoblinSlash` | Goblin's `Attack` action | Melee, reach 1.2, 1 target | Strength × 2, BLUNT | 1.2 s |
+| `BASE_SwordSlash` | `BASE_Sword` Attack 1–3 | Melee, reach 2, 1 target | weapon + Strength × 2, SLASH | 0.25 s |
+| `BASE_PickaxeSwing` | `BASE_Pickaxe` Attack 1–3 (one shared clip) | Melee, reach 2.5, narrow (20°), 1 target | weapon + Strength × 2, BLUNT, VOXEL_BREAK | 0.4 s |
+| `BASE_Punch` | `BASE_Unarmed` Attack 1–3 | Melee, reach 1.7, narrow (20°), 1 target | Strength × 2, BLUNT | 0.25 s |
+| `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, reach 1.8, 1 target | Strength × 2, BLUNT, FIRE | 0.5 s |
 
 Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`.
 
@@ -214,6 +216,38 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 2. checks its cooldown, allowing 75% of it for network jitter;
 3. resolves the delivery from the player's Server position along the sent yaw.
 
+## Health bars
+
+**Where the values come from.** The Server owns every bar. `CombatSystem` marks each entity whose health or poise changed (hits, heals, poise regen) and calls its `SendBars` at the end of `Resolve`, even when the entity is asleep:
+- **Monsters:** `MobAI.SendBars` sends `MOBHEALTH` (health and poise) to the clients that see its chunk. `MOBSPAWN` carries the same values.
+- **Players:** `PlayerAI.SendBars` sends `PLAYERBARS` to its own client, which updates its `CharacterSheet` and the HUD. At join the HUD starts from the sheet in `SENDCHARSHEET`.
+- **Throttle:** a health change is sent at once. A poise-only change (regen changes it every tick) is sent at most every `MobAI.BAR_POISE_TICKS` (4) ticks, and the latest value always goes out.
+- **Targets:** `MobAI.OnTickEnd` sends `MOBTARGET` (the AccountID of the player it targets, 0 for none) when its target changes, and `MOBSPAWN` carries it too.
+- **Sheets from clients:** a connected player can't send its sheet any more (`SENDCHARSHEET` is refused outside character creation), so a client can't heal itself.
+
+**The HUD (`PlayerBarsHUD`).** Built in code in the bottom left corner of the screen, in the Canvas that holds the hotbars, so it hides with the rest of the HUD. It has its own nested Canvas.
+- **Health:** "current / max" on the bar. Lost health stays light (the damage trail) for `damageTrailDelaySeconds`, then drains over `damageTrailSeconds`. Heals fill at once. Under `lowHealthFraction` the fill pulses.
+- **Poise:** a thin bar under health. Once full for `poiseHideSeconds`, it fades out; it comes back when poise drops.
+- **Cost:** the component disables itself while nothing animates.
+- Sizes and colors are constants at the top of `PlayerBarsHUD.cs`, to be replaced by painted art later.
+
+**Bars above monsters (`EnemyHealthBars`).**
+- **When:** while the monster targets you, or for `enemyBarHurtSeconds` after it was hurt, within `enemyBarDistance` blocks of the camera. Bars fade over `enemyBarFadeSeconds`.
+- **What:** border, health (with the same damage trail as the HUD) and a thin poise bar, facing the camera at `model.healthBarHeight` (left out: hitbox height + 0.35). Past 12 blocks they grow with distance so they stay readable.
+- **Which monsters are looked at:** only those in the client `EntityHandler`'s bar list. A monster joins it when it's hurt or targets you, and leaves once its bar has faded out.
+- **Drawing:** every bar goes into one dynamic mesh drawn with a single `Graphics.RenderMesh`; nothing is drawn without bars. HDRP Unlit has no vertex colors, so each quad's UV picks its color and opacity from an 8×8 point-filtered palette texture made at load.
+- **Material:** `Resources/Materials/EnemyHealthBar` is HDRP Unlit, transparent, in the After post-process queue (biome color grading, bloom and vignette don't touch it) with depth testing on (`_ZTestTransparent` LessEqual), so terrain hides the bars. Depth testing in that queue works because the game camera uses SMAA, not TAA.
+
+| `COMBAT.json` field | Default | Effect |
+|---|---|---|
+| `enemyBarDistance` | 32 | Blocks from the camera within which monsters show their bar |
+| `enemyBarHurtSeconds` | 6 | How long a monster's bar stays after its last hit |
+| `enemyBarFadeSeconds` | 0.3 | Fade in and out of a monster's bar |
+| `damageTrailDelaySeconds` | 0.4 | How long lost health stays light before draining |
+| `damageTrailSeconds` | 0.5 | How long the light part takes to drain |
+| `lowHealthFraction` | 0.25 | The HUD's health bar pulses below this fraction |
+| `poiseHideSeconds` | 1.5 | The HUD's poise bar fades out after being full this long |
+
 ## Console
 
 These commands run on the Server and need admin rights:
@@ -238,15 +272,19 @@ These commands run on the Server and need admin rights:
 | `MOBANIM` | S→C | ID 4, StateHash 4, Timestamp 4 |
 | `PLAYERKNOCKBACK` | S→owner | Velocity 12 |
 | `HITAREA` | S→admin | Attack 2, Origin 12, Yaw 2, Pitch 2, Count 1, Count × Point 12 (debug, `SeeHitArea`) |
+| `MOBHEALTH` | S→C | ID 4, Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
+| `MOBTARGET` | S→C | ID 4, Target 8 (AccountID, 0 for none) |
+| `PLAYERBARS` | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 
-`MOBHEALTH` (already sent on change) carries health to clients. See [Networking.md](Networking.md).
+See [Networking.md](Networking.md).
 
 ## Performance
 
 - **Per tick:** idle and wandering entities cost nothing new. A chasing goblin adds one distance check per Sight scan.
 - **One melee hit:** a box and angle test for each candidate in at most a few chunks, plus one sight ray per candidate (a few µs in total).
 - **Resolving:** about 1 µs per packet, once per tick.
-- **Network:** about 16 B per player swing and 17 B per monster attack.
+- **Network:** about 16 B per player swing and 17 B per monster attack. Bars: 13 B per monster hit, at most 10 × 13 B per second while a monster's poise refills, 14 B per target change, 9 B per change of a player's bars.
+- **Bars on the client:** one count check per frame without bars; with bars, 24 vertices each rebuilt per frame and one draw call for all. The HUD costs nothing while idle.
 
 ## Adding things
 

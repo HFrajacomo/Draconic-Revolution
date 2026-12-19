@@ -45,7 +45,7 @@ Code that keeps a received array after its handler returns must take it out of t
 ## Connections
 
 1. The Server accepts a socket and gives it a **temporary ID**. It sends `ACCEPTEDCONNECT`.
-2. Temporary connections can only send `SENDCLIENTINFO`, `REQUESTCHARACTEREXISTENCE`, `SENDCHARSHEET`, `DISCONNECTINFO` and `HEARTBEAT`.
+2. Temporary connections can only send `SENDCLIENTINFO`, `REQUESTCHARACTEREXISTENCE`, `SENDCHARSHEET`, `DISCONNECTINFO` and `HEARTBEAT`. `SENDCHARSHEET` is only accepted here (character creation): the Server refuses it from connected players, since it owns their health and stats.
 3. `SENDCLIENTINFO` assigns the AccountID to the connection. The same connection keeps receiving, so messages after it are handled with the AccountID.
 4. InfoClient connections end with `DISCONNECTINFO`.
 
@@ -76,7 +76,11 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **MOB brain states.** Clients show a MOB's stance and face from its brain state (see [Entity_AI.md](Entity_AI.md#monster-visuals)). `MOBSPAWN` carries the current state, and `MobAI.OnTickEnd` sends `MOBSTATE` to the clients that see the MOB's chunk (`Server.SendToClients`) only when the state changed since the last one sent. A state index is one byte, so a brain with a model has at most 256 states.
 
-**MOB health.** `MOBSPAWN` also carries the current and maximum health of the MOB's `MonsterSheet`, and `MobAI.OnTickEnd` sends `MOBHEALTH` the same way as `MOBSTATE`, only when either value changed since the last one sent. Clients keep it in the MOB's `MobVisual` for health bars, and show its hurt face when health goes down.
+**MOB health.** `MOBSPAWN` also carries the current and maximum health and poise of the MOB's `MonsterSheet`. `MobAI.SendBars` sends `MOBHEALTH` to the clients that see its chunk when any of them changed since the last one sent; `CombatSystem` calls it for every entity whose bars changed, even asleep. A poise-only change is sent at most every 4 ticks. Clients keep the values in the MOB's `MobVisual` for its health bar, and show its hurt face when health goes down.
+
+**MOB targets.** `MOBSPAWN` carries the AccountID of the player the MOB targets (0 for none), and `MobAI.OnTickEnd` sends `MOBTARGET` when it changes. A client shows the health bar of a MOB that targets it.
+
+**Player bars.** `PlayerAI.SendBars` sends `PLAYERBARS` (health and poise) to the player's own client when they change, the same way. The client updates its `CharacterSheet` and the HUD. See [Combat.md](Combat.md#health-bars).
 
 **Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
 - **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds) and the aim. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position.
@@ -150,9 +154,11 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | CLIENTCHUNK | C→S | LastChunkPos 9, NewChunkPos 9 |
 | PLAYERSPAWN | S→C | NetID 4, AccountID 8, Pos 12, Pitch 2, Yaw 2, Timestamp 4, network CharacterSheet with compact appearance |
 | DROPSPAWN | S→C | ID 4, Pos 12, Standing 1, RotY 2, RotZ 2, ItemID 2, Amount 1, Timestamp 4 |
-| MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping), State 1 (brain state index), Health 2, MaxHealth 2, Timestamp 4 |
+| MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping), State 1 (brain state index), Health 2, MaxHealth 2, Poise 2, MaxPoise 2, Target 8 (AccountID of the targeted player, 0 for none), Timestamp 4 |
 | MOBSTATE | S→C | ID 4, State 1 (brain state index) |
-| MOBHEALTH | S→C | ID 4, Health 2, MaxHealth 2 |
+| MOBHEALTH | S→C | ID 4, Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
+| MOBTARGET | S→C | ID 4, Target 8 (AccountID of the targeted player, 0 for none) |
+| PLAYERBARS | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 | MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
 | PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4 |
 | PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
@@ -164,7 +170,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | SENDINVENTORY | Both | Inventory bytes (save layout) |
 | REQUESTCHARACTEREXISTENCE / REQUESTCHARACTERSHEET | C→S | AccountID 8 |
 | SENDCHARACTERPRELOAD | S→C | Exists 1, then if it exists: CharacterAppearance 247, IsMale 1 |
-| SENDCHARSHEET | Both | AccountID 8, network CharacterSheet with full appearance |
+| SENDCHARSHEET | Both | AccountID 8, network CharacterSheet with full appearance. C→S only over a temporary connection (character creation) |
 | SENDHOTBARPOSITION | C→S | HotbarSlot 1, AttackSlot 1, IsNormalHotbar 1 |
 | SENDITEMINHAND | S→C | NetID 4, IsItem 1, ItemID 2, ConnectedItem 2, Amount 1 |
 | SENDANIMATIONLAYER | C→S / S→C | (NetID 4), Layer 1, StateHash 4 |

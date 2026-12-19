@@ -10,7 +10,7 @@ The second rule spawns goblins strictly on top of the terrain (SURFACE), so they
     "layer": "SURFACE",                             // SURFACE, UNDERGROUND, HELL or CORE: the layer whose regions can take this table
     "noise": [                                      // Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions
         {
-            "danger": [0.0, 0.62],                 // [min, max) of the danger noise. About 44% of the regions
+            "danger": [0.01, 0.62],                 // [min, max) of the danger noise. About 44% of the regions
             "wildness": [0.0, 1.0],                 // [min, max) of the wildness noise. Not used to split goblin tables yet
             "priority": 0                           // When several boxes hold a region's values, the highest priority wins
         }

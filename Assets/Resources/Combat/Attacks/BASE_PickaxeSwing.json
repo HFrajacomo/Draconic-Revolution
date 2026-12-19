@@ -1,7 +1,7 @@
 /*
 A pickaxe swing by a player. Fired by the AN_AttackHitBehaviour events of the Attack 1-3 states in Resources/BattleStyles/BASE_Pickaxe.json
-(all three play the same clip), at the frame of the swing that hits. A narrow, piercing blow: a tool more than a weapon.
-Damage is half the pickaxe's damage plus Strength x 2, of the VOXEL_BREAK element (creatures don't resist it; voxels will, in Phase C3).
+(all three play the same clip), at the frame of the swing that hits. A narrow, blunt blow: a tool more than a weapon.
+Damage is the pickaxe's damage plus Strength x 2, of the VOXEL_BREAK element (creatures don't resist it; voxels will, in Phase C3).
 */
 {
     "name": "BASE_PickaxeSwing",                    // Must match the file's name and its line in ATTACK_LIST.txt
@@ -27,7 +27,7 @@ Damage is half the pickaxe's damage plus Strength x 2, of the VOXEL_BREAK elemen
             "terms": [
                 {
                     "type": "WeaponDamage",         // The damage of the pickaxe in the player's main hand
-                    "multiplier": 1                 // Pickaxe damage x 0.5: it's a tool, weaker than a sword
+                    "multiplier": 1                 // Pickaxe damage x 1
                 },
                 {
                     "type": "Attribute",            // A part of the damage that comes from an attribute of the player

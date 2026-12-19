@@ -1,7 +1,7 @@
 /*
 A torch swing by a player. Fired by the AN_AttackHitBehaviour event of the Attack 1 state in Resources/BattleStyles/BASE_Torch.json,
 at the frame of the swing that hits. A clumsy blunt blow with a burning end: FIRE, so fire resistance reduces it.
-Damage is the torch's damage (0 today) plus Strength x 2.
+Damage is Strength x 2, like every basic melee attack.
 */
 {
     "name": "BASE_TorchSwing",                      // Must match the file's name and its line in ATTACK_LIST.txt
@@ -14,7 +14,7 @@ Damage is the torch's damage (0 today) plus Strength x 2.
         "reach": 1.8,                               // Blocks from the player's eyes to the closest point of the target's hitbox
         "angle": 60,                                // Width of the swing, in degrees, centered on where the player looks
         "height": 0.2,                              // Half the thickness of the swing: blocks above or below its plane (tilts with the look direction)
-        "maxTargets": 1,                            // Hits up to the 2 closest targets
+        "maxTargets": 1,                            // Hits only the closest target
         "requireSight": true                        // Doesn't hit through walls
     },
 

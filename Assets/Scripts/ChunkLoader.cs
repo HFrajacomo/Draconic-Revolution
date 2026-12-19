@@ -95,6 +95,13 @@ public class ChunkLoader : MonoBehaviour
     // Contact shadows of dropped items
     private ItemShadowRenderer itemShadows;
 
+    // Health and poise bars above monsters (see EnemyHealthBars)
+    private EnemyHealthBars enemyBars;
+
+    // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
+    [System.NonSerialized]
+    public PlayerBarsHUD playerBarsHUD;
+
     // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
     [System.NonSerialized]
     public FoliageRenderer foliage;
@@ -164,6 +171,9 @@ public class ChunkLoader : MonoBehaviour
         CreateBuildSlots();
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
+        this.enemyBars = new EnemyHealthBars();
+        if(this.hotbarHandler != null)
+            this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.foliage = new FoliageRenderer(this);
         // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
         if(Configurations.particlesOn){
@@ -230,6 +240,7 @@ public class ChunkLoader : MonoBehaviour
         this.volume = null;
         this.rend = null;
         this.hotbarHandler = null;
+        this.playerBarsHUD = null;
         this.playerModelHandler = null;
         this.time = null;
         this.client = null;
@@ -241,6 +252,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeEnemyBars();
         DisposeFoliage();
         DisposeParticles();
         WorldOrigin.Reset();
@@ -256,6 +268,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeEnemyBars();
         DisposeFoliage();
         DisposeParticles();
 
@@ -296,6 +309,14 @@ public class ChunkLoader : MonoBehaviour
 
         this.itemShadows.Dispose();
         this.itemShadows = null;
+    }
+
+    private void DisposeEnemyBars(){
+        if(this.enemyBars == null)
+            return;
+
+        this.enemyBars.Dispose();
+        this.enemyBars = null;
     }
 
     // Chunks remove their Foliage when destroyed, so they must be destroyed first
@@ -414,6 +435,9 @@ public class ChunkLoader : MonoBehaviour
             this.animatedObjects.Update();
             // After MoveEntities and the floating origin, so shadows use this frame's item positions
             this.itemShadows.Render(this.client.entityHandler.GetDroppedItems());
+            // After MoveEntities and the floating origin, so bars sit above this frame's MOB positions
+            if(this.enemyBars != null)
+                this.enemyBars.Render(this.client.entityHandler, this.playerRaycast.playerCamera);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions

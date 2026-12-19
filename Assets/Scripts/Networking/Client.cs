@@ -256,6 +256,12 @@ public class Client
 			case NetCode.HITAREA:
 				HitArea(data);
 				break;
+			case NetCode.MOBTARGET:
+				MobTarget(data);
+				break;
+			case NetCode.PLAYERBARS:
+				PlayerBars(data);
+				break;
 			case NetCode.ENTITYUPDATES:
 				EntityUpdates(data);
 				break;
@@ -607,14 +613,18 @@ public class Client
 		byte state = data[22];
 		ushort health = NetDecoder.ReadUshort(data, 23);
 		ushort maxHealth = NetDecoder.ReadUshort(data, 25);
-		uint timestamp = NetDecoder.ReadUint(data, 27);
+		ushort poise = NetDecoder.ReadUshort(data, 27);
+		ushort maxPoise = NetDecoder.ReadUshort(data, 29);
+		ulong target = NetDecoder.ReadUlong(data, 31);
+		uint timestamp = NetDecoder.ReadUint(data, 39);
 
 		// Spawned again without being deleted
 		if(this.entityHandler.Contains(EntityType.MOB, code)){
 			this.smoothMovement.AddSnapshot(EntityType.MOB, code, timestamp, pos, new float3(0f, yaw, 0f));
 			this.entityHandler.SetMobFlags(code, flags);
 			this.entityHandler.SetMobState(code, state);
-			this.entityHandler.SetMobHealth(code, health, maxHealth);
+			this.entityHandler.SetMobHealth(code, health, maxHealth, poise, maxPoise);
+			this.entityHandler.SetMobTarget(code, target);
 			return;
 		}
 
@@ -623,7 +633,8 @@ public class Client
 
 		this.entityHandler.SetMobFlags(code, flags);
 		this.entityHandler.SetMobState(code, state);
-		this.entityHandler.SetMobHealth(code, health, maxHealth);
+		this.entityHandler.SetMobHealth(code, health, maxHealth, poise, maxPoise);
+		this.entityHandler.SetMobTarget(code, target);
 		this.smoothMovement.AddMob(code, timestamp, pos, yaw);
 	}
 
@@ -632,9 +643,32 @@ public class Client
 		this.entityHandler.SetMobState(NetDecoder.ReadUint(data, 1), data[5]);
 	}
 
-	// Receives the new health of a MOB
+	// Receives the new health and poise of a MOB
 	private void MobHealth(byte[] data){
-		this.entityHandler.SetMobHealth(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUshort(data, 5), NetDecoder.ReadUshort(data, 7));
+		this.entityHandler.SetMobHealth(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUshort(data, 5), NetDecoder.ReadUshort(data, 7),
+			NetDecoder.ReadUshort(data, 9), NetDecoder.ReadUshort(data, 11));
+	}
+
+	// Receives the player a MOB targets now (0: none). The one targeting this client shows its health bar
+	private void MobTarget(byte[] data){
+		this.entityHandler.SetMobTarget(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUlong(data, 5));
+	}
+
+	// Receives the health and poise of the own player: kept in its sheet and shown by the HUD
+	private void PlayerBars(byte[] data){
+		ushort health = NetDecoder.ReadUshort(data, 1);
+		ushort maxHealth = NetDecoder.ReadUshort(data, 3);
+		ushort poise = NetDecoder.ReadUshort(data, 5);
+		ushort maxPoise = NetDecoder.ReadUshort(data, 7);
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+
+		if(sheet != null){
+			sheet.SetHealth(new DepletableAttribute(health, maxHealth, sheet.GetHealth().GetZeroFlag()));
+			sheet.SetPoise(new DepletableAttribute(poise, maxPoise, sheet.GetPoise().GetZeroFlag()));
+		}
+
+		if(this.cl.playerBarsHUD != null)
+			this.cl.playerBarsHUD.SetBars(health, maxHealth, poise, maxPoise, instant:false);
 	}
 
 	// A MOB plays an animator state once (an attack), then goes back to its stance
@@ -787,6 +821,9 @@ public class Client
 
 		if(code == Configurations.accountID){
 			this.cl.playerSheetController.SetSheet(sheet);
+			if(this.cl.playerBarsHUD != null)
+				this.cl.playerBarsHUD.SetBars(sheet.GetHealth().GetCurrentValue(), sheet.GetHealth().GetMaximumValue(),
+					sheet.GetPoise().GetCurrentValue(), sheet.GetPoise().GetMaximumValue(), instant:true);
 			this.cl.hotbarHandler.ScrollToNormalSlot((byte)(sheet.GetHotbarSlot() - InventoryLoader.GetInventorySize("ACTION_HOTBAR")));
 			this.cl.hotbarHandler.ScrollToActionSlot(sheet.GetAttackHotbarSlot());
 			this.cl.playerActionController.UseStyle(sheet.GetBattleStyleCode());

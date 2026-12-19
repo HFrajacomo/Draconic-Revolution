@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "0d666f725476079c2e1e88916ca5d40072caaae7",
-    "newestTicks": 639332667683176146,
-    "count": 146
+    "hash": "4a72d50e25e3bb9f27edf2ef52e2cd62b73b7930",
+    "newestTicks": 639332688738432249,
+    "count": 147
   },
   "version": 1,
-  "generated": "2026-12-19T08:48:29Z",
+  "generated": "2026-12-19T09:28:05Z",
   "documents": [
     {
       "title": "Entities",
@@ -773,6 +773,62 @@
         {
           "key": "staggerSeconds",
           "doc": "Seconds a monster stays staggered when its poise breaks",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "enemyBarDistance",
+          "doc": "Blocks from the camera within which monsters show their health bar",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "enemyBarHurtSeconds",
+          "doc": "Seconds a monster's health bar stays after it was hurt (it also shows while the monster targets you)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "enemyBarFadeSeconds",
+          "doc": "Seconds a monster's health bar takes to fade in or out",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "damageTrailDelaySeconds",
+          "doc": "Seconds the lost part of a health bar waits before draining away (HUD and monster bars)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "damageTrailSeconds",
+          "doc": "Seconds the lost part of a health bar takes to drain away (HUD and monster bars)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "lowHealthFraction",
+          "doc": "Fraction of maximum health under which the HUD's health bar pulses (0 to 1)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "poiseHideSeconds",
+          "doc": "Seconds the HUD's poise bar stays after it became full, before fading out",
           "optional": false,
           "array": false,
           "type": "float",
@@ -1994,6 +2050,14 @@
         {
           "key": "hurtSeconds",
           "doc": "How long the hurt face lasts. Left out: 0.4",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "healthBarHeight",
+          "doc": "Blocks above the feet where its health bar is drawn. Left out: hitbox height + 0.35",
           "optional": true,
           "array": false,
           "type": "float",

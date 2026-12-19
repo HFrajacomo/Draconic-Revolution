@@ -279,6 +279,13 @@ public abstract class AbstractAI
 	// The entity left the world (despawned, discarded or unloaded with its chunk). Called once, by EntityRegistry.Kill
 	public virtual void OnRemoved(){}
 
+	/*
+	Sends its health and poise to the clients that show them (health bars), if they changed since the last time
+		Returns false when a change was held back (poise alone changes at most every BAR_POISE_TICKS ticks): call it again on a later tick
+		CombatSystem calls it for every entity whose bars changed, awake or asleep
+	*/
+	public virtual bool SendBars(long tick){return true;}
+
 	// Stats -------------------------------------------------
 
 	// Stats of the entity: a CharacterSheet for players, a MonsterSheet for MOBs. Null for entities without stats (dropped items)

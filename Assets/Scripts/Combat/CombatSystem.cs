@@ -12,6 +12,8 @@ Server only. Resolves every hit of the simulation, owned by the EntityHandler_Se
 	without hits (COMBAT.json). At 0 it refills at once and a non-player target is staggered (AIBrain.Stagger)
 	Death: a non-player target whose health reaches 0 is killed by its brain (AIBrain.Kill: its deathState), or despawned when it has none.
 	Players can't die yet: their health stops at playerMinimumHealth
+	Bars: every entity whose health or poise changed (hits, heals, poise regen) gets SendBars at the end of Resolve, awake or asleep,
+	so clients' health bars and the HUD follow. An entity whose message was held back (poise alone, throttled) is tried again next tick
 	See Game Details/Combat.md
 */
 public class CombatSystem{
@@ -23,6 +25,9 @@ public class CombatSystem{
 	private Dictionary<AbstractAI, int> summaryIndexes = new Dictionary<AbstractAI, int>();
 	private List<PoiseRegen> poiseRegens = new List<PoiseRegen>();
 	private Dictionary<AbstractAI, int> poiseIndexes = new Dictionary<AbstractAI, int>();
+	// Entities whose bars changed and still have to be sent
+	private List<AbstractAI> barsChanged = new List<AbstractAI>();
+	private HashSet<AbstractAI> barsChangedSet = new HashSet<AbstractAI>();
 
 	// SeeHitArea: account IDs of the players shown the area of every attack resolved near them (HITAREA)
 	private HashSet<ulong> hitAreaViewers = new HashSet<ulong>();
@@ -101,8 +106,36 @@ public class CombatSystem{
 
 		sheet = target.GetSheet();
 		sheet.GetHealth().Subtract(sheet.GetHealth().GetCurrentValue());
+		MarkBarsChanged(target);
 		Kill(target);
 		return true;
+	}
+
+	// Bars -------------------------------------------------
+
+	// Its health or poise changed: SendBars runs for it at the end of this tick's Resolve
+	public void MarkBarsChanged(AbstractAI ai){
+		if(this.barsChangedSet.Add(ai))
+			this.barsChanged.Add(ai);
+	}
+
+	// Entities whose message was held back stay for the next tick
+	private void SendBars(){
+		long tick = this.handler.currentTick;
+		AbstractAI ai;
+		int last;
+
+		for(int i=this.barsChanged.Count-1; i >= 0; i--){
+			ai = this.barsChanged[i];
+
+			if(!ai.markedForDelete && !ai.SendBars(tick))
+				continue;
+
+			this.barsChangedSet.Remove(ai);
+			last = this.barsChanged.Count - 1;
+			this.barsChanged[i] = this.barsChanged[last];
+			this.barsChanged.RemoveAt(last);
+		}
 	}
 
 	// SeeHitArea ---------------------------------------------
@@ -155,23 +188,25 @@ public class CombatSystem{
 
 		RegenPoise();
 
-		if(this.queued.Count == 0)
-			return;
+		if(this.queued.Count > 0){
+			swap = this.resolving;
+			this.resolving = this.queued;
+			this.queued = swap;
 
-		swap = this.resolving;
-		this.resolving = this.queued;
-		this.queued = swap;
+			for(int i=0; i < this.resolving.Count; i++)
+				ResolvePacket(this.resolving[i]);
 
-		for(int i=0; i < this.resolving.Count; i++)
-			ResolvePacket(this.resolving[i]);
+			this.resolving.Clear();
 
-		this.resolving.Clear();
+			for(int i=0; i < this.summaries.Count; i++)
+				Finish(this.summaries[i]);
 
-		for(int i=0; i < this.summaries.Count; i++)
-			Finish(this.summaries[i]);
+			this.summaries.Clear();
+			this.summaryIndexes.Clear();
+		}
 
-		this.summaries.Clear();
-		this.summaryIndexes.Clear();
+		if(this.barsChanged.Count > 0)
+			SendBars();
 	}
 
 	private void ResolvePacket(DamagePacket packet){
@@ -202,6 +237,9 @@ public class CombatSystem{
 				summary.knockback += packet.vector;
 				break;
 		}
+
+		if(packet.kind != DamagePacketKind.KNOCKBACK)
+			MarkBarsChanged(packet.target);
 
 		if(packet.kind != DamagePacketKind.HEAL && packet.IsAttackerValid()){
 			summary.attacker = packet.attacker;
@@ -386,6 +424,7 @@ public class CombatSystem{
 
 			if(amount > 0){
 				regen.carry -= amount;
+				MarkBarsChanged(regen.target);
 
 				if(sheet.GetPoise().Add((ushort)Mathf.Min(amount, ushort.MaxValue))){
 					RemovePoiseRegen(i);

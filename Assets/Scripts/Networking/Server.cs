@@ -1944,13 +1944,19 @@ public class Server {
 	}
 
 	// Receives the character sheet from a new character (InfoClient) or from its owner
+	/*
+	Receives a new character from character creation, over the temporary connection
+		A connected player can't send its sheet: the Server owns its health, attributes and everything else (a modified client
+		could heal itself). Nothing in game sends it
+	*/
 	private void SendCharSheet(byte[] data, ulong id, bool isTemporary){
+		if(!isTemporary){
+			Debug.LogWarning("SENDCHARSHEET refused from connected player " + id + ": only character creation can send a sheet");
+			return;
+		}
+
 		ulong charID = NetDecoder.ReadUlong(data, 1);
 		CharacterSheet sheet = NetDecoder.ReadCharacterSheetNet(data, 9, compactAppearance:false);
-
-		// Players can only change their own sheet
-		if(!isTemporary && charID != id)
-			return;
 
 		if(this.entityHandler.ContainsSheet(charID))
 			this.entityHandler.ReplaceSheet(charID, sheet);

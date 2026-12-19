@@ -214,6 +214,7 @@ Every MOB needs `stats`. They build its `MonsterSheet`, which has the same stats
     "defaultExpression": "Normal",
     "hurtExpression": "Pain",                   // Optional: face shown when its health goes down
     "hurtSeconds": 0.4,                         // Optional: how long the hurt face stays (0.4)
+    "healthBarHeight": 1.65,                    // Optional: blocks above the feet where its health bar is drawn (hitbox height + 0.35)
     "blinkSeconds": 3, "blinkRandomSeconds": 3, "blinkDurationSeconds": 0.15,
     "animatorController": "Goblin",                     // Animation set in Resources/Animations
     "stances": [

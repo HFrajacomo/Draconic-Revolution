@@ -27,21 +27,17 @@ public class TimerUpdate : MonoBehaviour
 
     	str.text = timer.ToString();
 
+    	// One line under the clock: "X Y Z | Biome | (chunkX, chunkZ, layer)"
     	if(cl.Contains(this.currentPos.GetChunkPos())){
-            // Biome
+            sb.Append(Mathf.RoundToInt(absolutePos.x));
+            sb.Append(' ');
+            sb.Append(Mathf.CeilToInt(absolutePos.y%Chunk.chunkDepth));
+            sb.Append(' ');
+            sb.Append(Mathf.RoundToInt(absolutePos.z));
+            sb.Append(" | ");
             sb.Append(BiomeLoader.GetName(cl.Get(this.currentPos.GetChunkPos()).biome));
             sb.Append(" | ");
-            // ChunkPos
             sb.Append(this.currentPos.GetChunkPos().ToString());
-            sb.Append("  //  ");
-            
-            // XYZ only
-            sb.Append(Mathf.RoundToInt(absolutePos.x));
-            sb.Append(", ");
-            sb.Append(Mathf.CeilToInt(absolutePos.y%Chunk.chunkDepth));
-            sb.Append(", ");
-            sb.Append(Mathf.RoundToInt(absolutePos.z));
-            
 
             biome.text = sb.ToString();
             sb.Clear();

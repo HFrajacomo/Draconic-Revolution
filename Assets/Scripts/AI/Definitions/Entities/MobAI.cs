@@ -10,7 +10,9 @@ A monster. Generic for every MOB definition: its body, perceptions and behaviour
 	Network flags (MOBSPAWN and ENTITYUPDATES), used by clients to animate it:
 	1: grounded   2: moving sideways   4: jumping
 	Its brain state is sent in MOBSPAWN and, when it changes, in MOBSTATE: clients show the state's stance and expression
-	Its stats are a MonsterSheet built from the definition's stats. Its health is sent in MOBSPAWN and, when it changes, in MOBHEALTH
+	Its stats are a MonsterSheet built from the definition's stats. Its health and poise are sent in MOBSPAWN and, when they change, in MOBHEALTH
+		(SendBars: poise alone is sent at most every BAR_POISE_TICKS ticks, since its regen changes it a little every tick)
+	The player it targets is sent in MOBSPAWN and, when it changes, in MOBTARGET: clients show the bar of a MOB that targets them
 	Animator states played once (attacks, AA_Attack) are sent in MOBANIM to the clients that have its chunk
 */
 public class MobAI : AbstractAI
@@ -24,12 +26,18 @@ public class MobAI : AbstractAI
 	private int lastSentState = -1;
 	private ushort lastSentHealth;
 	private ushort lastSentMaxHealth;
+	private ushort lastSentPoise;
+	private ushort lastSentMaxPoise;
+	private long lastBarsTick = long.MinValue;
+	private ulong lastSentTarget;
 
 	public static readonly byte FLAG_GROUNDED = 1;
 	public static readonly byte FLAG_MOVING = 2;
 	public static readonly byte FLAG_JUMPING = 4;
 	// MOBs whose feet go below this world height left the world and are despawned (also skipped when loaded from a save)
 	public static readonly float MIN_WORLD_Y = 0f;
+	// Least ticks between two MOBHEALTH messages that only change poise
+	public static readonly int BAR_POISE_TICKS = 4;
 
 
 	public MobAI(EntityDefinition definition, float3 pos, float yaw, ulong code, EntityHandler_Server handler, ChunkLoader_Server cl){
@@ -71,11 +79,47 @@ public class MobAI : AbstractAI
 		this.cl.server.MarkEntityMoved(this);
 	}
 
-	// The state and health its spawn message carried, so they aren't sent again
+	// The state, bars and target its spawn message carried, so they aren't sent again
 	public void MarkSpawnSent(){
 		this.lastSentState = this.brainState.state;
 		this.lastSentHealth = this.sheet.GetHealth().GetCurrentValue();
 		this.lastSentMaxHealth = this.sheet.GetHealth().GetMaximumValue();
+		this.lastSentPoise = this.sheet.GetPoise().GetCurrentValue();
+		this.lastSentMaxPoise = this.sheet.GetPoise().GetMaximumValue();
+		this.lastSentTarget = GetTargetAccount();
+	}
+
+	// AccountID of the player it targets, 0 when it targets nothing or something else
+	public ulong GetTargetAccount(){
+		AbstractAI target = this.brainState.target;
+
+		if(target == null || target.markedForDelete || target.incarnation != this.brainState.targetIncarnation || target.type != EntityType.PLAYER)
+			return 0;
+
+		return target.entityCode;
+	}
+
+	public override bool SendBars(long tick){
+		DepletableAttribute health = this.sheet.GetHealth();
+		DepletableAttribute poise = this.sheet.GetPoise();
+		bool healthChanged = health.GetCurrentValue() != this.lastSentHealth || health.GetMaximumValue() != this.lastSentMaxHealth;
+		bool poiseChanged = poise.GetCurrentValue() != this.lastSentPoise || poise.GetMaximumValue() != this.lastSentMaxPoise;
+
+		if(!healthChanged && !poiseChanged)
+			return true;
+		if(!healthChanged && tick - this.lastBarsTick < BAR_POISE_TICKS)
+			return false;
+
+		NetMessage message = new NetMessage(NetCode.MOBHEALTH);
+
+		this.lastSentHealth = health.GetCurrentValue();
+		this.lastSentMaxHealth = health.GetMaximumValue();
+		this.lastSentPoise = poise.GetCurrentValue();
+		this.lastSentMaxPoise = poise.GetMaximumValue();
+		this.lastBarsTick = tick;
+		message.MobHealth((uint)this.entityCode, this.lastSentHealth, this.lastSentMaxHealth, this.lastSentPoise, this.lastSentMaxPoise);
+		this.cl.server.SendToClients(this.chunkPos, message);
+		return true;
 	}
 
 	// Clients that see it play an animator state once, then go back to the stance of its brain state
@@ -90,9 +134,9 @@ public class MobAI : AbstractAI
 		return (byte)Mathf.Clamp(this.brainState.state, 0, byte.MaxValue);
 	}
 
-	// Stopping or landing in place changes the flags without moving. A new brain state changes how clients show it
+	// Stopping or landing in place changes the flags without moving. A new brain state or target changes how clients show it
 	protected override void OnTickEnd(){
-		DepletableAttribute health = this.sheet.GetHealth();
+		ulong target = GetTargetAccount();
 
 		if(this.brainState.state != this.lastSentState){
 			NetMessage stateMessage = new NetMessage(NetCode.MOBSTATE);
@@ -102,14 +146,17 @@ public class MobAI : AbstractAI
 			this.cl.server.SendToClients(this.chunkPos, stateMessage);
 		}
 
-		if(health.GetCurrentValue() != this.lastSentHealth || health.GetMaximumValue() != this.lastSentMaxHealth){
-			NetMessage healthMessage = new NetMessage(NetCode.MOBHEALTH);
+		if(target != this.lastSentTarget){
+			NetMessage targetMessage = new NetMessage(NetCode.MOBTARGET);
 
-			this.lastSentHealth = health.GetCurrentValue();
-			this.lastSentMaxHealth = health.GetMaximumValue();
-			healthMessage.MobHealth((uint)this.entityCode, this.lastSentHealth, this.lastSentMaxHealth);
-			this.cl.server.SendToClients(this.chunkPos, healthMessage);
+			this.lastSentTarget = target;
+			targetMessage.MobTarget((uint)this.entityCode, target);
+			this.cl.server.SendToClients(this.chunkPos, targetMessage);
 		}
+
+		// Changes held back are sent by CombatSystem on a later tick
+		if(!SendBars(this.entityHandler.currentTick))
+			this.entityHandler.combat.MarkBarsChanged(this);
 
 		byte flags = GetNetworkFlags();
 
@@ -123,7 +170,8 @@ public class MobAI : AbstractAI
 	public override bool TryBuildSpawnMessage(out NetMessage message){
 		message = new NetMessage(NetCode.MOBSPAWN);
 		message.MobSpawn((uint)this.entityCode, this.definition.id, this.position, this.rotation.y, GetNetworkFlags(), GetNetworkState(),
-			this.sheet.GetHealth().GetCurrentValue(), this.sheet.GetHealth().GetMaximumValue(), NetMessage.GetTimestamp());
+			this.sheet.GetHealth().GetCurrentValue(), this.sheet.GetHealth().GetMaximumValue(),
+			this.sheet.GetPoise().GetCurrentValue(), this.sheet.GetPoise().GetMaximumValue(), GetTargetAccount(), NetMessage.GetTimestamp());
 		return true;
 	}
 

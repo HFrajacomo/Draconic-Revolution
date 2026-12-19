@@ -5,11 +5,20 @@ using Unity.Mathematics;
 The Server side of a connected player. Its behaviour is defined in Resources/Entities/Player.json
 	Its position comes from the client (ExternalBody). It exists while the player is connected
 	Items taken during a tick are sent to the client in a single inventory message at the end of the tick
+	Its health and poise are sent to its client in PLAYERBARS when they change (SendBars, called by CombatSystem), for the HUD
+		Poise alone is sent at most every MobAI.BAR_POISE_TICKS ticks, since its regen changes it a little every tick
 */
 public class PlayerAI : AbstractAI
 {
 	private PlayerServerInventory psi;
 	private bool receivedItems;
+	// Bars last sent to the client. The first SendBars always sends them
+	private bool sentBars;
+	private ushort lastSentHealth;
+	private ushort lastSentMaxHealth;
+	private ushort lastSentPoise;
+	private ushort lastSentMaxPoise;
+	private long lastBarsTick = long.MinValue;
 
 	public static readonly string DEFINITION_NAME = "Player";
 
@@ -49,6 +58,35 @@ public class PlayerAI : AbstractAI
 		}
 
 		return taken;
+	}
+
+	public override bool SendBars(long tick){
+		CreatureSheet sheet = GetSheet();
+
+		if(sheet == null)
+			return true;
+
+		DepletableAttribute health = sheet.GetHealth();
+		DepletableAttribute poise = sheet.GetPoise();
+		bool healthChanged = !this.sentBars || health.GetCurrentValue() != this.lastSentHealth || health.GetMaximumValue() != this.lastSentMaxHealth;
+		bool poiseChanged = poise.GetCurrentValue() != this.lastSentPoise || poise.GetMaximumValue() != this.lastSentMaxPoise;
+
+		if(!healthChanged && !poiseChanged)
+			return true;
+		if(!healthChanged && tick - this.lastBarsTick < MobAI.BAR_POISE_TICKS)
+			return false;
+
+		NetMessage message = new NetMessage(NetCode.PLAYERBARS);
+
+		this.sentBars = true;
+		this.lastSentHealth = health.GetCurrentValue();
+		this.lastSentMaxHealth = health.GetMaximumValue();
+		this.lastSentPoise = poise.GetCurrentValue();
+		this.lastSentMaxPoise = poise.GetMaximumValue();
+		this.lastBarsTick = tick;
+		message.PlayerBars(this.lastSentHealth, this.lastSentMaxHealth, this.lastSentPoise, this.lastSentMaxPoise);
+		this.cl.server.Send(message.GetMessage(), message.size, this.entityCode);
+		return true;
 	}
 
 	protected override void OnTickEnd(){

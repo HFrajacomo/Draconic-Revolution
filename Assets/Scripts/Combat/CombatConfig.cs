@@ -4,6 +4,7 @@ using System;
 The global settings of combat, read from Resources/Combat/COMBAT.json by the AttackLoader
 	Poise: a hit takes the attack's poise from the target's poise bar. It starts refilling poiseRegenDelaySeconds after the last hit.
 	At 0 it refills at once and a monster is staggered for staggerSeconds: its durative action stops and restarts afterwards
+	Health bars (client only): the player's HUD (PlayerBarsHUD) and the bars above monsters (EnemyHealthBars)
 	See Game Details/Combat.md
 */
 [AIDocument("Combat settings", "Combat/COMBAT.json")]
@@ -19,6 +20,21 @@ public class CombatConfig{
 	[AIDoc("Seconds a monster stays staggered when its poise breaks")]
 	public float staggerSeconds;
 
+	[AIDoc("Blocks from the camera within which monsters show their health bar")]
+	public float enemyBarDistance;
+	[AIDoc("Seconds a monster's health bar stays after it was hurt (it also shows while the monster targets you)")]
+	public float enemyBarHurtSeconds;
+	[AIDoc("Seconds a monster's health bar takes to fade in or out")]
+	public float enemyBarFadeSeconds;
+	[AIDoc("Seconds the lost part of a health bar waits before draining away (HUD and monster bars)")]
+	public float damageTrailDelaySeconds;
+	[AIDoc("Seconds the lost part of a health bar takes to drain away (HUD and monster bars)")]
+	public float damageTrailSeconds;
+	[AIDoc("Fraction of maximum health under which the HUD's health bar pulses (0 to 1)")]
+	public float lowHealthFraction;
+	[AIDoc("Seconds the HUD's poise bar stays after it became full, before fading out")]
+	public float poiseHideSeconds;
+
 	[NonSerialized] public int poiseRegenDelayTicks;
 	[NonSerialized] public float poiseRegenPerTick;
 	[NonSerialized] public int staggerTicks;
@@ -29,6 +45,10 @@ public class CombatConfig{
 			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: playerMinimumHealth can't be negative");
 		if(this.poiseRegenDelaySeconds < 0f || this.poiseRegenPerSecond < 0f || this.staggerSeconds < 0f)
 			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: poiseRegenDelaySeconds, poiseRegenPerSecond and staggerSeconds can't be negative");
+		if(this.enemyBarDistance < 0f || this.enemyBarHurtSeconds < 0f || this.enemyBarFadeSeconds < 0f || this.damageTrailDelaySeconds < 0f || this.damageTrailSeconds < 0f || this.poiseHideSeconds < 0f)
+			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: enemyBarDistance, enemyBarHurtSeconds, enemyBarFadeSeconds, damageTrailDelaySeconds, damageTrailSeconds and poiseHideSeconds can't be negative");
+		if(this.lowHealthFraction < 0f || this.lowHealthFraction > 1f)
+			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: lowHealthFraction must be between 0 and 1");
 
 		this.poiseRegenDelayTicks = EntityDefinition.SecondsToTicks(this.poiseRegenDelaySeconds);
 		this.poiseRegenPerTick = this.poiseRegenPerSecond / TimeOfDay.tickRate;
