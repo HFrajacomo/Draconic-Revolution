@@ -7,6 +7,7 @@ A player takes the dropped item it saw (a SEES_ENTITY event filtered by EF_Picku
 	Otherwise the remainder stays on the ground
 	The inventory is sent once at the end of the player's tick (PlayerAI)
 */
+[AIDoc("Instant: a player takes the dropped item it saw into its inventory, as much as fits")]
 [Serializable]
 public class AA_PickupItem : AIAction{
 	public override void PostDeserialize(EntityDefinition definition){

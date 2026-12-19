@@ -7,9 +7,12 @@ Sees a box of voxels around the voxel it's in (type "Box")
 	Walking bodies decide jumps and edges with it, so it must reach past the hitbox by the Jump height (up) and the Fall maxHeight (down).
 	Too small a box is an error when loading
 */
+[AIDoc("Knows the voxels in a box around it. Walking bodies decide jumps and edges with it")]
 [Serializable]
 public class BoxTerrainVision : TerrainVision{
+	[AIDoc("Blocks to each side. Must reach past the hitbox")]
 	public int radiusHorizontal;
+	[AIDoc("Blocks up and down. Must cover the height plus the Jump height, and the Fall maxHeight")]
 	public int radiusVertical;
 
 	public override void PostDeserialize(EntityDefinition definition){

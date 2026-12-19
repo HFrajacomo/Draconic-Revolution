@@ -5,8 +5,10 @@ using UnityEngine;
 Durative: flies to whoever picked this entity up (the vector of the PICKED_UP event) and despawns when it arrives
 	seconds is the duration of the flight
 */
+[AIDoc("Durative: flies to whoever picked this entity up and despawns when it arrives")]
 [Serializable]
 public class AA_PickupFlight : AIAction{
+	[AIDoc("Duration of the flight")]
 	public float seconds;
 
 	[NonSerialized] private int ticks;

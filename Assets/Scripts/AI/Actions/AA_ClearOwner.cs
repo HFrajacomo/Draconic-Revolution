@@ -1,6 +1,7 @@
 using System;
 
 // Lets the player that dropped this item pick it up again
+[AIDoc("Instant: the player who dropped the item can pick it up from now on")]
 [Serializable]
 public class AA_ClearOwner : AIAction{
 	public override void PostDeserialize(EntityDefinition definition){

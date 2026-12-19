@@ -6,17 +6,25 @@ One rule of a spawn table: which MOB, how often (weight), how many together, whe
 	conditions are ANDed. They're sorted cheapest first at load, so the light estimate only runs for spots that passed the rest
 	A Height condition at the top level of conditions also limits where the search for a spot starts (see SpawnScheduler)
 */
+[AIDoc("Something a spawn table can spawn, with how many, where and under which conditions")]
 [Serializable]
 public class SpawnRule{
+	[AIDoc("Name of a MOB in ENTITY_LIST.txt"), AIRef("MOB")]
 	public string entity;
+	[AIDoc("Chance of this rule against the other rules of the table")]
 	public int weight;
+	[AIDoc("Fewest MOBs spawned together")]
 	public int groupMin;
+	[AIDoc("Most MOBs spawned together (fewer if a cap is reached)")]
 	public int groupMax;
+	[AIDoc("GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)"), AIEnum(typeof(SpawnPlacement))]
 	public string placement;
+	[AIDoc("Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap")]
 	public int capPerCell;
 
 	[NonSerialized] public EntityDefinition definition;
 	[NonSerialized] public SpawnPlacement placementType;
+	[AIDoc("All of them must pass. Tested cheapest first"), AIChild("spawnCondition"), AIOptional]
 	[NonSerialized] public SpawnCondition[] conditions;
 	// Layer heights the search for a spot stays in (from a top level Height condition, else the whole layer)
 	[NonSerialized] public int minLayerY;

@@ -8,15 +8,25 @@ The global settings of natural spawning, read from Resources/Spawning/SPAWNING.j
 	Near a region border (closer than blendBlocks), attempts sometimes use the table of the region across it, so borders blend
 	See Game Details/Entity_Spawning.md
 */
+[AIDocument("Spawning settings", "Spawning/SPAWNING.json")]
+[AIDoc("Natural spawning settings (Resources/Spawning/SPAWNING.json): cells, regions, rates and the categories")]
 [Serializable]
 public class SpawningConfig{
+	[AIDoc("Size of a spawn cell, in chunks per side. Caps are counted per cell")]
 	public int cellChunks;
+	[AIDoc("Size of a region, in chunks per side. Must be a multiple of cellChunks")]
 	public int regionChunks;
+	[AIDoc("Near a region border (closer than this), up to 50% of attempts use the tables of the region across it")]
 	public int blendBlocks;
+	[AIDoc("Most spawn attempts the Server runs in one tick, over every category")]
 	public int maxAttemptsPerTick;
+	[AIDoc("Blocks. Nothing spawns closer than this to a player")]
 	public float minPlayerDistance;
+	[AIDoc("Blocks. The rest of a group spawns this close to its first MOB")]
 	public float groupRadius;
+	[AIDoc("Cells. Only cells this many cells from a player's cell spawn")]
 	public int playerRadiusCells;
+	[AIDoc("Every category that can spawn")]
 	public SpawnCategoryDef[] categories;
 
 	// Settings of each SpawnCategory by its value. Null for categories that aren't in the file (they never spawn)

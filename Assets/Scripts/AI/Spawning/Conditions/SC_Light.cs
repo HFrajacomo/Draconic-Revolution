@@ -7,11 +7,16 @@ Light (type "Light"): passes when the light at the feet is inside the ranges (0 
 	Leaving a key out keeps the whole range (0 or 15)
 	The Server has no voxel light, so the levels are an estimate that ignores walls (see SpawnLight)
 */
+[AIDoc("Passes when the light at the feet is inside the ranges (0 to 15, both ends included). An estimate that ignores walls")]
 [Serializable]
 public class SC_Light : SpawnCondition{
+	[AIDoc("Least light from the sky. Left out: 0"), AIOptional]
 	public int naturalMin;
+	[AIDoc("Most light from the sky. Left out: 15"), AIOptional]
 	public int naturalMax;
+	[AIDoc("Least light from light blocks. Left out: 0"), AIOptional]
 	public int extraMin;
+	[AIDoc("Most light from light blocks. Left out: 15"), AIOptional]
 	public int extraMax;
 
 	private static readonly int MAX_LEVEL = 15;

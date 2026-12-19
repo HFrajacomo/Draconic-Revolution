@@ -23,14 +23,22 @@ A body that walks on the ground (type "WalkerBody"), moved by the movement capab
 	Liquids: it floats up with buoyancy and walks at the liquid's speed, so it can't drown at the bottom. It can climb out with a jump
 	Sleep: grounded with no intent (or already facing where it should) it does nothing, until a block changes in its chunk (refresh)
 */
+[AIDoc("Walks on the ground with the movement capabilities of its definition, colliding like players do")]
 [Serializable]
 public class WalkerBody : EntityBody{
+	[AIDoc("Downward acceleration in blocks/s²")]
 	public float gravity;
+	[AIDoc("Fastest it can fall, in blocks/s")]
 	public float maxFallSpeed;
+	[AIDoc("Upward acceleration while its middle is in a liquid, in blocks/s²")]
 	public float buoyancy;
+	[AIDoc("Fastest it rises in a liquid, in blocks/s")]
 	public float maxRiseSpeed;
+	[AIDoc("Momentum gained per second while walking (1 = full speed). Ice and leaves multiply it")]
 	public float acceleration;
+	[AIDoc("Momentum lost per second with no intent or turning back")]
 	public float drag;
+	[AIDoc("With no intent it stops dead at or below this share of full speed (0 to 1)")]
 	public float stopMomentum;
 
 	// Converted to ticks

@@ -7,9 +7,12 @@ Walks on flat ground (type "Walk")
 	turnSpeedDegrees is how fast it turns, in degrees per second
 	Pathfinder: moves to the 8 neighbours on the same level. A diagonal move needs both cells beside it to be open, so it never cuts corners
 */
+[AIDoc("Walks on flat ground, never cutting corners. Walking speed comes from the stats' speed")]
 [Serializable]
 public class MV_Walk : MovementCapability{
+	[AIDoc("Running speed = walking speed x this")]
 	public float runMultiplier;
+	[AIDoc("How fast it turns, in degrees/s")]
 	public float turnSpeedDegrees;
 
 	[NonSerialized] public float turnPerTick;

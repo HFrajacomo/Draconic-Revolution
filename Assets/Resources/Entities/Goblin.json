@@ -144,7 +144,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                     "type": "GoToEntity",           // Walks straight at it when it can, otherwise follows paths
                     "speed": "RUN",                 // Runs (Walk runSpeed)
                     "stopDistance": 1.5,            // Holds this far from the player, facing it
-                    "giveUpSeconds": 8              // Gives up when it didn't get closer for this long (unreachable)
+                    "giveUpSeconds": 4              // Gives up when it didn't get closer for this long (unreachable)
                 },
                 "rules": [
                     {

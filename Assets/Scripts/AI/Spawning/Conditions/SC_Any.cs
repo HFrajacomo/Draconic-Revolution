@@ -4,8 +4,10 @@ using System.Collections.Generic;
 /*
 Any (type "Any"): passes when at least one of its conditions passes. Its conditions are tested cheapest first
 */
+[AIDoc("Passes when at least one of its conditions passes")]
 [Serializable]
 public class SC_Any : SpawnCondition{
+	[AIDoc("Conditions, tested cheapest first"), AIChild("spawnCondition")]
 	[NonSerialized] public SpawnCondition[] conditions;
 
 

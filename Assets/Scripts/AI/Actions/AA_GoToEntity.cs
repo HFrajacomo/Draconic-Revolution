@@ -10,10 +10,14 @@ Durative: follows the brain's target (SetTarget) and holds at stopDistance, faci
 
 	ActionContext: untilTick (when it gives up), value (closest distance reached so far), counter (ticks until walking straight is allowed again)
 */
+[AIDoc("Durative: follows the brain's target and holds at stopDistance, facing it. Fails when it's gone or unreachable")]
 [Serializable]
 public class AA_GoToEntity : AIAction{
+	[AIDoc("WALK or RUN (Walk speed or its runMultiplier)"), AIEnum("WALK", "RUN")]
 	public string speed;
+	[AIDoc("Holds this far from the target, facing it")]
 	public float stopDistance;
+	[AIDoc("Gives up when it didn't get closer for this long (unreachable)")]
 	public float giveUpSeconds;
 
 	[NonSerialized] private bool run;

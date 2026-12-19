@@ -4,6 +4,7 @@ using System;
 Moves this dropped item's stack into the one that was seen (a SEES_ENTITY event filtered by EF_MergeableStack)
 	The receiving stack has its age reset. This item despawns when its stack is emptied
 */
+[AIDoc("Instant: moves this dropped item's stack into the one that was seen, despawning if emptied")]
 [Serializable]
 public class AA_MergeStack : AIAction{
 	public override void PostDeserialize(EntityDefinition definition){

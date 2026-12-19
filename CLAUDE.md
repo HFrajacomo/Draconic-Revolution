@@ -48,6 +48,7 @@ Deep-dive technical docs (read them before changing these systems):
 - [Game Details/Admin_Console.md](../Game%20Details/Admin_Console.md), which covers the Debug Mode console: log capture, the overlay, input blocking, forwarding of singleplayer Server logs and adding commands
 - [Game Details/Entity_AI.md](../Game%20Details/Entity_AI.md), which covers the server entity pipeline: JSON entity definitions, the entity registry, sleeping entities, timers, the state machine brain, bodies, terrain vision and perception
 - [Game Details/Entity_Spawning.md](../Game%20Details/Entity_Spawning.md), which covers natural spawning: regions and their spawn tables, border blending, spawn cells and caps, conditions and the server light estimate
+- [Game Details/AI_Editor.md](../Game%20Details/AI_Editor.md), which covers the browser AI Editor (`DevScripts/AIEditor/`) for entities, spawn tables and presets, and its schema that Unity exports when AI code changes. Every new AI type must be `Add<T>`ed to `AITypeRegistry` and get `[AIDoc]` on its class and JSON fields (plus `[AIChild]`/`[AIRef]`/`[AIEnum]`/`[AIOptional]` where they apply), and new loader checks go in `web/validate.js` too, so the editor stays current
 
 ## Adding Content
 

@@ -4,10 +4,14 @@ using System;
 A box in the two noises of a spawn category, as [min, max] pairs from 0 to 1 (like ClimateBox of biomes)
 	A region whose noise values are inside the box can take the table. With several boxes holding the values, the highest priority wins
 */
+[AIDoc("A box in the two noises of a spawn category, as [min, max] pairs from 0 to 1")]
 [Serializable]
 public class SpawnNoiseBox{
+	[AIDoc("[min, max] of the danger noise (1 is included)")]
 	public float[] danger;
+	[AIDoc("[min, max] of the wildness noise")]
 	public float[] wildness;
+	[AIDoc("When several boxes hold a region's values, the highest priority wins")]
 	public int priority;
 
 

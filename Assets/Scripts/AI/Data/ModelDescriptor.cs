@@ -17,29 +17,50 @@ How clients build and animate the entity's model (the "model" of an EntityDefini
 	moveAnimationSpeed is the speed (blocks/s) the move clip shows at 1x: the clip is played faster or slower to match the real speed
 	Brain states choose a stance (their "animation") and an expression. Empty ones are inherited from the parent state, else the defaults
 */
+[AIDoc("How clients draw and animate the entity: its model, mask colors, face strip and animation stances")]
 [Serializable]
 public class ModelDescriptor{
+	[AIDoc("FBX under Resources"), AIRef("RESOURCE")]
 	public string modelPath;
+	[AIDoc("Transform scale of the model")]
 	public float scale;
+	[AIDoc("Template material under Resources. Every entity of the kind shares one copy of it"), AIRef("RESOURCE")]
 	public string material;
+	[AIDoc("128x128 RGB mask under Resources: R skin, G primary, B secondary"), AIRef("RESOURCE")]
 	public string maskTexture;
+	[AIDoc("Color of the mask's red channel (skin), as #RRGGBB"), AIColor]
 	public string skinColor;
+	[AIDoc("Color of the mask's green channel (clothes), as #RRGGBB"), AIColor]
 	public string primaryColor;
+	[AIDoc("Color of the mask's blue channel (belts, details), as #RRGGBB"), AIColor]
 	public string secondaryColor;
+	[AIDoc("Color of the face's blue pixels (eyes), as #RRGGBB"), AIColor]
 	public string eyeColor;
+	[AIDoc("Color of the face's red = blue pixels (eyebrows), as #RRGGBB"), AIColor]
 	public string hairColor;
 
+	[AIDoc("Strip of 32x32 face frames under Resources, side by side. Empty: no face"), AIRef("RESOURCE")]
 	public string faceTexture;
+	[AIDoc("Square of the mask the face is UV'd into, in pixels from its top left")]
 	public FaceRectDef faceRect;
+	[AIDoc("Named faces: frame of the strip, and the frame shown while blinking")]
 	public ExpressionDef[] expressions;
+	[AIDoc("Face of states without an expression"), AIRef("EXPRESSION")]
 	public string defaultExpression;
+	[AIDoc("Least time between blinks")]
 	public float blinkSeconds;
+	[AIDoc("Up to this much more, at random, so entities don't blink together")]
 	public float blinkRandomSeconds;
+	[AIDoc("How long the eyes stay shut")]
 	public float blinkDurationSeconds;
 
+	[AIDoc("Animation set of Resources/Animations (Build Controllers). Empty: not animated"), AIRef("ANIMATION_SET")]
 	public string animatorController;
+	[AIDoc("Animator states played while idle, moving and in the air")]
 	public StanceDef[] stances;
+	[AIDoc("Stance of states without an animation"), AIRef("STANCE")]
 	public string defaultStance;
+	[AIDoc("Crossfade time between animator states")]
 	public float fadeSeconds;
 
 	[NonSerialized] public Color skin;
@@ -212,27 +233,41 @@ public class ModelDescriptor{
 }
 
 // Square of the mask a face is UV'd into, in pixels from the mask's top left corner
+[AIDoc("Square of the mask a face is UV'd into, in pixels from the mask's top left corner")]
 [Serializable]
 public class FaceRectDef{
+	[AIDoc("Left of the square, in pixels")]
 	public int x;
+	[AIDoc("Top of the square, in pixels")]
 	public int y;
+	[AIDoc("Side of the square, in pixels")]
 	public int size;
 }
 
 // A named face: frame of the face strip, and the frame shown while blinking (-1 = never blinks)
+[AIDoc("A named face: a frame of the face strip, and the frame shown while blinking")]
 [Serializable]
 public class ExpressionDef{
+	[AIDoc("Name states use to show this face")]
 	public string name;
+	[AIDoc("Frame of the face strip")]
 	public int frame;
+	[AIDoc("Frame shown while blinking. -1: never blinks")]
 	public int blinkFrame = -1;
 }
 
 // Animator states played in a stance, and the speed (blocks/s) its move clip shows at 1x
+[AIDoc("Animator states played in a stance, and the speed its move clip shows at 1x")]
 [Serializable]
 public class StanceDef{
+	[AIDoc("Name states use to show this stance")]
 	public string name;
+	[AIDoc("Animator state played while standing still"), AIRef("ANIMATOR_STATE")]
 	public string idle;
+	[AIDoc("Animator state played while moving"), AIRef("ANIMATOR_STATE")]
 	public string move;
+	[AIDoc("Animator state played in the air. Empty: keeps the grounded one"), AIRef("ANIMATOR_STATE")]
 	public string air;
+	[AIDoc("Blocks/s the move clip shows at 1x, so it's played faster or slower to match the speed")]
 	public float moveAnimationSpeed;
 }

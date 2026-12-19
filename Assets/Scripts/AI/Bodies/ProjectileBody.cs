@@ -12,16 +12,26 @@ A small thrown object (dropped items): falls, slides, hits walls, rests on the g
 	64: inside a liquid with liquid above (rises)
 	128: a solid voxel appeared where the body is (pushed one voxel up)
 */
+[AIDoc("A small thrown object: falls, hits walls, rests on the ground and floats on liquids")]
 [Serializable]
 public class ProjectileBody : EntityBody{
+	[AIDoc("Downward acceleration in blocks/s²")]
 	public float gravity;
+	[AIDoc("Fastest it can fall, in blocks/s")]
 	public float maxFallSpeed;
+	[AIDoc("Upward acceleration while inside a liquid column, in blocks/s²")]
 	public float buoyancy;
+	[AIDoc("Fastest it can rise in a liquid, in blocks/s")]
 	public float maxRiseSpeed;
+	[AIDoc("Fraction of its sideways speed kept after one second in a liquid (drag)")]
 	public float liquidSpeedKeptPerSecond;
+	[AIDoc("Launch vectors are in blocks per tick of this rate")]
 	public float launchVectorRate;
+	[AIDoc("Height above the voxel center it rests at")]
 	public float restHeight;
+	[AIDoc("How far it's pushed back out of a wall it flew into, from the wall voxel center")]
 	public float wallPushback;
+	[AIDoc("Height above the liquid voxel center it floats at")]
 	public float floatHeight;
 
 	// Converted to ticks

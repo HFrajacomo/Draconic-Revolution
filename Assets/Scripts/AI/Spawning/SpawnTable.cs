@@ -7,15 +7,22 @@ A spawn table (Resources/Spawning/Tables/<name>.json): the weighted rules a regi
 	the highest priority whose box holds the region's noise values, or else the table with the nearest box (see SpawnRegions)
 	Tables with an empty rules list are allowed: they make regions where the category doesn't spawn
 */
+[AIDocument("Spawn tables", "Spawning/Tables/", "SPAWN_TABLE_LIST.txt")]
+[AIDoc("What spawns naturally in the regions that take this table. One file per table in Resources/Spawning/Tables, listed in SPAWN_TABLE_LIST.txt")]
 [Serializable]
 public class SpawnTable{
+	[AIDoc("Must match the file's name and its line in SPAWN_TABLE_LIST.txt")]
 	public string name;
+	[AIDoc("Category of the table. Every entity in the rules must have this spawnCategory"), AIEnum(typeof(SpawnCategory))]
 	public string category;
+	[AIDoc("The layer whose regions can take this table"), AIEnum(typeof(ChunkDepthID))]
 	public string layer;
+	[AIDoc("Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions")]
 	public SpawnNoiseBox[] noise;
 
 	[NonSerialized] public SpawnCategory categoryType;
 	[NonSerialized] public ChunkDepthID layerType;
+	[AIDoc("What can spawn, picked by weight on each attempt"), AIChild]
 	[NonSerialized] public SpawnRule[] rules;
 	[NonSerialized] public int totalWeight;
 

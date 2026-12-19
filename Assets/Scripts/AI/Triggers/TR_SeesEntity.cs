@@ -1,8 +1,10 @@
 using System;
 
 // Fires when a perception finds an entity that passed its filters. perception limits it to one named perception (empty = any)
+[AIDoc("A perception reported an entity (that passed its filters)")]
 [Serializable]
 public class TR_SeesEntity : AITrigger{
+	[AIDoc("Perception that must have seen it"), AIRef("PERCEPTION")]
 	public string perception;
 
 	[NonSerialized] private int perceptionIndex = -1;

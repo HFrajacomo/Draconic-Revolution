@@ -26,23 +26,39 @@ A way an entity notices other entities (an element of "perception" in an EntityD
 	tracksTarget: keeps the remembered target of the brain (BrainState.target) up to date while it's seen,
 		and posts TARGET_LOST if it dies or isn't seen for memorySeconds
 */
+[AIDoc("A way the entity sees other entities. States turn it on by name, and it reports what it sees as SEES_ENTITY events")]
 [Serializable]
 public class PerceptionProfile{
+	[AIDoc("Name states use to turn this perception on")]
 	public string name;
+	[AIDoc("Distance in blocks from the eyes it sees entities at")]
 	public float range;
+	[AIDoc("View angle in degrees, around where it faces. 0 sees all around")]
 	public float fovHorizontal;
+	[AIDoc("Vertical view angle in degrees. 0 sees all around")]
 	public float fovVertical;
+	[AIDoc("NONE sees through every block. RAY needs a voxel ray from its eyes to the target"), AIEnum("NONE", "RAY")]
 	public string lineOfSight;
+	[AIDoc("EntityTypes it looks for"), AIEnum("PLAYER", "MOB", "DROP")]
 	public string[] targets;
+	[AIDoc("Time between scans. 0 scans every tick")]
 	public float scanIntervalSeconds;
+	[AIDoc("Voxels that block the ray: COLLIDERS (what players collide with), OPAQUE or ANY"), AIEnum("COLLIDERS", "OPAQUE", "ANY"), AIOptional]
 	public string blockedBy;
+	[AIDoc("Voxels taken out of blockedBy (like glass)"), AIRef("VOXEL"), AIOptional]
 	public string[] seeThrough;
+	[AIDoc("Voxels added to blockedBy"), AIRef("VOXEL"), AIOptional]
 	public string[] alsoBlockedBy;
+	[AIDoc("Whether liquids block the ray too"), AIOptional]
 	public bool liquidsBlock;
+	[AIDoc("Only reports the nearest entity it sees"), AIOptional]
 	public bool nearestOnly;
+	[AIDoc("Keeps track of the brain's target while it sees it, and reports TargetLost when it's gone"), AIOptional]
 	public bool tracksTarget;
+	[AIDoc("Forgets the target after not seeing it for this long (TargetLost)"), AIOptional]
 	public float memorySeconds;
 
+	[AIDoc("Extra tests an entity must pass to be reported"), AIChild("filter"), AIOptional]
 	[NonSerialized] public EntityFilter[] filters;
 	[NonSerialized] public EntityType[] targetTypes;
 	[NonSerialized] public LineOfSightMode lineOfSightMode;

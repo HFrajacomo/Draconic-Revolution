@@ -1655,8 +1655,9 @@ public class Server {
 				this.cachedChunks.Add(item.Key);
 		}
 
+		// Leaving the world counts as closing it for this player: DESPAWN entities around it are saved, not deleted
 		for(int i=0; i < this.cachedChunks.Count; i++){
-			if(this.cl.UnloadChunk(this.cachedChunks[i], id))
+			if(this.cl.UnloadChunk(this.cachedChunks[i], id, playerLeft:true))
 				this.entityHandler.UnloadChunk(this.cachedChunks[i]);
 		}
 

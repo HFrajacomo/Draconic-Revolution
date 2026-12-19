@@ -10,12 +10,17 @@ Brain made of states (type "StateMachine")
 	from the highest priority, and the first one that passes fires. Rule tables are built once, so this costs a single array lookup per event
 	See Game Details/Entity_AI.md
 */
+[AIDoc("Hierarchical state machine driven by trigger rules: each state runs one durative action and has rules (when trigger, do an action and/or go to a state)")]
 [Serializable]
 public class HierarchicalStateMachineBrain : AIBrain{
+	[AIDoc("State entered when spawned or loaded"), AIRef("STATE")]
 	public string initialState;
 
+	[AIDoc("Picks the top-level state. Left out: Triggers (states only change through the goto of rules)"), AIChild("selector"), AIOptional]
 	[NonSerialized] public StateSelector selector;
+	[AIDoc("The states. A state with a parent inherits its rules"), AIChild]
 	[NonSerialized] public StateDef[] states;
+	[AIDoc("Rules that apply in every state"), AIChild, AIOptional]
 	[NonSerialized] public TriggerRule[] anyState;
 	[NonSerialized] private int initialIndex;
 	[NonSerialized] private int ruleCount;

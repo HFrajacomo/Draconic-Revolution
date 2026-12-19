@@ -6,6 +6,8 @@ An entity definition describes a kind of server entity: its hitbox, how it moves
 
 Read [Entity_AI.md](../Game%20Details/Entity_AI.md) first: it explains the pipeline, the events and how the brain picks rules.
 
+Definitions can be written by hand or with the **AI Editor** (`DevScripts/AIEditor/run_ai_editor.bat`, see [AI_Editor.md](../Game%20Details/AI_Editor.md)): it offers every field with its description, keeps the comments, checks the file as you edit and registers new entities in *ENTITY_LIST.txt*.
+
 The Server spawns `DROP`, `PLAYER` and `MOB` entities through `EntityHandler_Server`. A `MOB` definition is complete on its own: it's synced to clients, saved with its chunk (or deleted, see `onUnload`) and spawned with the Admin Console (`Spawn <name>`). MOBs with a `spawnCategory` also spawn naturally from the spawn tables (see [add_new_spawn_table.md](add_new_spawn_table.md)), and NPCs aren't spawned yet.
 
 ## Step 1: Register the entity
@@ -152,7 +154,7 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
 `onUnload` chooses what happens when the entity's chunk leaves every player's render distance:
 
 - `SAVE` (the default): it's saved with the chunk and comes back with it.
-- `DESPAWN`: it's deleted instead, so it takes no disk space afterwards. It's still saved when the world closes, so the ones around players survive a reload. Use it for monsters that natural spawning will replace.
+- `DESPAWN`: it's deleted instead, so it takes no disk space afterwards. It's still saved when the world closes or a player leaves it, so the ones around players survive a reload. Only walking away deletes them. Use it for monsters that natural spawning will replace.
 
 ### Natural spawning (MOB only)
 
@@ -229,9 +231,10 @@ A new trigger, action, filter, body, terrain vision, selector or brain is a `[Se
 
 1. Write it in the matching folder of *Assets/Scripts/AI/* with the prefix of its kind (`TR_`, `AA_`, `EF_`, `MV_`). Public fields are read from the JSON; convert seconds to ticks in `PostDeserialize` with `EntityDefinition.SecondsToTicks`.
 2. Keep it **stateless**: it's shared by every entity of the definition. Per-entity data goes in `AbstractAI` (`bodyState`, `brainState`, `actionContext`).
-3. Add its `"type"` name to the matching `switch` of `AITypeRegistry`.
-4. Throw a `DeserializationErrorException` in `PostDeserialize` if it's used by an entity type it doesn't support.
-5. A new event needs a value in `EntityEventType` before `COUNT`.
+3. `Add<T>("Name")` it to the matching table of `AITypeRegistry` (with the keys it reads by hand, if any).
+4. Give the class and each JSON field an `[AIDoc("…")]`, and mark hand-read children `[AIChild]`, names `[AIRef]`, enum strings `[AIEnum]` and keys that may be left out `[AIOptional]` (see [AI_Editor.md](../Game%20Details/AI_Editor.md#attributes)). After the next compile, the AI Editor offers it. Unity's console warns about missing `[AIDoc]`s.
+5. Throw a `DeserializationErrorException` in `PostDeserialize` if it's used by an entity type it doesn't support, and repeat the check in `DevScripts/AIEditor/web/validate.js` so the editor shows it.
+6. A new event needs a value in `EntityEventType` before `COUNT`.
 
 ## Step 4: Test
 

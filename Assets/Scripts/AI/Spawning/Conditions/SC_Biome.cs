@@ -4,8 +4,10 @@ using System;
 Biome (type "Biome"): passes when the chunk of the spot has one of the biomes
 	biomes: codenames of BIOME_LIST (like BASE_Plains)
 */
+[AIDoc("Passes when the chunk of the spot has one of the biomes")]
 [Serializable]
 public class SC_Biome : SpawnCondition{
+	[AIDoc("Codenames of BIOME_LIST.txt"), AIRef("BIOME")]
 	public string[] biomes;
 
 	// Indexed by biome code

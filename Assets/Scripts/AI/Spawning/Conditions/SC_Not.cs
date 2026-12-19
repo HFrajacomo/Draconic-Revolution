@@ -3,8 +3,10 @@ using System;
 /*
 Not (type "Not"): passes when its condition fails
 */
+[AIDoc("Passes when its condition fails")]
 [Serializable]
 public class SC_Not : SpawnCondition{
+	[AIDoc("The condition it inverts"), AIChild("spawnCondition")]
 	[NonSerialized] public SpawnCondition condition;
 
 

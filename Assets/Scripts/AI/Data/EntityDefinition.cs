@@ -9,25 +9,40 @@ Everything that describes a kind of entity, read from Resources/Entities/<name>.
 	Durations in JSON are in seconds and are converted to ticks here, so definitions don't depend on the tick rate
 	See Game Details/Entity_AI.md and SOPs/add_new_entity.md
 */
+[AIDocument("Entities", "Entities/", "ENTITY_LIST.txt", true)]
+[AIDoc("A kind of entity (a monster, the dropped item, the player): its body, senses, brain, stats and model. One file per kind in Resources/Entities, listed in ENTITY_LIST.txt")]
 [Serializable]
 public class EntityDefinition{
+	[AIDoc("Must match the file's name and its line in ENTITY_LIST.txt")]
 	public string name;
+	[AIDoc("EntityType it's stored, saved and sent to clients as"), AIEnum("PLAYER", "MOB", "DROP")]
 	public string entityType;
+	[AIDoc("Size of the body in blocks. The position is the middle of its feet")]
 	public Vector3 hitbox;
+	[AIDoc("Tolerance around the hitbox for collisions")]
 	public float skinWidth;
+	[AIDoc("Where it sees from, relative to its position")]
 	public Vector3 eyeOffset;
+	[AIDoc("Despawns after this long. 0: never despawns by age")]
 	public float lifespanSeconds;
+	[AIDoc("How the pathfinder plans its paths. Left out: it never asks for paths"), AIOptional]
 	public PathingProfile pathing;
+	[AIDoc("How clients draw and animate it. Left out: clients don't draw it from a model"), AIOptional]
 	public ModelDescriptor model;
 	// MOBs only: the stats every MOB of the kind starts with (see MonsterSheet)
+	[AIDoc("The stats every MOB of the kind starts with (MonsterSheet). MOBs only, and they need them"), AIOptional]
 	public MonsterStats stats;
 	// SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance. See EntityUnloadBehaviour
+	[AIDoc("SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance"), AIEnum(typeof(EntityUnloadBehaviour)), AIOptional]
 	public string onUnload;
 	// MOBs only: HOSTILE, PASSIVE, AMBIENT or AQUATIC. MOBs without it never spawn naturally. See SpawnCategory
+	[AIDoc("MOBs only: the category it spawns naturally in. Left out: only spawned by commands"), AIEnum(typeof(SpawnCategory)), AIOptional]
 	public string spawnCategory;
 	// Blocks. 0: always simulated. Otherwise it stops (dormant) while no player is this close. See EntityHandler_Server.UpdateDormancy
+	[AIDoc("Stops (dormant, costs nothing) while no player is this close. 0: always simulated")]
 	public float activationRadius;
 	// Blocks. MOBs with a WalkerBody closer than this push each other apart. 0: off
+	[AIDoc("MOBs with a WalkerBody closer than this push each other apart. 0: off")]
 	public float separationRadius;
 
 	[NonSerialized] public ushort id;
@@ -37,10 +52,15 @@ public class EntityDefinition{
 	[NonSerialized] public SpawnCategory spawnCategoryType;
 	[NonSerialized] public bool hasSpawnCategory;
 	[NonSerialized] public int lifespanTicks;
+	[AIDoc("How it moves through the world. Left out: an ExternalBody (moved by someone else)"), AIChild("body"), AIOptional]
 	[NonSerialized] public EntityBody body;
+	[AIDoc("The voxels around it that it knows about. Left out: it knows none"), AIChild("terrainVision"), AIOptional]
 	[NonSerialized] public TerrainVision terrainVision;
+	[AIDoc("How it sees other entities. States turn them on by name"), AIChild, AIOptional]
 	[NonSerialized] public PerceptionProfile[] perception;
+	[AIDoc("Decides what it does from what happens to it"), AIChild("brain")]
 	[NonSerialized] public AIBrain brain;
+	[AIDoc("The ways its body can move. The pathfinder and the body both follow them"), AIChild("movement"), AIOptional]
 	[NonSerialized] public MovementCapability[] movement;
 	// Movement capabilities of each kind, null when the definition doesn't have it
 	[NonSerialized] public MV_Walk walk;

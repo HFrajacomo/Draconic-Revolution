@@ -1,8 +1,10 @@
 using System;
 
 // Fires when the durative action of the current state ends. result: ANY, SUCCESS or FAIL
+[AIDoc("The durative action of the current state ended")]
 [Serializable]
 public class TR_ActionFinished : AITrigger{
+	[AIDoc("Result it fires on: ANY, SUCCESS or FAIL"), AIEnum("ANY", "SUCCESS", "FAIL")]
 	public string result;
 
 	[NonSerialized] private int expected = -1;

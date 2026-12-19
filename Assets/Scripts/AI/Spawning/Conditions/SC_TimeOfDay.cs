@@ -4,9 +4,12 @@ using System;
 Time of day (type "TimeOfDay"): passes from "from" (included) to "to" (excluded), as "HH:MM" of the Server's clock
 	A range that ends before it starts goes past midnight ("19:00" to "05:00" is the night)
 */
+[AIDoc("Passes from from (included) to to (excluded) of the Server's clock. A range that ends before it starts goes past midnight")]
 [Serializable]
 public class SC_TimeOfDay : SpawnCondition{
+	[AIDoc("Start, included (HH:MM)")]
 	public string from;
+	[AIDoc("End, excluded (HH:MM)")]
 	public string to;
 
 	[NonSerialized] private int fromMinute;

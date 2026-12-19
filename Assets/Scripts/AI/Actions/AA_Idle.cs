@@ -1,6 +1,7 @@
 using System;
 
 // Does nothing until a rule changes the state. The entity can sleep meanwhile
+[AIDoc("Durative: does nothing until a rule changes the state")]
 [Serializable]
 public class AA_Idle : AIAction{
 	public override ActionStatus OnStart(AbstractAI ai, in EntityEvent cause){return ActionStatus.RUNNING;}

@@ -9,34 +9,58 @@ The stats of a monster (the "stats" of a MOB EntityDefinition). Every MOB of the
 	damageReductionMultiplier is 1 and hasBlood is true when absent
 	"Absent" means the key isn't in the JSON at all, so 0 can still be given on purpose
 */
+[AIDoc("The stats every MOB of the kind starts with (its MonsterSheet). Attributes and resistances are base values, like a player's")]
 [Serializable]
 public class MonsterStats{
+	[AIDoc("Base Strength attribute")]
 	public int strength;
+	[AIDoc("Base Precision attribute")]
 	public int precision;
+	[AIDoc("Base Vitality attribute. Health (20 x vitality + 20) and poise come from it unless they're given")]
 	public int vitality;
+	[AIDoc("Base Evasion attribute")]
 	public int evasion;
+	[AIDoc("Base Magic attribute")]
 	public int magic;
+	[AIDoc("Base Charisma attribute")]
 	public int charisma;
 
+	[AIDoc("Base fire resistance")]
 	public int fireResistance;
+	[AIDoc("Base cold resistance")]
 	public int coldResistance;
+	[AIDoc("Base lightning resistance")]
 	public int lightningResistance;
+	[AIDoc("Base poison resistance")]
 	public int poisonResistance;
+	[AIDoc("Base curse resistance")]
 	public int curseResistance;
+	[AIDoc("Speed attribute: walks at 2 + speed/5 blocks/s, runs at that x runMultiplier of Walk")]
 	public int speed;
 
+	[AIDoc("Maximum health. Left out: derived from vitality like a player's"), AIOptional]
 	public int health;
+	[AIDoc("Maximum poise. Left out: derived from vitality like a player's"), AIOptional]
 	public int poise;
+	[AIDoc("Maximum mana. Monsters have no skills, so it's given here (0 when absent)")]
 	public int mana;
+	[AIDoc("Maximum power (0 when absent)")]
 	public int power;
+	[AIDoc("Maximum sanity (0 when absent)")]
 	public int sanity;
+	[AIDoc("Maximum protection (0 when absent)")]
 	public int protection;
 
+	[AIDoc("Defense against physical damage")]
 	public int physicalDefense;
+	[AIDoc("Defense against magical damage")]
 	public int magicalDefense;
+	[AIDoc("Multiplier of the damage it takes. Left out: 1"), AIOptional]
 	public float damageReductionMultiplier;
 
+	[AIDoc("Bleeds when hit. Left out: true"), AIOptional]
 	public bool hasBlood;
+	[AIDoc("Never dies when true")]
 	public bool isImmortal;
 
 	// Maximums of the bars, after deriving the absent ones

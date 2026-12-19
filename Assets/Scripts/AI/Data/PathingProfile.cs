@@ -13,16 +13,26 @@ How an entity finds paths through the voxels (the "pathing" of an EntityDefiniti
 	searchRadiusHorizontal and searchRadiusVertical are the size of the terrain snapshot around the entity: paths never leave it, and goals beyond it
 	get a path to its edge. maxSearchNodes caps the work of one search. repathSeconds is the least time between two searches of the same entity
 */
+[AIDoc("How the pathfinder plans the entity's paths (Burst A* over a snapshot of the voxels around it)")]
 [Serializable]
 public class PathingProfile{
+	[AIDoc("Voxels its body takes sideways. 0 uses the hitbox, rounded up")]
 	public int agentWidth;
+	[AIDoc("Voxels its body takes upwards. 0 uses the hitbox, rounded up")]
 	public int agentHeight;
+	[AIDoc("Voxels it never walks into. Walking next to them costs more"), AIRef("VOXEL")]
 	public string[] avoidBlocks;
+	[AIDoc("Paths may wade into liquids and swim at their surface")]
 	public bool enterLiquids;
+	[AIDoc("Extra cost of each step in a liquid, on top of its slowdown")]
 	public float liquidCost;
+	[AIDoc("Blocks around it the pathfinder sees sideways")]
 	public int searchRadiusHorizontal;
+	[AIDoc("Blocks around it the pathfinder sees up and down")]
 	public int searchRadiusVertical;
+	[AIDoc("Most voxels one search may expand before it gives up with the closest path")]
 	public int maxSearchNodes;
+	[AIDoc("Least time between two searches of the same entity")]
 	public float repathSeconds;
 
 	// Voxel flags with the avoided blocks marked, made by the first search (GetFlags)

@@ -452,7 +452,12 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Post-processing of all deleted chunks from cl.chunks
     // Return true if chunk has been deleted and false if it's still in cl.chunks
-    public bool UnloadChunk(ChunkPos pos, ulong id){
+    /*
+    A client stops having a chunk. Returns whether no client has it anymore (its entities were saved and must be unloaded)
+        playerLeft: the client is leaving the world, not walking away. Its chunks are saved as when the world closes, so DESPAWN entities
+        around it are kept and are still there when it comes back. They're only deleted when a player walks away from them
+    */
+    public bool UnloadChunk(ChunkPos pos, ulong id, bool playerLeft = false){
         // If chunk is already gone
         if(!this.loadedChunks.ContainsKey(pos)){
             if(this.Contains(pos)){
@@ -471,8 +476,8 @@ public class ChunkLoader_Server : MonoBehaviour
                 this.loadedChunks.Remove(pos);
                 RemoveChunk(pos);
                 this.vfx.RemoveChunk(pos, isServer:true);
-                // Leaves every player's render distance: DESPAWN entities are deleted instead of saved
-                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:true);
+                // Leaves every player's render distance: DESPAWN entities are deleted instead of saved, unless the player left the world
+                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:!playerLeft);
                 return true;
             }
 

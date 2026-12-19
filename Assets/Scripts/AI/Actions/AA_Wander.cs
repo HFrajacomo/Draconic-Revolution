@@ -10,11 +10,16 @@ Durative: walks around at random, forever (type "Wander")
 
 	ActionContext: phase (PICK, WAIT, WALK, PAUSE), point (where the stride started), untilTick (end of the pause), counter (failed strides in a row)
 */
+[AIDoc("Durative: walks around at random, forever. Each stride is a path to a random point")]
 [Serializable]
 public class AA_Wander : AIAction{
+	[AIDoc("A stride never takes it farther than this from where it started")]
 	public float strideDistance;
+	[AIDoc("WALK or RUN (Walk speed or its runMultiplier)"), AIEnum("WALK", "RUN")]
 	public string speed;
+	[AIDoc("Shortest pause after each stride")]
 	public float pauseSeconds;
+	[AIDoc("Longest pause after each stride")]
 	public float pauseSecondsMax;
 
 	[NonSerialized] private bool run;

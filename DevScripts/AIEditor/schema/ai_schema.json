@@ -1,0 +1,2151 @@
+{
+  "fingerprint": {
+    "hash": "839b0f6288d641b469f4c6682e74ea4677ac80fd",
+    "newestTicks": 639332548519456097,
+    "count": 114
+  },
+  "version": 1,
+  "generated": "2026-12-19T05:35:41Z",
+  "documents": [
+    {
+      "title": "Entities",
+      "class": "EntityDefinition",
+      "path": "Entities/",
+      "listFile": "ENTITY_LIST.txt",
+      "appendOnly": true
+    },
+    {
+      "title": "Spawn tables",
+      "class": "SpawnTable",
+      "path": "Spawning/Tables/",
+      "listFile": "SPAWN_TABLE_LIST.txt",
+      "appendOnly": false
+    },
+    {
+      "title": "Spawning settings",
+      "class": "SpawningConfig",
+      "path": "Spawning/SPAWNING.json",
+      "listFile": null,
+      "appendOnly": false
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "body",
+      "label": "body",
+      "base": "EntityBody",
+      "doc": "",
+      "types": [
+        {
+          "name": "ProjectileBody",
+          "class": "ProjectileBody"
+        },
+        {
+          "name": "ExternalBody",
+          "class": "ExternalBody"
+        },
+        {
+          "name": "WalkerBody",
+          "class": "WalkerBody"
+        }
+      ]
+    },
+    {
+      "kind": "terrainVision",
+      "label": "terrainVision",
+      "base": "TerrainVision",
+      "doc": "",
+      "types": [
+        {
+          "name": "Point",
+          "class": "PointTerrainVision"
+        },
+        {
+          "name": "Box",
+          "class": "BoxTerrainVision"
+        }
+      ]
+    },
+    {
+      "kind": "filter",
+      "label": "filter",
+      "base": "EntityFilter",
+      "doc": "",
+      "types": [
+        {
+          "name": "MergeableStack",
+          "class": "EF_MergeableStack"
+        },
+        {
+          "name": "PickupableDrop",
+          "class": "EF_PickupableDrop"
+        }
+      ]
+    },
+    {
+      "kind": "trigger",
+      "label": "trigger",
+      "base": "AITrigger",
+      "doc": "",
+      "types": [
+        {
+          "name": "SeesEntity",
+          "class": "TR_SeesEntity"
+        },
+        {
+          "name": "Age",
+          "class": "TR_Age"
+        },
+        {
+          "name": "BodyLanded",
+          "class": "TR_BodyLanded"
+        },
+        {
+          "name": "BodyAirborne",
+          "class": "TR_BodyAirborne"
+        },
+        {
+          "name": "PickedUp",
+          "class": "TR_PickedUp"
+        },
+        {
+          "name": "ActionFinished",
+          "class": "TR_ActionFinished"
+        },
+        {
+          "name": "TargetLost",
+          "class": "TR_TargetLost"
+        }
+      ]
+    },
+    {
+      "kind": "action",
+      "label": "action",
+      "base": "AIAction",
+      "doc": "",
+      "types": [
+        {
+          "name": "Despawn",
+          "class": "AA_Despawn",
+          "durative": false
+        },
+        {
+          "name": "Idle",
+          "class": "AA_Idle",
+          "durative": true
+        },
+        {
+          "name": "MergeStack",
+          "class": "AA_MergeStack",
+          "durative": false
+        },
+        {
+          "name": "PickupItem",
+          "class": "AA_PickupItem",
+          "durative": false
+        },
+        {
+          "name": "ClearOwner",
+          "class": "AA_ClearOwner",
+          "durative": false
+        },
+        {
+          "name": "PickupFlight",
+          "class": "AA_PickupFlight",
+          "durative": true
+        },
+        {
+          "name": "SetTarget",
+          "class": "AA_SetTarget",
+          "durative": false
+        },
+        {
+          "name": "ClearTarget",
+          "class": "AA_ClearTarget",
+          "durative": false
+        },
+        {
+          "name": "Wander",
+          "class": "AA_Wander",
+          "durative": true
+        },
+        {
+          "name": "GoToEntity",
+          "class": "AA_GoToEntity",
+          "durative": true
+        }
+      ]
+    },
+    {
+      "kind": "movement",
+      "label": "movement",
+      "base": "MovementCapability",
+      "doc": "",
+      "types": [
+        {
+          "name": "Walk",
+          "class": "MV_Walk"
+        },
+        {
+          "name": "Jump",
+          "class": "MV_Jump"
+        },
+        {
+          "name": "Fall",
+          "class": "MV_Fall"
+        }
+      ]
+    },
+    {
+      "kind": "selector",
+      "label": "selector",
+      "base": "StateSelector",
+      "doc": "",
+      "types": [
+        {
+          "name": "Triggers",
+          "class": "TriggerSelector"
+        }
+      ]
+    },
+    {
+      "kind": "spawnCondition",
+      "label": "spawn condition",
+      "base": "SpawnCondition",
+      "doc": "",
+      "types": [
+        {
+          "name": "Biome",
+          "class": "SC_Biome"
+        },
+        {
+          "name": "Height",
+          "class": "SC_Height"
+        },
+        {
+          "name": "Light",
+          "class": "SC_Light"
+        },
+        {
+          "name": "TimeOfDay",
+          "class": "SC_TimeOfDay"
+        },
+        {
+          "name": "GroundBlock",
+          "class": "SC_GroundBlock"
+        },
+        {
+          "name": "Any",
+          "class": "SC_Any"
+        },
+        {
+          "name": "Not",
+          "class": "SC_Not"
+        }
+      ]
+    },
+    {
+      "kind": "brain",
+      "label": "brain",
+      "base": "AIBrain",
+      "doc": "",
+      "types": [
+        {
+          "name": "StateMachine",
+          "class": "HierarchicalStateMachineBrain"
+        }
+      ]
+    }
+  ],
+  "classes": {
+    "EntityDefinition": {
+      "doc": "A kind of entity (a monster, the dropped item, the player): its body, senses, brain, stats and model. One file per kind in Resources/Entities, listed in ENTITY_LIST.txt",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Must match the file's name and its line in ENTITY_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "entityType",
+          "doc": "EntityType it's stored, saved and sent to clients as",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "PLAYER",
+            "MOB",
+            "DROP"
+          ],
+          "default": ""
+        },
+        {
+          "key": "hitbox",
+          "doc": "Size of the body in blocks. The position is the middle of its feet",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "skinWidth",
+          "doc": "Tolerance around the hitbox for collisions",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "eyeOffset",
+          "doc": "Where it sees from, relative to its position",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "lifespanSeconds",
+          "doc": "Despawns after this long. 0: never despawns by age",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "pathing",
+          "doc": "How the pathfinder plans its paths. Left out: it never asks for paths",
+          "optional": true,
+          "array": false,
+          "type": "object",
+          "of": "PathingProfile"
+        },
+        {
+          "key": "model",
+          "doc": "How clients draw and animate it. Left out: clients don't draw it from a model",
+          "optional": true,
+          "array": false,
+          "type": "object",
+          "of": "ModelDescriptor"
+        },
+        {
+          "key": "stats",
+          "doc": "The stats every MOB of the kind starts with (MonsterSheet). MOBs only, and they need them",
+          "optional": true,
+          "array": false,
+          "type": "object",
+          "of": "MonsterStats"
+        },
+        {
+          "key": "onUnload",
+          "doc": "SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "SAVE",
+            "DESPAWN"
+          ],
+          "default": ""
+        },
+        {
+          "key": "spawnCategory",
+          "doc": "MOBs only: the category it spawns naturally in. Left out: only spawned by commands",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "PASSIVE",
+            "AMBIENT",
+            "AQUATIC"
+          ],
+          "default": ""
+        },
+        {
+          "key": "activationRadius",
+          "doc": "Stops (dormant, costs nothing) while no player is this close. 0: always simulated",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "separationRadius",
+          "doc": "MOBs with a WalkerBody closer than this push each other apart. 0: off",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "body",
+          "doc": "How it moves through the world. Left out: an ExternalBody (moved by someone else)",
+          "optional": true,
+          "array": false,
+          "type": "child",
+          "of": "body"
+        },
+        {
+          "key": "terrainVision",
+          "doc": "The voxels around it that it knows about. Left out: it knows none",
+          "optional": true,
+          "array": false,
+          "type": "child",
+          "of": "terrainVision"
+        },
+        {
+          "key": "perception",
+          "doc": "How it sees other entities. States turn them on by name",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "PerceptionProfile"
+        },
+        {
+          "key": "brain",
+          "doc": "Decides what it does from what happens to it",
+          "optional": false,
+          "array": false,
+          "type": "child",
+          "of": "brain"
+        },
+        {
+          "key": "movement",
+          "doc": "The ways its body can move. The pathfinder and the body both follow them",
+          "optional": true,
+          "array": true,
+          "type": "child",
+          "of": "movement"
+        }
+      ]
+    },
+    "SpawnTable": {
+      "doc": "What spawns naturally in the regions that take this table. One file per table in Resources/Spawning/Tables, listed in SPAWN_TABLE_LIST.txt",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Must match the file's name and its line in SPAWN_TABLE_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "category",
+          "doc": "Category of the table. Every entity in the rules must have this spawnCategory",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "PASSIVE",
+            "AMBIENT",
+            "AQUATIC"
+          ],
+          "default": ""
+        },
+        {
+          "key": "layer",
+          "doc": "The layer whose regions can take this table",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "CORE",
+            "HELL",
+            "UNDERGROUND",
+            "SURFACE"
+          ],
+          "default": ""
+        },
+        {
+          "key": "noise",
+          "doc": "Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "SpawnNoiseBox"
+        },
+        {
+          "key": "rules",
+          "doc": "What can spawn, picked by weight on each attempt",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "SpawnRule"
+        }
+      ]
+    },
+    "SpawningConfig": {
+      "doc": "Natural spawning settings (Resources/Spawning/SPAWNING.json): cells, regions, rates and the categories",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "cellChunks",
+          "doc": "Size of a spawn cell, in chunks per side. Caps are counted per cell",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "regionChunks",
+          "doc": "Size of a region, in chunks per side. Must be a multiple of cellChunks",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "blendBlocks",
+          "doc": "Near a region border (closer than this), up to 50% of attempts use the tables of the region across it",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "maxAttemptsPerTick",
+          "doc": "Most spawn attempts the Server runs in one tick, over every category",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "minPlayerDistance",
+          "doc": "Blocks. Nothing spawns closer than this to a player",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "groupRadius",
+          "doc": "Blocks. The rest of a group spawns this close to its first MOB",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "playerRadiusCells",
+          "doc": "Cells. Only cells this many cells from a player's cell spawn",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "categories",
+          "doc": "Every category that can spawn",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "SpawnCategoryDef"
+        }
+      ]
+    },
+    "ProjectileBody": {
+      "doc": "A small thrown object: falls, hits walls, rests on the ground and floats on liquids",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "gravity",
+          "doc": "Downward acceleration in blocks/s²",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxFallSpeed",
+          "doc": "Fastest it can fall, in blocks/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "buoyancy",
+          "doc": "Upward acceleration while inside a liquid column, in blocks/s²",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxRiseSpeed",
+          "doc": "Fastest it can rise in a liquid, in blocks/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "liquidSpeedKeptPerSecond",
+          "doc": "Fraction of its sideways speed kept after one second in a liquid (drag)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "launchVectorRate",
+          "doc": "Launch vectors are in blocks per tick of this rate",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "restHeight",
+          "doc": "Height above the voxel center it rests at",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "wallPushback",
+          "doc": "How far it's pushed back out of a wall it flew into, from the wall voxel center",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "floatHeight",
+          "doc": "Height above the liquid voxel center it floats at",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "ExternalBody": {
+      "doc": "Position and rotation are set from outside (the client's position messages). No physics",
+      "polymorphic": true,
+      "fields": []
+    },
+    "WalkerBody": {
+      "doc": "Walks on the ground with the movement capabilities of its definition, colliding like players do",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "gravity",
+          "doc": "Downward acceleration in blocks/s²",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxFallSpeed",
+          "doc": "Fastest it can fall, in blocks/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "buoyancy",
+          "doc": "Upward acceleration while its middle is in a liquid, in blocks/s²",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxRiseSpeed",
+          "doc": "Fastest it rises in a liquid, in blocks/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "acceleration",
+          "doc": "Momentum gained per second while walking (1 = full speed). Ice and leaves multiply it",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "drag",
+          "doc": "Momentum lost per second with no intent or turning back",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "stopMomentum",
+          "doc": "With no intent it stops dead at or below this share of full speed (0 to 1)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "PointTerrainVision": {
+      "doc": "Only reads the voxel it's in, the one above and the one below",
+      "polymorphic": true,
+      "fields": []
+    },
+    "BoxTerrainVision": {
+      "doc": "Knows the voxels in a box around it. Walking bodies decide jumps and edges with it",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "radiusHorizontal",
+          "doc": "Blocks to each side. Must reach past the hitbox",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "radiusVertical",
+          "doc": "Blocks up and down. Must cover the height plus the Jump height, and the Fall maxHeight",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "EF_MergeableStack": {
+      "doc": "Only resting stacks of the same item that aren't full nor being picked up",
+      "polymorphic": true,
+      "fields": []
+    },
+    "EF_PickupableDrop": {
+      "doc": "Items no one is taking, except the ones this player just dropped",
+      "polymorphic": true,
+      "fields": []
+    },
+    "TR_SeesEntity": {
+      "doc": "A perception reported an entity (that passed its filters)",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "perception",
+          "doc": "Perception that must have seen it",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "PERCEPTION",
+          "default": ""
+        }
+      ]
+    },
+    "TR_Age": {
+      "doc": "Fires once when the entity reaches an age",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "seconds",
+          "doc": "Age it fires at",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "TR_BodyLanded": {
+      "doc": "The body came to rest on the ground or on a liquid surface",
+      "polymorphic": true,
+      "fields": []
+    },
+    "TR_BodyAirborne": {
+      "doc": "The body left the ground (the voxel under it was removed)",
+      "polymorphic": true,
+      "fields": []
+    },
+    "TR_PickedUp": {
+      "doc": "A player took the whole stack",
+      "polymorphic": true,
+      "fields": []
+    },
+    "TR_ActionFinished": {
+      "doc": "The durative action of the current state ended",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "result",
+          "doc": "Result it fires on: ANY, SUCCESS or FAIL",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "ANY",
+            "SUCCESS",
+            "FAIL"
+          ],
+          "default": ""
+        }
+      ]
+    },
+    "TR_TargetLost": {
+      "doc": "The brain's target left, died or wasn't seen for the perception's memorySeconds",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_Despawn": {
+      "doc": "Instant: removes the entity from the world",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_Idle": {
+      "doc": "Durative: does nothing until a rule changes the state",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_MergeStack": {
+      "doc": "Instant: moves this dropped item's stack into the one that was seen, despawning if emptied",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_PickupItem": {
+      "doc": "Instant: a player takes the dropped item it saw into its inventory, as much as fits",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_ClearOwner": {
+      "doc": "Instant: the player who dropped the item can pick it up from now on",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_PickupFlight": {
+      "doc": "Durative: flies to whoever picked this entity up and despawns when it arrives",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "seconds",
+          "doc": "Duration of the flight",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "AA_SetTarget": {
+      "doc": "Instant: remembers the entity that was seen as the brain's target",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_ClearTarget": {
+      "doc": "Instant: forgets the brain's target",
+      "polymorphic": true,
+      "fields": []
+    },
+    "AA_Wander": {
+      "doc": "Durative: walks around at random, forever. Each stride is a path to a random point",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "strideDistance",
+          "doc": "A stride never takes it farther than this from where it started",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "speed",
+          "doc": "WALK or RUN (Walk speed or its runMultiplier)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "WALK",
+            "RUN"
+          ],
+          "default": ""
+        },
+        {
+          "key": "pauseSeconds",
+          "doc": "Shortest pause after each stride",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "pauseSecondsMax",
+          "doc": "Longest pause after each stride",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "AA_GoToEntity": {
+      "doc": "Durative: follows the brain's target and holds at stopDistance, facing it. Fails when it's gone or unreachable",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "speed",
+          "doc": "WALK or RUN (Walk speed or its runMultiplier)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "WALK",
+            "RUN"
+          ],
+          "default": ""
+        },
+        {
+          "key": "stopDistance",
+          "doc": "Holds this far from the target, facing it",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "giveUpSeconds",
+          "doc": "Gives up when it didn't get closer for this long (unreachable)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "MV_Walk": {
+      "doc": "Walks on flat ground, never cutting corners. Walking speed comes from the stats' speed",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "runMultiplier",
+          "doc": "Running speed = walking speed x this",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "turnSpeedDegrees",
+          "doc": "How fast it turns, in degrees/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "MV_Jump": {
+      "doc": "Jumps up ledges when the path climbs or a low wall is in the way",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "height",
+          "doc": "Tallest ledge it climbs, in blocks",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "jumpSpeed",
+          "doc": "Upward speed of the jump in blocks/s. 0 calculates the speed that clears the height",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "MV_Fall": {
+      "doc": "Drops down into holes. It never walks off deeper edges",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "maxHeight",
+          "doc": "Deepest drop it accepts, in blocks",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "TriggerSelector": {
+      "doc": "States only change through the goto of rules",
+      "polymorphic": true,
+      "fields": []
+    },
+    "SC_Biome": {
+      "doc": "Passes when the chunk of the spot has one of the biomes",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "biomes",
+          "doc": "Codenames of BIOME_LIST.txt",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "ref": "BIOME",
+          "default": []
+        }
+      ]
+    },
+    "SC_Height": {
+      "doc": "Passes when the feet are between min and max (both included), counted inside the layer (0 to 255)",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "min",
+          "doc": "Lowest height, inside the layer",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "max",
+          "doc": "Highest height, inside the layer",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "SC_Light": {
+      "doc": "Passes when the light at the feet is inside the ranges (0 to 15, both ends included). An estimate that ignores walls",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "naturalMin",
+          "doc": "Least light from the sky. Left out: 0",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "naturalMax",
+          "doc": "Most light from the sky. Left out: 15",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "extraMin",
+          "doc": "Least light from light blocks. Left out: 0",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "extraMax",
+          "doc": "Most light from light blocks. Left out: 15",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "SC_TimeOfDay": {
+      "doc": "Passes from from (included) to to (excluded) of the Server's clock. A range that ends before it starts goes past midnight",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "from",
+          "doc": "Start, included (HH:MM)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "to",
+          "doc": "End, excluded (HH:MM)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        }
+      ]
+    },
+    "SC_GroundBlock": {
+      "doc": "Passes when the voxel under the feet is one of blocks. Only GROUND and SURFACE placements stand on something",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "blocks",
+          "doc": "Codenames of blocks or objects",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "ref": "VOXEL",
+          "default": []
+        }
+      ]
+    },
+    "SC_Any": {
+      "doc": "Passes when at least one of its conditions passes",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "conditions",
+          "doc": "Conditions, tested cheapest first",
+          "optional": false,
+          "array": true,
+          "type": "child",
+          "of": "spawnCondition"
+        }
+      ]
+    },
+    "SC_Not": {
+      "doc": "Passes when its condition fails",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "condition",
+          "doc": "The condition it inverts",
+          "optional": false,
+          "array": false,
+          "type": "child",
+          "of": "spawnCondition"
+        }
+      ]
+    },
+    "HierarchicalStateMachineBrain": {
+      "doc": "Hierarchical state machine driven by trigger rules: each state runs one durative action and has rules (when trigger, do an action and/or go to a state)",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "initialState",
+          "doc": "State entered when spawned or loaded",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "STATE",
+          "default": ""
+        },
+        {
+          "key": "selector",
+          "doc": "Picks the top-level state. Left out: Triggers (states only change through the goto of rules)",
+          "optional": true,
+          "array": false,
+          "type": "child",
+          "of": "selector"
+        },
+        {
+          "key": "states",
+          "doc": "The states. A state with a parent inherits its rules",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "StateDef"
+        },
+        {
+          "key": "anyState",
+          "doc": "Rules that apply in every state",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "TriggerRule"
+        }
+      ]
+    },
+    "PathingProfile": {
+      "doc": "How the pathfinder plans the entity's paths (Burst A* over a snapshot of the voxels around it)",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "agentWidth",
+          "doc": "Voxels its body takes sideways. 0 uses the hitbox, rounded up",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "agentHeight",
+          "doc": "Voxels its body takes upwards. 0 uses the hitbox, rounded up",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "avoidBlocks",
+          "doc": "Voxels it never walks into. Walking next to them costs more",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "ref": "VOXEL",
+          "default": []
+        },
+        {
+          "key": "enterLiquids",
+          "doc": "Paths may wade into liquids and swim at their surface",
+          "optional": false,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "liquidCost",
+          "doc": "Extra cost of each step in a liquid, on top of its slowdown",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "searchRadiusHorizontal",
+          "doc": "Blocks around it the pathfinder sees sideways",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "searchRadiusVertical",
+          "doc": "Blocks around it the pathfinder sees up and down",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "maxSearchNodes",
+          "doc": "Most voxels one search may expand before it gives up with the closest path",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "repathSeconds",
+          "doc": "Least time between two searches of the same entity",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "ModelDescriptor": {
+      "doc": "How clients draw and animate the entity: its model, mask colors, face strip and animation stances",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "modelPath",
+          "doc": "FBX under Resources",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "scale",
+          "doc": "Transform scale of the model",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "material",
+          "doc": "Template material under Resources. Every entity of the kind shares one copy of it",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "maskTexture",
+          "doc": "128x128 RGB mask under Resources: R skin, G primary, B secondary",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "skinColor",
+          "doc": "Color of the mask's red channel (skin), as #RRGGBB",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "color": true,
+          "default": ""
+        },
+        {
+          "key": "primaryColor",
+          "doc": "Color of the mask's green channel (clothes), as #RRGGBB",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "color": true,
+          "default": ""
+        },
+        {
+          "key": "secondaryColor",
+          "doc": "Color of the mask's blue channel (belts, details), as #RRGGBB",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "color": true,
+          "default": ""
+        },
+        {
+          "key": "eyeColor",
+          "doc": "Color of the face's blue pixels (eyes), as #RRGGBB",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "color": true,
+          "default": ""
+        },
+        {
+          "key": "hairColor",
+          "doc": "Color of the face's red = blue pixels (eyebrows), as #RRGGBB",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "color": true,
+          "default": ""
+        },
+        {
+          "key": "faceTexture",
+          "doc": "Strip of 32x32 face frames under Resources, side by side. Empty: no face",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "RESOURCE",
+          "default": ""
+        },
+        {
+          "key": "faceRect",
+          "doc": "Square of the mask the face is UV'd into, in pixels from its top left",
+          "optional": false,
+          "array": false,
+          "type": "object",
+          "of": "FaceRectDef"
+        },
+        {
+          "key": "expressions",
+          "doc": "Named faces: frame of the strip, and the frame shown while blinking",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "ExpressionDef"
+        },
+        {
+          "key": "defaultExpression",
+          "doc": "Face of states without an expression",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "EXPRESSION",
+          "default": ""
+        },
+        {
+          "key": "blinkSeconds",
+          "doc": "Least time between blinks",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "blinkRandomSeconds",
+          "doc": "Up to this much more, at random, so entities don't blink together",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "blinkDurationSeconds",
+          "doc": "How long the eyes stay shut",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "animatorController",
+          "doc": "Animation set of Resources/Animations (Build Controllers). Empty: not animated",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATION_SET",
+          "default": ""
+        },
+        {
+          "key": "stances",
+          "doc": "Animator states played while idle, moving and in the air",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "StanceDef"
+        },
+        {
+          "key": "defaultStance",
+          "doc": "Stance of states without an animation",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "STANCE",
+          "default": ""
+        },
+        {
+          "key": "fadeSeconds",
+          "doc": "Crossfade time between animator states",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "MonsterStats": {
+      "doc": "The stats every MOB of the kind starts with (its MonsterSheet). Attributes and resistances are base values, like a player's",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "strength",
+          "doc": "Base Strength attribute",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "precision",
+          "doc": "Base Precision attribute",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "vitality",
+          "doc": "Base Vitality attribute. Health (20 x vitality + 20) and poise come from it unless they're given",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "evasion",
+          "doc": "Base Evasion attribute",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "magic",
+          "doc": "Base Magic attribute",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "charisma",
+          "doc": "Base Charisma attribute",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "fireResistance",
+          "doc": "Base fire resistance",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "coldResistance",
+          "doc": "Base cold resistance",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "lightningResistance",
+          "doc": "Base lightning resistance",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "poisonResistance",
+          "doc": "Base poison resistance",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "curseResistance",
+          "doc": "Base curse resistance",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "speed",
+          "doc": "Speed attribute: walks at 2 + speed/5 blocks/s, runs at that x runMultiplier of Walk",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "health",
+          "doc": "Maximum health. Left out: derived from vitality like a player's",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "poise",
+          "doc": "Maximum poise. Left out: derived from vitality like a player's",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "mana",
+          "doc": "Maximum mana. Monsters have no skills, so it's given here (0 when absent)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "power",
+          "doc": "Maximum power (0 when absent)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "sanity",
+          "doc": "Maximum sanity (0 when absent)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "protection",
+          "doc": "Maximum protection (0 when absent)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "physicalDefense",
+          "doc": "Defense against physical damage",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "magicalDefense",
+          "doc": "Defense against magical damage",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "damageReductionMultiplier",
+          "doc": "Multiplier of the damage it takes. Left out: 1",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "hasBlood",
+          "doc": "Bleeds when hit. Left out: true",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "isImmortal",
+          "doc": "Never dies when true",
+          "optional": false,
+          "array": false,
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    "PerceptionProfile": {
+      "doc": "A way the entity sees other entities. States turn it on by name, and it reports what it sees as SEES_ENTITY events",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Name states use to turn this perception on",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "range",
+          "doc": "Distance in blocks from the eyes it sees entities at",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "fovHorizontal",
+          "doc": "View angle in degrees, around where it faces. 0 sees all around",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "fovVertical",
+          "doc": "Vertical view angle in degrees. 0 sees all around",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "lineOfSight",
+          "doc": "NONE sees through every block. RAY needs a voxel ray from its eyes to the target",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "NONE",
+            "RAY"
+          ],
+          "default": ""
+        },
+        {
+          "key": "targets",
+          "doc": "EntityTypes it looks for",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "values": [
+            "PLAYER",
+            "MOB",
+            "DROP"
+          ],
+          "default": []
+        },
+        {
+          "key": "scanIntervalSeconds",
+          "doc": "Time between scans. 0 scans every tick",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "blockedBy",
+          "doc": "Voxels that block the ray: COLLIDERS (what players collide with), OPAQUE or ANY",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "COLLIDERS",
+            "OPAQUE",
+            "ANY"
+          ],
+          "default": ""
+        },
+        {
+          "key": "seeThrough",
+          "doc": "Voxels taken out of blockedBy (like glass)",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "ref": "VOXEL",
+          "default": []
+        },
+        {
+          "key": "alsoBlockedBy",
+          "doc": "Voxels added to blockedBy",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "ref": "VOXEL",
+          "default": []
+        },
+        {
+          "key": "liquidsBlock",
+          "doc": "Whether liquids block the ray too",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "nearestOnly",
+          "doc": "Only reports the nearest entity it sees",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "tracksTarget",
+          "doc": "Keeps track of the brain's target while it sees it, and reports TargetLost when it's gone",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "memorySeconds",
+          "doc": "Forgets the target after not seeing it for this long (TargetLost)",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "filters",
+          "doc": "Extra tests an entity must pass to be reported",
+          "optional": true,
+          "array": true,
+          "type": "child",
+          "of": "filter"
+        }
+      ]
+    },
+    "SpawnNoiseBox": {
+      "doc": "A box in the two noises of a spawn category, as [min, max] pairs from 0 to 1",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "danger",
+          "doc": "[min, max] of the danger noise (1 is included)",
+          "optional": false,
+          "array": true,
+          "type": "float",
+          "default": []
+        },
+        {
+          "key": "wildness",
+          "doc": "[min, max] of the wildness noise",
+          "optional": false,
+          "array": true,
+          "type": "float",
+          "default": []
+        },
+        {
+          "key": "priority",
+          "doc": "When several boxes hold a region's values, the highest priority wins",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "SpawnRule": {
+      "doc": "Something a spawn table can spawn, with how many, where and under which conditions",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "entity",
+          "doc": "Name of a MOB in ENTITY_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "MOB",
+          "default": ""
+        },
+        {
+          "key": "weight",
+          "doc": "Chance of this rule against the other rules of the table",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "groupMin",
+          "doc": "Fewest MOBs spawned together",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "groupMax",
+          "doc": "Most MOBs spawned together (fewer if a cap is reached)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "placement",
+          "doc": "GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "GROUND",
+            "AIR",
+            "LIQUID",
+            "SURFACE"
+          ],
+          "default": ""
+        },
+        {
+          "key": "capPerCell",
+          "doc": "Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "conditions",
+          "doc": "All of them must pass. Tested cheapest first",
+          "optional": true,
+          "array": true,
+          "type": "child",
+          "of": "spawnCondition"
+        }
+      ]
+    },
+    "SpawnCategoryDef": {
+      "doc": "Settings of one spawn category",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "The category",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "PASSIVE",
+            "AMBIENT",
+            "AQUATIC"
+          ],
+          "default": ""
+        },
+        {
+          "key": "capPerCell",
+          "doc": "Most MOBs of the category in a cell (natural or not). Attempts stop at the cap",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "attemptsPerCellPerMinute",
+          "doc": "Spawn attempts per active cell per minute. Failed attempts are lost, so this is the most",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "noiseScale",
+          "doc": "Regions per noise unit: bigger makes larger areas with the same table",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "StateDef": {
+      "doc": "A state of the state machine. Only leaf states are ever current: a parent gives its rules to its children",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Name of the state, used by gotos",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "parent",
+          "doc": "State whose rules this one inherits",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "STATE",
+          "default": ""
+        },
+        {
+          "key": "initialChild",
+          "doc": "Child entered when a goto names this state",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "STATE",
+          "default": ""
+        },
+        {
+          "key": "perception",
+          "doc": "Perceptions that scan while in this state",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "ref": "PERCEPTION",
+          "default": []
+        },
+        {
+          "key": "disableBody",
+          "doc": "Stops the body (no physics) while in this state",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "animation",
+          "doc": "Stance shown by clients (model.stances). Empty: the parent's",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "STANCE",
+          "default": ""
+        },
+        {
+          "key": "expression",
+          "doc": "Face shown by clients (model.expressions). Empty: the parent's",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "EXPRESSION",
+          "default": ""
+        },
+        {
+          "key": "action",
+          "doc": "Durative action run while in this state",
+          "optional": true,
+          "array": false,
+          "type": "child",
+          "of": "action"
+        },
+        {
+          "key": "rules",
+          "doc": "When trigger, do an instant action and/or go to a state",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "TriggerRule"
+        }
+      ]
+    },
+    "TriggerRule": {
+      "doc": "When trigger, do an instant action and/or go to a state",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "goto",
+          "doc": "State to go to. Left out: stays in the current state",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "STATE",
+          "default": ""
+        },
+        {
+          "key": "priority",
+          "doc": "Rules with higher priority are tested first",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "cooldownSeconds",
+          "doc": "Keeps the rule from firing again for this long (per entity)",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "trigger",
+          "doc": "What makes the rule fire",
+          "optional": false,
+          "array": false,
+          "type": "child",
+          "of": "trigger"
+        },
+        {
+          "key": "action",
+          "doc": "Instant action done when it fires",
+          "optional": true,
+          "array": false,
+          "type": "child",
+          "of": "action"
+        }
+      ]
+    },
+    "FaceRectDef": {
+      "doc": "Square of the mask a face is UV'd into, in pixels from the mask's top left corner",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "x",
+          "doc": "Left of the square, in pixels",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "y",
+          "doc": "Top of the square, in pixels",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "size",
+          "doc": "Side of the square, in pixels",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "ExpressionDef": {
+      "doc": "A named face: a frame of the face strip, and the frame shown while blinking",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Name states use to show this face",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "frame",
+          "doc": "Frame of the face strip",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "blinkFrame",
+          "doc": "Frame shown while blinking. -1: never blinks",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": -1
+        }
+      ]
+    },
+    "StanceDef": {
+      "doc": "Animator states played in a stance, and the speed its move clip shows at 1x",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Name states use to show this stance",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "idle",
+          "doc": "Animator state played while standing still",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "move",
+          "doc": "Animator state played while moving",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "air",
+          "doc": "Animator state played in the air. Empty: keeps the grounded one",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "moveAnimationSpeed",
+          "doc": "Blocks/s the move clip shows at 1x, so it's played faster or slower to match the speed",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    }
+  }
+}

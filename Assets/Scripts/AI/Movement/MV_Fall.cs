@@ -7,8 +7,10 @@ Drops down into holes (type "Fall")
 	Body: walks off edges and falls with its gravity. It never walks off an edge deeper than maxHeight, even when it isn't following a path
 	Entities whose pathing enters liquids also drop into them this way (a liquid within maxHeight counts as ground)
 */
+[AIDoc("Drops down into holes. It never walks off deeper edges")]
 [Serializable]
 public class MV_Fall : MovementCapability{
+	[AIDoc("Deepest drop it accepts, in blocks")]
 	public int maxHeight;
 
 	public override void PostDeserialize(EntityDefinition definition){

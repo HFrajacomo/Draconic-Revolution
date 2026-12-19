@@ -9,9 +9,12 @@ Jumps up ledges (type "Jump")
 	Body: jumps when the next waypoint is higher, or when a wall no taller than height is in its way and there is room on top of it
 	Voxels that change gravity (leaves) change the jump speed with it (GetJumpSpeedPerTick), so a jump always clears the same height
 */
+[AIDoc("Jumps up ledges when the path climbs or a low wall is in the way")]
 [Serializable]
 public class MV_Jump : MovementCapability{
+	[AIDoc("Tallest ledge it climbs, in blocks")]
 	public int height;
+	[AIDoc("Upward speed of the jump in blocks/s. 0 calculates the speed that clears the height")]
 	public float jumpSpeed;
 
 	// Extra height cleared above the ledge, so the body's bottom gets over its edge before it starts falling

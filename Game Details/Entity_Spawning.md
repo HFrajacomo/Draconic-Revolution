@@ -7,7 +7,7 @@ All tuning is in JSON:
 - `Assets/Resources/Spawning/Tables/*.json`: spawn tables, registered in `SPAWN_TABLE_LIST.txt`.
 - The `spawnCategory` of each MOB definition.
 
-To add a table, follow [SOPs/add_new_spawn_table.md](../SOPs/add_new_spawn_table.md).
+To add a table, follow [SOPs/add_new_spawn_table.md](../SOPs/add_new_spawn_table.md). Tables and `SPAWNING.json` can be edited in the browser with the AI Editor ([AI_Editor.md](AI_Editor.md)).
 
 ## Concepts
 

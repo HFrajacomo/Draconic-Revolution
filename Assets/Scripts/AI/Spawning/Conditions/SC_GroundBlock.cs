@@ -5,8 +5,10 @@ using System.Collections.Generic;
 Ground block (type "GroundBlock"): passes when the voxel under the feet is one of blocks (codenames of blocks or objects)
 	Only GROUND and SURFACE placements stand on something: AIR and LIQUID spots never pass
 */
+[AIDoc("Passes when the voxel under the feet is one of blocks. Only GROUND and SURFACE placements stand on something")]
 [Serializable]
 public class SC_GroundBlock : SpawnCondition{
+	[AIDoc("Codenames of blocks or objects"), AIRef("VOXEL")]
 	public string[] blocks;
 
 	[NonSerialized] private HashSet<ushort> codes;

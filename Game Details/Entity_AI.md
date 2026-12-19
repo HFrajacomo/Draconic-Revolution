@@ -2,7 +2,7 @@
 
 Every server entity (players, dropped items, monsters and, later, NPCs) runs through one data-driven pipeline. An entity kind is described by a commented JSON **definition** in `Assets/Resources/Entities/`. Its behaviour comes from shared C# components that the definition picks by name. The simulation is server only: clients receive positions and states through the usual entity messages (see [Networking.md](Networking.md)).
 
-To add an entity kind, follow [SOPs/add_new_entity.md](../SOPs/add_new_entity.md). MOBs appear in the world naturally through spawn tables: see [Entity_Spawning.md](Entity_Spawning.md).
+To add an entity kind, follow [SOPs/add_new_entity.md](../SOPs/add_new_entity.md). MOBs appear in the world naturally through spawn tables: see [Entity_Spawning.md](Entity_Spawning.md). Definitions and spawn tables can be edited in the browser with the AI Editor: see [AI_Editor.md](AI_Editor.md).
 
 ## Overview
 
@@ -45,7 +45,7 @@ AbstractAI.Tick():
 | [EntityDefinition](../Assets/Scripts/AI/Data/EntityDefinition.cs) | A loaded JSON definition, shared by every entity of the kind and never changed after loading |
 | [EntityLoader](../Assets/Scripts/Loading/EntityLoader.cs) | Loads `ENTITY_LIST` and every definition. Runs last in `GameLoader` |
 | [PolymorphicJson](../Assets/Scripts/Loading/Helper/PolymorphicJson.cs) | Finds top-level values and array elements in JSON text, and warns about unknown keys |
-| [AITypeRegistry](../Assets/Scripts/Loading/Helper/AITypeRegistry.cs) | Creates every polymorphic component from its `"type"` with an explicit `switch` (no reflection, IL2CPP safe) |
+| [AITypeRegistry](../Assets/Scripts/Loading/Helper/AITypeRegistry.cs) | Creates every polymorphic component from its `"type"`, through one [AITypeTable](../Assets/Scripts/Loading/Helper/AITypeTable.cs) per kind (`Add<T>("Name")`, no reflection at runtime, IL2CPP safe). `KINDS` lists the tables for the AI Editor's schema |
 
 Components (all stateless and shared: per-entity data lives in the `AbstractAI`):
 
@@ -272,7 +272,7 @@ A monster is a `MOB` definition, run by a generic `MobAI` (see `Goblin.json`). B
 
 **Unloading.** Every definition (but players, saved in their own files) has `onUnload`:
 - `SAVE` (the default): saved with its chunk when the chunk leaves every player's render distance, and back when it's loaded again.
-- `DESPAWN`: deleted instead of saved when its chunk is released (`UnloadChunk` with no clients left, or `ReleaseChunk`), so it never takes disk space after that. It's still saved when the world closes (`ForceUnloadAll`) and when a chunk is saved while other players still have it, so the monsters around players survive a reload. The goblin is `DESPAWN`; dropped items are `SAVE`.
+- `DESPAWN`: deleted instead of saved when its chunk is released (`UnloadChunk` with no clients left, or `ReleaseChunk`), so it never takes disk space after that. It's still saved when the world closes (`ForceUnloadAll`), when a player leaves the world (`Server.Disconnect` releases its chunks with `UnloadChunk(..., playerLeft: true)`) and when a chunk is saved while other players still have it, so the monsters around a player survive leaving and coming back. Only walking away deletes them. The goblin is `DESPAWN`; dropped items are `SAVE`.
 
 `EntityFileHandler.SaveChunkEntities(pos, entities, releasing)` skips `DESPAWN` entities when `releasing` is true; `EntityHandler_Server.UnloadChunk` then removes them with the chunk's other entities.
 
@@ -334,6 +334,16 @@ Names are checked when loading, on the client and the Server: a missing stance o
 **Animation sets for monsters.** Each state names its take with `clip` (see [add_new_animation_set.md](../SOPs/add_new_animation_set.md)), so the controller plays the FBX clips directly; player sets keep placeholders filled by override controllers.
 
 **The goblin.** Colours from `Goblin.blend`; face at `{96, 0, 32}` of the mask; expressions Normal (frame 0, blinks with 3), Evil (1, blinks with 4) and Pain (2, no blink); stances Calm (`Idle`/`Walk`, 0.66 blocks/s) for `Wander` and Combat (`Combat Idle`/`Combat Walk`, 0.65 blocks/s over its 30-frame cycle) for `Chase`, with the Evil face. The clips cover far less ground than the goblin's 2 and 4.5 blocks/s, so they play at up to 2.5×.
+
+## AI Editor and the schema
+
+The AI Editor ([AI_Editor.md](AI_Editor.md)) builds its forms from a schema that Unity exports by reflection whenever AI code changed. Every new AI type must therefore:
+1. be `Add<T>`ed to its table in `AITypeRegistry`;
+2. have an `[AIDoc]` on its class and on each JSON field;
+3. mark hand-read children with `[AIChild]` (`[AIChild("kind")]` for an element of a kind), names with `[AIRef]`, enum strings with `[AIEnum]` and keys that may be left out with `[AIOptional]`;
+4. have its loader errors repeated in `DevScripts/AIEditor/web/validate.js`.
+
+The attributes are metadata only (no runtime cost). The exporter warns in Unity's console about missing `[AIDoc]`s.
 
 ## Performance
 

@@ -4,6 +4,7 @@ using System;
 Accepts resting dropped items of the same item as this one that still have room in their stack
 	meta = amount the other stack can still take
 */
+[AIDoc("Only resting stacks of the same item that aren't full nor being picked up")]
 [Serializable]
 public class EF_MergeableStack : EntityFilter{
 	public override void PostDeserialize(EntityDefinition definition){

@@ -6,6 +6,8 @@ A spawn table says which MOBs appear naturally in a region, for one category on 
 
 Before starting, the MOB must exist (see [add_new_entity.md](add_new_entity.md)) and have a `spawnCategory`.
 
+Tables can also be made with the **AI Editor** (`DevScripts/AIEditor/run_ai_editor.bat`, see [AI_Editor.md](../Game%20Details/AI_Editor.md)): **+ New** under *Spawn tables* creates the file and registers it, and its checks catch wrong entities, categories and conditions before the game loads them.
+
 ## Step 1: Register the table
 
 Add the file name (without `.json`) to `Assets/Resources/Spawning/Tables/SPAWN_TABLE_LIST.txt`. Order doesn't matter. Lines starting with `#` or a space are ignored.
@@ -59,6 +61,8 @@ Each condition is an object with a `"type"`:
 | `Not` | `condition`: it fails |
 
 Light is an estimate on the Server that ignores walls, and natural light doesn't change at night: use `TimeOfDay` for night spawns and `Light` for dark places.
+
+A new condition type is a `SpawnCondition` subclass `Add<T>`ed to `AITypeRegistry.SPAWN_CONDITIONS`, with an `[AIDoc]` on the class and its fields so the AI Editor offers it (see [AI_Editor.md](../Game%20Details/AI_Editor.md#adding-a-new-ai-type)).
 
 ## Step 4: A new category or setting
 
