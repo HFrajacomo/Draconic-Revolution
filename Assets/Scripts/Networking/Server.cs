@@ -78,6 +78,8 @@ public class Server {
 	private float nextConnectionCheck = 0f;
 	private float nextSheetFlush = 0f;
 	private static readonly float CONNECTION_CHECK_INTERVAL = 1f;
+	// Share of an attack's cooldown a player must wait between two swings. Below 1, so network jitter doesn't drop real swings
+	private static readonly float PLAYER_ATTACK_COOLDOWN_TOLERANCE = 0.75f;
 
 	// Unity Reference
 	public ChunkLoader_Server cl;
@@ -552,6 +554,9 @@ public class Server {
 				break;
 			case NetCode.CLIENTPLAYERPOSITION:
 				ClientPlayerPosition(data, id);
+				break;
+			case NetCode.PLAYERATTACK:
+				PlayerAttack(data, id);
 				break;
 			case NetCode.DISCONNECT:
 				Disconnect(id, DisconnectType.QUIT);
@@ -1568,6 +1573,41 @@ public class Server {
 		this.entityHandler.SetPlayerPosition(id, pos, dir);
 
 		this.movedPlayers.Add(id);
+	}
+
+	/*
+	A swing of a player's battle style landed on its client (AN_AttackHitBehaviour)
+		The attack must be one of the swings of the player's current battle style, and its cooldown must be over (with some tolerance)
+		It's resolved here, from the Server's position of the player, along the aim the client sent (see Game Details/Combat.md)
+	*/
+	private void PlayerAttack(byte[] data, ulong id){
+		ushort code = NetDecoder.ReadUshort(data, 1);
+		float pitch = NetDecoder.ReadAngle(data, 4);
+		float yaw = NetDecoder.ReadAngle(data, 6);
+		AbstractAI player;
+		CharacterSheet sheet;
+		AttackDefinition attack;
+
+		if(!AttackLoader.IsValidCode(code))
+			return;
+		if(!this.entityHandler.registry.TryGet(new EntityKey(EntityType.PLAYER, id), out player) || player.markedForDelete)
+			return;
+
+		sheet = this.entityHandler.FindSheet(id);
+
+		if(sheet == null || !AnimationLoader.GetBattleStyle(sheet.GetBattleStyleCode()).HasAttack(code))
+			return;
+
+		attack = AttackLoader.Get(code);
+
+		if(!player.IsAttackReady(attack))
+			return;
+
+		player.StartAttackCooldown(attack, Mathf.CeilToInt(attack.cooldownTicks * PLAYER_ATTACK_COOLDOWN_TOLERANCE));
+
+		// Between ticks: chunks may have changed since the terrain cache was filled
+		this.entityHandler.terrain.Invalidate();
+		attack.Execute(player, yaw, pitch);
 	}
 
 	// Gets the sender timestamp of the last position received from a player. Used for Snapshot Interpolation in Clients

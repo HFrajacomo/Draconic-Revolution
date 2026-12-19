@@ -77,6 +77,13 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `Despawn <entity\|all> [radius]` | Server | Removes the MOBs of a kind, or all of them, within `radius` blocks of the player (32 if left out, at most 1024) |
 | `Entities` | Server | Prints the entity counts per type (total and awake), the dormant MOBs, the MOBs per kind and the pathfinding statistics |
 | `SpawnInfo` | Server | Prints natural spawning where the player stands: region, cell, the table of each category, the border blend, populations against caps, the estimated light and the attempts of the last minute. Changes nothing |
+| `Damage <amount> [type] [element]` | Server | Damages the nearest living MOB within 16 blocks through the whole damage pipeline (type TRUE and element NONE if left out). See [Combat.md](Combat.md#console) |
+| `Kill` | Server | Kills the nearest MOB within 16 blocks: it enters its brain's `deathState`, or despawns |
+| `Health` | Server | Prints your health and poise as the Server has them |
+| `Heal [amount]` | Server | Heals you (fully if left out) |
+| `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
+| `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
+| `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
 
 Parameters shown as `[name]` are optional and can be left out. Command names and values are case-insensitive. Any command followed by `-h` (anywhere in the line) prints its syntax, description, every parameter with its accepted values, and the `-h` flag itself. `-h` is handled by `ConsoleCommands` for every command, so commands never implement it.
 

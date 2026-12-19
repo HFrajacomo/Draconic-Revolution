@@ -53,6 +53,10 @@ public class ModelDescriptor{
 	public float blinkRandomSeconds;
 	[AIDoc("How long the eyes stay shut")]
 	public float blinkDurationSeconds;
+	[AIDoc("Face shown for hurtSeconds when its health goes down. Empty: the face doesn't change"), AIRef("EXPRESSION"), AIOptional]
+	public string hurtExpression;
+	[AIDoc("How long the hurt face lasts. Left out: 0.4"), AIOptional]
+	public float hurtSeconds;
 
 	[AIDoc("Animation set of Resources/Animations (Build Controllers). Empty: not animated"), AIRef("ANIMATION_SET")]
 	public string animatorController;
@@ -71,6 +75,8 @@ public class ModelDescriptor{
 	[NonSerialized] public bool hasFace;
 	[NonSerialized] public bool hasAnimator;
 	[NonSerialized] public int defaultExpressionIndex;
+	// -1: no hurt face
+	[NonSerialized] public int hurtExpressionIndex = -1;
 	[NonSerialized] public int defaultStanceIndex;
 	// Stance and expression of each brain state (by StateDef.index). A brain without states uses index 0 = the defaults
 	[NonSerialized] public int[] stateStance;
@@ -121,6 +127,10 @@ public class ModelDescriptor{
 		CheckStances(context);
 
 		this.defaultExpressionIndex = string.IsNullOrEmpty(this.defaultExpression) ? 0 : FindExpression(this.defaultExpression, context);
+		this.hurtExpressionIndex = string.IsNullOrEmpty(this.hurtExpression) ? -1 : FindExpression(this.hurtExpression, context);
+
+		if(this.hurtSeconds <= 0f)
+			this.hurtSeconds = 0.4f;
 		this.defaultStanceIndex = string.IsNullOrEmpty(this.defaultStance) ? 0 : FindStance(this.defaultStance, context);
 	}
 

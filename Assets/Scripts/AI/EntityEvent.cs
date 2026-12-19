@@ -57,6 +57,9 @@ Types of events. COUNT must stay last: brains index their rule tables with these
 	TARGET_LOST: the remembered target (BrainState.target) died, left, or wasn't seen for the memorySeconds of a tracking perception
 	PATH_READY: a path asked to the PathScheduler arrived. meta = 1 if it reaches the goal, 0 if it only gets closer to it
 	PATH_FAILED: a path asked to the PathScheduler couldn't be found
+	HURT: attacks hit the entity in the last tick (CombatSystem). other = the attacker (none for console damage), meta = health it lost,
+		vector = the knockback it got (blocks/s)
+	STAGGER: its poise broke (CombatSystem). Its durative action stopped, and restarts when the stagger ends (AIBrain.Stagger)
 */
 public enum EntityEventType : ushort {
 	NONE,
@@ -69,5 +72,7 @@ public enum EntityEventType : ushort {
 	TARGET_LOST,
 	PATH_READY,
 	PATH_FAILED,
+	HURT,
+	STAGGER,
 	COUNT
 }

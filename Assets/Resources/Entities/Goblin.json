@@ -1,9 +1,11 @@
 /*
-Goblin: the first monster. It wanders around and chases the players it sees, holding right next to them (attacks come later).
+Goblin: the first monster. It wanders around, chases the players it sees and slashes them when they're close (BASE_GoblinSlash).
+A goblin hit while wandering turns on its attacker. Enough hits in a row break its poise and stagger it. At 0 health it dies (Death state).
 It walks on the ground, climbs 1-block ledges and drops into holes up to 2 blocks deep, never deeper.
 It only sees players within 16 blocks, in front of it and not behind walls. It stops (dormant) while no player is within 64 blocks.
 Spawns naturally from the HOSTILE spawn tables (Resources/Spawning/Tables), or with the Admin Console (Spawn Goblin). Deleted when its chunk leaves every player's render distance, but saved when the world closes.
 Its stats (MonsterSheet) make it a weak, quick monster: 40 health, and it runs a little faster than a player walks.
+It's in the GOBLINS faction (Resources/Combat/FACTIONS.json), so it chases and hits players and never hurts other goblins.
 Clients draw it with the MonsterMask shader (one material, its face drawn from a strip) and animate it with the Goblin animation set.
 Durations are in seconds, speeds in blocks per second and distances in blocks, so they don't depend on the server tick rate.
 See Game Details/Entity_AI.md and SOPs/add_new_entity.md
@@ -19,11 +21,12 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
     "separationRadius": 0.5,                        // Goblins closer than this push each other apart, so groups don't stack
     "onUnload": "DESPAWN",                          // SAVE or DESPAWN: deleted instead of saved when its chunk leaves every player's render distance
     "spawnCategory": "HOSTILE",                     // Spawns naturally as a HOSTILE (see Resources/Spawning). Left out: only spawned by commands
+    "faction": "GOBLINS",                           // Faction of Resources/Combat/FACTIONS.json: decides who it chases and who its attacks hit
 
     "stats": {
         "strength": 2,                              // Base attributes, like a player's
         "precision": 3,
-        "vitality": 1,                              // Health (20 × vitality + 20 = 40) and poise (1) come from it, like a player's
+        "vitality": 1,                              // Health (20 × vitality + 20 = 40) comes from it, like a player's
         "evasion": 3,
         "magic": 0,
         "charisma": 0,
@@ -37,6 +40,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "power": 0,                                 // Maximum power
         "sanity": 0,                                // Maximum sanity
         "protection": 0,                            // Maximum protection
+        "poise": 15,                                // Maximum poise (left out, it would be 1 from vitality): 2 sword hits break it and stagger the goblin
         "physicalDefense": 0,                       // Defenses against physical and magical damage
         "magicalDefense": 0,
         "damageReductionMultiplier": 1,             // Multiplier of the damage it takes (1 = normal)
@@ -104,6 +108,9 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
             "targets": ["PLAYER"],                  // EntityTypes it looks for
             "nearestOnly": true,                    // Only reports the nearest player it sees
             "tracksTarget": true,                   // Keeps track of the player it chases while it sees it
+            "filters": [
+                {"type": "Relation", "relations": ["HOSTILE"]}  // Only players its faction is HOSTILE to (FACTIONS.json)
+            ],
             "memorySeconds": 4,                     // Forgets the chased player after not seeing it for this long (TargetLost)
             "scanIntervalSeconds": 0.25             // Time between scans
         }
@@ -113,6 +120,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules
         "selector": {"type": "Triggers"},           // States only change through the "goto" of rules
         "initialState": "Wander",                   // State entered when spawned or loaded
+        "deathState": "Death",                      // State forced at 0 health. Its rules and anyState are ignored from then on
 
         "states": [
             {
@@ -132,6 +140,11 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                         "trigger": {"type": "SeesEntity", "perception": "Sight"},   // Saw a player
                         "action": {"type": "SetTarget"},                            // Remembers it
                         "goto": "Chase"                                             // and goes after it
+                    },
+                    {
+                        "trigger": {"type": "Hurt"},                                // Something hit it (an ambush from behind)
+                        "action": {"type": "SetTarget"},                            // Remembers the attacker
+                        "goto": "Chase"                                             // and goes after it
                     }
                 ]
             },
@@ -148,6 +161,10 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                 },
                 "rules": [
                     {
+                        "trigger": {"type": "TargetInRange", "distance": 1.6, "perception": "Sight"},  // The player is within slashing reach
+                        "goto": "Attack"                                                               // so it attacks
+                    },
+                    {
                         "trigger": {"type": "TargetLost"},                          // The player left, died or wasn't seen for memorySeconds
                         "action": {"type": "ClearTarget"},                          // Forgets it
                         "goto": "Wander"                                            // and wanders again
@@ -158,6 +175,40 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                         "goto": "Wander"                                            // and wanders again
                     }
                 ]
+            },
+            {
+                "name": "Attack",                   // Slashes the player next to it
+                "perception": ["Sight"],            // Keeps seeing the player, so it isn't forgotten
+                "animation": "Combat",              // Stance shown by clients between swings
+                "expression": "Evil",               // Evil grin while attacking
+                "action": {
+                    "type": "Attack",               // Waits for the cooldown facing the player, swings, then recovers
+                    "attack": "BASE_GoblinSlash",   // Attack of Resources/Combat/Attacks
+                    "animation": "Attack 1",        // Animator state played by clients when the swing starts (Goblin Attack 1)
+                    "windupSeconds": 0.4,           // From the start of the swing to the moment it lands
+                    "recoverySeconds": 0.5,         // Stands still after the swing, before chasing again
+                    "faceTarget": true              // Turns to face the player while waiting and winding up
+                },
+                "rules": [
+                    {
+                        "trigger": {"type": "ActionFinished"},                      // Swung, or the player stepped out of reach
+                        "goto": "Chase"                                             // so it chases again
+                    },
+                    {
+                        "trigger": {"type": "Staggered"},                           // Its poise broke: the swing was cut short
+                        "goto": "Chase"                                             // so it chases again once the stagger ends
+                    },
+                    {
+                        "trigger": {"type": "TargetLost"},                          // The player left, died or wasn't seen for memorySeconds
+                        "action": {"type": "ClearTarget"},                          // Forgets it
+                        "goto": "Wander"                                            // and wanders again
+                    }
+                ]
+            },
+            {
+                "name": "Death",                    // Forced at 0 health (deathState). Later: loot and a death clip, as actions here
+                "expression": "Pain",               // Pain face
+                "action": {"type": "Despawn"}       // Removed from the world and from every client, and never saved
             }
         ]
     },
@@ -181,6 +232,8 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
             {"name": "Pain", "frame": 2, "blinkFrame": -1}      // Eyes already shut: never blinks
         ],
         "defaultExpression": "Normal",                      // Face of states without an expression
+        "hurtExpression": "Pain",                           // Face shown when its health goes down
+        "hurtSeconds": 0.4,                                 // How long the hurt face stays
         "blinkSeconds": 3,                                  // Least time between blinks
         "blinkRandomSeconds": 3,                            // Up to this much more, at random, so goblins don't blink together
         "blinkDurationSeconds": 0.15,                       // How long the eyes stay shut

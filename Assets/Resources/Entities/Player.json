@@ -2,6 +2,8 @@
 Player: the server side of a connected player. Its position comes from the client (ExternalBody),
 so it has no physics and no terrain vision. It picks up dropped items it walks over.
 It exists while the player is connected and isn't saved with chunks (players have their own files).
+It's in the PLAYERS faction (Resources/Combat/FACTIONS.json): goblins are HOSTILE to it, and players are ALLY to each other (no PvP).
+Its health and poise are its CharacterSheet's. It can't die yet: its health stops at playerMinimumHealth (Resources/Combat/COMBAT.json).
 See Game Details/Entity_AI.md and SOPs/add_new_entity.md
 */
 {
@@ -11,6 +13,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
     "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
     "eyeOffset": {"x": 0, "y": 1, "z": 0},          // Where perceptions look from, relative to the position (Constants.CHARACTER_MODEL_EYE_Y_OFFSET)
     "lifespanSeconds": 0,                           // 0: never despawns by age
+    "faction": "PLAYERS",                           // Faction of Resources/Combat/FACTIONS.json: decides who can hit it and who it can hit
 
     "body": {
         "type": "ExternalBody"                      // Position and rotation are set by the client's position messages

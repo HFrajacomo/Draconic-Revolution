@@ -22,7 +22,14 @@ public static class ConsoleCommands {
 		new SpawnCommand(),
 		new DespawnCommand(),
 		new EntitiesCommand(),
-		new SpawnInfoCommand()
+		new SpawnInfoCommand(),
+		new DamageCommand(),
+		new KillCommand(),
+		new HealthCommand(),
+		new HealCommand(),
+		new GodCommand(),
+		new InvulnerableCommand(),
+		new SeeHitAreaCommand()
 	};
 
 	// Suggestion box colors (rich text)

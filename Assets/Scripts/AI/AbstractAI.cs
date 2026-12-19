@@ -35,6 +35,11 @@ public abstract class AbstractAI
 	// Far from every player (EntityHandler_Server.UpdateDormancy): it sleeps and can't be woken until a player comes close. Timers still fire
 	public bool dormant;
 
+	// Combat. invulnerable: takes no damage at all, set at runtime (God command, spawn protection). See TargetResolver
+	public bool invulnerable;
+	// Tick each attack (by its code) can be used again, allocated by the first attack
+	private long[] attackReadyTicks;
+
 	// Age, in ticks of EntityHandler_Server.currentTick. timerVersion discards timers of a previous age
 	public long spawnTick;
 	public uint timerVersion;
@@ -278,6 +283,37 @@ public abstract class AbstractAI
 
 	// Stats of the entity: a CharacterSheet for players, a MonsterSheet for MOBs. Null for entities without stats (dropped items)
 	public virtual CreatureSheet GetSheet(){return null;}
+
+	// Combat ------------------------------------------------
+
+	public bool IsDead(){return this.brainState.dead;}
+
+	// Whether the attack's cooldown passed for this entity
+	public bool IsAttackReady(AttackDefinition attack){
+		if(this.attackReadyTicks == null || attack.code >= this.attackReadyTicks.Length)
+			return true;
+
+		return this.entityHandler.currentTick >= this.attackReadyTicks[attack.code];
+	}
+
+	// Ticks left before the attack can be used again (0 when ready)
+	public long GetAttackCooldownLeft(AttackDefinition attack){
+		if(this.attackReadyTicks == null || attack.code >= this.attackReadyTicks.Length)
+			return 0;
+
+		return System.Math.Max(0L, this.attackReadyTicks[attack.code] - this.entityHandler.currentTick);
+	}
+
+	// The attack can't be used again for this many ticks
+	public void StartAttackCooldown(AttackDefinition attack, int ticks){
+		if(ticks <= 0)
+			return;
+
+		if(this.attackReadyTicks == null || this.attackReadyTicks.Length < AttackLoader.GetCount())
+			this.attackReadyTicks = new long[AttackLoader.GetCount()];
+
+		this.attackReadyTicks[attack.code] = this.entityHandler.currentTick + ticks;
+	}
 
 	// Network -----------------------------------------------
 

@@ -29,4 +29,13 @@ public abstract class AIBrain{
 
 	// Whether the brain has something to do in the next tick even with no events (scans or a running action)
 	public abstract bool HasActiveWork(AbstractAI ai);
+
+	/*
+	Health reached 0 (CombatSystem). Marks the entity dead and starts its death (a deathState). Returns false when the brain
+	has no death of its own: the entity is then despawned at once
+	*/
+	public virtual bool Kill(AbstractAI ai){return false;}
+
+	// The entity's poise broke: its durative action stops until untilTick (CombatSystem). Brains without actions ignore it
+	public virtual void Stagger(AbstractAI ai, long untilTick){}
 }

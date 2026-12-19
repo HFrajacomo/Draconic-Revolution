@@ -8,6 +8,11 @@ Per-entity state of an AIBrain
 	Target memory (SetTarget, ClearTarget, GoToEntity and the perceptions with tracksTarget):
 		target and targetIncarnation are the remembered entity. targetLastSeenPosition and targetLastSeenTick are where and when it was last seen
 		targetLostPosted keeps TARGET_LOST from being posted more than once for the same target
+
+	Combat (see HierarchicalStateMachineBrain):
+		dead: health reached 0 and the brain entered its deathState. It can't be hit or targeted, and isn't saved
+		staggerUntilTick: the durative action doesn't run before this tick (its poise broke). pendingRestart: the state's action
+		was stopped or deferred by the stagger and starts when it ends
 */
 public struct BrainState{
 	public int state;
@@ -20,6 +25,10 @@ public struct BrainState{
 	public Vector3 targetLastSeenPosition;
 	public long targetLastSeenTick;
 	public bool targetLostPosted;
+
+	public bool dead;
+	public long staggerUntilTick;
+	public bool pendingRestart;
 
 
 	public void SetTarget(AbstractAI other, long tick){

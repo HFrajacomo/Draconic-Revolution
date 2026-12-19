@@ -4,11 +4,12 @@ The AI Editor is a browser tool to view, create and edit everything the Entity A
 - entity definitions (`Resources/Entities/`);
 - spawn tables (`Resources/Spawning/Tables/`);
 - the spawning settings (`Resources/Spawning/SPAWNING.json`);
+- attacks (`Resources/Combat/Attacks/`), the factions (`Resources/Combat/FACTIONS.json`) and the combat settings (`Resources/Combat/COMBAT.json`);
 - a library of presets: copies of any element (a body, a terrain vision, a perception, a brain, a state, a rule, a spawn rule, a condition…) that can be inserted into other files.
 
 It lives in [DevScripts/AIEditor/](../DevScripts/AIEditor/) and needs only Python 3 (standard library). Nothing of it is part of the game or the builds.
 
-See [Entity_AI.md](Entity_AI.md) and [Entity_Spawning.md](Entity_Spawning.md) for what the files mean.
+See [Entity_AI.md](Entity_AI.md), [Entity_Spawning.md](Entity_Spawning.md) and [Combat.md](Combat.md) for what the files mean.
 
 ## Running it
 
@@ -42,7 +43,7 @@ New fields get their `[AIDoc]` description as their comment, and every comment c
 The editor builds its forms from `DevScripts/AIEditor/schema/ai_schema.json`, which Unity exports by reflection. The file is committed, so the editor works without opening Unity.
 
 [AISchemaExporter](../Assets/Scripts/EditorTools/AISchemaExporter.cs) (Editor only) runs after every compile, but only exports when AI code changed:
-1. It lists the `.cs` files of `Assets/Scripts/AI/`, plus `AITypeRegistry.cs` and `AITypeTable.cs`, and compares their newest write time and count with the ones stored in the schema (about 1 to 3 ms).
+1. It lists the `.cs` files of `Assets/Scripts/AI/` and `Assets/Scripts/Combat/`, plus `AITypeRegistry.cs` and `AITypeTable.cs`, and compares their newest write time and count with the ones stored in the schema (about 1 to 3 ms).
 2. If they changed, it hashes the files' contents (SHA-1) and only rewrites the schema when the hash changed.
 
 **Editor Tools > AI Editor > Export Schema** forces an export.
@@ -62,7 +63,7 @@ The schema comes from the C# classes and these attributes ([Assets/Scripts/AI/Sc
 |---|---|---|
 | `[AIDoc("…")]` | Classes and JSON fields | The description shown in the editor and written as the default comment |
 | `[AIChild]` / `[AIChild("kind")]` | Hand-parsed `[NonSerialized]` fields | A field read by hand from the JSON: an element (or list) of a kind of `AITypeRegistry` (`"action"`, `"trigger"`…), or of the field's own class without a kind (`StateDef[]`, `TriggerRule[]`…) |
-| `[AIRef("KIND")]` | `string` and `string[]` fields | A name of something: `STATE`, `PERCEPTION`, `STANCE`, `EXPRESSION` (in the same entity), `VOXEL`, `BIOME`, `ENTITY`, `MOB`, `RESOURCE`, `ANIMATION_SET`, `ANIMATOR_STATE` |
+| `[AIRef("KIND")]` | `string` and `string[]` fields | A name of something: `STATE`, `PERCEPTION`, `STANCE`, `EXPRESSION` (in the same entity), `VOXEL`, `BIOME`, `ENTITY`, `MOB`, `ATTACK` (`ATTACK_LIST.txt`), `FACTION` (`FACTIONS.json`), `RESOURCE`, `ANIMATION_SET`, `ANIMATOR_STATE` |
 | `[AIEnum(typeof(E))]` / `[AIEnum("A", "B")]` | `string` and `string[]` fields | One of these names (fields the code reads with `Enum.TryParse`) |
 | `[AIOptional]` | Fields | The key may be left out of the file |
 | `[AIColor]` | `string` fields | A `#RRGGBB` color: the editor shows a color picker next to the text |
@@ -94,7 +95,7 @@ A new kind (a new base class) is a new `AITypeTable` added to `AITypeRegistry.KI
 | `layouts/` | Editor-only layout data, such as graph positions (committed). Game files never hold UI data |
 | `web/` | The page: `app.js` (sidebar, tabs, saving), `forms.js` (forms from the schema), `schema.js`, `model.js` (comment metadata), `validate.js` (checks), `api.js`, `style.css` |
 
-The server only writes under `Resources/Entities/`, `Resources/Spawning/` and the editor's own folders, and every change needs a header the page sends, so other websites can't use it.
+The server only writes the document files the schema lists (under `Resources/Entities/`, `Resources/Spawning/` and `Resources/Combat/`) and the editor's own folders, and every change needs a header the page sends, so other websites can't use it.
 
 ## Roadmap
 

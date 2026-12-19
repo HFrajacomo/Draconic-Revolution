@@ -369,6 +369,9 @@ public class PlayerActionController : MonoBehaviour {
 		}
 	}
 
+	// Swing of the current combo (1 to the style's combo_hits). 0 when not attacking
+	public int GetComboHit(){return this.comboHit;}
+
 	/*
 	Returns true while a Sheathe is queued or its animation hasn't fully finished in every animator
 		The SHEATHE restriction can't be used for this, since it's lifted before the end of the clip and its events

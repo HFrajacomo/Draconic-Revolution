@@ -454,6 +454,55 @@ public struct NetMessage
 		this.size = 9;
 	}
 
+	// Client tells the Server that a swing of its battle style landed (AN_AttackHitBehaviour). The Server checks and resolves the hit
+	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4]
+	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp){
+		Reset();
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(comboHit, NetMessage.buffer, 3);
+		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 4);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 6);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 8);
+		this.size = 12;
+	}
+
+	// Server tells the Clients that see a MOB to play an animator state once (an attack), then go back to its stance
+	// {CODE}[ID 4][StateHash 4][Timestamp 4]
+	public void MobAnim(uint id, int stateHash, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteInt(stateHash, NetMessage.buffer, 5);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 9);
+		this.size = 13;
+	}
+
+	// Server tells an admin Client with SeeHitArea on that an attack was executed, so it can draw the volume it tested
+	// Origin and points are absolute. Points are the hitbox points that were hit, at most maxPoints
+	// {CODE}[Attack 2][Origin 12][Yaw 2][Pitch 2][Count 1][Count x Point 12]
+	public void HitArea(ushort attack, Vector3 origin, float yaw, float pitch, List<Vector3> points, int maxPoints){
+		int count = Mathf.Min(points.Count, maxPoints, byte.MaxValue);
+
+		Reset();
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat3(origin, NetMessage.buffer, 3);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 15);
+		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 17);
+		NetDecoder.WriteByte((byte)count, NetMessage.buffer, 19);
+
+		for(int i=0; i < count; i++)
+			NetDecoder.WriteFloat3(points[i], NetMessage.buffer, 20 + i*12);
+
+		this.size = 20 + count*12;
+	}
+
+	// Server tells a Client that hits pushed its player. Velocity in blocks/s (PlayerMovement.AddKnockback)
+	// {CODE}[Velocity 12]
+	public void PlayerKnockback(Vector3 velocity){
+		Reset();
+		NetDecoder.WriteFloat3(velocity, NetMessage.buffer, 1);
+		this.size = 13;
+	}
+
 	// Server tells a Client to delete an entity
 	// {CODE}[EntityType][ID 4]
 	public void EntityDelete(EntityType type, uint id){
@@ -908,7 +957,11 @@ public enum NetCode : byte{
 	WEATHEROVERRIDE, // Weather forced by the SetWeather command
 	MOBSPAWN, // A MOB became visible to a client
 	MOBSTATE, // The brain state of a MOB changed (its stance and expression)
-	MOBHEALTH // The health of a MOB changed
+	MOBHEALTH, // The health of a MOB changed
+	PLAYERATTACK, // A swing of a player's battle style landed (client to Server)
+	MOBANIM, // A MOB plays an animator state once (its attacks)
+	PLAYERKNOCKBACK, // Hits pushed the player (Server to its client)
+	HITAREA // Debug: the volume of an attack that was executed (SeeHitArea, Server to admin clients)
 }
 
 public enum NetBroadcast{

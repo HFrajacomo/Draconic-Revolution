@@ -76,7 +76,12 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **MOB brain states.** Clients show a MOB's stance and face from its brain state (see [Entity_AI.md](Entity_AI.md#monster-visuals)). `MOBSPAWN` carries the current state, and `MobAI.OnTickEnd` sends `MOBSTATE` to the clients that see the MOB's chunk (`Server.SendToClients`) only when the state changed since the last one sent. A state index is one byte, so a brain with a model has at most 256 states.
 
-**MOB health.** `MOBSPAWN` also carries the current and maximum health of the MOB's `MonsterSheet`, and `MobAI.OnTickEnd` sends `MOBHEALTH` the same way as `MOBSTATE`, only when either value changed since the last one sent. Clients keep it in the MOB's `MobVisual` for health bars.
+**MOB health.** `MOBSPAWN` also carries the current and maximum health of the MOB's `MonsterSheet`, and `MobAI.OnTickEnd` sends `MOBHEALTH` the same way as `MOBSTATE`, only when either value changed since the last one sent. Clients keep it in the MOB's `MobVisual` for health bars, and show its hurt face when health goes down.
+
+**Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
+- **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds) and the aim. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position.
+- **`MOBANIM`:** sent to the clients that see the MOB's chunk when a monster's `Attack` action starts a swing. Clients play that animator state once, then go back to the stance.
+- **`PLAYERKNOCKBACK`:** sent only to the player that was hit. Its client calls `PlayerMovement.AddKnockback`.
 
 **Positions** in every message and save file are absolute world coordinates. The client uses a Floating Origin (see Chunk_Renderer.md, Far from the World Origin), so it converts at the boundary: received positions go through `WorldOrigin.ToUnity` in `Client.cs` before reaching `EntityHandler` and `SmoothMovement`, and sent positions (`CLIENTPLAYERPOSITION`, `DROPITEM`) go through `WorldOrigin.ToAbsolute`. Chunk and block coordinates are always absolute.
 
@@ -148,6 +153,10 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping), State 1 (brain state index), Health 2, MaxHealth 2, Timestamp 4 |
 | MOBSTATE | S→C | ID 4, State 1 (brain state index) |
 | MOBHEALTH | S→C | ID 4, Health 2, MaxHealth 2 |
+| MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
+| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4 |
+| PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
+| HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |
 | ENTITYDELETE | S→C | EntityType 1, ID 4 |
 | ENTITYDELETEBATCH | S→C | PlayerCount 2, NetIDs, DropCount 2, IDs, MobCount 2, IDs |

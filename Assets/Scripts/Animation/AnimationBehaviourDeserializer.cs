@@ -22,6 +22,8 @@ public static class AnimationBehaviourDeserializer {
 				return SetAnimatorType(JsonUtility.FromJson<AN_DestroySFXBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 			case "AN_PointLightBehaviour":
 				return SetAnimatorType(JsonUtility.FromJson<AN_PointLightBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
+			case "AN_AttackHitBehaviour":
+				return SetAnimatorType(JsonUtility.FromJson<AN_AttackHitBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 			default:
 				return SetAnimatorType(JsonUtility.FromJson<AN_TestPrintBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 		}

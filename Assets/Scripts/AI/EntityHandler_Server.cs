@@ -7,6 +7,7 @@ Owns the server entity simulation and the CharacterSheets of online players
 	Entities are stored in the EntityRegistry, ticked by RunEntities (TimeOfDay, at TimeOfDay.tickRate) and woken by timers and events
 	Paths are searched off the main thread by the PathScheduler: started at the end of a tick and delivered at the start of the next one
 	MOBs far from every player are dormant (UpdateDormancy) and cost nothing until a player comes close
+	Hits made during a tick are resolved once, after every awake entity ticked (CombatSystem, see Game Details/Combat.md)
 	See Game Details/Entity_AI.md
 */
 public class EntityHandler_Server
@@ -22,6 +23,7 @@ public class EntityHandler_Server
 	// Natural spawning. Made on the first tick after the world is initialized, since its regions come from the world seed
 	public SpawnScheduler spawner;
 	public PathScheduler paths;
+	public CombatSystem combat;
 	// Ticks simulated since the Server started. Ages and timers count in it
 	public long currentTick = 0;
 
@@ -53,6 +55,7 @@ public class EntityHandler_Server
 		this.timers = new EntityTimerQueue();
 		this.terrain = new TerrainReader(null);
 		this.paths = new PathScheduler(this.terrain);
+		this.combat = new CombatSystem(this);
 	}
 
 	public void SetChunkLoader(ChunkLoader_Server cl){
@@ -88,6 +91,7 @@ public class EntityHandler_Server
 			UpdateDormancy();
 
 		this.registry.TickActive();
+		this.combat.Resolve();
 		this.registry.Sweep();
 
 		if(this.spawner == null && this.cl != null && this.cl.INITIALIZEDWORLD)

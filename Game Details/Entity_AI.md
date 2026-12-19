@@ -55,11 +55,11 @@ Components (all stateless and shared: per-entity data lives in the `AbstractAI`)
 | Terrain vision | [TerrainVision](../Assets/Scripts/AI/TerrainVision.cs) | `Point` (the voxel the entity is in, plus the ones above and below), `Box` (a box of voxels around it) |
 | Movement | [MovementCapability](../Assets/Scripts/AI/Movement/MovementCapability.cs) | `Walk`, `Jump`, `Fall` |
 | Perception | [PerceptionProfile](../Assets/Scripts/AI/Data/PerceptionProfile.cs) + [EntityRadar](../Assets/Scripts/AI/EntityRadar.cs) | Range, field of view, line of sight ([LineOfSight](../Assets/Scripts/AI/Perception/LineOfSight.cs)), target types, filters, target memory |
-| Filter | [EntityFilter](../Assets/Scripts/AI/Perception/EntityFilter.cs) | `MergeableStack`, `PickupableDrop` |
+| Filter | [EntityFilter](../Assets/Scripts/AI/Perception/EntityFilter.cs) | `MergeableStack`, `PickupableDrop`, `Relation` (only entities of some relations of the faction table, see [Combat.md](Combat.md#who-can-be-hit)) |
 | Brain | [AIBrain](../Assets/Scripts/AI/Brain/AIBrain.cs) | `StateMachine` ([HierarchicalStateMachineBrain](../Assets/Scripts/AI/Brain/HierarchicalStateMachineBrain.cs)) |
 | Selector | [StateSelector](../Assets/Scripts/AI/Brain/StateSelector.cs) | `Triggers` |
-| Trigger | [AITrigger](../Assets/Scripts/AI/Triggers/AITrigger.cs) | `SeesEntity`, `Age`, `BodyLanded`, `BodyAirborne`, `PickedUp`, `ActionFinished`, `TargetLost` |
-| Action | [AIAction](../Assets/Scripts/AI/Actions/AIAction.cs) | `Despawn`, `Idle`, `MergeStack`, `PickupItem`, `ClearOwner`, `PickupFlight`, `SetTarget`, `ClearTarget`, `Wander`, `GoToEntity` |
+| Trigger | [AITrigger](../Assets/Scripts/AI/Triggers/AITrigger.cs) | `SeesEntity`, `Age`, `BodyLanded`, `BodyAirborne`, `PickedUp`, `ActionFinished`, `TargetLost`, `TargetInRange`, `Hurt`, `Staggered` |
+| Action | [AIAction](../Assets/Scripts/AI/Actions/AIAction.cs) | `Despawn`, `Idle`, `MergeStack`, `PickupItem`, `ClearOwner`, `PickupFlight`, `SetTarget`, `ClearTarget`, `Wander`, `GoToEntity`, `Attack` |
 
 A definition also holds a [PathingProfile](../Assets/Scripts/AI/Data/PathingProfile.cs) (`pathing`, used by the pathfinder) and a [ModelDescriptor](../Assets/Scripts/AI/Data/ModelDescriptor.cs) (`model`, used by clients to build the monster's GameObject).
 
@@ -124,6 +124,8 @@ Ages are saved: a dropped item is saved with its age and loaded with `age + time
 | `TARGET_LOST` | A perception with `tracksTarget`, once per target | |
 | `PATH_READY` | `PathScheduler`, when the entity's path was found | `meta` = 1 when it reaches the goal, 0 when it only gets closer |
 | `PATH_FAILED` | `PathScheduler`, when no path was found | |
+| `HURT` | `CombatSystem`, once per tick the entity took damage | `other` = the attacker (if any), `meta` = health taken, `vector` = knockback |
+| `STAGGER` | `CombatSystem`, when its poise broke | |
 
 ## Brain: hierarchical state machine
 
@@ -137,6 +139,8 @@ The brain (`"type": "StateMachine"`) is a set of **states**. A state has:
 - `animation` and `expression`: the **stance** and the face **expression** clients show while in it (names from the definition's `model`). Empty inherits them from the parent state, then the model's `defaultStance` and `defaultExpression`. See [Monster visuals](#monster-visuals).
 
 `anyState` rules apply in every state.
+
+`deathState` names the state forced when the entity's health reaches 0 (`AIBrain.Kill`, called by the `CombatSystem`). From then on the entity is dead: `anyState` and other rules are ignored, it can't be hit or targeted and it's never saved. An `ACTION_FINISHED` that no rule of the death state handles despawns it. The death state can't have a parent or children, and its rules can't `goto`. Without a `deathState` the entity despawns at once. While **staggered** (`AIBrain.Stagger`), the state's durative action is stopped, and it starts again when the stagger ends. See [Combat.md](Combat.md#monster-death).
 
 When an event arrives, the **selector** is asked first and may change the state (`Triggers` never does: states only change through `goto`). Then the rules listening to that event type are tested from the highest priority; the first whose trigger passes fires. Ties keep the most specific rule first (the state, then its parents, then `anyState`). The tables per state and event type are built when loading, so an event costs one array lookup and the rules that listen to it.
 
@@ -254,21 +258,30 @@ Scans never change other entities; side effects belong to actions.
 
 A monster is a `MOB` definition, run by a generic `MobAI` (see `Goblin.json`). Besides the usual fields, a MOB definition has `stats` (required, see [Monster sheet](#monster-sheet)), `movement`, `pathing`, `model`, `activationRadius` (blocks, 0 = always simulated) and `separationRadius` (blocks, 0 = off).
 
+Every definition can also have `faction` (a faction of `Resources/Combat/FACTIONS.json`; without one it's NEUTRAL to everything) and `invulnerable` (never takes damage). Entities also have a runtime `invulnerable` flag (the `God` and `Invulnerable` commands). See [Combat.md](Combat.md).
+
 **Movement actions** (durative, need a `WalkerBody`, `Walk` and `pathing`):
 
 | Action | Fields | Behaviour |
 |---|---|---|
 | `Wander` | `strideDistance`, `speed` (`WALK`/`RUN`), `pauseSeconds`, `pauseSecondsMax` | Picks a random point at most `strideDistance` blocks (sideways) from where the stride starts, paths to it and walks it. Waypoints farther than `strideDistance` from the start are cut off, so a stride never goes farther, even around obstacles. Then it pauses for a random time between the two pauses. Unreachable points are replaced. Never ends |
+| `Attack` | `attack`, `animation`, `windupSeconds`, `recoverySeconds`, `faceTarget` | Faces the target and waits for the attack's cooldown, sends `MOBANIM`, resolves the attack after the windup, then recovers. Fails when the target leaves its reach. See [Combat.md](Combat.md#attacking) |
 | `GoToEntity` | `speed`, `stopDistance`, `giveUpSeconds` | Follows the brain's target and holds at `stopDistance`, facing it. With the target on the same level, in sight and flat open ground between them, it walks straight at it; otherwise it follows a path, asking again every `repathSeconds` while the target moved more than 2 blocks from the path's end. Fails when the target is gone, or when it didn't get closer for `giveUpSeconds` |
 
 **The goblin** (`Goblin.json`): 40 health, Speed 0 with `runMultiplier` 2.25 (walk 2 / run 4.5 blocks/s), Jump 1, Fall 2, a sight of 16 blocks (140° × 120°, `RAY` blocked by colliders, nearest player, 4 s of memory).
 
-- `Wander` (`Wander` with strides of 20 blocks): `SeesEntity` → `SetTarget`, goto `Chase`.
-- `Chase` (`GoToEntity`, running, holds at 1.5 blocks, gives up after 8 s): `TargetLost` or `ActionFinished` failed → `ClearTarget`, goto `Wander`.
+The goblin is in the GOBLINS faction, its Sight only reports HOSTILE players (`Relation` filter), it has 15 poise, and its `deathState` is `Death`.
 
-**Network.** `MOBSPAWN` when a client starts seeing it (with its brain state and health), a MOB section in `ENTITYUPDATES` (position, yaw and the flags grounded, moving and jumping, for animation), `MOBSTATE` when its brain state changes, `MOBHEALTH` when its health changes, and the MOB section of `ENTITYDELETEBATCH`. See [Networking.md](Networking.md).
+- `Wander` (`Wander` with strides of 20 blocks): `SeesEntity` → `SetTarget`, goto `Chase`. `Hurt` → `SetTarget` (the attacker), goto `Chase`.
+- `Chase` (`GoToEntity`, running, holds at 1.5 blocks, gives up after 8 s): `TargetInRange` 1.6 → goto `Attack`. `TargetLost` or `ActionFinished` failed → `ClearTarget`, goto `Wander`.
+- `Attack` (`Attack` with `BASE_GoblinSlash`, animation `Attack 1`, 0.4 s windup, 0.5 s recovery): `ActionFinished` or `Staggered` → goto `Chase`. `TargetLost` → `ClearTarget`, goto `Wander`.
+- `Death` (Pain face, `Despawn`): forced at 0 health.
 
-**Saves.** MOBs are saved with the chunk they're in: definition, position, yaw, age and the current bars of their sheet. A loaded MOB starts in its `initialState`. See [World_Save.md](World_Save.md#entity-files).
+**Knockback.** `WalkerBody` takes knockback as an impulse (`BodyState.knockback`, slowed by `knockbackDrag`, 10 by default). While knocked back the 2-block ledge guard is off, and a monster pushed more than 1.5 blocks off its path drops it and plans again.
+
+**Network.** `MOBSPAWN` when a client starts seeing it (with its brain state and health), a MOB section in `ENTITYUPDATES` (position, yaw and the flags grounded, moving and jumping, for animation), `MOBSTATE` when its brain state changes, `MOBHEALTH` when its health changes, `MOBANIM` when it starts an attack swing, and the MOB section of `ENTITYDELETEBATCH`. See [Networking.md](Networking.md).
+
+**Saves.** MOBs are saved with the chunk they're in: definition, position, yaw, age and the current bars of their sheet. Dead MOBs are never saved. A loaded MOB starts in its `initialState`. See [World_Save.md](World_Save.md#entity-files).
 
 **Unloading.** Every definition (but players, saved in their own files) has `onUnload`:
 - `SAVE` (the default): saved with its chunk when the chunk leaves every player's render distance, and back when it's loaded again.
@@ -366,4 +379,5 @@ The attributes are metadata only (no runtime cost). The exporter warns in Unity'
 - **Phase 4 (done):** monster stats: `CreatureSheet`, `MonsterSheet` and the `stats` block, Speed driving movement, bars saved with MOBs, `MOBHEALTH`, the `onUnload` flag.
 - **Phase 5 (done):** natural spawning: spawn tables per region and category, picked by noise boxes and blended at borders, conditions (biome, height, light, time, ground block, `Any`, `Not`), caps per spawn cell and per rule, `spawnCategory`, `SpawnInfo`. See [Entity_Spawning.md](Entity_Spawning.md).
 - **Phase 6 (done):** voxel movement effects on monsters: `WalkerBody` momentum like the player's, ice, leaves and liquids read from the player's movement behaviours (`VoxelMoveEffects`), and slow voxels costing more in paths.
+- **Combat:** C1 (attacks, the damage pipeline, factions, melee for players and the goblin, monster death) is in [Combat.md](Combat.md). C2 (HUD and enemy health bars) and C3 (projectiles, Area and Direct attacks, voxel damage) come next.
 - **Phase 7 (on hold):** NPCs: the `Schedule` selector, placement when chunks load, long-distance travel.

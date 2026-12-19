@@ -36,6 +36,8 @@ Create *Goblin.json* in the same folder. The file can have `//` and `/* */` comm
     "separationRadius": 0.5,                // MOBs: pushes other MOBs closer than this apart. 0 = off
     "onUnload": "DESPAWN",                  // SAVE (default) or DESPAWN when its chunk leaves every player's render distance. Not for players
     "spawnCategory": "HOSTILE",             // MOBs only (optional): HOSTILE, PASSIVE, AMBIENT or AQUATIC. Needed to appear in spawn tables
+    "faction": "GOBLINS",                   // Optional: a faction of Resources/Combat/FACTIONS.json. Left out: NEUTRAL to everything
+    "invulnerable": false,                  // Optional: never takes damage
 
     "stats": { ... },                       // MOBs only (required): its stats
     "body": {"type": "..."},
@@ -58,7 +60,7 @@ Use **seconds** for durations and **blocks per second** for speeds. Never use ti
 |--|--|--|
 | `ProjectileBody` | `gravity`, `maxFallSpeed`, `buoyancy`, `maxRiseSpeed`, `liquidSpeedKeptPerSecond`, `launchVectorRate`, `restHeight`, `wallPushback`, `floatHeight` | Thrown objects: fall, bounce off walls, rest, float. Needs a `terrainVision` |
 | `ExternalBody` | | Moved from outside (players). The default when `body` is missing |
-| `WalkerBody` | `gravity`, `maxFallSpeed`, `buoyancy`, `maxRiseSpeed`, `acceleration`, `drag`, `stopMomentum` | Walks on the ground, steered by movement actions, with momentum like the player's (players use `acceleration` 2.4, `drag` 3.5 and `stopMomentum` 0.3). Ice, leaves and liquids change its movement with the numbers of their voxel JSON (see `SOPs/add_new_block.md`). Needs a `Walk` movement and a `terrainVision` (MOB only) |
+| `WalkerBody` | `gravity`, `maxFallSpeed`, `buoyancy`, `maxRiseSpeed`, `acceleration`, `drag`, `stopMomentum`, `knockbackDrag` (optional, 10) | Walks on the ground, steered by movement actions, with momentum like the player's (players use `acceleration` 2.4, `drag` 3.5 and `stopMomentum` 0.3). Ice, leaves and liquids change its movement with the numbers of their voxel JSON (see `SOPs/add_new_block.md`). Needs a `Walk` movement and a `terrainVision` (MOB only) |
 
 ### Terrain vision
 
@@ -91,6 +93,7 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
 |--|--|
 | `MergeableStack` | Resting dropped items of the same item with room in their stack (DROP only) |
 | `PickupableDrop` | Dropped items nobody is taking, except the ones this entity just dropped |
+| `Relation` | `relations` (default `["HOSTILE"]`): only living entities this entity's faction has one of those relations to. Give it to the perception a monster chases with |
 
 ### Brain
 
@@ -99,6 +102,7 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
     "type": "StateMachine",
     "selector": {"type": "Triggers"},
     "initialState": "Idle",
+    "deathState": "Death",                  // Optional: state forced at 0 health (left out: despawns at once). No parent, children or goto
     "anyState": [ rules ],
     "states": [
         {
@@ -133,6 +137,9 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
 | `PickedUp` | | A player took this item |
 | `ActionFinished` | `result`: `ANY`, `SUCCESS` or `FAIL` | The state's durative action ended |
 | `TargetLost` | | The target wasn't seen for `memorySeconds`, or it's gone |
+| `TargetInRange` | `distance`, `height` (1.5), `perception` | A perception sees the target, and the closest point of its hitbox is within `distance` (and `height` above or below) of the entity's middle |
+| `Hurt` | `minDamage` (0) | The entity took at least `minDamage` health this tick. `SetTarget` then targets the attacker |
+| `Staggered` | | The entity's poise broke (its action was stopped) |
 
 | Action | Fields | Kind | Does |
 |--|--|--|--|
@@ -146,6 +153,7 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
 | `ClearTarget` | | Instant | Forgets the target |
 | `Wander` | `strideDistance`, `speed` (`WALK`/`RUN`), `pauseSeconds`, `pauseSecondsMax` | Durative | Walks to random points at most `strideDistance` away, pausing between strides. Never ends |
 | `GoToEntity` | `speed`, `stopDistance`, `giveUpSeconds` | Durative | Follows the target and holds at `stopDistance`. Fails when the target is gone or unreachable for `giveUpSeconds` |
+| `Attack` | `attack`, `animation`, `windupSeconds`, `recoverySeconds`, `faceTarget` (true) | Durative | Faces the target, waits for the cooldown, plays `animation`, hits after the windup, recovers. Fails when the target leaves reach. MOB only. See [add_new_attack.md](add_new_attack.md) |
 
 `Wander` and `GoToEntity` need a `WalkerBody`, a `Walk` movement and `pathing`.
 
@@ -204,6 +212,8 @@ Every MOB needs `stats`. They build its `MonsterSheet`, which has the same stats
         {"name": "Pain", "frame": 2, "blinkFrame": -1}
     ],
     "defaultExpression": "Normal",
+    "hurtExpression": "Pain",                   // Optional: face shown when its health goes down
+    "hurtSeconds": 0.4,                         // Optional: how long the hurt face stays (0.4)
     "blinkSeconds": 3, "blinkRandomSeconds": 3, "blinkDurationSeconds": 0.15,
     "animatorController": "Goblin",                     // Animation set in Resources/Animations
     "stances": [

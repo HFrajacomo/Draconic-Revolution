@@ -25,7 +25,7 @@ with its classes, and every field of those classes, with their [AIDoc], [AIChild
 [InitializeOnLoad]
 public static class AISchemaExporter{
 	// Scripts the schema is made from. The AI Editor's server (ai_editor.py, SOURCE_FOLDERS and SOURCE_FILES) must list the same ones
-	private static readonly string[] SOURCE_FOLDERS = {"Assets/Scripts/AI"};
+	private static readonly string[] SOURCE_FOLDERS = {"Assets/Scripts/AI", "Assets/Scripts/Combat"};
 	private static readonly string[] SOURCE_FILES = {"Assets/Scripts/Loading/Helper/AITypeRegistry.cs", "Assets/Scripts/Loading/Helper/AITypeTable.cs"};
 	private static readonly string SCHEMA_PATH = "DevScripts/AIEditor/schema/ai_schema.json";
 	private static readonly int SCHEMA_VERSION = 1;

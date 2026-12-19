@@ -44,6 +44,7 @@ public class Client
 	public PlayerInventoryManager playerInventoryManager;
 
 	// Cache
+	private List<Vector3> hitAreaPoints = new List<Vector3>();
 	private bool[] cachedColumns = new bool[Chunk.chunkWidth*Chunk.chunkWidth];
 
 
@@ -245,6 +246,15 @@ public class Client
 				break;
 			case NetCode.MOBHEALTH:
 				MobHealth(data);
+				break;
+			case NetCode.MOBANIM:
+				MobAnim(data);
+				break;
+			case NetCode.PLAYERKNOCKBACK:
+				PlayerKnockback(data);
+				break;
+			case NetCode.HITAREA:
+				HitArea(data);
 				break;
 			case NetCode.ENTITYUPDATES:
 				EntityUpdates(data);
@@ -625,6 +635,32 @@ public class Client
 	// Receives the new health of a MOB
 	private void MobHealth(byte[] data){
 		this.entityHandler.SetMobHealth(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUshort(data, 5), NetDecoder.ReadUshort(data, 7));
+	}
+
+	// A MOB plays an animator state once (an attack), then goes back to its stance
+	private void MobAnim(byte[] data){
+		this.entityHandler.PlayMobAnimation(NetDecoder.ReadUint(data, 1), NetDecoder.ReadInt(data, 5));
+	}
+
+	// Hits pushed the player. Velocity in blocks/s
+	private void PlayerKnockback(byte[] data){
+		Vector3 velocity = (Vector3)NetDecoder.ReadFloat3(data, 1);
+
+		if(this.cl.playerMovement != null && velocity.sqrMagnitude > 0f)
+			this.cl.playerMovement.AddKnockback(velocity, velocity.magnitude);
+	}
+
+	// Debug (SeeHitArea): an attack the Server just executed. Positions stay absolute: HitAreaDisplay converts them every frame
+	private void HitArea(byte[] data){
+		Vector3 origin = (Vector3)NetDecoder.ReadFloat3(data, 3);
+		int count = NetDecoder.ReadByte(data, 19);
+
+		this.hitAreaPoints.Clear();
+
+		for(int i=0; i < count; i++)
+			this.hitAreaPoints.Add((Vector3)NetDecoder.ReadFloat3(data, 20 + i*12));
+
+		HitAreaDisplay.Show(NetDecoder.ReadUshort(data, 1), origin, NetDecoder.ReadAngle(data, 15), NetDecoder.ReadAngle(data, 17), this.hitAreaPoints);
 	}
 
 	// Receives the movement of every visible entity that moved in a Server frame

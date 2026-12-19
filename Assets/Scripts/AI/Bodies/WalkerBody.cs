@@ -21,6 +21,8 @@ A body that walks on the ground (type "WalkerBody"), moved by the movement capab
 	(unless its pathing enters liquids: then a liquid within the Fall maxHeight is as safe as ground).
 	A step cut by an edge or a wall also cuts the momentum along that axis, so sliding never carries it into a hole
 	Liquids: it floats up with buoyancy and walks at the liquid's speed, so it can't drown at the bottom. It can climb out with a jump
+	Knockback (AddImpulse, from hits): a sideways speed added to its steps, that slows down by knockbackDrag. While it lasts the edge
+	guard is off, so hits can push it off ledges. When it ends far from its path, the path is dropped so its action asks for a new one
 	Sleep: grounded with no intent (or already facing where it should) it does nothing, until a block changes in its chunk (refresh)
 */
 [AIDoc("Walks on the ground with the movement capabilities of its definition, colliding like players do")]
@@ -40,12 +42,15 @@ public class WalkerBody : EntityBody{
 	public float drag;
 	[AIDoc("With no intent it stops dead at or below this share of full speed (0 to 1)")]
 	public float stopMomentum;
+	[AIDoc("How fast the knockback of hits slows down, in blocks/s². Left out: 10"), AIOptional]
+	public float knockbackDrag = 10f;
 
 	// Converted to ticks
 	[NonSerialized] private float gravityPerTick;
 	[NonSerialized] private float maxFallPerTick;
 	[NonSerialized] private float buoyancyPerTick;
 	[NonSerialized] private float maxRisePerTick;
+	[NonSerialized] private float knockbackDragPerTick;
 	[NonSerialized] private int blockedTicks;
 	[NonSerialized] private bool entersLiquids;
 	[NonSerialized] private EntityDefinition definition;
@@ -64,6 +69,8 @@ public class WalkerBody : EntityBody{
 	private static readonly float WALL_LOOKAHEAD = 0.35f;
 	// Facing closer than this (degrees) is done, and the body may sleep
 	private static readonly float FACING_TOLERANCE = 1f;
+	// Knockback that leaves it farther than this (sideways) from its next waypoint drops its path
+	private static readonly float KNOCKBACK_OFF_PATH = 1.5f;
 
 	// Cache
 	private static float[] boxMin = new float[3];
@@ -78,6 +85,7 @@ public class WalkerBody : EntityBody{
 		this.maxFallPerTick = this.maxFallSpeed / rate;
 		this.buoyancyPerTick = this.buoyancy / (rate * rate);
 		this.maxRisePerTick = this.maxRiseSpeed / rate;
+		this.knockbackDragPerTick = this.knockbackDrag / (rate * rate);
 		this.blockedTicks = Math.Max(1, EntityDefinition.SecondsToTicks(BLOCKED_SECONDS));
 		this.entersLiquids = definition.pathing != null && definition.pathing.enterLiquids;
 
@@ -91,6 +99,8 @@ public class WalkerBody : EntityBody{
 			throw new DeserializationErrorException($"[WalkerBody] Entity {definition.name}: acceleration and drag must be bigger than 0 (players use 2.4 and 3.5)");
 		if(this.stopMomentum <= 0f || this.stopMomentum >= 1f)
 			throw new DeserializationErrorException($"[WalkerBody] Entity {definition.name}: stopMomentum must be between 0 and 1 (players use 0.3)");
+		if(this.knockbackDrag <= 0f)
+			throw new DeserializationErrorException($"[WalkerBody] Entity {definition.name}: knockbackDrag must be bigger than 0");
 
 		if(definition.jump != null)
 			definition.jump.SetGravity(this.gravityPerTick);
@@ -104,10 +114,28 @@ public class WalkerBody : EntityBody{
 		ai.bodyState.walkMomentum = 0f;
 		ai.bodyState.walkDirection = Vector3.zero;
 		ai.bodyState.groundCode = 0;
+		ai.bodyState.knockback = Vector3.zero;
+	}
+
+	// velocity in blocks/s. The sideways part is added to its steps, the upward part lifts it off the ground
+	public override void AddImpulse(AbstractAI ai, Vector3 velocity){
+		float rate = TimeOfDay.tickRate;
+
+		ai.bodyState.knockback.x += velocity.x / rate;
+		ai.bodyState.knockback.z += velocity.z / rate;
+
+		if(velocity.y > 0f && ai.bodyState.velocity.y < velocity.y / rate){
+			ai.bodyState.velocity.y = velocity.y / rate;
+			ai.bodyState.resting = false;
+		}
+
+		ai.bodyState.refresh = true;
 	}
 
 	public override bool IsActive(AbstractAI ai){
 		if(ai.bodyState.refresh || !ai.bodyState.resting || ai.bodyState.hasIntent || ai.bodyState.inLiquidColumn || ai.bodyState.walkMomentum > 0f)
+			return true;
+		if(ai.bodyState.knockback.x != 0f || ai.bodyState.knockback.z != 0f)
 			return true;
 
 		if(ai.bodyState.hasFacing)
@@ -128,6 +156,7 @@ public class WalkerBody : EntityBody{
 		ushort liquid;
 		bool wantsJump = false;
 		bool wasResting = ai.bodyState.resting;
+		bool knocked = ai.bodyState.knockback.x != 0f || ai.bodyState.knockback.z != 0f;
 		bool hit, cutX = false, cutZ = false;
 
 		ai.bodyState.refresh = false;
@@ -173,8 +202,8 @@ public class WalkerBody : EntityBody{
 		if(this.definition.separationRadius > 0f)
 			move += Separation(ai, walk.GetSpeedPerTick(ai, true));
 
-		// Never steps off an edge it can't fall down
-		if(wasResting && !wantsJump && (move.x != 0f || move.z != 0f)){
+		// Never steps off an edge it can't fall down. Knockback can push it off
+		if(wasResting && !wantsJump && !knocked && (move.x != 0f || move.z != 0f)){
 			if(move.x != 0f && !IsSafeStep(ai, ai.position + new Vector3(move.x, 0f, 0f))){
 				move.x = 0f;
 				cutX = true;
@@ -186,6 +215,11 @@ public class WalkerBody : EntityBody{
 		}
 
 		ai.bodyState.moving = move.x != 0f || move.z != 0f;
+
+		if(knocked){
+			move.x += ai.bodyState.knockback.x;
+			move.z += ai.bodyState.knockback.z;
+		}
 
 		// Vertical speed. Voxels that change gravity change the jump speed with it, so jumps keep their height
 		gravity = this.gravityPerTick * mods.gravity;
@@ -230,6 +264,9 @@ public class WalkerBody : EntityBody{
 
 		if(cutX || cutZ)
 			CutMomentum(ai, cutX, cutZ);
+
+		if(knocked)
+			SlowKnockback(ai, cutX, cutZ);
 
 		// Events
 		if(ai.bodyState.resting && !wasResting){
@@ -432,6 +469,38 @@ public class WalkerBody : EntityBody{
 
 		ai.bodyState.walkMomentum *= length;
 		ai.bodyState.walkDirection = direction / length;
+	}
+
+	// Walls stop the knockback along their axis, and it loses knockbackDrag each tick. A MOB that ends it away from its path drops the path
+	private void SlowKnockback(AbstractAI ai, bool cutX, bool cutZ){
+		Vector3 knockback = ai.bodyState.knockback;
+		float speed;
+
+		if(cutX)
+			knockback.x = 0f;
+		if(cutZ)
+			knockback.z = 0f;
+
+		speed = Mathf.Sqrt(knockback.x*knockback.x + knockback.z*knockback.z);
+
+		if(speed > this.knockbackDragPerTick){
+			ai.bodyState.knockback = knockback * ((speed - this.knockbackDragPerTick) / speed);
+			return;
+		}
+
+		ai.bodyState.knockback = Vector3.zero;
+
+		MobAI mob = ai as MobAI;
+
+		if(mob != null && mob.path.HasWaypoints() && IsOffPath(ai.position, mob.path.GetCurrent()))
+			mob.path.Clear();
+	}
+
+	private static bool IsOffPath(Vector3 position, Vector3 waypoint){
+		float dx = waypoint.x - position.x;
+		float dz = waypoint.z - position.z;
+
+		return dx*dx + dz*dz > KNOCKBACK_OFF_PATH*KNOCKBACK_OFF_PATH || Mathf.Abs(waypoint.y - position.y) > 1f;
 	}
 
 	/*

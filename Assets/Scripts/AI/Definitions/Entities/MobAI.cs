@@ -11,6 +11,7 @@ A monster. Generic for every MOB definition: its body, perceptions and behaviour
 	1: grounded   2: moving sideways   4: jumping
 	Its brain state is sent in MOBSPAWN and, when it changes, in MOBSTATE: clients show the state's stance and expression
 	Its stats are a MonsterSheet built from the definition's stats. Its health is sent in MOBSPAWN and, when it changes, in MOBHEALTH
+	Animator states played once (attacks, AA_Attack) are sent in MOBANIM to the clients that have its chunk
 */
 public class MobAI : AbstractAI
 {
@@ -75,6 +76,14 @@ public class MobAI : AbstractAI
 		this.lastSentState = this.brainState.state;
 		this.lastSentHealth = this.sheet.GetHealth().GetCurrentValue();
 		this.lastSentMaxHealth = this.sheet.GetHealth().GetMaximumValue();
+	}
+
+	// Clients that see it play an animator state once, then go back to the stance of its brain state
+	public void SendAnimation(int stateHash){
+		NetMessage message = new NetMessage(NetCode.MOBANIM);
+
+		message.MobAnim((uint)this.entityCode, stateHash, NetMessage.GetTimestamp());
+		this.cl.server.SendToClients(this.chunkPos, message);
 	}
 
 	public byte GetNetworkState(){

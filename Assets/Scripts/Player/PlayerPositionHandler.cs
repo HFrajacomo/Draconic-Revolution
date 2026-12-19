@@ -120,6 +120,15 @@ public class PlayerPositionHandler : MonoBehaviour
         return this.currentBiomeCode;
     }
 
+    // Where the player aims, in degrees: the yaw of its body and the pitch of its camera (the same angles sent in CLIENTPLAYERPOSITION)
+    public float GetAimYaw(){
+        return this.playerTransform.eulerAngles.y;
+    }
+
+    public float GetAimPitch(){
+        return this.cameraTransform.eulerAngles.x;
+    }
+
     // Unity position (see WorldOrigin). Use WorldOrigin.ToCastCoord to get its block
     public Vector3 GetPlayerWorldPosition(){
         return this.playerTransform.position;

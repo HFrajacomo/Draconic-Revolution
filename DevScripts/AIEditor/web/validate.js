@@ -41,6 +41,12 @@ export function validate(doc, cls, schema, info){
 		checkSpawnTable(doc, info, report);
 	else if(cls === "SpawningConfig")
 		checkSpawningConfig(doc, report);
+	else if(cls === "AttackDefinition")
+		checkAttack(doc, report);
+	else if(cls === "FactionConfig")
+		checkFactions(doc, report);
+	else if(cls === "CombatConfig")
+		checkCombatConfig(doc, report);
 
 	if(info.fileName && has(doc, "name") && doc.name !== info.fileName)
 		report("error", cls + ".name", `name is ${doc.name || "empty"}, but the file is ${info.fileName}.json: they must match`);
@@ -188,6 +194,8 @@ function checkRef(value, kind, path, info, report){
 		case "BIOME":
 		case "ENTITY":
 		case "MOB":
+		case "ATTACK":
+		case "FACTION":
 			if(refs[kind] && !refs[kind].includes(value))
 				report("error", path, `${value} isn't a ${refLabel(kind)}`);
 			return;
@@ -210,7 +218,8 @@ function checkRef(value, kind, path, info, report){
 
 function refLabel(kind){
 	return {STATE: "state", PERCEPTION: "perception", STANCE: "stance", EXPRESSION: "expression", VOXEL: "voxel of BLOCK_LIST or OBJECT_LIST",
-		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST"}[kind] || kind.toLowerCase();
+		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST", ATTACK: "attack of ATTACK_LIST",
+		FACTION: "faction of FACTIONS.json"}[kind] || kind.toLowerCase();
 }
 
 function elementName(value, i){
@@ -250,6 +259,10 @@ function checkEntity(d, schema, info, report){
 
 	if(type === "PLAYER" && has(d, "onUnload"))
 		report("error", "EntityDefinition.onUnload", "Players are saved in their own files, so they can't have onUnload");
+	if(type === "PLAYER"){
+		for(const [, p] of collect(d.brain, "EntityDefinition.brain", v => v.type === "Attack"))
+			report("error", p, "Players attack through the AN_AttackHitBehaviour events of their battle style, not the Attack action");
+	}
 	if(isMob && !has(d, "stats"))
 		report("error", "EntityDefinition.stats", "MOBs need stats");
 	if(!isMob && has(d, "stats"))
@@ -417,6 +430,24 @@ function checkStateMachine(brain, schema, report){
 	if(!brain.initialState)
 		report("warning", at + ".initialState", `No initialState: it starts in ${states[0].name || "the first state"}`);
 
+	// deathState: forced at 0 health. It can't be inside the hierarchy, and its rules can't leave it
+	if(brain.deathState){
+		const death = byName.get(brain.deathState);
+		if(!death)
+			report("error", at + ".deathState", `State ${brain.deathState} doesn't exist`);
+		else{
+			const dp = `${at}.states[${death.name}]`;
+			if(death.parent)
+				report("error", dp + ".parent", "The deathState can't have a parent: rules of other states would run while dead");
+			if(states.some(s => s.parent === death.name))
+				report("error", dp, "The deathState can't be the parent of other states");
+			(Array.isArray(death.rules) ? death.rules : []).forEach((r, i) => {
+				if(isObject(r) && r.goto)
+					report("error", `${dp}.rules[${i}].goto`, "Rules of the deathState can't goto: a dead entity never leaves it");
+			});
+		}
+	}
+
 	for(const s of states){
 		const sp = `${at}.states[${s.name || "?"}]`;
 
@@ -444,7 +475,7 @@ function checkStateMachine(brain, schema, report){
 
 		if(isObject(s.action) && s.action.type){
 			const entry = schema.typeEntry("action", s.action.type);
-			if(entry && entry.durative === false)
+			if(entry && entry.durative === false && s.name !== brain.deathState)
 				report("warning", sp + ".action", `${s.action.type} is instant: a state's action normally runs over time (it finishes at once)`);
 		}
 
@@ -639,6 +670,80 @@ function checkCondition(c, at, report){
 				report("error", at, "from and to are the same time");
 			break;
 	}
+}
+
+// Combat ----------------------------------------------------------------------------
+
+function checkAttack(a, report){
+	const at = "AttackDefinition";
+	const delivery = isObject(a.delivery) ? a.delivery : null;
+	const effects = Array.isArray(a.effects) ? a.effects : [];
+
+	if(!Array.isArray(a.targets) || a.targets.length === 0)
+		report("error", at + ".targets", "targets needs at least one EntityType: it would hit nothing");
+	if(Array.isArray(a.relations) && a.relations.includes("SELF"))
+		report("error", at + ".relations", "SELF isn't a relation: use hitSelf for the attacker itself");
+	if(number(a.cooldownSeconds) < 0)
+		report("error", at + ".cooldownSeconds", "cooldownSeconds can't be negative");
+	if(!delivery)
+		report("error", at + ".delivery", "The attack has no delivery");
+	else if(delivery.type === "Melee"){
+		if(number(delivery.reach) <= 0)
+			report("error", at + ".delivery.reach", "reach must be bigger than 0");
+		if(number(delivery.angle) <= 0 || number(delivery.angle) > 360)
+			report("error", at + ".delivery.angle", "angle must be bigger than 0 and at most 360");
+		if(number(delivery.height) < 0)
+			report("error", at + ".delivery.height", "height can't be negative");
+		if(number(delivery.maxTargets) < 0)
+			report("error", at + ".delivery.maxTargets", "maxTargets can't be negative (0: no limit)");
+	}
+	if(effects.length === 0)
+		report("error", at + ".effects", "The attack has no effects: it would do nothing");
+
+	effects.forEach((e, i) => {
+		const ep = `${at}.effects[${i}]`;
+		if(!isObject(e))
+			return;
+		if((e.type === "Damage" || e.type === "Heal") && (!Array.isArray(e.terms) || e.terms.length === 0))
+			report("error", ep + ".terms", `A ${e.type} effect needs at least one term: its amount would always be 0`);
+		if(e.type === "Damage" && number(e.poise) < 0)
+			report("error", ep + ".poise", "poise can't be negative");
+		if(e.type === "Knockback" && number(e.force) === 0 && number(e.up) === 0)
+			report("warning", ep, "force and up are both 0: it pushes nothing");
+	});
+}
+
+function checkFactions(f, report){
+	const at = "FactionConfig";
+	const factions = Array.isArray(f.factions) ? f.factions : [];
+	const known = new Set();
+
+	factions.forEach((name, i) => {
+		if(known.has(name))
+			report("error", `${at}.factions[${i}]`, `Faction ${name} is declared twice`);
+		known.add(name);
+	});
+
+	(Array.isArray(f.relations) ? f.relations : []).forEach((r, i) => {
+		const rp = `${at}.relations[${i}]`;
+		if(!isObject(r))
+			return;
+		for(const key of ["from", "to"]){
+			if(!known.has(r[key]))
+				report("error", `${rp}.${key}`, `Faction ${r[key] || "(empty)"} isn't in factions`);
+		}
+		if(r.from === r.to && r.relation !== "ALLY")
+			report("warning", rp, "A faction is ALLY to itself unless this relation changes it");
+	});
+}
+
+function checkCombatConfig(c, report){
+	const at = "CombatConfig";
+
+	if(number(c.playerMinimumHealth) < 1)
+		report("error", at + ".playerMinimumHealth", "playerMinimumHealth must be at least 1: player death isn't designed yet");
+	if(number(c.poiseRegenDelaySeconds) < 0 || number(c.poiseRegenPerSecond) < 0 || number(c.staggerSeconds) < 0)
+		report("error", at, "poiseRegenDelaySeconds, poiseRegenPerSecond and staggerSeconds can't be negative");
 }
 
 function checkSpawningConfig(s, report){

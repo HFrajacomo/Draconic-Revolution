@@ -37,7 +37,7 @@ LAYOUTS = os.path.join(HERE, "layouts")
 BACKUPS = os.path.join(HERE, ".backups")
 
 # Scripts the schema is made from. Must be the same as SOURCE_FOLDERS and SOURCE_FILES of AISchemaExporter.cs
-SOURCE_FOLDERS = ["Assets/Scripts/AI"]
+SOURCE_FOLDERS = ["Assets/Scripts/AI", "Assets/Scripts/Combat"]
 SOURCE_FILES = ["Assets/Scripts/Loading/Helper/AITypeRegistry.cs", "Assets/Scripts/Loading/Helper/AITypeTable.cs"]
 
 # Used when there is no schema yet, so the files can still be listed
@@ -45,6 +45,9 @@ FALLBACK_DOCUMENTS = [
     {"title": "Entities", "class": "EntityDefinition", "path": "Entities/", "listFile": "ENTITY_LIST.txt", "appendOnly": True},
     {"title": "Spawn tables", "class": "SpawnTable", "path": "Spawning/Tables/", "listFile": "SPAWN_TABLE_LIST.txt", "appendOnly": False},
     {"title": "Spawning settings", "class": "SpawningConfig", "path": "Spawning/SPAWNING.json", "listFile": None, "appendOnly": False},
+    {"title": "Attacks", "class": "AttackDefinition", "path": "Combat/Attacks/", "listFile": "ATTACK_LIST.txt", "appendOnly": False},
+    {"title": "Factions", "class": "FactionConfig", "path": "Combat/FACTIONS.json", "listFile": None, "appendOnly": False},
+    {"title": "Combat settings", "class": "CombatConfig", "path": "Combat/COMBAT.json", "listFile": None, "appendOnly": False},
 ]
 
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_ \-]*$")
@@ -290,6 +293,13 @@ def references():
     refs["VOXEL"] = read_list(os.path.join(RESOURCES, "Voxels", "Blocks", "BLOCK_LIST.txt")) + \
         read_list(os.path.join(RESOURCES, "Voxels", "Objects", "OBJECT_LIST.txt"))
     refs["BIOME"] = read_list(os.path.join(RESOURCES, "World Generation", "Biomes", "BIOME_LIST.txt"))
+    refs["ATTACK"] = read_list(os.path.join(RESOURCES, "Combat", "Attacks", "ATTACK_LIST.txt"))
+    refs["FACTION"] = []
+    try:
+        factions = jsonc.strip(jsonc.parse(read_text(os.path.join(RESOURCES, "Combat", "FACTIONS.json")))).get("factions", [])
+        refs["FACTION"] = [f for f in factions if isinstance(f, str)]
+    except (OSError, jsonc.JsoncError):
+        pass
 
     entities = read_list(os.path.join(RESOURCES, "Entities", "ENTITY_LIST.txt"))
     refs["ENTITY"] = entities

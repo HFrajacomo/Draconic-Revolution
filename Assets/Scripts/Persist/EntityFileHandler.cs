@@ -384,6 +384,10 @@ public class EntityFileHandler{
 			if(this.cachedAI.markedForDelete)
 				continue;
 
+			// Dying: never comes back
+			if(this.cachedAI.brainState.dead)
+				continue;
+
 			// Deleted instead of saved when its chunk leaves every player's render distance
 			if(releasing && this.cachedAI.definition.unloadBehaviour == EntityUnloadBehaviour.DESPAWN)
 				continue;

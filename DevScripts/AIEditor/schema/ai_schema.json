@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "839b0f6288d641b469f4c6682e74ea4677ac80fd",
-    "newestTicks": 639332548519456097,
-    "count": 114
+    "hash": "0d666f725476079c2e1e88916ca5d40072caaae7",
+    "newestTicks": 639332667683176146,
+    "count": 146
   },
   "version": 1,
-  "generated": "2026-12-19T05:35:41Z",
+  "generated": "2026-12-19T08:48:29Z",
   "documents": [
     {
       "title": "Entities",
@@ -25,6 +25,27 @@
       "title": "Spawning settings",
       "class": "SpawningConfig",
       "path": "Spawning/SPAWNING.json",
+      "listFile": null,
+      "appendOnly": false
+    },
+    {
+      "title": "Attacks",
+      "class": "AttackDefinition",
+      "path": "Combat/Attacks/",
+      "listFile": "ATTACK_LIST.txt",
+      "appendOnly": false
+    },
+    {
+      "title": "Combat settings",
+      "class": "CombatConfig",
+      "path": "Combat/COMBAT.json",
+      "listFile": null,
+      "appendOnly": false
+    },
+    {
+      "title": "Factions",
+      "class": "FactionConfig",
+      "path": "Combat/FACTIONS.json",
       "listFile": null,
       "appendOnly": false
     }
@@ -79,6 +100,10 @@
         {
           "name": "PickupableDrop",
           "class": "EF_PickupableDrop"
+        },
+        {
+          "name": "Relation",
+          "class": "EF_Relation"
         }
       ]
     },
@@ -115,6 +140,18 @@
         {
           "name": "TargetLost",
           "class": "TR_TargetLost"
+        },
+        {
+          "name": "TargetInRange",
+          "class": "TR_TargetInRange"
+        },
+        {
+          "name": "Hurt",
+          "class": "TR_Hurt"
+        },
+        {
+          "name": "Staggered",
+          "class": "TR_Staggered"
         }
       ]
     },
@@ -172,6 +209,11 @@
         {
           "name": "GoToEntity",
           "class": "AA_GoToEntity",
+          "durative": true
+        },
+        {
+          "name": "Attack",
+          "class": "AA_Attack",
           "durative": true
         }
       ]
@@ -253,6 +295,58 @@
         {
           "name": "StateMachine",
           "class": "HierarchicalStateMachineBrain"
+        }
+      ]
+    },
+    {
+      "kind": "delivery",
+      "label": "delivery",
+      "base": "AttackDelivery",
+      "doc": "",
+      "types": [
+        {
+          "name": "Melee",
+          "class": "AD_Melee"
+        }
+      ]
+    },
+    {
+      "kind": "attackEffect",
+      "label": "attack effect",
+      "base": "AttackEffect",
+      "doc": "",
+      "types": [
+        {
+          "name": "Damage",
+          "class": "AE_Damage"
+        },
+        {
+          "name": "Heal",
+          "class": "AE_Heal"
+        },
+        {
+          "name": "Knockback",
+          "class": "AE_Knockback"
+        }
+      ]
+    },
+    {
+      "kind": "damageTerm",
+      "label": "damage term",
+      "base": "DamageTerm",
+      "doc": "",
+      "types": [
+        {
+          "name": "Attribute",
+          "class": "DT_Attribute"
+        },
+        {
+          "name": "Fixed",
+          "class": "DT_Fixed"
+        },
+        {
+          "name": "WeaponDamage",
+          "class": "DT_WeaponDamage"
         }
       ]
     }
@@ -388,6 +482,23 @@
           "array": false,
           "type": "float",
           "default": 0
+        },
+        {
+          "key": "faction",
+          "doc": "Faction of FACTIONS.json: decides who it attacks and who can hit it. Left out: NEUTRAL to everything",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "FACTION",
+          "default": ""
+        },
+        {
+          "key": "invulnerable",
+          "doc": "Takes no damage at all. Immortal entities (stats.isImmortal) are hit but never die",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
         },
         {
           "key": "body",
@@ -559,6 +670,138 @@
         }
       ]
     },
+    "AttackDefinition": {
+      "doc": "An attack shared by monsters and battle styles: how it reaches its targets, what it may hit and what it does. One file per attack in Resources/Combat/Attacks, listed in ATTACK_LIST.txt",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "name",
+          "doc": "Must match the file's name and its line in ATTACK_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "targets",
+          "doc": "EntityTypes it can hit",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "values": [
+            "PLAYER",
+            "MOB",
+            "NPC"
+          ],
+          "default": []
+        },
+        {
+          "key": "relations",
+          "doc": "Relations of the attacker to the target that it hits (see FACTIONS.json). Left out: HOSTILE only",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "NEUTRAL",
+            "ALLY"
+          ],
+          "default": []
+        },
+        {
+          "key": "hitSelf",
+          "doc": "It can hit the attacker itself (heals on self)",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "cooldownSeconds",
+          "doc": "Least time between two uses by the same entity, in seconds",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "delivery",
+          "doc": "How it reaches its targets",
+          "optional": false,
+          "array": false,
+          "type": "child",
+          "of": "delivery"
+        },
+        {
+          "key": "effects",
+          "doc": "What it does to each target it hits, in order",
+          "optional": false,
+          "array": true,
+          "type": "child",
+          "of": "attackEffect"
+        }
+      ]
+    },
+    "CombatConfig": {
+      "doc": "The global settings of combat (Resources/Combat/COMBAT.json)",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "playerMinimumHealth",
+          "doc": "Players' health never goes below this (player death isn't designed yet)",
+          "optional": false,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "poiseRegenDelaySeconds",
+          "doc": "Seconds after the last hit before poise starts refilling",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "poiseRegenPerSecond",
+          "doc": "Poise refilled per second, once it started refilling",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "staggerSeconds",
+          "doc": "Seconds a monster stays staggered when its poise breaks",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "FactionConfig": {
+      "doc": "The factions entities belong to and how they regard each other (Resources/Combat/FACTIONS.json)",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "factions",
+          "doc": "Every faction. Entities name one in their \"faction\"",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "default": []
+        },
+        {
+          "key": "relations",
+          "doc": "How one faction regards another. Pairs that aren't listed are NEUTRAL, and a faction is ALLY to itself",
+          "optional": false,
+          "array": true,
+          "type": "object",
+          "of": "FactionRelationDef"
+        }
+      ]
+    },
     "ProjectileBody": {
       "doc": "A small thrown object: falls, hits walls, rests on the ground and floats on liquids",
       "polymorphic": true,
@@ -701,6 +944,14 @@
           "array": false,
           "type": "float",
           "default": 0
+        },
+        {
+          "key": "knockbackDrag",
+          "doc": "How fast the knockback of hits slows down, in blocks/s². Left out: 10",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 10
         }
       ]
     },
@@ -740,6 +991,25 @@
       "doc": "Items no one is taking, except the ones this player just dropped",
       "polymorphic": true,
       "fields": []
+    },
+    "EF_Relation": {
+      "doc": "Only living entities with stats that it regards with one of these relations (FACTIONS.json)",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "relations",
+          "doc": "Relations accepted. Left out: HOSTILE",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "NEUTRAL",
+            "ALLY"
+          ],
+          "default": []
+        }
+      ]
     },
     "TR_SeesEntity": {
       "doc": "A perception reported an entity (that passed its filters)",
@@ -806,6 +1076,56 @@
     },
     "TR_TargetLost": {
       "doc": "The brain's target left, died or wasn't seen for the perception's memorySeconds",
+      "polymorphic": true,
+      "fields": []
+    },
+    "TR_TargetInRange": {
+      "doc": "A perception sees the brain's target within distance (from its middle to the target's hitbox, like melee reach)",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "distance",
+          "doc": "Blocks from its middle to the closest point of the target's hitbox",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "height",
+          "doc": "Blocks above or below its middle the target may be. Left out: 1.5",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 1.5
+        },
+        {
+          "key": "perception",
+          "doc": "Perception that must have seen it. Empty: any",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "PERCEPTION",
+          "default": ""
+        }
+      ]
+    },
+    "TR_Hurt": {
+      "doc": "Attacks hit it. The attacker becomes the event's entity, so SetTarget targets it",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "minDamage",
+          "doc": "Least health the hits must have taken (0: every hit)",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        }
+      ]
+    },
+    "TR_Staggered": {
+      "doc": "Its poise broke: its action stopped for the stagger",
       "polymorphic": true,
       "fields": []
     },
@@ -931,6 +1251,54 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "AA_Attack": {
+      "doc": "Durative: attacks the brain's target once (waits for the cooldown, swings, recovers). Fails when the target is gone or out of range",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "attack",
+          "doc": "Attack of Resources/Combat/Attacks",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ATTACK",
+          "default": ""
+        },
+        {
+          "key": "animation",
+          "doc": "Animator state clients play when the swing starts. Empty: none",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "windupSeconds",
+          "doc": "Seconds from the start of the swing to the moment it lands (the hit frame of the animation)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "recoverySeconds",
+          "doc": "Seconds it stays still after the attack landed, before it's done",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "faceTarget",
+          "doc": "Turns to face the target while waiting and winding up. Left out: true",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": true
         }
       ]
     },
@@ -1173,6 +1541,223 @@
           "array": true,
           "type": "object",
           "of": "TriggerRule"
+        },
+        {
+          "key": "deathState",
+          "doc": "State entered when its health reaches 0. Only its own rules apply there, and it can't be left. Left out: it despawns at once",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "STATE",
+          "default": ""
+        }
+      ]
+    },
+    "AD_Melee": {
+      "doc": "A slash in front of the attacker along where it aims: hits what enters a thin slice of a sphere around its eyes",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "reach",
+          "doc": "Blocks from the attacker's eyes to the closest point of a target's hitbox",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "angle",
+          "doc": "Width of the slash in degrees, around where the attacker aims (360: all around)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "height",
+          "doc": "Half the thickness of the slash: blocks it still hits above or below its plane (which tilts with the aim)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxTargets",
+          "doc": "Most targets one swing hits, nearest first. 0: every one in reach",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "requireSight",
+          "doc": "A voxel ray must reach the target, so swings don't hit through walls",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    "AE_Damage": {
+      "doc": "Damages the target: the sum of the terms, reduced by its defense against attackType and its resistance to element",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "attackType",
+          "doc": "Decides the defense that reduces it: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "SLASH",
+            "PIERCE",
+            "BLUNT",
+            "MAGIC",
+            "TRUE"
+          ],
+          "default": ""
+        },
+        {
+          "key": "element",
+          "doc": "Decides the resistance that reduces it. NONE is never resisted. VOXEL_BREAK (tools like pickaxes) isn't resisted by creatures, only by voxels",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "NONE",
+            "FIRE",
+            "COLD",
+            "LIGHTNING",
+            "POISON",
+            "CURSE",
+            "VOXEL_BREAK"
+          ],
+          "default": ""
+        },
+        {
+          "key": "poise",
+          "doc": "Poise taken from the target. At 0 poise a monster is staggered",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "terms",
+          "doc": "Parts of the amount, summed",
+          "optional": false,
+          "array": true,
+          "type": "child",
+          "of": "damageTerm"
+        }
+      ]
+    },
+    "AE_Heal": {
+      "doc": "Heals the target by the sum of the terms. Use it in attacks that hit ALLY or SELF",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "terms",
+          "doc": "Parts of the amount, summed",
+          "optional": false,
+          "array": true,
+          "type": "child",
+          "of": "damageTerm"
+        }
+      ]
+    },
+    "AE_Knockback": {
+      "doc": "Pushes the target away from the attacker",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "force",
+          "doc": "Sideways speed given to the target, in blocks/s",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "up",
+          "doc": "Upward speed given to the target, in blocks/s",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "DT_Attribute": {
+      "doc": "An attribute of the attacker's sheet × multiplier + flat. Every monster's basic melee is Strength × 2",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "attribute",
+          "doc": "Attribute of the attacker's sheet",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "STRENGTH",
+            "PRECISION",
+            "VITALITY",
+            "EVASION",
+            "MAGIC",
+            "CHARISMA",
+            "FIRE_RESISTANCE",
+            "ICE_RESISTANCE",
+            "LIGHTNING_RESISTANCE",
+            "POISON_RESISTANCE",
+            "CURSE_RESISTANCE",
+            "SPEED"
+          ],
+          "default": ""
+        },
+        {
+          "key": "multiplier",
+          "doc": "Multiplies the attribute",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "flat",
+          "doc": "Added after the multiplier. Also used alone when the attacker has no sheet",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "DT_Fixed": {
+      "doc": "A fixed amount, whoever attacks",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "amount",
+          "doc": "The amount",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        }
+      ]
+    },
+    "DT_WeaponDamage": {
+      "doc": "Damage of the attacker's main weapon × multiplier. 0 for monsters and unarmed players",
+      "polymorphic": true,
+      "fields": [
+        {
+          "key": "multiplier",
+          "doc": "Multiplies the weapon's damage",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
         }
       ]
     },
@@ -1393,6 +1978,23 @@
           "key": "blinkDurationSeconds",
           "doc": "How long the eyes stay shut",
           "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "hurtExpression",
+          "doc": "Face shown for hurtSeconds when its health goes down. Empty: the face doesn't change",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "EXPRESSION",
+          "default": ""
+        },
+        {
+          "key": "hurtSeconds",
+          "doc": "How long the hurt face lasts. Left out: 0.4",
+          "optional": true,
           "array": false,
           "type": "float",
           "default": 0
@@ -1905,6 +2507,51 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "FactionRelationDef": {
+      "doc": "How the faction \"from\" regards the faction \"to\"",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "from",
+          "doc": "Faction that does the regarding (its members attack, or not)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "FACTION",
+          "default": ""
+        },
+        {
+          "key": "to",
+          "doc": "Faction it regards",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "FACTION",
+          "default": ""
+        },
+        {
+          "key": "relation",
+          "doc": "HOSTILE (attacked on sight), NEUTRAL (left alone) or ALLY",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "HOSTILE",
+            "NEUTRAL",
+            "ALLY"
+          ],
+          "default": ""
+        },
+        {
+          "key": "mutual",
+          "doc": "Also sets \"to\" → \"from\" to the same relation",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
         }
       ]
     },

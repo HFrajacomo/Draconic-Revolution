@@ -1,6 +1,7 @@
 /*
 States of the Goblin AnimatorController. Each one plays a take of Goblin.fbx directly ("clip"), without placeholders
-Clients pick them by name through the stances of Resources/Entities/Goblin.json ("idle", "move", "air")
+Clients pick them by name through the stances of Resources/Entities/Goblin.json ("idle", "move", "air"),
+and the attack states through the "animation" of its Attack actions (sent by MOBANIM, played once, then back to the stance)
 */
 {
 	"data": [
@@ -31,6 +32,20 @@ Clients pick them by name through the stances of Resources/Entities/Goblin.json 
 			"isBlendTree": false,               // A single clip
 			"isDefaultState": false,            // Not the starting state
 			"clip": "Goblin Attack Walk"        // Take played
+		},
+		{
+			"name": "Attack 1",                 // First attack swing, played once by the Attack action (BASE_GoblinSlash)
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack 1"           // Take played
+		},
+		{
+			"name": "Attack 2",                 // Second attack swing, for a future Attack action
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack 2"           // Take played
 		}
 	]
 }

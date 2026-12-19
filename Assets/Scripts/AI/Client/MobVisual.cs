@@ -13,6 +13,10 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 	Expressions with a blinkFrame blink: every blinkSeconds plus up to blinkRandomSeconds, for blinkDurationSeconds
 
 	Health: the MOB's current and maximum health as the Server sent them (MOBSPAWN, MOBHEALTH), kept for health bars
+	When MOBHEALTH lowers it, the model's hurtExpression is shown for hurtSeconds (no blinking meanwhile)
+
+	Actions: MOBANIM plays an animator state once (an attack). It crossfades in, plays at normal speed until its clip ends,
+	then the stance takes over again. States the controller doesn't have are ignored
 */
 public class MobVisual{
 	public readonly GameObject root;
@@ -41,6 +45,12 @@ public class MobVisual{
 	private int shownFrame = -1;
 	private bool blinking;
 	private float blinkTimer;
+	private float hurtTimer;
+
+	// Animator state played once (MOBANIM). 0: none
+	private int actionHash;
+	private bool actionStarted;
+	private float actionTimer;
 
 	private static MaterialPropertyBlock block;
 	private static readonly int EXPRESSION_ID = Shader.PropertyToID("_ExpressionIndex");
@@ -50,6 +60,8 @@ public class MobVisual{
 	private static readonly float MAX_FRAME_DISTANCE = 4f;
 	private static readonly float MIN_ANIMATION_SPEED = 0.5f;
 	private static readonly float MAX_ANIMATION_SPEED = 2.5f;
+	// An action never lasts longer than this, even if its clip loops
+	private static readonly float MAX_ACTION_SECONDS = 5f;
 
 
 	public MobVisual(GameObject root, MobModelCache.MobKind kind, Animator animator, Renderer[] renderers){
@@ -88,6 +100,28 @@ public class MobVisual{
 	public ushort GetHealth(){return this.health;}
 	public ushort GetMaxHealth(){return this.maxHealth;}
 
+	// Its health went down: shows the hurt face for a while
+	public void ShowHurt(){
+		if(this.model.hurtExpressionIndex < 0 || this.model.expressions.Length == 0)
+			return;
+
+		this.hurtTimer = this.model.hurtSeconds;
+		this.blinking = false;
+		ShowFrame(this.model.expressions[this.model.hurtExpressionIndex].frame);
+	}
+
+	// Plays an animator state once (MOBANIM), then goes back to the stance
+	public void PlayAction(int stateHash){
+		if(this.animator == null || stateHash == 0 || !this.root.activeInHierarchy)
+			return;
+		if(!this.animator.HasState(0, stateHash))
+			return;
+
+		this.actionHash = stateHash;
+		this.actionStarted = false;
+		this.actionTimer = MAX_ACTION_SECONDS;
+	}
+
 	// Network flags of the MOB (MobAI.FLAG_*)
 	public void SetFlags(byte flags){
 		this.flags = flags;
@@ -103,7 +137,10 @@ public class MobVisual{
 			this.expression = newExpression;
 			this.blinking = false;
 			ScheduleBlink();
-			ShowFrame(GetExpressionFrame());
+
+			// The hurt face stays until it's over
+			if(this.hurtTimer <= 0f)
+				ShowFrame(GetExpressionFrame());
 		}
 	}
 
@@ -113,11 +150,12 @@ public class MobVisual{
 		if(!active){
 			this.wasActive = false;
 			this.hasLastPosition = false;
+			this.actionHash = 0;
 			return;
 		}
 
 		UpdateSpeed(deltaTime);
-		UpdateAnimation();
+		UpdateAnimation(deltaTime);
 		UpdateBlink(deltaTime);
 		this.wasActive = true;
 	}
@@ -143,12 +181,15 @@ public class MobVisual{
 		this.speed += (distance / deltaTime - this.speed) * (1f - Mathf.Exp(-deltaTime / SPEED_SMOOTHING_SECONDS));
 	}
 
-	private void UpdateAnimation(){
+	private void UpdateAnimation(float deltaTime){
 		StanceDef stanceDef;
 		int wanted;
 		bool moving;
 
 		if(this.animator == null || !this.kind.CheckStates(this.animator))
+			return;
+
+		if(UpdateAction(deltaTime))
 			return;
 
 		stanceDef = this.model.stances[this.stance];
@@ -177,7 +218,51 @@ public class MobVisual{
 			this.animator.speed = 1f;
 	}
 
+	// Plays the action, if there is one. False when there's none (or it just ended), so the stance plays
+	private bool UpdateAction(float deltaTime){
+		AnimatorStateInfo info;
+
+		if(this.actionHash == 0)
+			return false;
+
+		if(!this.actionStarted){
+			this.animator.CrossFadeInFixedTime(this.actionHash, this.model.fadeSeconds, 0);
+			this.animator.speed = 1f;
+			this.playingHash = this.actionHash;
+			this.actionStarted = true;
+			return true;
+		}
+
+		this.actionTimer -= deltaTime;
+		info = this.animator.GetCurrentAnimatorStateInfo(0);
+
+		// Over when its clip ended (leaving the fade back to the stance inside it), or when it ran too long
+		if(this.actionTimer <= 0f || (!this.animator.IsInTransition(0) && info.shortNameHash == this.actionHash && info.normalizedTime >= GetActionEnd(info))){
+			this.actionHash = 0;
+			return false;
+		}
+
+		return true;
+	}
+
+	private float GetActionEnd(AnimatorStateInfo info){
+		if(info.length <= 0f)
+			return 1f;
+
+		return Mathf.Clamp01(1f - this.model.fadeSeconds / info.length);
+	}
+
 	private void UpdateBlink(float deltaTime){
+		if(this.hurtTimer > 0f){
+			this.hurtTimer -= deltaTime;
+
+			if(this.hurtTimer > 0f)
+				return;
+
+			ScheduleBlink();
+			ShowFrame(GetExpressionFrame());
+		}
+
 		if(GetBlinkFrame() < 0)
 			return;
 

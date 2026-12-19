@@ -20,4 +20,7 @@ public abstract class EntityBody{
 
 	// Whether the next Step would do something. Entities whose body is inactive may sleep
 	public abstract bool IsActive(AbstractAI ai);
+
+	// Pushes the body (knockback of hits), velocity in blocks/s. Bodies that can't be pushed ignore it
+	public virtual void AddImpulse(AbstractAI ai, Vector3 velocity){}
 }

@@ -48,17 +48,19 @@ Deep-dive technical docs (read them before changing these systems):
 - [Game Details/Admin_Console.md](../Game%20Details/Admin_Console.md), which covers the Debug Mode console: log capture, the overlay, input blocking, forwarding of singleplayer Server logs and adding commands
 - [Game Details/Entity_AI.md](../Game%20Details/Entity_AI.md), which covers the server entity pipeline: JSON entity definitions, the entity registry, sleeping entities, timers, the state machine brain, bodies, terrain vision and perception
 - [Game Details/Entity_Spawning.md](../Game%20Details/Entity_Spawning.md), which covers natural spawning: regions and their spawn tables, border blending, spawn cells and caps, conditions and the server light estimate
-- [Game Details/AI_Editor.md](../Game%20Details/AI_Editor.md), which covers the browser AI Editor (`DevScripts/AIEditor/`) for entities, spawn tables and presets, and its schema that Unity exports when AI code changes. Every new AI type must be `Add<T>`ed to `AITypeRegistry` and get `[AIDoc]` on its class and JSON fields (plus `[AIChild]`/`[AIRef]`/`[AIEnum]`/`[AIOptional]` where they apply), and new loader checks go in `web/validate.js` too, so the editor stays current
+- [Game Details/Combat.md](../Game%20Details/Combat.md), which covers the Server-resolved combat pipeline: attack files (deliveries, effects, damage terms), the staged `DamageResolver` (formulas plug in per stage), the layered `TargetResolver` and factions, poise and stagger, monster death through `brain.deathState`, and `PLAYERATTACK`/`MOBANIM`/`PLAYERKNOCKBACK`
+- [Game Details/AI_Editor.md](../Game%20Details/AI_Editor.md), which covers the browser AI Editor (`DevScripts/AIEditor/`) for entities, spawn tables, attacks, factions and presets, and its schema that Unity exports when AI or Combat code changes. Every new AI or combat type must be `Add<T>`ed to `AITypeRegistry` and get `[AIDoc]` on its class and JSON fields (plus `[AIChild]`/`[AIRef]`/`[AIEnum]`/`[AIOptional]` where they apply), and new loader checks go in `web/validate.js` too, so the editor stays current
 
 ## Adding Content
 
-Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes, ambient profiles, particle emitters, entities and spawn tables. Content is **only imported if registered** in its list file:
+Follow the SOPs in [SOPs/](../SOPs/): blocks, items, audio, animation sets, battle styles, character models, inventories, animated objects, biomes, ambient profiles, particle emitters, entities, spawn tables and attacks. Content is **only imported if registered** in its list file:
 - `Assets/Resources/Voxels/Blocks/BLOCK_LIST.txt`, plus `NORMAL_INTENSITY.txt`
 - `Assets/Resources/Voxels/Objects/OBJECT_LIST.txt`
 - `Assets/Resources/Items/ITEM_LIST.txt`
 - `Assets/Resources/Actions/ACTION_LIST.txt`
 - `Assets/Resources/Entities/ENTITY_LIST.txt` (append only: an entity's ID is its position in the list). Server entity definitions, see `SOPs/add_new_entity.md`
 - `Assets/Resources/Spawning/Tables/SPAWN_TABLE_LIST.txt` (natural spawn tables; global settings in `Assets/Resources/Spawning/SPAWNING.json`), see `SOPs/add_new_spawn_table.md`
+- `Assets/Resources/Combat/Attacks/ATTACK_LIST.txt` (attacks shared by monsters and battle styles; an attack's code is its line, sent in `PLAYERATTACK`; factions in `Assets/Resources/Combat/FACTIONS.json`, settings in `Assets/Resources/Combat/COMBAT.json`), see `SOPs/add_new_attack.md`
 - `Assets/Resources/World Generation/Structures/Standalone/STRUCTURE_LIST.txt`, plus the structure groups in `Assets/Resources/World Generation/Structures/Group/STRUCTUREGROUPS.json`
 - `Assets/Resources/World Generation/Biomes/BIOME_LIST.txt` (append only: a biome's code is its position in the list)
 - `Assets/Resources/World Generation/Ambience/AMBIENT_LIST.txt`

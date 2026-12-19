@@ -25,6 +25,7 @@ public class GameLoader : MonoBehaviour {
 	private ParticleEmissionLoader particleEmissionLoader;
 	private EntityLoader entityLoader;
 	private SpawnLoader spawnLoader;
+	private AttackLoader attackLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -53,6 +54,7 @@ public class GameLoader : MonoBehaviour {
         this.particleEmissionLoader = new ParticleEmissionLoader(this.isClient);
 		this.entityLoader = new EntityLoader(this.isClient);
 		this.spawnLoader = new SpawnLoader(this.isClient);
+		this.attackLoader = new AttackLoader(this.isClient);
 		
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
@@ -67,6 +69,8 @@ public class GameLoader : MonoBehaviour {
 		this.biomeLoader.Load();
 		// Particle emitters read Anchors and biome codenames
 		this.particleEmissionLoader.Load();
+		// Attacks and factions: battle styles (AnimationLoader) and entities name them
+		this.attackLoader.Load();
 		this.animationLoader.Load();
 		this.inventoryLoader.Load();
 		this.actionLoader.Load();

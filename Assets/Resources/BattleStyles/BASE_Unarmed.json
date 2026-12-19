@@ -53,15 +53,33 @@
 			},
 			{
 				"state": "Attack 1",
-				"clip": "CharacterArmature_Attack 1 - Unarmed"
+				"clip": "CharacterArmature_Attack 1 - Unarmed",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 2",
-				"clip": "CharacterArmature_Attack 2 - Unarmed"
+				"clip": "CharacterArmature_Attack 2 - Unarmed",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 3",
-				"clip": "CharacterArmature_Attack 3 - Unarmed"
+				"clip": "CharacterArmature_Attack 3 - Unarmed",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 4",

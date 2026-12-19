@@ -44,6 +44,12 @@ public class EntityDefinition{
 	// Blocks. MOBs with a WalkerBody closer than this push each other apart. 0: off
 	[AIDoc("MOBs with a WalkerBody closer than this push each other apart. 0: off")]
 	public float separationRadius;
+	// A faction of Resources/Combat/FACTIONS.json. Decides who it attacks and who can hit it (TargetResolver). Left out: NEUTRAL to everything
+	[AIDoc("Faction of FACTIONS.json: decides who it attacks and who can hit it. Left out: NEUTRAL to everything"), AIRef("FACTION"), AIOptional]
+	public string faction;
+	// Takes no damage at all (quest characters). See TargetResolver
+	[AIDoc("Takes no damage at all. Immortal entities (stats.isImmortal) are hit but never die"), AIOptional]
+	public bool invulnerable;
 
 	[NonSerialized] public ushort id;
 	[NonSerialized] public EntityType type;
@@ -52,6 +58,8 @@ public class EntityDefinition{
 	[NonSerialized] public SpawnCategory spawnCategoryType;
 	[NonSerialized] public bool hasSpawnCategory;
 	[NonSerialized] public int lifespanTicks;
+	// Index in the FactionTable. -1: no faction
+	[NonSerialized] public int factionIndex = -1;
 	[AIDoc("How it moves through the world. Left out: an ExternalBody (moved by someone else)"), AIChild("body"), AIOptional]
 	[NonSerialized] public EntityBody body;
 	[AIDoc("The voxels around it that it knows about. Left out: it knows none"), AIChild("terrainVision"), AIOptional]
@@ -174,6 +182,7 @@ public class EntityDefinition{
 		if(this.hasSpawnCategory && (!Enum.TryParse(this.spawnCategory, out this.spawnCategoryType) || !Enum.IsDefined(typeof(SpawnCategory), this.spawnCategoryType)))
 			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: spawnCategory {this.spawnCategory} isn't HOSTILE, PASSIVE, AMBIENT or AQUATIC");
 		this.lifespanTicks = SecondsToTicks(this.lifespanSeconds);
+		this.factionIndex = string.IsNullOrEmpty(this.faction) ? -1 : FactionTable.GetIndex(this.faction, $"Entity {this.name}");
 
 		if(this.activationRadius < 0f || this.separationRadius < 0f)
 			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: activationRadius and separationRadius can't be negative");

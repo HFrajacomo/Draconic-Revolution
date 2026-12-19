@@ -366,12 +366,25 @@ public class EntityHandler
 			visual.SetState(state);
 	}
 
-	// Health of a MOB, kept for health bars
+	// Health of a MOB, kept for health bars. Losing health shows its hurt face
 	public void SetMobHealth(ulong code, ushort health, ushort maxHealth){
 		MobVisual visual;
 
+		if(!this.mobVisuals.TryGetValue(code, out visual))
+			return;
+
+		if(health < visual.GetHealth())
+			visual.ShowHurt();
+
+		visual.SetHealth(health, maxHealth);
+	}
+
+	// A MOB plays an animator state once (MOBANIM)
+	public void PlayMobAnimation(ulong code, int stateHash){
+		MobVisual visual;
+
 		if(this.mobVisuals.TryGetValue(code, out visual))
-			visual.SetHealth(health, maxHealth);
+			visual.PlayAction(stateHash);
 	}
 
 	// Animates every MOB and its face. Once per frame, after SmoothMovement placed them

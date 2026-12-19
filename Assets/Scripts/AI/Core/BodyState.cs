@@ -15,6 +15,7 @@ Per-entity state of an EntityBody. Bodies are shared by every entity of a defini
 	Walking momentum (WalkerBody), like the player's: walkMomentum is the share of the top speed (0 to 1) it moves at, along walkDirection
 	(sideways, unit length or zero). groundCode is the voxel it last stood on, kept while airborne (ice inertia lasts until landing)
 	and cleared in liquids
+	knockback: sideways speed pushed into the body by hits (blocks per tick, EntityBody.AddImpulse). It slows down by itself
 */
 public struct BodyState{
 	public Vector3 velocity;
@@ -44,6 +45,9 @@ public struct BodyState{
 	public float walkMomentum;
 	public Vector3 walkDirection;
 	public ushort groundCode;
+
+	// Hits
+	public Vector3 knockback;
 
 
 	// Walks towards a point (feet position)
