@@ -82,6 +82,8 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **Player bars.** `PlayerAI.SendBars` sends `PLAYERBARS` (health and poise) to the player's own client when they change, the same way. The client updates its `CharacterSheet` and the HUD. See [Combat.md](Combat.md#health-bars).
 
+**Player death.** `PLAYERDEATH` starts the death screen on the dead player's client, `RESPAWNREQUEST` asks to respawn sooner, and `PLAYERRESPAWN` teleports the client to the spawn. While a player is dead, the Server ignores its world and inventory actions, and after a respawn it ignores its positions until one comes from near the spawn. See [Combat.md](Combat.md#player-death).
+
 **Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
 - **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds), the aim and the voxel under the crosshair. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position. The voxel is only a claim: it's damaged only when the swing hit no entity, after the Server checked its reach and sight. This is also how players mine: clients never send block damage.
 - **`PROJSPAWN` / `PROJEND`:** sent to the clients that have the chunk a projectile was launched from. Clients fly it themselves from its launch point and velocity, so there are no per-tick updates.
@@ -165,6 +167,9 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4 |
 | PROJEND | S→C | ID 4, Pos 12, Hit 1 |
 | PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
+| PLAYERDEATH | S→owner | Seconds 4 (float: until the automatic respawn) |
+| RESPAWNREQUEST | C→S | (empty: Quick Respawn) |
+| PLAYERRESPAWN | S→owner | Pos 12 (absolute spawn), Yaw 4 (float, degrees) |
 | HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |
 | ENTITYDELETE | S→C | EntityType 1, ID 4 |

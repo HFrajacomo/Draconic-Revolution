@@ -251,6 +251,7 @@ Scans never change other entities; side effects belong to actions.
 - `PickupItem` claims an item that fits completely in the same tick, so two players can't take it. A partial take leaves the rest on the ground.
 - The inventory is sent once at the end of the player's tick (`PlayerAI.OnTickEnd`), with the item-in-hand update when a held slot was filled.
 - Players tick before dropped items, so a picked item starts its flight in the same tick.
+- At 0 health a player dies (`PlayerAI.Die`): its items drop, it lies dead until it respawns at the world spawn (`PlayerAI.Respawn`). See [Combat.md](Combat.md#player-death).
 
 `DroppedItemAI.OnMoved` calls `Server.MoveEntityBetweenChunks` and `MarkEntityMoved`, shared with MOBs. The save stores the state byte (1 = resting) and the age.
 
@@ -380,5 +381,5 @@ The attributes are metadata only (no runtime cost). The exporter warns in Unity'
 - **Phase 4 (done):** monster stats: `CreatureSheet`, `MonsterSheet` and the `stats` block, Speed driving movement, bars saved with MOBs, `MOBHEALTH`, the `onUnload` flag.
 - **Phase 5 (done):** natural spawning: spawn tables per region and category, picked by noise boxes and blended at borders, conditions (biome, height, light, time, ground block, `Any`, `Not`), caps per spawn cell and per rule, `spawnCategory`, `SpawnInfo`. See [Entity_Spawning.md](Entity_Spawning.md).
 - **Phase 6 (done):** voxel movement effects on monsters: `WalkerBody` momentum like the player's, ice, leaves and liquids read from the player's movement behaviours (`VoxelMoveEffects`), and slow voxels costing more in paths.
-- **Combat:** C1 (attacks, the damage pipeline, factions, melee for players and the goblin, monster death) is in [Combat.md](Combat.md). C2 (HUD and enemy health bars) and C3 (projectiles, Area and Direct attacks, voxel damage) come next.
+- **Combat (done):** attacks, the damage pipeline, factions, melee, projectiles and voxel damage, the HUD and enemy health bars, monster death and player death and respawn. See [Combat.md](Combat.md). Area and Direct deliveries wait for content that uses them.
 - **Phase 7 (on hold):** NPCs: the `Schedule` selector, placement when chunks load, long-distance travel.

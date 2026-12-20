@@ -315,7 +315,7 @@ public abstract class AbstractAI
 
 	/*
 	Health reached 0 (CombatSystem). Entities that can't die with a death animation are removed at once
-		MobAI starts its death instead (StartDeath)
+		MobAI starts its death instead (StartDeath). PlayerAI drops its inventory and waits to respawn (BeginDeath)
 	*/
 	public virtual void Die(){
 		Despawn();
@@ -336,14 +336,29 @@ public abstract class AbstractAI
 			return;
 		}
 
+		BeginDeath(DeathPhase.FALL, now + settings.fallTicks);
+	}
+
+	/*
+	What every death shares: the running action ends, the target and events are dropped, and the entity is dead until untilTick
+		(when DEATH_TIMER wakes it). From its next tick it only runs TickDeath
+	*/
+	protected void BeginDeath(DeathPhase phase, long untilTick){
 		this.definition.brain.OnDeath(this);
 		this.brainState.ClearTarget();
 		this.brainState.dead = true;
 		this.events.Clear();
 		this.bodyState.ClearIntent();
 
-		this.deathState = new DeathState{phase = DeathPhase.FALL, untilTick = now + settings.fallTicks};
+		this.deathState = new DeathState{phase = phase, untilTick = untilTick};
 		ScheduleDeathTimer();
+		this.entityHandler.registry.Wake(this);
+	}
+
+	// Brings a dead entity back (a player respawning). Its brain runs again from its next tick
+	protected void EndDeath(){
+		this.brainState.dead = false;
+		this.events.Clear();
 		this.entityHandler.registry.Wake(this);
 	}
 
@@ -352,7 +367,7 @@ public abstract class AbstractAI
 		FALL and LIE: the body keeps stepping until it rests, so the killing blow still pushes it and it lands if it died in the air
 		SINK: it slides down from sinkFrom to sinkTo (no body: it goes through the ground), then it's removed
 	*/
-	private void TickDeath(){
+	protected virtual void TickDeath(){
 		DeathSettings settings = this.definition.death;
 		long now = this.entityHandler.currentTick;
 		float t;

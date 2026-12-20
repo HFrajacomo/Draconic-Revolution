@@ -3,7 +3,7 @@ Combat settings, read by the AttackLoader (both builds). The Server's CombatSyst
 Damage formulas live in the attacks (Combat/Attacks) and in DamageResolver, not here. See Game Details/Combat.md
 */
 {
-    "playerMinimumHealth": 1,                       // Players' health never drops below this. Player death isn't designed yet, so keep it at 1 or more
+    "playerRespawnSeconds": 30,                     // A dead player lies this long, then respawns at the world spawn. Quick Respawn skips the wait
     "poiseRegenDelaySeconds": 2,                    // Poise starts coming back this long after the last hit that took poise
     "poiseRegenPerSecond": 10,                      // Poise regained per second once it comes back, up to the maximum
     "staggerSeconds": 0.6,                          // How long a monster stays staggered when its poise breaks: its action stops, then starts again

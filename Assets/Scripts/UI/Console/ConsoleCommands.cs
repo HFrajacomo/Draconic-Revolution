@@ -25,6 +25,7 @@ public static class ConsoleCommands {
 		new SpawnInfoCommand(),
 		new DamageCommand(),
 		new KillCommand(),
+		new DieCommand(),
 		new HealthCommand(),
 		new HealCommand(),
 		new GodCommand(),

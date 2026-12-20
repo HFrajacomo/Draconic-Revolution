@@ -79,6 +79,7 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `SpawnInfo` | Server | Prints natural spawning where the player stands: region, cell, the table of each category, the border blend, populations against caps, the estimated light and the attempts of the last minute. Changes nothing |
 | `Damage <amount> [type] [element]` | Server | Damages the nearest living MOB within 16 blocks through the whole damage pipeline (type TRUE and element NONE if left out). See [Combat.md](Combat.md#console) |
 | `Kill` | Server | Kills the nearest MOB within 16 blocks: it falls, lies and sinks into the ground like any killed MOB |
+| `Die` | Server | Kills your own player: your inventory drops, the death screen shows and you respawn at the world spawn. Fails while `God` is on |
 | `Health` | Server | Prints your health and poise as the Server has them |
 | `Heal [amount]` | Server | Heals you (fully if left out) |
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |

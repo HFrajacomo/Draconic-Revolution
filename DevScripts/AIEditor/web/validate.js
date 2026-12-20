@@ -766,8 +766,8 @@ function checkFactions(f, report){
 function checkCombatConfig(c, report){
 	const at = "CombatConfig";
 
-	if(number(c.playerMinimumHealth) < 1)
-		report("error", at + ".playerMinimumHealth", "playerMinimumHealth must be at least 1: player death isn't designed yet");
+	if(!(number(c.playerRespawnSeconds) > 0))
+		report("error", at + ".playerRespawnSeconds", "playerRespawnSeconds must be more than 0");
 	if(number(c.poiseRegenDelaySeconds) < 0 || number(c.poiseRegenPerSecond) < 0 || number(c.staggerSeconds) < 0)
 		report("error", at, "poiseRegenDelaySeconds, poiseRegenPerSecond and staggerSeconds can't be negative");
 

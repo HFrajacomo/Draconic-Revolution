@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "345b2be8dd7d67f92a12800e7fe57a28f0c7c882",
-    "newestTicks": 639333876022841820,
+    "hash": "04e95dc3cf713ad1e73723ab5bcf2c3436c42017",
+    "newestTicks": 639333953284250377,
     "count": 157
   },
   "version": 1,
-  "generated": "2026-12-20T18:23:34Z",
+  "generated": "2026-12-20T20:29:12Z",
   "documents": [
     {
       "title": "Entities",
@@ -771,11 +771,11 @@
       "polymorphic": false,
       "fields": [
         {
-          "key": "playerMinimumHealth",
-          "doc": "Players' health never goes below this (player death isn't designed yet)",
+          "key": "playerRespawnSeconds",
+          "doc": "Seconds a dead player lies before respawning at the world spawn by itself (Quick Respawn respawns sooner)",
           "optional": false,
           "array": false,
-          "type": "int",
+          "type": "float",
           "default": 0
         },
         {

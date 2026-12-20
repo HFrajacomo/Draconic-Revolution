@@ -13,14 +13,11 @@ The rest of this page describes the pieces in the order a hit goes through them:
    - a player's swing animation sends `PLAYERATTACK`.
 2. **Finding targets:** the delivery finds the targets, and the `TargetResolver` filters them.
 3. **Damage:** each effect makes a `DamagePacket`.
-4. **Resolving:** the `CombatSystem` resolves every packet of the tick through the `DamageResolver`. It then sends HURT and STAGGER to the targets' brains, and kills monsters that reached 0 health.
+4. **Resolving:** the `CombatSystem` resolves every packet of the tick through the `DamageResolver`. It then sends HURT and STAGGER to the targets' brains, and kills monsters and players that reached 0 health.
 
-Current scope is phase C1:
-- **Done:** the damage pipeline, factions, melee for players and the goblin, and monster death.
-- **Not yet:**
-  - player death (health stops at `playerMinimumHealth`);
-  - the HUD and enemy health bars (C2);
-  - projectiles, Area and Direct deliveries, and voxel damage (C3).
+Current scope:
+- **Done:** the damage pipeline, factions, melee for players and the goblin, projectiles and voxel damage, the HUD and enemy health bars, monster death, and player death and respawn.
+- **Not yet:** Area and Direct deliveries (waiting for content that uses them), loot drops.
 
 ## Classes
 
@@ -165,7 +162,6 @@ Every monster's basic melee attack is `Attribute STRENGTH × 2`. New formula pie
 4. **Receiving modifiers** (`ApplyReceivingModifiers`): an empty hook for the target's special effects (shields, vulnerabilities).
    The result is rounded, with at least 1 for any hit that isn't fully resisted.
 5. **Apply** (`CombatSystem.ApplyDamage`): lowers health by that amount, down to the target's floor:
-   - players: `playerMinimumHealth`;
    - `isImmortal`: 1;
    - otherwise: 0.
 
@@ -225,7 +221,7 @@ NEUTRAL means "can be hit by attacks that list NEUTRAL, but isn't chased". Brain
 
 ## Monster death
 
-At 0 health (with a floor of 0), `CombatSystem` calls `AbstractAI.Die`. Death is part of the engine, not of the brain: every killable MOB dies the same way, and entities that can't die with an animation (anything that isn't a MOB) despawn at once. Players can't die yet.
+At 0 health (with a floor of 0), `CombatSystem` calls `AbstractAI.Die`. Death is part of the engine, not of the brain: every killable MOB dies the same way, and entities that can't die with an animation (anything that isn't a MOB or a player) despawn at once. Players die their own way (see [Player death](#player-death)).
 
 1. **Dying** (`MobAI.Die` → `AbstractAI.StartDeath`): the brain's running action stops (`AIBrain.OnDeath`), its target, stagger and events are dropped, and `brainState.dead` is set. From then on:
    - it doesn't think: no brain, perceptions or actions, only `AbstractAI.TickDeath`;
@@ -241,7 +237,35 @@ At 0 health (with a floor of 0), `CombatSystem` calls `AbstractAI.Die`. Death is
 
 **Clients** (`MobVisual`): from the dead flag on, stances, brain states, `MOBANIM`, blinking and hurt faces are ignored, and `EnemyHealthBars` hides its bar. A MOB that arrives already dead (a client joining, or coming into range) shows `fallenAnimation` directly.
 
-**Later:** loot drops in `CombatSystem.Kill`, just before `Die`. Player death will reuse the BASE_Character `Death` and `Fallen` states.
+**Later:** loot drops in `CombatSystem.Kill`, just before `Die`.
+
+## Player death
+
+A player's health floor is 0 (1 while immortal; `God` makes the player unhittable instead). At 0 health `CombatSystem.Finish` kills it like a MOB, through `PlayerAI.Die`.
+
+**Server** (`PlayerAI`):
+1. **Dying** (`Die`):
+   - what's in hand runs its unhold event, then every item of the inventory and hotbars becomes a drop where the player died, with a small random launch (`PlayerServerInventory.TakeAllItems`; weapons keep their durability, refine and enchantment). Only the `HOTBAR` and `PLAYER` inventories drop: the `EQUIPMENT` inventory and actions stay, and a weapon held through an attack action of the equipment stays in hand;
+   - the emptied inventory goes to the client (`SENDINVENTORY`), and other players see empty hands (`SENDITEMINHAND`);
+   - `AbstractAI.BeginDeath` (LIE until now + `playerRespawnSeconds`): it can't be hit or targeted, and monsters chasing it lose it;
+   - its client gets `PLAYERDEATH` (the respawn seconds).
+2. **While dead:** positions from its client are still taken (the body may still be falling), but `PLACEBLOCK`, `PLAYERATTACK`, `INTERACT`, `DROPITEM`, `SENDINVENTORY`, `SENDHOTBARPOSITION`, `EQUIPITEM` and `CONTAINEROP` are ignored (`Server.IsBlockedWhileDead`). It sleeps; `DEATH_TIMER` wakes it when the time is up.
+3. **Respawning** (`Respawn`), when the time is up or the client sends `RESPAWNREQUEST` (Quick Respawn):
+   - every bar of the sheet is filled, and `dead` is cleared (`AbstractAI.EndDeath`);
+   - it moves to `SpawnFinder.GetNewPlayerSpawn()` (the world spawn new players start on), written to its `PlayerData` and moved out of voxels (`Server.ResolveSpawn`);
+   - its client gets `PLAYERRESPAWN` (position, yaw) and the new bars. If the emptied hands change the battle style (a carried torch), `SENDBATTLESTYLE` follows;
+   - until a position from its client arrives within 4 blocks of the spawn, its positions are ignored (`PlayerAI.AcceptsClientPosition`), so ones sent from the death spot before the client teleported can't undo it.
+4. **Leaving while dead:** on disconnect, and when the Server closes (`ChunkLoader_Server.OnApplicationQuit` → `EntityHandler_Server.RespawnDeadPlayers`), a dead player respawns without telling its client, so it's saved alive at the spawn. Its items stay where it died.
+
+**Client** (`PlayerDeathHandler`, added by `ChunkLoader`):
+- **On `PLAYERDEATH`:**
+  - open UIs close, every `PlayerInput` is deactivated and the cursor is freed. The Admin Console still works; closing it gives the inputs back, so they're taken again every frame while dead;
+  - `PlayerActionController.EnterDeath` adds the SYSTEM restriction and drops queued actions and the combo. Until `ExitDeath` only `Death` and `Fallen` can play. `Death` plays, then `Fallen` once its clip ends; both reach other players through the usual animation relay, and late joiners see the cached `Fallen`. Gravity still moves the body;
+  - **death camera:** `MouseLook` stops, the camera stops drawing the first-person layer (12) and draws the local third-person body (9). Over 2 s it eases to 3.5 blocks behind and 2.5 above the body, looking at it. A sphere cast against the terrain only (the chunks' main colliders, layer 8) keeps it out of walls: it moves in at once when blocked and back out at 2 blocks/s, and never closer than 0.6 blocks;
+  - the `DeathScreen` shows: "You died", "Respawning in N" and a **Quick Respawn** button, which sends `RESPAWNREQUEST` once.
+- **On `PLAYERRESPAWN`:** the camera goes back in the head, and the player is frozen (`PlayerMovement.Freeze`: no input, gravity nor momentum) and moved to the spawn (+0.8 like a join). The floating origin moves there at once (`ChunkLoader.RebaseOrigin`), and the chunk window follows by itself, as when walking. Once the spawn chunk is drawn (`ChunkLoader.IsChunkDrawn`), it's unfrozen, `Idle` plays, the screen goes away, and the inputs and locked cursor come back (after the Admin Console closes, if it's open).
+
+**Settings:** `playerRespawnSeconds` in `COMBAT.json` (30, more than 0). **Testing:** the `Die` console command kills your own player.
 
 ## Attacking
 

@@ -12,9 +12,9 @@ Server only. Resolves every hit of the simulation, owned by the EntityHandler_Se
 
 	Poise: a DAMAGE packet takes its poise from the target's poise bar. Poise refills poiseRegenPerSecond after poiseRegenDelaySeconds
 	without hits (COMBAT.json). At 0 it refills at once and a non-player target is staggered (AIBrain.Stagger)
-	Death: a non-player target whose health reaches 0 dies (AbstractAI.Die): a MOB falls, lies and sinks into the ground (AbstractAI.TickDeath),
-	anything else is despawned.
-	Players can't die yet: their health stops at playerMinimumHealth
+	Death: a target whose health reaches 0 dies (AbstractAI.Die): a MOB falls, lies and sinks into the ground (AbstractAI.TickDeath),
+	a player drops its inventory and lies until it respawns (PlayerAI.Die, playerRespawnSeconds), anything else is despawned.
+	An immortal target's health stops at 1
 	Bars: every entity whose health or poise changed (hits, heals, poise regen) gets SendBars at the end of Resolve, awake or asleep,
 	so clients' health bars and the HUD follow. An entity whose message was held back (poise alone, throttled) is tried again next tick
 	See Game Details/Combat.md
@@ -125,16 +125,20 @@ public class CombatSystem{
 		this.queued.Add(packet);
 	}
 
-	// Kills an entity at once, whatever its health floor (console commands). Players can't die
+	// Kills an entity at once, whatever its health floor (console commands: Kill, Die)
 	public bool KillNow(AbstractAI target){
 		CreatureSheet sheet;
 
-		if(target == null || target.type == EntityType.PLAYER || !TargetResolver.IsHittable(target))
+		if(target == null || !TargetResolver.IsHittable(target))
 			return false;
 
 		sheet = target.GetSheet();
 		sheet.GetHealth().Subtract(sheet.GetHealth().GetCurrentValue());
 		MarkBarsChanged(target);
+
+		if(target.type == EntityType.PLAYER)
+			this.handler.MarkSheetDirty(target.entityCode);
+
 		Kill(target);
 		return true;
 	}
@@ -300,10 +304,8 @@ public class CombatSystem{
 		return taken;
 	}
 
-	// Players can't die yet, and immortal targets never do
+	// Immortal targets never die
 	private static int GetHealthFloor(AbstractAI target, CreatureSheet sheet){
-		if(target.type == EntityType.PLAYER)
-			return AttackLoader.GetConfig().playerMinimumHealth;
 		if(sheet.IsImortal())
 			return 1;
 
@@ -356,6 +358,14 @@ public class CombatSystem{
 		if(target.type == EntityType.PLAYER){
 			if(summary.hit || summary.healed)
 				this.handler.MarkSheetDirty(target.entityCode);
+
+			sheet = target.GetSheet();
+
+			if(sheet != null && sheet.GetHealth().GetCurrentValue() == 0 && GetHealthFloor(target, sheet) == 0){
+				Kill(target);
+				return;
+			}
+
 			if(summary.knockback != Vector3.zero)
 				SendPlayerKnockback(target, summary.knockback);
 			return;
@@ -389,7 +399,7 @@ public class CombatSystem{
 		this.handler.registry.Wake(target);
 	}
 
-	// The entity dies: a MOB starts its death (AbstractAI.TickDeath), anything else is despawned. Loot will drop here
+	// The entity dies: a MOB starts its death (AbstractAI.TickDeath), a player drops its inventory and waits to respawn (PlayerAI.Die), anything else is despawned. Loot will drop here
 	private void Kill(AbstractAI target){
 		target.Die();
 	}

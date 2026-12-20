@@ -75,6 +75,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
 
     void OnApplicationQuit(){
+        // Players dead when the Server closes are saved alive at the spawn (before their positions and sheets are written)
+        if(this.server != null)
+            this.server.entityHandler.RespawnDeadPlayers();
+
         if(this.chunkReader != null){
             this.chunkReader.Stop();
             this.chunkReader = null;

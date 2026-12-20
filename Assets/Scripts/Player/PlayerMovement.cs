@@ -37,6 +37,8 @@ public class PlayerMovement : MonoBehaviour
     public MovementFlags? flags;
     // From the moment a jump fires until the player lands. Walking or sliding off a ledge never sets it
     private bool inJump;
+    // While teleporting (a respawn): the player doesn't move nor fall until the ground at the destination is drawn (see Freeze)
+    private bool frozen;
 
 
     void OnDestroy(){
@@ -45,7 +47,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     void FixedUpdate(){
-        if(this.movementOrchestrator == null || this.flags == null)
+        if(this.movementOrchestrator == null || this.flags == null || this.frozen)
             return;
 
         float gravityBeforeJump;
@@ -60,12 +62,12 @@ public class PlayerMovement : MonoBehaviour
 
     // Update is called once per frame
     void Update(){
-        if(this.movementOrchestrator == null)
+        if(this.movementOrchestrator == null || this.frozen)
             return;
 
         this.flags = new MovementFlags{
             isGrounded = this.controller.isGrounded,
-            isJumping = this.controls.jumping && !this.playerActionController.HasRestriction(PlayerActionRestriction.MOVEMENT) && !this.playerActionController.HasRestriction(PlayerActionRestriction.JUMP),
+            isJumping = this.controls.jumping && !this.playerActionController.HasRestriction(PlayerActionRestriction.MOVEMENT) && !this.playerActionController.HasRestriction(PlayerActionRestriction.JUMP) && !this.playerActionController.HasRestriction(PlayerActionRestriction.SYSTEM),
             isShifting = MainControllerManager.shifting,
             isControlling = MainControllerManager.ctrl,
             canRun = !this.playerActionController.HasRestriction(PlayerActionRestriction.RUN),
@@ -121,6 +123,30 @@ public class PlayerMovement : MonoBehaviour
     }
 
     public bool IsGrounded(){return this.controller.isGrounded;}
+
+    /*
+    Holds the player still (no input, gravity nor knockback) and drops all momentum, for a teleport
+        The CharacterController is off meanwhile, so the transform can be moved directly
+    */
+    public void Freeze(){
+        this.frozen = true;
+        this.momentum = 0f;
+        this.runMomentumBoost = 0f;
+        this.velocity = Vector3.zero;
+        this.finalMovement = Vector3.zero;
+        this.knockbackForce = Vector3.zero;
+        this.knockbackMomentum = 0f;
+        this.gravityMomentum = 0f;
+        this.inJump = false;
+        this.controller.enabled = false;
+    }
+
+    public void Unfreeze(){
+        this.controller.enabled = true;
+        this.frozen = false;
+    }
+
+    public bool IsFrozen(){return this.frozen;}
     public bool IsInJump(){return this.inJump;}
 
     // Whether the player's hitbox is inside a voxel (absolute world coordinates). While jumping, the voxel at their feet is free to be placed in

@@ -77,6 +77,11 @@ public class PlayerActionController : MonoBehaviour {
 	private int lastBaseStateHash;
 	private int lastBottomStateHash;
 	private static readonly string BOTTOM_LAYER = "Bottom";
+	// Death (see PlayerDeathHandler): only these states play while dead
+	private bool isDead = false;
+	private static readonly string DEATH_STATE = "Death";
+	private static readonly string FALLEN_STATE = "Fallen";
+	private static readonly string IDLE_STATE = "Idle";
 
 	void Update(){
 		if(!this.INIT)
@@ -465,6 +470,44 @@ public class PlayerActionController : MonoBehaviour {
 	}
 
 	public void RemoveRestriction(PlayerActionRestriction rest){this.restrictions.Remove(rest);}
+
+	/*
+	The player died: queued actions and the combo end, and the SYSTEM restriction blocks movement and attacks until ExitDeath
+		Until then, only the Death and Fallen states play (style changes from the emptied inventory can't play over the body)
+	*/
+	public void EnterDeath(){
+		if(!this.INIT)
+			return;
+
+		this.isDead = true;
+		this.restrictions.Add(PlayerActionRestriction.SYSTEM);
+		this.registeredAction.Clear();
+		this.registeredData.Clear();
+		this.playlist.Clear();
+		this.overrideState.Clear();
+		this.ignoreFP.Clear();
+		this.ignoreTP.Clear();
+
+		if(IsAttacking())
+			CancelCombo();
+	}
+
+	// Plays Death or Fallen over everything (third person only: the first-person arms are hidden while dead)
+	public void PlayDeathState(bool fallen){
+		AddToPlaylist(fallen ? FALLEN_STATE : DEATH_STATE, over:true, igFP:true);
+	}
+
+	// The player respawned: it stands up in Idle and can act again
+	public void ExitDeath(){
+		if(!this.INIT || !this.isDead)
+			return;
+
+		this.isDead = false;
+		this.restrictions.Remove(PlayerActionRestriction.SYSTEM);
+		AddToPlaylist(IDLE_STATE, over:true);
+	}
+
+	public bool IsDead(){return this.isDead;}
 	public bool HasRestriction(PlayerActionRestriction rest){return this.restrictions.Contains(rest);}
 
 	// Registers a primary action. Attacks are only possible with the weapon unsheathed and no Sheathe queued or in progress
@@ -626,6 +669,9 @@ public class PlayerActionController : MonoBehaviour {
 	}
 
 	private void AddToPlaylist(string state, bool over=false, bool igFP=false, bool igTP=false){		
+		if(this.isDead && state != DEATH_STATE && state != FALLEN_STATE)
+			return;
+
 		this.playlist.Add(state);
 		this.overrideState.Add(over);
 		this.ignoreFP.Add(igFP);

@@ -270,6 +270,35 @@ public class EntityHandler_Server
 		this.players.Add(player);
 	}
 
+	// The entity of a connected player, or null
+	public PlayerAI FindPlayer(ulong code){
+		AbstractAI ai;
+
+		if(this.registry.TryGet(new EntityKey(EntityType.PLAYER, code), out ai))
+			return ai as PlayerAI;
+
+		return null;
+	}
+
+	// Whether the player is connected and dead (waiting to respawn)
+	public bool IsPlayerDead(ulong code){
+		PlayerAI player = FindPlayer(code);
+
+		return player != null && player.IsDead();
+	}
+
+	// Dead players come back at the world spawn with full bars, without telling their clients. Used when the Server closes
+	public void RespawnDeadPlayers(){
+		PlayerAI player;
+
+		for(int i=0; i < this.players.Count; i++){
+			player = this.players[i] as PlayerAI;
+
+			if(player != null && player.IsDead())
+				player.Respawn(false);
+		}
+	}
+
 	// Removes the entity of a player that left. The CharacterSheet is handled by RemoveSheet
 	public void RemovePlayer(ulong code){
 		AbstractAI ai;

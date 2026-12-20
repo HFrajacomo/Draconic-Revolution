@@ -537,6 +537,10 @@ public class Server {
 			return;
 		}
 
+		// A dead player can't act on the world or its inventory until it respawns
+		if(IsBlockedWhileDead((NetCode)data[0]) && this.entityHandler.IsPlayerDead(id))
+			return;
+
 		switch((NetCode)data[0]){
 			case NetCode.HEARTBEAT:
 				break;
@@ -618,11 +622,39 @@ public class Server {
 			case NetCode.CONSOLECOMMAND:
 				ReceiveConsoleCommand(data, id);
 				break;
+			case NetCode.RESPAWNREQUEST:
+				RespawnRequest(id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
 		}
 	}	
+
+	// Messages a dead player's client may still send (it sent them before it learned it died), and that are ignored
+	private static bool IsBlockedWhileDead(NetCode code){
+		switch(code){
+			case NetCode.PLACEBLOCK:
+			case NetCode.PLAYERATTACK:
+			case NetCode.INTERACT:
+			case NetCode.DROPITEM:
+			case NetCode.SENDINVENTORY:
+			case NetCode.SENDHOTBARPOSITION:
+			case NetCode.EQUIPITEM:
+			case NetCode.CONTAINEROP:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	// Quick Respawn: the dead player respawns now instead of waiting
+	private void RespawnRequest(ulong id){
+		PlayerAI player = this.entityHandler.FindPlayer(id);
+
+		if(player != null && player.IsDead())
+			player.Respawn(true);
+	}
 
 	// Captures client info and assigns its AccountID to the connection
 	private void SendClientInfo(byte[] data, NetConnection connection){
@@ -1494,8 +1526,15 @@ public class Server {
 		float3 dir = new float3(NetDecoder.ReadAngle(data, 13), NetDecoder.ReadAngle(data, 15), 0f);
 		uint timestamp = NetDecoder.ReadUint(data, 17);
 		PlayerData pdat;
+		PlayerAI player;
 
 		if(!this.cl.regionHandler.allPlayerData.TryGetValue(id, out pdat))
+			return;
+
+		// Right after a respawn, positions the client sent from where it died are ignored
+		player = this.entityHandler.FindPlayer(id);
+
+		if(player != null && !player.AcceptsClientPosition(pos))
 			return;
 
 		this.playerPositionTimestamps[id] = timestamp;
@@ -1626,6 +1665,8 @@ public class Server {
 		HashSet<ulong> viewers;
 		HashSet<ulong> players;
 		PlayerData pdat;
+		PlayerAI deadPlayer;
+		ChunkPos lastChunk;
 
 		if(!this.connections.TryGetValue(id, out connection))
 			return;
@@ -1682,6 +1723,13 @@ public class Server {
 		this.entityUpdates.RemoveRecipient(id);
 
 		pdat = this.cl.regionHandler.allPlayerData[id];
+		lastChunk = pdat.GetChunkPos();
+
+		// A player that leaves while dead is saved alive at the spawn, with full bars
+		deadPlayer = this.entityHandler.FindPlayer(id);
+
+		if(deadPlayer != null && deadPlayer.IsDead())
+			deadPlayer.Respawn(false);
 
 		this.entityHandler.RemovePlayer(id);
 		this.entityHandler.RemoveSheet(id);
@@ -1689,11 +1737,11 @@ public class Server {
 		this.cl.regionHandler.SavePlayers();
 		pdat.SetOnline(false);
 
-		if(this.playersInChunk.TryGetValue(pdat.GetChunkPos(), out players)){
+		if(this.playersInChunk.TryGetValue(lastChunk, out players)){
 			if(players.Count > 1)
 				players.Remove(id);
 			else
-				this.playersInChunk.Remove(pdat.GetChunkPos());
+				this.playersInChunk.Remove(lastChunk);
 		}
 
 		// Stops streaming chunks to this client

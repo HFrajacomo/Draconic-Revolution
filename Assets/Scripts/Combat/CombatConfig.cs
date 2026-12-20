@@ -6,6 +6,7 @@ The global settings of combat, read from Resources/Combat/COMBAT.json by the Att
 	At 0 it refills at once and a monster is staggered for staggerSeconds: its durative action stops and restarts afterwards
 	Voxels take voxelNonBreakMultiplier of damage that isn't VOXEL_BREAK (DamageResolver.ResolveVoxel)
 	Death: the defaults of every killable MOB's death (DeathSettings): fall animation, lying, sinking into the ground
+	Players: a dead player lies for playerRespawnSeconds (or until it clicks Quick Respawn), then respawns at the world spawn (PlayerAI)
 	Health bars (client only): the player's HUD (PlayerBarsHUD) and the bars above monsters (EnemyHealthBars)
 	See Game Details/Combat.md
 */
@@ -13,8 +14,8 @@ The global settings of combat, read from Resources/Combat/COMBAT.json by the Att
 [AIDoc("The global settings of combat (Resources/Combat/COMBAT.json)")]
 [Serializable]
 public class CombatConfig{
-	[AIDoc("Players' health never goes below this (player death isn't designed yet)")]
-	public int playerMinimumHealth;
+	[AIDoc("Seconds a dead player lies before respawning at the world spawn by itself (Quick Respawn respawns sooner)")]
+	public float playerRespawnSeconds;
 	[AIDoc("Seconds after the last hit before poise starts refilling")]
 	public float poiseRegenDelaySeconds;
 	[AIDoc("Poise refilled per second, once it started refilling")]
@@ -51,11 +52,12 @@ public class CombatConfig{
 	[NonSerialized] public int poiseRegenDelayTicks;
 	[NonSerialized] public float poiseRegenPerTick;
 	[NonSerialized] public int staggerTicks;
+	[NonSerialized] public int playerRespawnTicks;
 
 
 	public void PostDeserialize(){
-		if(this.playerMinimumHealth < 0)
-			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: playerMinimumHealth can't be negative");
+		if(!(this.playerRespawnSeconds > 0f))
+			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: playerRespawnSeconds must be more than 0");
 		if(this.poiseRegenDelaySeconds < 0f || this.poiseRegenPerSecond < 0f || this.staggerSeconds < 0f)
 			throw new DeserializationErrorException("[CombatConfig] COMBAT.json: poiseRegenDelaySeconds, poiseRegenPerSecond and staggerSeconds can't be negative");
 		if(this.enemyBarDistance < 0f || this.enemyBarHurtSeconds < 0f || this.enemyBarFadeSeconds < 0f || this.damageTrailDelaySeconds < 0f || this.damageTrailSeconds < 0f || this.poiseHideSeconds < 0f)
@@ -70,5 +72,6 @@ public class CombatConfig{
 		this.poiseRegenDelayTicks = EntityDefinition.SecondsToTicks(this.poiseRegenDelaySeconds);
 		this.poiseRegenPerTick = this.poiseRegenPerSecond / TimeOfDay.tickRate;
 		this.staggerTicks = EntityDefinition.SecondsToTicks(this.staggerSeconds);
+		this.playerRespawnTicks = Math.Max(1, EntityDefinition.SecondsToTicks(this.playerRespawnSeconds));
 	}
 }

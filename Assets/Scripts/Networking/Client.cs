@@ -262,6 +262,12 @@ public class Client
 			case NetCode.PLAYERBARS:
 				PlayerBars(data);
 				break;
+			case NetCode.PLAYERDEATH:
+				PlayerDeath(data);
+				break;
+			case NetCode.PLAYERRESPAWN:
+				PlayerRespawn(data);
+				break;
 			case NetCode.PROJSPAWN:
 				ProjSpawn(data);
 				break;
@@ -702,6 +708,23 @@ public class Client
 	}
 
 	// Hits pushed the player. Velocity in blocks/s
+	// The player died: the death screen and camera show until PLAYERRESPAWN (see PlayerDeathHandler)
+	private void PlayerDeath(byte[] data){
+		float seconds = NetDecoder.ReadFloat(data, 1);
+
+		if(this.cl.playerDeathHandler != null)
+			this.cl.playerDeathHandler.OnDeath(seconds);
+	}
+
+	// The player respawned at the world spawn: it teleports there
+	private void PlayerRespawn(byte[] data){
+		Vector3 position = (Vector3)NetDecoder.ReadFloat3(data, 1);
+		float yaw = NetDecoder.ReadFloat(data, 13);
+
+		if(this.cl.playerDeathHandler != null)
+			this.cl.playerDeathHandler.OnRespawn(position, yaw);
+	}
+
 	private void PlayerKnockback(byte[] data){
 		Vector3 velocity = (Vector3)NetDecoder.ReadFloat3(data, 1);
 

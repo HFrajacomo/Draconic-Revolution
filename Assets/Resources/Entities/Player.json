@@ -3,7 +3,8 @@ Player: the server side of a connected player. Its position comes from the clien
 so it has no physics and no terrain vision. It picks up dropped items it walks over.
 It exists while the player is connected and isn't saved with chunks (players have their own files).
 It's in the PLAYERS faction (Resources/Combat/FACTIONS.json): goblins are HOSTILE to it, and players are ALLY to each other (no PvP).
-Its health and poise are its CharacterSheet's. It can't die yet: its health stops at playerMinimumHealth (Resources/Combat/COMBAT.json).
+Its health and poise are its CharacterSheet's. At 0 health it dies: its inventory and hotbar items drop where it died, it lies
+dead for playerRespawnSeconds (Resources/Combat/COMBAT.json) or until Quick Respawn, then respawns at the world spawn with full bars.
 See Game Details/Entity_AI.md and SOPs/add_new_entity.md
 */
 {

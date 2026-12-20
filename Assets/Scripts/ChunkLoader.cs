@@ -105,6 +105,9 @@ public class ChunkLoader : MonoBehaviour
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
     public PlayerBarsHUD playerBarsHUD;
+    // Death screen, death camera and the respawn teleport of the player (see PlayerDeathHandler)
+    [System.NonSerialized]
+    public PlayerDeathHandler playerDeathHandler;
 
     // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
     [System.NonSerialized]
@@ -179,6 +182,7 @@ public class ChunkLoader : MonoBehaviour
         this.projectileVisuals = new ProjectileVisuals(this);
         if(this.hotbarHandler != null)
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
+        this.playerDeathHandler = PlayerDeathHandler.Create(this);
         this.foliage = new FoliageRenderer(this);
         // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
         if(Configurations.particlesOn){
@@ -246,6 +250,7 @@ public class ChunkLoader : MonoBehaviour
         this.rend = null;
         this.hotbarHandler = null;
         this.playerBarsHUD = null;
+        this.playerDeathHandler = null;
         this.playerModelHandler = null;
         this.time = null;
         this.client = null;
@@ -1312,6 +1317,18 @@ public class ChunkLoader : MonoBehaviour
 
     // Keeps the StreamWindow around the player. Chunks that leave it are unloaded locally and the Server is informed of every change
     // reload=true discards every chunk and starts streaming from scratch
+    // Moves the world now if the player is far from the Unity origin (a teleport), instead of at the start of the next frame
+    public void RebaseOrigin(){
+        this.floatingOrigin.Update();
+    }
+
+    // Whether a chunk is loaded and drawn (it has its mesh and collider)
+    public bool IsChunkDrawn(ChunkPos pos){
+        Chunk chunk;
+
+        return this.chunks.TryGetValue(pos, out chunk) && chunk.drawMain;
+    }
+
     public void GetChunks(bool reload){
         StreamWindow newWindow = new StreamWindow(this.playerPositionHandler.GetCurrentChunk(), this.playerPositionHandler.GetPlayerVerticalChunk(), this.renderDistance);
 

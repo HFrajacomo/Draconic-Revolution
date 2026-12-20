@@ -459,6 +459,30 @@ public struct NetMessage
 		this.size = 13;
 	}
 
+	// Server tells a Client its player died. Seconds is how long until it respawns by itself
+	// {CODE}[Seconds 4]
+	public void PlayerDeath(float seconds){
+		Reset();
+		NetDecoder.WriteFloat(seconds, NetMessage.buffer, 1);
+		this.size = 5;
+	}
+
+	// Client asks the Server to respawn its dead player now (Quick Respawn)
+	// {CODE}
+	public void RespawnRequest(){
+		Reset();
+		this.size = 1;
+	}
+
+	// Server tells a Client its player respawned. Position is absolute, yaw in degrees
+	// {CODE}[Position 12][Yaw 4]
+	public void PlayerRespawn(Vector3 position, float yaw){
+		Reset();
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat(yaw, NetMessage.buffer, 13);
+		this.size = 17;
+	}
+
 	// Server tells a Client the current and maximum health and poise of its own player (HUD)
 	// {CODE}[Health 2][MaxHealth 2][Poise 2][MaxPoise 2]
 	public void PlayerBars(ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
@@ -1016,7 +1040,10 @@ public enum NetCode : byte{
 	MOBTARGET, // The player a MOB targets changed (Server to the clients that see it, for health bars)
 	PLAYERBARS, // The health or poise of a player changed (Server to its client, for the HUD)
 	PROJSPAWN, // A projectile was launched (Server to the clients with its launch chunk): they fly it themselves
-	PROJEND // A projectile stopped (Server to the same clients)
+	PROJEND, // A projectile stopped (Server to the same clients)
+	PLAYERDEATH, // The player died (Server to its client): the death screen shows until PLAYERRESPAWN
+	RESPAWNREQUEST, // Quick Respawn was clicked (client to Server)
+	PLAYERRESPAWN // The dead player respawned at the world spawn (Server to its client): it teleports there
 }
 
 public enum NetBroadcast{
