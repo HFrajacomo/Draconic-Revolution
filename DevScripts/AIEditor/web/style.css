@@ -58,6 +58,8 @@ main{display: flex; flex-direction: column; min-width: 0; min-height: 0;}
 #sidebar li:hover{background: var(--card);}
 #sidebar li.active{background: var(--accent2);}
 #sidebar li .name{flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+#sidebar li .unsaved{color: var(--warn); font-size: 11px; line-height: 1;}
+#sidebar li.active .unsaved{color: #ffd27a;}
 #sidebar p{padding: 0 12px;}
 .badge{font-size: 10px; padding: 0 5px; border-radius: 8px; background: #3a3420; color: var(--warn);}
 .badge.bad{background: #3d2020; color: var(--bad);}
@@ -190,3 +192,103 @@ dialog .buttons{display: flex; justify-content: flex-end; gap: 8px;}
 	.row{grid-template-columns: 150px 1fr; }
 	.row input.comment{grid-column: 2;}
 }
+
+/* Wide tabs (brain graph, noise map): the whole content area */
+.form.wide{max-width: none;}
+
+/* Brain graph: strip | canvas + inspector */
+.graph{display: flex; flex-direction: column; gap: 6px; height: calc(100vh - 150px); min-height: 420px;}
+.graph-strip{display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;}
+.graph-strip .spacer{flex: 1;}
+.graph-strip label{color: var(--muted);}
+.graph-strip .muted{font-size: 11px;}
+.graph-main{display: flex; gap: 8px; flex: 1; min-height: 0;}
+.graph-stage{flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+	background-image: radial-gradient(circle, #2b303b 1px, transparent 1px); background-size: 22px 22px;}
+.graph-svg{width: 100%; height: 100%; display: block; outline: none; cursor: grab; user-select: none;}
+.graph-svg:active{cursor: grabbing;}
+.graph-inspector{width: 460px; flex-shrink: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px;}
+.gi-head{display: flex; align-items: center; gap: 8px; margin-bottom: 6px;}
+.gi-head input{flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-weight: 600;}
+.gi-tools{display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px;}
+
+.g-node{cursor: pointer;}
+.g-box{fill: var(--card2); stroke: var(--line); stroke-width: 1.5;}
+.g-node.parent > .g-box{fill: rgba(111, 168, 255, 0.05); stroke-dasharray: 5 3;}
+.g-node.any > .g-box{fill: #2c2740; stroke: #6c5fa8;}
+.g-node:hover > .g-box{stroke: var(--accent);}
+.g-node.selected > .g-box{stroke: var(--accent); stroke-width: 2.5;}
+.g-node.warning > .g-box{stroke: var(--warn);}
+.g-node.error > .g-box{stroke: var(--bad);}
+.g-node.selected.warning > .g-box, .g-node.selected.error > .g-box{stroke-width: 3;}
+.g-name{fill: var(--text); font-weight: 600; font-size: 13px; pointer-events: none;}
+.g-sub{fill: var(--muted); font-size: 11px; font-weight: 400; pointer-events: none;}
+.g-sub.dim{opacity: 0.7;}
+.g-stay{fill: var(--warn); font-size: 11px;}
+.g-port{fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; cursor: crosshair; opacity: 0.55;}
+.g-node:hover .g-port, .g-node.selected .g-port{opacity: 1;}
+.g-port:hover{fill: var(--accent);}
+
+.g-edge{cursor: pointer;}
+.g-hit{fill: none; stroke: transparent; stroke-width: 12;}
+.g-line{fill: none; stroke: #7d8698; stroke-width: 1.6; pointer-events: none;}
+.g-arrowhead{fill: #7d8698;}
+.g-arrowhead.sel{fill: var(--accent);}
+.g-edge:hover .g-line{stroke: var(--text);}
+.g-edge.selected .g-line{stroke: var(--accent); stroke-width: 2.4;}
+.g-edge.warning .g-line{stroke: var(--warn);}
+.g-edge.error .g-line{stroke: var(--bad);}
+.g-label{fill: var(--text); font-size: 11px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round;}
+.g-edge.selected .g-label{fill: var(--accent);}
+.g-edge.error .g-label{fill: var(--bad);}
+.g-head{fill: transparent; stroke: transparent; cursor: move;}
+.g-edge:hover .g-head, .g-edge.selected .g-head{fill: var(--bg); stroke: var(--accent); stroke-width: 1.5;}
+.g-head.live{fill: var(--accent); stroke: var(--accent);}
+.g-temp{fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none;}
+.g-drop{fill: rgba(111, 168, 255, 0.08); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none;}
+
+.g-menu{position: fixed; z-index: 50; list-style: none; margin: 0; padding: 4px 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);}
+.g-menu li{padding: 4px 12px; cursor: pointer;}
+.g-menu li:hover{background: var(--card2); color: var(--accent);}
+
+/* Spawn noise map: chart | preview */
+.noisemap{display: flex; flex-direction: column; gap: 10px;}
+.nm-head{display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+.nm-head input{width: 130px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px;}
+.nm-panels{display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start;}
+.nm-chart, .nm-preview{background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px;}
+.nm-panels h4{font-size: 13px; margin-bottom: 6px;}
+.nm-boxes .add{display: flex; align-items: center; gap: 8px; margin-top: 4px;}
+.nm-stack{position: relative;}
+.nm-raster{position: absolute; top: 0; image-rendering: pixelated;}
+.nm-svg{position: absolute; left: 0; top: 0; overflow: visible;}
+.nm-frame{fill: none; stroke: var(--line);}
+.nm-axis{fill: var(--muted); font-size: 11px;}
+.nm-box{stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none;}
+.nm-box.open{stroke-width: 2.5; stroke-dasharray: none; pointer-events: all; cursor: move;}
+.nm-box.selected{stroke-width: 3.5;}
+.nm-label{fill: #fff; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: rgba(0, 0, 0, 0.75); stroke-width: 3px; pointer-events: none;}
+.nm-handle{fill: var(--text); stroke: var(--bg);}
+.nm-handle.nw, .nm-handle.se{cursor: nwse-resize;}
+.nm-handle.ne, .nm-handle.sw{cursor: nesw-resize;}
+.nm-handle.n, .nm-handle.s{cursor: ns-resize;}
+.nm-handle.e, .nm-handle.w{cursor: ew-resize;}
+.nm-boxes{display: flex; flex-direction: column; gap: 3px; margin-top: 8px;}
+.nm-boxrow{display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; cursor: pointer; font: var(--mono);}
+.nm-boxrow:hover{background: var(--card2);}
+.nm-boxrow.selected{background: var(--card2); outline: 1px solid var(--accent);}
+.nm-boxrow input{width: 52px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px;}
+.swatch{display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0;}
+.nm-map{display: block; image-rendering: pixelated; cursor: grab; border: 1px solid var(--line);}
+.nm-map:active{cursor: grabbing;}
+.nm-tools{display: flex; align-items: center; gap: 6px; margin: 6px 0;}
+.nm-tip{min-height: 34px; font: var(--mono); font-size: 11px; margin-top: 4px; white-space: pre-line;}
+.nm-legend{display: flex; flex-direction: column; gap: 2px; margin-top: 6px;}
+.nm-legend > div{display: flex; align-items: center; gap: 6px;}
+
+/* The inspector is narrow: label and value on one line, the comment (or the doc of a missing key) under them */
+.graph-inspector .row{grid-template-columns: 120px minmax(0, 1fr) auto;}
+.graph-inspector .row > input.comment, .graph-inspector .row.missing > .doc{grid-column: 1 / -1; grid-row: 2;}
+.graph-inspector .row > button{grid-column: 3; grid-row: 1;}
+.graph-inspector .card > .fields, .graph-inspector .card > .elements{padding-left: 10px;}
+.graph-inspector .card > summary .selfcomment{display: none;}

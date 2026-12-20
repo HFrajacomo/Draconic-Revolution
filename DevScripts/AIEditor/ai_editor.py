@@ -254,6 +254,12 @@ def put_document(body):
             if list_path:
                 list_rename(list_path, original, name)
                 notes.append(f"Renamed {original} to {name} in {doc['listFile']} (same position)")
+            # Editor-only layout (graph positions) follows the document
+            old_layout = layout_path(doc["class"], original)
+            if os.path.exists(old_layout):
+                new_layout = layout_path(doc["class"], name)
+                os.makedirs(os.path.dirname(new_layout), exist_ok=True)
+                os.replace(old_layout, new_layout)
         elif not original and os.path.exists(path):
             raise ApiError(HTTPStatus.CONFLICT, f"{name}.json already exists: open it instead")
 

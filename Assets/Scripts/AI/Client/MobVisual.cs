@@ -19,6 +19,11 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 
 	Actions: MOBANIM plays an animator state once (an attack). It crossfades in, plays at normal speed until its clip ends,
 	then the stance takes over again. States the controller doesn't have are ignored
+
+	Death: when the Server's flags say it died (MobAI.FLAG_DEAD), it crossfades to the model's deathAnimation, then to fallenAnimation
+	once that clip ends, and shows deathExpression (no blinking nor hurt faces). From then on stances, brain states and MOBANIM are ignored
+	A MOB that arrives already dead (joined later, came into range) shows fallenAnimation directly
+	Without those animator states its animator is frozen, so it keeps its last pose. The sinking is its position, sent by the Server
 */
 public class MobVisual{
 	public readonly GameObject root;
@@ -67,6 +72,12 @@ public class MobVisual{
 	private int actionHash;
 	private bool actionStarted;
 	private float actionTimer;
+
+	// Death (MobAI.FLAG_DEAD). deathFallen: the death animation is over (or skipped), fallenAnimation is held
+	private bool dead;
+	private bool hasFlags;
+	private bool deathStarted;
+	private bool deathFallen;
 
 	private static MaterialPropertyBlock block;
 	private static readonly int EXPRESSION_ID = Shader.PropertyToID("_ExpressionIndex");
@@ -144,10 +155,11 @@ public class MobVisual{
 	public float GetBarHeight(){return this.model.healthBarHeight;}
 	// The root is destroyed with the MOB
 	public bool IsRemoved(){return this.root == null;}
+	public bool IsDead(){return this.dead;}
 
 	// Its health went down: shows the hurt face for a while
 	public void ShowHurt(){
-		if(this.model.hurtExpressionIndex < 0 || this.model.expressions.Length == 0)
+		if(this.dead || this.model.hurtExpressionIndex < 0 || this.model.expressions.Length == 0)
 			return;
 
 		this.hurtTimer = this.model.hurtSeconds;
@@ -157,7 +169,7 @@ public class MobVisual{
 
 	// Plays an animator state once (MOBANIM), then goes back to the stance
 	public void PlayAction(int stateHash){
-		if(this.animator == null || stateHash == 0 || !this.root.activeInHierarchy)
+		if(this.dead || this.animator == null || stateHash == 0 || !this.root.activeInHierarchy)
 			return;
 		if(!this.animator.HasState(0, stateHash))
 			return;
@@ -169,11 +181,22 @@ public class MobVisual{
 
 	// Network flags of the MOB (MobAI.FLAG_*)
 	public void SetFlags(byte flags){
+		bool wasDead = this.dead;
+
 		this.flags = flags;
+
+		// The first flags come with its spawn: a MOB that arrives dead already lies
+		if(!wasDead && (flags & MobAI.FLAG_DEAD) != 0)
+			EnterDeath(!this.hasFlags);
+
+		this.hasFlags = true;
 	}
 
 	// Brain state of the MOB: shows its stance and expression
 	public void SetState(int state){
+		if(this.dead)
+			return;
+
 		int newExpression = this.model.GetStateExpression(state);
 
 		this.stance = this.model.GetStateStance(state);
@@ -196,6 +219,9 @@ public class MobVisual{
 			this.wasActive = false;
 			this.hasLastPosition = false;
 			this.actionHash = 0;
+			// Nobody saw it fall: it lies when it comes back into view
+			if(this.dead)
+				this.deathFallen = true;
 			return;
 		}
 
@@ -233,6 +259,11 @@ public class MobVisual{
 
 		if(this.animator == null || !this.kind.CheckStates(this.animator))
 			return;
+
+		if(this.dead){
+			UpdateDeath(deltaTime);
+			return;
+		}
 
 		if(UpdateAction(deltaTime))
 			return;
@@ -290,6 +321,71 @@ public class MobVisual{
 		return true;
 	}
 
+	// It died: shows the death face and drops whatever it was doing. lying: it arrived dead, so the death animation is skipped
+	private void EnterDeath(bool lying){
+		this.dead = true;
+		this.actionHash = 0;
+		this.hurtTimer = 0f;
+		this.blinking = false;
+		this.targetsLocalPlayer = false;
+		this.barShowUntil = 0f;
+		this.deathStarted = false;
+		this.deathFallen = lying || this.kind.deathHash == 0;
+		this.actionTimer = MAX_ACTION_SECONDS;
+
+		if(this.model.deathExpressionIndex >= 0 && this.model.expressions.Length > 0)
+			ShowFrame(this.model.expressions[this.model.deathExpressionIndex].frame);
+	}
+
+	// Death animation once, then the fallen pose held. Without them the animator is frozen in its last pose
+	private void UpdateDeath(float deltaTime){
+		AnimatorStateInfo info;
+
+		// The controller turned out not to have the death state (MobKind.CheckStates)
+		if(this.kind.deathHash == 0)
+			this.deathFallen = true;
+
+		if(!this.deathFallen){
+			if(!this.deathStarted){
+				if(!this.wasActive)
+					this.animator.Play(this.kind.deathHash, 0, 0f);
+				else
+					this.animator.CrossFadeInFixedTime(this.kind.deathHash, this.model.fadeSeconds, 0);
+
+				this.animator.speed = 1f;
+				this.playingHash = this.kind.deathHash;
+				this.deathStarted = true;
+				return;
+			}
+
+			this.actionTimer -= deltaTime;
+			info = this.animator.GetCurrentAnimatorStateInfo(0);
+
+			if(this.actionTimer > 0f && (this.animator.IsInTransition(0) || info.shortNameHash != this.kind.deathHash || info.normalizedTime < GetActionEnd(info)))
+				return;
+
+			this.deathFallen = true;
+		}
+
+		// No fallen pose: holds the last frame shown
+		if(this.kind.fallenHash == 0){
+			this.animator.speed = 0f;
+			return;
+		}
+
+		if(this.playingHash != this.kind.fallenHash){
+			// Arrived dead or came back into view: no crossfade from a pose nobody saw
+			if(this.playingHash == 0 || !this.wasActive || !this.deathStarted)
+				this.animator.Play(this.kind.fallenHash, 0, 0f);
+			else
+				this.animator.CrossFadeInFixedTime(this.kind.fallenHash, this.model.fadeSeconds, 0);
+
+			this.playingHash = this.kind.fallenHash;
+		}
+
+		this.animator.speed = 1f;
+	}
+
 	private float GetActionEnd(AnimatorStateInfo info){
 		if(info.length <= 0f)
 			return 1f;
@@ -298,6 +394,10 @@ public class MobVisual{
 	}
 
 	private void UpdateBlink(float deltaTime){
+		// The dead keep their death face
+		if(this.dead)
+			return;
+
 		if(this.hurtTimer > 0f){
 			this.hurtTimer -= deltaTime;
 

@@ -78,7 +78,7 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `Entities` | Server | Prints the entity counts per type (total and awake), the dormant MOBs, the MOBs per kind and the pathfinding statistics |
 | `SpawnInfo` | Server | Prints natural spawning where the player stands: region, cell, the table of each category, the border blend, populations against caps, the estimated light and the attempts of the last minute. Changes nothing |
 | `Damage <amount> [type] [element]` | Server | Damages the nearest living MOB within 16 blocks through the whole damage pipeline (type TRUE and element NONE if left out). See [Combat.md](Combat.md#console) |
-| `Kill` | Server | Kills the nearest MOB within 16 blocks: it enters its brain's `deathState`, or despawns |
+| `Kill` | Server | Kills the nearest MOB within 16 blocks: it falls, lies and sinks into the ground like any killed MOB |
 | `Health` | Server | Prints your health and poise as the Server has them |
 | `Heal [amount]` | Server | Heals you (fully if left out) |
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |

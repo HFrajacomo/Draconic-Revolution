@@ -140,7 +140,7 @@ The brain (`"type": "StateMachine"`) is a set of **states**. A state has:
 
 `anyState` rules apply in every state.
 
-`deathState` names the state forced when the entity's health reaches 0 (`AIBrain.Kill`, called by the `CombatSystem`). From then on the entity is dead: `anyState` and other rules are ignored, it can't be hit or targeted and it's never saved. An `ACTION_FINISHED` that no rule of the death state handles despawns it. The death state can't have a parent or children, and its rules can't `goto`. Without a `deathState` the entity despawns at once. While **staggered** (`AIBrain.Stagger`), the state's durative action is stopped, and it starts again when the stagger ends. See [Combat.md](Combat.md#monster-death).
+Death isn't a brain state: at 0 health the entity dies by itself (`AbstractAI.Die`). The brain only stops its running action (`AIBrain.OnDeath`) and never runs again; a MOB then falls, lies and sinks into the ground (`AbstractAI.TickDeath`, tuned by the definition's optional `death` block and `COMBAT.json`). See [Combat.md](Combat.md#monster-death). While **staggered** (`AIBrain.Stagger`), the state's durative action is stopped, and it starts again when the stagger ends. See [Combat.md](Combat.md#monster-death).
 
 When an event arrives, the **selector** is asked first and may change the state (`Triggers` never does: states only change through `goto`). Then the rules listening to that event type are tested from the highest priority; the first whose trigger passes fires. Ties keep the most specific rule first (the state, then its parents, then `anyState`). The tables per state and event type are built when loading, so an event costs one array lookup and the rules that listen to it.
 
@@ -270,7 +270,7 @@ Every definition can also have `faction` (a faction of `Resources/Combat/FACTION
 
 **The goblin** (`Goblin.json`): 40 health, Speed 0 with `runMultiplier` 2.25 (walk 2 / run 4.5 blocks/s), Jump 1, Fall 2, a sight of 16 blocks (140° × 120°, `RAY` blocked by colliders, nearest player, 4 s of memory).
 
-The goblin is in the GOBLINS faction, its Sight only reports HOSTILE players (`Relation` filter), it has 15 poise, and its `deathState` is `Death`.
+The goblin is in the GOBLINS faction, its Sight only reports HOSTILE players (`Relation` filter), it has 15 poise, and when it dies it plays Goblin Death (`death.fallSeconds` 2), lies in Goblin Fallen for 30 s and sinks.
 
 - `Wander` (`Wander` with strides of 20 blocks): `SeesEntity` → `SetTarget`, goto `Chase`. `Hurt` → `SetTarget` (the attacker), goto `Chase`.
 - `Chase` (`GoToEntity`, running, holds at 1.5 blocks, gives up after 8 s): `TargetInRange` 1.6 → goto `Attack`. `TargetLost` or `ActionFinished` failed → `ClearTarget`, goto `Wander`.
@@ -332,6 +332,7 @@ Client only. Everything comes from the definition's `model` ([ModelDescriptor](.
 | `animatorController` | Animation set in `Resources/Animations/` (built by *Editor Tools/Animations/Build Controllers*) |
 | `stances` | `{name, idle, move, air, moveAnimationSpeed}`: animator state names. `air` is optional. `moveAnimationSpeed` is the blocks/s the move clip shows at 1× |
 | `defaultStance`, `fadeSeconds` | For states without an `animation`; crossfade seconds |
+| `deathAnimation`, `fallenAnimation`, `deathExpression` | Optional. Animator state played once when it dies, the one held while it lies dead, and its face from then on (left out: `hurtExpression`). Without the animations its dead keep their last pose. See [Combat.md](Combat.md#monster-death) |
 
 Names are checked when loading, on the client and the Server: a missing stance or expression stops loading with the file name. The stance and expression of every brain state are resolved then (`stateStance`, `stateExpression`), and a brain with a model has at most 256 states, sent in one byte.
 

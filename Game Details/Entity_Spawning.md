@@ -30,6 +30,8 @@ Values near 0.5 are the most common. With `noiseScale` 4, about 10% of the regio
 
 A layer with no table of a category never spawns that category, and it earns no attempts for it.
 
+The AI Editor's *Noise map* tab draws this: the danger × wildness chart of a layer and category with every table's boxes (editable), and a world preview of the regions for a seed. See [AI_Editor.md](AI_Editor.md).
+
 ## Border blending
 
 Near a region border, closer than `blendBlocks` (64), an attempt uses the table of the region across the nearest border with a chance of `0.5 × (1 − distance / blendBlocks)`. At the border both sides mix evenly, and the mix fades out over `blendBlocks`, so there are no hard 512-block edges. Only the nearest border counts (at a corner, the closer of the two).

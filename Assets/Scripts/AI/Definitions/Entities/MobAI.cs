@@ -8,7 +8,8 @@ A monster. Generic for every MOB definition: its body, perceptions and behaviour
 	Despawned as soon as its feet go below MIN_WORLD_Y (out of the world)
 
 	Network flags (MOBSPAWN and ENTITYUPDATES), used by clients to animate it:
-	1: grounded   2: moving sideways   4: jumping
+	1: grounded   2: moving sideways   4: jumping   8: dead (clients play its death animation, then hold its fallen pose)
+	Death (Die): every MOB dies the same way, see AbstractAI.TickDeath and its definition's death block
 	Its brain state is sent in MOBSPAWN and, when it changes, in MOBSTATE: clients show the state's stance and expression
 	Its stats are a MonsterSheet built from the definition's stats. Its health and poise are sent in MOBSPAWN and, when they change, in MOBHEALTH
 		(SendBars: poise alone is sent at most every BAR_POISE_TICKS ticks, since its regen changes it a little every tick)
@@ -34,6 +35,7 @@ public class MobAI : AbstractAI
 	public static readonly byte FLAG_GROUNDED = 1;
 	public static readonly byte FLAG_MOVING = 2;
 	public static readonly byte FLAG_JUMPING = 4;
+	public static readonly byte FLAG_DEAD = 8;
 	// MOBs whose feet go below this world height left the world and are despawned (also skipped when loaded from a save)
 	public static readonly float MIN_WORLD_Y = 0f;
 	// Least ticks between two MOBHEALTH messages that only change poise
@@ -49,6 +51,12 @@ public class MobAI : AbstractAI
 	}
 
 	public override CreatureSheet GetSheet(){return this.sheet;}
+
+	// Falls, lies and sinks into the ground before it's removed (AbstractAI.TickDeath). Clients see the dead flag
+	public override void Die(){
+		this.path.Clear();
+		StartDeath();
+	}
 	public MonsterSheet GetMonsterSheet(){return this.sheet;}
 
 	public byte GetNetworkFlags(){
@@ -60,6 +68,8 @@ public class MobAI : AbstractAI
 			flags |= FLAG_MOVING;
 		if(this.bodyState.jumping)
 			flags |= FLAG_JUMPING;
+		if(this.brainState.dead)
+			flags |= FLAG_DEAD;
 
 		return flags;
 	}

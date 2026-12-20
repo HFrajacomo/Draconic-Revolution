@@ -5,6 +5,8 @@ using Unity.Mathematics;
 A server entity, driven by its EntityDefinition (see Game Details/Entity_AI.md)
 	The definition is shared by every entity of its kind and never changes. Everything an entity owns is the runtime state below
 	Tick runs: events → body → perceptions → events → state action → movement → hooks, and then decides if the entity can sleep
+	Death (Die): a killable MOB stops thinking and only runs TickDeath: it falls (its death animation, fallSeconds), lies (corpseSeconds),
+	sinks into the ground (sinkSeconds) and is removed. Its body still moves while it falls and lies (knockback, gravity). See DeathSettings
 	Subclasses only add the data of their kind (an ItemStack, an inventory) and react to the hooks
 */
 public abstract class AbstractAI
@@ -49,6 +51,8 @@ public abstract class AbstractAI
 	public BodyState bodyState;
 	public BrainState brainState;
 	public ActionContext actionContext;
+	// Only used while brainState.dead
+	public DeathState deathState;
 
 	// Tick cache
 	private Vector3 tickStartPosition;
@@ -56,6 +60,8 @@ public abstract class AbstractAI
 	private bool tickStartResting;
 
 	public static readonly ushort LIFESPAN_TIMER = ushort.MaxValue;
+	// Wakes a dead entity when its death phase ends (it sleeps while it lies still)
+	public static readonly ushort DEATH_TIMER = ushort.MaxValue - 1;
 
 
 	protected void Construct(EntityDefinition definition, EntityType t, ulong code, EntityHandler_Server handler, ChunkLoader_Server cl){
@@ -76,6 +82,11 @@ public abstract class AbstractAI
 		this.tickStartPosition = this.position;
 		this.tickStartRotation = this.rotation;
 		this.tickStartResting = this.bodyState.resting;
+
+		if(this.brainState.dead){
+			TickDeath();
+			return;
+		}
 
 		// Events posted since the last tick (by other entities, timers or block changes)
 		brain.ProcessEvents(this);
@@ -114,6 +125,8 @@ public abstract class AbstractAI
 	public bool ShouldStayAwake(){
 		if(this.dormant)
 			return false;
+		if(this.brainState.dead)
+			return ShouldDeathStayAwake();
 		if(this.events.Count > 0)
 			return true;
 
@@ -129,7 +142,8 @@ public abstract class AbstractAI
 
 	// Adds an event and wakes the entity
 	public void PostEvent(EntityEvent e){
-		if(this.markedForDelete)
+		// The dead don't react to anything
+		if(this.markedForDelete || this.brainState.dead)
 			return;
 
 		this.events.Push(e);
@@ -145,6 +159,10 @@ public abstract class AbstractAI
 	public void OnTimer(ushort timerIndex){
 		if(timerIndex == LIFESPAN_TIMER){
 			Despawn();
+			return;
+		}
+		if(timerIndex == DEATH_TIMER){
+			this.entityHandler.registry.Wake(this);
 			return;
 		}
 
@@ -294,6 +312,105 @@ public abstract class AbstractAI
 	// Combat ------------------------------------------------
 
 	public bool IsDead(){return this.brainState.dead;}
+
+	/*
+	Health reached 0 (CombatSystem). Entities that can't die with a death animation are removed at once
+		MobAI starts its death instead (StartDeath)
+	*/
+	public virtual void Die(){
+		Despawn();
+	}
+
+	/*
+	Starts the death of a killable entity: it stops thinking (its action ends, its target and events are dropped)
+	and only runs TickDeath from its next tick. Can't be undone
+	*/
+	protected void StartDeath(){
+		DeathSettings settings = this.definition.death;
+		long now = this.entityHandler.currentTick;
+
+		if(this.markedForDelete || this.brainState.dead)
+			return;
+		if(settings == null){
+			Despawn();
+			return;
+		}
+
+		this.definition.brain.OnDeath(this);
+		this.brainState.ClearTarget();
+		this.brainState.dead = true;
+		this.events.Clear();
+		this.bodyState.ClearIntent();
+
+		this.deathState = new DeathState{phase = DeathPhase.FALL, untilTick = now + settings.fallTicks};
+		ScheduleDeathTimer();
+		this.entityHandler.registry.Wake(this);
+	}
+
+	/*
+	The tick of a dead entity. No brain, perceptions or actions
+		FALL and LIE: the body keeps stepping until it rests, so the killing blow still pushes it and it lands if it died in the air
+		SINK: it slides down from sinkFrom to sinkTo (no body: it goes through the ground), then it's removed
+	*/
+	private void TickDeath(){
+		DeathSettings settings = this.definition.death;
+		long now = this.entityHandler.currentTick;
+		float t;
+
+		if(this.deathState.phase != DeathPhase.SINK){
+			if(this.definition.body.IsActive(this))
+				this.definition.body.Step(this);
+
+			if(now >= this.deathState.untilTick){
+				if(this.deathState.phase == DeathPhase.FALL){
+					this.deathState.phase = DeathPhase.LIE;
+					this.deathState.untilTick = now + settings.corpseTicks;
+					ScheduleDeathTimer();
+				}
+				else{
+					this.deathState.phase = DeathPhase.SINK;
+					this.deathState.sinkStartTick = now;
+					this.deathState.untilTick = now + settings.sinkTicks;
+					this.deathState.sinkFrom = this.position.y;
+					this.deathState.sinkTo = this.position.y - settings.sinkDepth;
+				}
+			}
+		}
+		else{
+			if(now >= this.deathState.untilTick){
+				Despawn();
+				return;
+			}
+
+			t = (float)(now - this.deathState.sinkStartTick) / Mathf.Max(1, settings.sinkTicks);
+			this.position.y = Mathf.Lerp(this.deathState.sinkFrom, this.deathState.sinkTo, t);
+		}
+
+		if(this.position != this.tickStartPosition || this.rotation != this.tickStartRotation || this.bodyState.resting != this.tickStartResting)
+			ApplyMovement();
+		if(this.markedForDelete)
+			return;
+
+		OnTickEnd();
+
+		this.keepAwake = ShouldStayAwake();
+	}
+
+	// A dead entity sleeps while it lies still. DEATH_TIMER wakes it when its phase ends
+	private bool ShouldDeathStayAwake(){
+		if(this.deathState.phase == DeathPhase.SINK)
+			return true;
+		if(this.entityHandler.currentTick >= this.deathState.untilTick)
+			return true;
+
+		return this.definition.body.IsActive(this);
+	}
+
+	private void ScheduleDeathTimer(){
+		long tick = System.Math.Max(this.deathState.untilTick, this.entityHandler.currentTick + 1);
+
+		this.entityHandler.timers.Push(new EntityTimer(tick, this.slot, this.incarnation, this.timerVersion, DEATH_TIMER));
+	}
 
 	// Whether the attack's cooldown passed for this entity
 	public bool IsAttackReady(AttackDefinition attack){

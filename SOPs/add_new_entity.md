@@ -40,6 +40,7 @@ Create *Goblin.json* in the same folder. The file can have `//` and `/* */` comm
     "invulnerable": false,                  // Optional: never takes damage
 
     "stats": { ... },                       // MOBs only (required): its stats
+    "death": { ... },                       // MOBs only (optional): how it dies, see Death
     "body": {"type": "..."},
     "terrainVision": {"type": "..."},
     "movement": [ ... ],                    // Walking bodies only
@@ -102,7 +103,6 @@ Each perception has a `name` (states turn it on by name), a `range` in blocks, `
     "type": "StateMachine",
     "selector": {"type": "Triggers"},
     "initialState": "Idle",
-    "deathState": "Death",                  // Optional: state forced at 0 health (left out: despawns at once). No parent, children or goto
     "anyState": [ rules ],
     "states": [
         {
@@ -192,6 +192,21 @@ Every MOB needs `stats`. They build its `MonsterSheet`, which has the same stats
 - Running speed is the `Walk` `runMultiplier` times the walking speed. To make a monster faster, raise `speed`. Speed effects will change it in game.
 - Bars start full and their current values are saved with the MOB.
 
+### Death (MOB only)
+
+Every MOB dies the same way, without a brain state: it plays its model's `deathAnimation`, lies in its `fallenAnimation`, sinks into the ground and is removed. It can't be hit or targeted meanwhile, and it's never saved. Every value is optional; left out, it uses `Resources/Combat/COMBAT.json`:
+
+```json
+"death": {
+    "fallSeconds": 2,                       // Length of the death animation, before it lies (deathFallSeconds: 2)
+    "corpseSeconds": 30,                    // How long it lies before sinking (corpseSeconds: 30)
+    "sinkSeconds": 1.5,                     // How long it takes to sink (sinkSeconds: 1.5)
+    "sinkDepth": 1.5                        // Blocks it sinks (hitbox height + sinkExtraDepth 0.2)
+}
+```
+
+Set `fallSeconds` to the length of the death clip (frames / fps), so it lies right when the clip ends. Brains with an old `deathState` still load, with a warning.
+
 ### Model (MOB only)
 
 ```json
@@ -221,6 +236,9 @@ Every MOB needs `stats`. They build its `MonsterSheet`, which has the same stats
         {"name": "Calm", "idle": "Idle", "move": "Walk", "air": "", "moveAnimationSpeed": 0.66}
     ],
     "defaultStance": "Calm",
+    "deathAnimation": "Death",                          // Optional: animator state played once when it dies
+    "fallenAnimation": "Fallen",                        // Optional: animator state held while it lies dead
+    "deathExpression": "Pain",                          // Optional: its face from its death on (hurtExpression)
     "fadeSeconds": 0.2                                  // Crossfade between animator states
 }
 ```

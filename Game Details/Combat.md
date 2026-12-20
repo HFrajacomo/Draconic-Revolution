@@ -225,17 +225,23 @@ NEUTRAL means "can be hit by attacks that list NEUTRAL, but isn't chased". Brain
 
 ## Monster death
 
-At 0 health (with a floor of 0), `CombatSystem` calls `AIBrain.Kill`:
-- **With a `deathState`:** `HierarchicalStateMachineBrain` enters the state named by `brain.deathState` and marks the monster dead. From then on:
-  - `anyState` and other rules are ignored;
-  - it can't be hit or targeted;
-  - it's never saved;
-  - an ACTION_FINISHED that no death rule handles despawns it.
-- **Without a deathState:** the monster despawns at once.
+At 0 health (with a floor of 0), `CombatSystem` calls `AbstractAI.Die`. Death is part of the engine, not of the brain: every killable MOB dies the same way, and entities that can't die with an animation (anything that isn't a MOB) despawn at once. Players can't die yet.
 
-Future death behaviour (loot, a death clip) becomes actions in that state. The goblin's Death state shows the Pain face and runs `Despawn`.
+1. **Dying** (`MobAI.Die` → `AbstractAI.StartDeath`): the brain's running action stops (`AIBrain.OnDeath`), its target, stagger and events are dropped, and `brainState.dead` is set. From then on:
+   - it doesn't think: no brain, perceptions or actions, only `AbstractAI.TickDeath`;
+   - it can't be hit or targeted (monsters chasing it lose it: `BrainState.GetValidTarget`), it doesn't push or get pushed by other MOBs, and it's never saved;
+   - clients get `MobAI.FLAG_DEAD` in its flags.
+2. **FALL** (`fallSeconds`): clients play the model's `deathAnimation` with its `deathExpression`. The body still steps, so the killing blow's knockback pushes it and a MOB killed in the air lands.
+3. **LIE** (`corpseSeconds`): clients hold the model's `fallenAnimation`. It sleeps once its body rests; `AbstractAI.DEATH_TIMER` wakes it when the phase ends.
+4. **SINK** (`sinkSeconds`): no body step. Its feet slide down `sinkDepth` blocks through the ground (sent as normal movement, so clients interpolate it), then it despawns.
 
-The death state can't have a parent or children, and its rules can't `goto`.
+**Settings:** the defaults are in `COMBAT.json` (`deathFallSeconds` 2, `corpseSeconds` 30, `sinkSeconds` 1.5, `sinkExtraDepth` 0.2: the sink depth is the hitbox height plus this). Each MOB's optional `death` block (`DeathSettings`) overrides any of `fallSeconds`, `corpseSeconds`, `sinkSeconds` and `sinkDepth`. The goblin only sets `fallSeconds` 2 (Goblin Death is 48 frames at 24 fps).
+
+**No clips:** a model without `deathAnimation` or `fallenAnimation` (or whose controller lacks them) keeps its last pose: its animator is frozen, and it still lies and sinks. Loading warns.
+
+**Clients** (`MobVisual`): from the dead flag on, stances, brain states, `MOBANIM`, blinking and hurt faces are ignored, and `EnemyHealthBars` hides its bar. A MOB that arrives already dead (a client joining, or coming into range) shows `fallenAnimation` directly.
+
+**Later:** loot drops in `CombatSystem.Kill`, just before `Die`. Player death will reuse the BASE_Character `Death` and `Fallen` states.
 
 ## Attacking
 
@@ -290,7 +296,7 @@ These commands run on the Server and need admin rights:
 | Command | Effect |
 |---|---|
 | `Damage <amount> [type] [element]` | Damages the nearest living MOB within 16 blocks through the full pipeline (TRUE / NONE by default) |
-| `Kill` | Kills the nearest MOB (its deathState runs) |
+| `Kill` | Kills the nearest MOB: it falls, lies and sinks like any killed MOB |
 | `Health` | Your health and poise as the Server has them |
 | `Heal [amount]` | Heals you (fully by default) |
 | `God` | Toggles your `invulnerable` flag |

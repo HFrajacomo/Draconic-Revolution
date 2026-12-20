@@ -41,11 +41,25 @@ and the attack states through the "animation" of its Attack actions (sent by MOB
 			"clip": "Goblin Attack 1"           // Take played
 		},
 		{
-			"name": "Attack 2",                 // Second attack swing, for a future Attack action
+			"name": "Attack 2",                 // Rock throw, played once by the Throw state's Attack action (BASE_GoblinRockThrow)
 			"layer": "",                        // Base layer
 			"isBlendTree": false,               // A single clip
 			"isDefaultState": false,            // Not the starting state
 			"clip": "Goblin Attack 2"           // Take played
+		},
+		{
+			"name": "Death",                    // Falls to the ground dead, played once
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Death"              // Take played
+		},
+		{
+			"name": "Fallen",                   // Lying dead on the ground, held after Death
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Fallen"             // Take played
 		}
 	]
 }

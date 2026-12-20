@@ -17,6 +17,8 @@ The takes come from Goblin.fbx, exported from Assets/BlenderFiles/Monsters/Gobli
 		{"name": "Goblin Attack Idle", "loop": true},               // Standing still, ready to fight
 		{"name": "Goblin Attack Walk", "loop": true},               // Moving while ready to fight (chasing)
 		{"name": "Goblin Attack 1", "loop": false},                 // Attack swing (animator state Attack 1, used by BASE_GoblinSlash)
-		{"name": "Goblin Attack 2", "loop": false}                  // Second attack swing (animator state Attack 2, not used yet)
+		{"name": "Goblin Attack 2", "loop": false},                 // Second attack swing (animator state Attack 2, the rock throw)
+		{"name": "Goblin Death", "loop": false},                    // Falls to the ground dead (animator state Death), played once
+		{"name": "Goblin Fallen", "loop": true}                     // Lying dead on the ground, held (animator state Fallen)
 	]
 }

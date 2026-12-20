@@ -197,4 +197,21 @@ Its `EDITS` table gives, per clip (clips are edited in the table's order, so a c
 
 Current edits: `Unsheathe - Sword` takes the sword at frame 10 of 24 (0.417, where the hand passes the hilt; `BASE_Sword.json` matches) and turns it into the grip by frame 18; `Idle - Sword` holds the right arm 12 degrees further out (forearm 6 back), and the three sword attacks end on it (Attack 1 also starts on it); `Attack 1 - Torch` ends on `Idle - Torch`; the four Sheathes end on `Idle` (Sword, Pickaxe and Torch hold the arm until 0.8); the four Unsheathes end on their weapon's idle (`Idle - Sword`, `Idle - Unarmed`, `Idle - Pickaxe`, `Idle - Torch`), and `Unsheathe - Pickaxe` takes the grip of `Idle - Pickaxe` (the mocap held the pickaxe turned about 150 degrees around its handle); `Attack X - Pickaxe` keeps 30% of its twist and starts and ends on `Idle - Pickaxe`. For the pickaxe and the three sword attacks, run `fp_steady.py --only` on them afterwards (above). An end already on its pose is left alone, so running it again changes nothing.
 
-`make_fp.py`, `fp_steady.py`, `retarget_mocap.py` and `tp_edit.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.
+## Laying a fall down on the floor (`lie_down.py`)
+
+Falls are recorded onto a mattress, so a converted death stops propped at an angle with its feet planted. `lie_down.py` carries the fall through to the floor and keeps the motion before it. Run it with Blender closed, after converting the take:
+```
+blender -b goblin_review.blend --python DevScripts\Animations\lie_down.py -- --action "Goblin Death" --in-place
+blender -b characters_review.blend --python DevScripts\Animations\lie_down.py -- --action "Player Death" --meshes "C2_Head,C2_Face,C2_Torso,C2_Legs,C2_Feet,Basic_Gloves,C2_Ears_Human,C2_Ears_Elven,C2_Ears_Orcish" --in-place
+```
+- **Where the fall begins and lands:** the fall begins where the hips start their drop into the landing, so a lean or a stagger before it is kept as captured: going back from their fastest drop, it is the last frame they sink faster than 0.2 of their height per second. It hits the ground 0.45 s later. Set them with `--fall-start` and `--land` (frames).
+- **The lying pose:** the rig's rest A pose, turned to lie the way the clip falls (face up or down, from the chest on the last frame, or `--face`), with the feet where they were planted. It is relaxed and fitted to the evaluated mesh, so nothing goes through the floor and nothing floats:
+  - the back rests on the floor
+  - the legs roll outward, the knees bend a little, the feet point, and the heels (or the backs of the legs) touch the floor
+  - the arms keep the A pose with a slight elbow bend, turned down until the hands (or the backs of the arms) touch the floor
+  - the neck bends forward until the head rests on the floor, then the head turns to the side (`--head-turn`) until an ear meets it
+- **The blend:** the body topples over the feet, speeding up like a fall. The feet lift and swing into place, and the arms and the head settle a few frames after the impact. An arm or the head that would go through the floor on the way settles sooner instead (never snapping), and anything else lifts the body on that frame. The held items follow the hands.
+- **Modular characters:** the pose is fitted to the shown meshes, or to `--meshes`. For the player, name the body, the gloves and every ear variant, and leave out hair and horns: they vary per character and may touch the floor.
+- **Once per clip:** the action is marked `lie_down`, and a second run is refused. To redo it, convert the take again with `process_take.py --reuse`.
+
+`make_fp.py`, `fp_steady.py`, `retarget_mocap.py`, `tp_edit.py` and `lie_down.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.

@@ -37,6 +37,8 @@
 		{"name": "Attack 1 - Torch", "loop": false},
 		{"name": "Carry Draw - Torch", "loop": false},
 		{"name": "Carry Hold - Torch", "loop": true},
-		{"name": "Carry Stow - Torch", "loop": false}
+		{"name": "Carry Stow - Torch", "loop": false},
+		{"name": "Player Death", "loop": false},				// Falls to the ground dead (state Death), played once
+		{"name": "Player Fallen", "loop": true}					// Lying dead on the ground, held (state Fallen)
 	]
 }

@@ -1,6 +1,6 @@
 /*
 Kill: kills the nearest MOB (within CombatCommandTargets.MOB_RADIUS) at once, whatever its health and isImmortal
-	It enters the deathState of its brain, or despawns when it has none (see CombatSystem.KillNow)
+	It dies like any MOB: it falls, lies and sinks into the ground (see CombatSystem.KillNow and AbstractAI.TickDeath)
 */
 public class KillCommand : ConsoleCommand {
 	public KillCommand() : base("Kill",

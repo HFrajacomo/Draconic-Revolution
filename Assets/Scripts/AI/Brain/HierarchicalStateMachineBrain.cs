@@ -9,9 +9,8 @@ Brain made of states (type "StateMachine")
 	When an event happens, the selector is asked first (see StateSelector), then the rules that listen to that event are tested
 	from the highest priority, and the first one that passes fires. Rule tables are built once, so this costs a single array lookup per event
 
-	Death (Kill, when health reaches 0): the brain enters deathState and the entity is dead. From then on only the death state's own rules
-	apply (no parents, no anyState, no selector), and they can't leave it. When its action ends and no rule handles it, the entity despawns.
-	Without a deathState, or with a death state that has no action, the entity despawns at once
+	Death (health 0) isn't part of the brain: AbstractAI.Die stops the running action (OnDeath) and the entity's death runs by itself
+	(fall, lie, sink: see DeathState). The brain doesn't run while the entity is dead
 	Stagger (Stagger, when poise breaks): the running action stops, and the action of the current state starts again when the stagger ends.
 	States entered while staggered wait for it to end too, so rules still change states during a stagger
 	See Game Details/Entity_AI.md and Game Details/Combat.md
@@ -28,11 +27,7 @@ public class HierarchicalStateMachineBrain : AIBrain{
 	[NonSerialized] public StateDef[] states;
 	[AIDoc("Rules that apply in every state"), AIChild, AIOptional]
 	[NonSerialized] public TriggerRule[] anyState;
-	[AIDoc("State entered when its health reaches 0. Only its own rules apply there, and it can't be left. Left out: it despawns at once"), AIRef("STATE"), AIOptional]
-	public string deathState;
 	[NonSerialized] private int initialIndex;
-	[NonSerialized] private int deathIndex = -1;
-	[NonSerialized] private TriggerRule[][] deathRulesByEvent;
 	[NonSerialized] private int ruleCount;
 	[NonSerialized] private bool hasCooldowns;
 	[NonSerialized] private Dictionary<string, int> stateIndexes;
@@ -146,8 +141,7 @@ public class HierarchicalStateMachineBrain : AIBrain{
 			if(state.action != null){
 				state.action.PostDeserialize(definition);
 
-				// Instant actions are expected in the death state (Despawn)
-				if(!state.action.IsDurative() && state.name != this.deathState)
+				if(!state.action.IsDurative())
 					Debug.LogWarning($"[HierarchicalStateMachineBrain] {context}: the action of state {state.name} is instant. It runs once when the state is entered");
 			}
 		}
@@ -162,11 +156,9 @@ public class HierarchicalStateMachineBrain : AIBrain{
 			PostDeserializeRules(state.rules, definition, context);
 
 		foreach(StateDef state in this.states)
-			state.rulesByEvent = BuildRuleTable(state, false);
+			state.rulesByEvent = BuildRuleTable(state);
 
 		this.initialIndex = ResolveLeaf(FindState(this.initialState, context), context);
-
-		PostDeserializeDeath(context);
 
 		this.selector.PostDeserialize(definition, this);
 	}
@@ -195,39 +187,8 @@ public class HierarchicalStateMachineBrain : AIBrain{
 		}
 	}
 
-	private void PostDeserializeDeath(string context){
-		StateDef death;
-
-		this.deathIndex = -1;
-		this.deathRulesByEvent = null;
-
-		if(string.IsNullOrEmpty(this.deathState))
-			return;
-
-		this.deathIndex = FindState(this.deathState, context);
-		death = this.states[this.deathIndex];
-
-		if(death.initialChildIndex >= 0)
-			throw new DeserializationErrorException($"[HierarchicalStateMachineBrain] {context}: deathState {this.deathState} can't have children");
-
-		foreach(StateDef state in this.states){
-			if(state.parentIndex == this.deathIndex)
-				throw new DeserializationErrorException($"[HierarchicalStateMachineBrain] {context}: deathState {this.deathState} can't be the parent of {state.name}");
-		}
-
-		foreach(TriggerRule rule in death.rules){
-			if(rule.gotoIndex >= 0)
-				throw new DeserializationErrorException($"[HierarchicalStateMachineBrain] {context}: rules of deathState {this.deathState} can't goto other states");
-		}
-
-		this.deathRulesByEvent = BuildRuleTable(death, true);
-	}
-
-	/*
-	Gathers the rules of a state, its parents and anyState, split by event and sorted by priority (ties keep the most specific first)
-		ownOnly: only the state's own rules (the death state)
-	*/
-	private TriggerRule[][] BuildRuleTable(StateDef state, bool ownOnly){
+	// Gathers the rules of a state, its parents and anyState, split by event and sorted by priority (ties keep the most specific first)
+	private TriggerRule[][] BuildRuleTable(StateDef state){
 		List<TriggerRule> ordered = new List<TriggerRule>();
 		int eventCount = (int)EntityEventType.COUNT;
 		List<TriggerRule>[] byEvent = new List<TriggerRule>[eventCount];
@@ -235,15 +196,10 @@ public class HierarchicalStateMachineBrain : AIBrain{
 		TriggerRule rule;
 		int ev;
 
-		if(ownOnly){
-			ordered.AddRange(state.rules);
-		}
-		else{
-			for(int s = state.index; s >= 0; s = this.states[s].parentIndex)
-				ordered.AddRange(this.states[s].rules);
+		for(int s = state.index; s >= 0; s = this.states[s].parentIndex)
+			ordered.AddRange(this.states[s].rules);
 
-			ordered.AddRange(this.anyState);
-		}
+		ordered.AddRange(this.anyState);
 
 		// Stable insertion sort by descending priority
 		for(int i=1; i < ordered.Count; i++){
@@ -335,15 +291,9 @@ public class HierarchicalStateMachineBrain : AIBrain{
 	private void HandleEvent(AbstractAI ai, in EntityEvent e){
 		TriggerRule[] rules;
 
-		if(ai.brainState.dead){
-			rules = this.deathRulesByEvent[(int)e.type];
-
-			// The death is over: nothing else to do
-			if(!TryFire(ai, rules, in e) && e.type == EntityEventType.ACTION_FINISHED && !ai.markedForDelete)
-				ai.Despawn();
-
+		// The dead don't think (AbstractAI.TickDeath)
+		if(ai.brainState.dead)
 			return;
-		}
 
 		int selected = this.selector.OnEvent(ai, this, in e);
 
@@ -488,26 +438,17 @@ public class HierarchicalStateMachineBrain : AIBrain{
 
 	// Combat ------------------------------------------------
 
-	public override bool Kill(AbstractAI ai){
-		EntityEvent cause;
+	// The entity died: its running action stops for good, and the brain doesn't run anymore (AbstractAI.Die)
+	public override void OnDeath(AbstractAI ai){
+		StateDef state = this.states[ai.brainState.state];
 
-		if(this.deathIndex < 0)
-			return false;
-		if(ai.brainState.dead)
-			return true;
+		if(ai.brainState.actionRunning && state.action != null){
+			ai.brainState.actionRunning = false;
+			state.action.OnEnd(ai);
+		}
 
-		cause = new EntityEvent(EntityEventType.NONE);
-		ai.brainState.dead = true;
-		ai.brainState.staggerUntilTick = 0;
 		ai.brainState.pendingRestart = false;
-
-		ChangeState(ai, this.deathIndex, in cause);
-
-		// A death with nothing to do is over at once
-		if(this.states[this.deathIndex].action == null && !ai.markedForDelete)
-			ai.Despawn();
-
-		return true;
+		ai.brainState.staggerUntilTick = 0;
 	}
 
 	public override void Stagger(AbstractAI ai, long untilTick){

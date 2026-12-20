@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "d5bf173d028827628faac779e3c91fc87796ac55",
-    "newestTicks": 639332993884757840,
-    "count": 154
+    "hash": "345b2be8dd7d67f92a12800e7fe57a28f0c7c882",
+    "newestTicks": 639333876022841820,
+    "count": 157
   },
   "version": 1,
-  "generated": "2026-12-19T17:57:45Z",
+  "generated": "2026-12-20T18:23:34Z",
   "documents": [
     {
       "title": "Entities",
@@ -446,6 +446,14 @@
           "of": "MonsterStats"
         },
         {
+          "key": "death",
+          "doc": "MOBs only: how it dies (death animation, lying, sinking into the ground). Values left out use COMBAT.json",
+          "optional": true,
+          "array": false,
+          "type": "object",
+          "of": "DeathSettings"
+        },
+        {
           "key": "onUnload",
           "doc": "SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance",
           "optional": true,
@@ -797,6 +805,38 @@
         {
           "key": "voxelNonBreakMultiplier",
           "doc": "Fraction of damage that isn't VOXEL_BREAK that voxels take, rounded up (0 to 1). VOXEL_BREAK (pickaxes) is never reduced by it",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "deathFallSeconds",
+          "doc": "Seconds a dying monster plays its death animation before lying in its fallen pose (default of an entity's death.fallSeconds)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "corpseSeconds",
+          "doc": "Seconds a dead monster lies in its fallen pose before sinking (default of an entity's death.corpseSeconds)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "sinkSeconds",
+          "doc": "Seconds a dead monster takes to sink into the ground before it's removed (default of an entity's death.sinkSeconds)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "sinkExtraDepth",
+          "doc": "Blocks a dead monster sinks below its hitbox height (default of an entity's death.sinkDepth: hitbox height + this)",
           "optional": false,
           "array": false,
           "type": "float",
@@ -1638,15 +1678,6 @@
           "array": true,
           "type": "object",
           "of": "TriggerRule"
-        },
-        {
-          "key": "deathState",
-          "doc": "State entered when its health reaches 0. Only its own rules apply there, and it can't be left. Left out: it despawns at once",
-          "optional": true,
-          "array": false,
-          "type": "string",
-          "ref": "STATE",
-          "default": ""
         }
       ]
     },
@@ -2228,6 +2259,33 @@
           "default": ""
         },
         {
+          "key": "deathAnimation",
+          "doc": "Animator state played once when it dies. Left out: it keeps its last pose",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "fallenAnimation",
+          "doc": "Animator state held while it lies dead, after the death animation. Left out: it keeps its last pose",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "deathExpression",
+          "doc": "Face shown from its death on. Left out: hurtExpression",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "ref": "EXPRESSION",
+          "default": ""
+        },
+        {
           "key": "fadeSeconds",
           "doc": "Crossfade time between animator states",
           "optional": false,
@@ -2424,6 +2482,44 @@
           "array": false,
           "type": "bool",
           "default": false
+        }
+      ]
+    },
+    "DeathSettings": {
+      "doc": "How it dies: its death animation plays, it lies, then it sinks into the ground and is removed. Values left out use COMBAT.json",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "fallSeconds",
+          "doc": "Seconds its death animation lasts, before it lies in its fallen pose. Left out: COMBAT.json deathFallSeconds",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "corpseSeconds",
+          "doc": "Seconds it lies in its fallen pose before sinking. Left out: COMBAT.json corpseSeconds",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "sinkSeconds",
+          "doc": "Seconds it takes to sink into the ground. Left out: COMBAT.json sinkSeconds",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "sinkDepth",
+          "doc": "Blocks it sinks before it's removed. Left out: the hitbox height + COMBAT.json sinkExtraDepth",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
         }
       ]
     },

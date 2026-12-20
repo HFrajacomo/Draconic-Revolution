@@ -268,6 +268,16 @@ function checkEntity(d, schema, info, report){
 		report("error", "EntityDefinition.stats", "MOBs need stats");
 	if(!isMob && has(d, "stats"))
 		report("error", "EntityDefinition.stats", "Only MOBs have stats");
+	if(!isMob && has(d, "death"))
+		report("error", "EntityDefinition.death", "Only MOBs die with a death animation, so only they have a death block");
+	if(isObject(d.death)){
+		for(const field of ["fallSeconds", "corpseSeconds", "sinkSeconds", "sinkDepth"]){
+			if(has(d.death, field) && number(d.death[field]) < 0)
+				report("error", "EntityDefinition.death." + field, field + " can't be negative");
+		}
+	}
+	if(isMob && isObject(d.model) && d.model.animatorController && (!d.model.deathAnimation || !d.model.fallenAnimation))
+		report("warning", "EntityDefinition.model", "No deathAnimation or fallenAnimation: its MOBs keep their last pose when they die");
 	if(!isMob && has(d, "spawnCategory") && d.spawnCategory)
 		report("error", "EntityDefinition.spawnCategory", "Only MOBs spawn naturally, so only they have a spawnCategory");
 	if(number(d.activationRadius) < 0 || number(d.separationRadius) < 0)
@@ -431,23 +441,9 @@ function checkStateMachine(brain, schema, report){
 	if(!brain.initialState)
 		report("warning", at + ".initialState", `No initialState: it starts in ${states[0].name || "the first state"}`);
 
-	// deathState: forced at 0 health. It can't be inside the hierarchy, and its rules can't leave it
-	if(brain.deathState){
-		const death = byName.get(brain.deathState);
-		if(!death)
-			report("error", at + ".deathState", `State ${brain.deathState} doesn't exist`);
-		else{
-			const dp = `${at}.states[${death.name}]`;
-			if(death.parent)
-				report("error", dp + ".parent", "The deathState can't have a parent: rules of other states would run while dead");
-			if(states.some(s => s.parent === death.name))
-				report("error", dp, "The deathState can't be the parent of other states");
-			(Array.isArray(death.rules) ? death.rules : []).forEach((r, i) => {
-				if(isObject(r) && r.goto)
-					report("error", `${dp}.rules[${i}].goto`, "Rules of the deathState can't goto: a dead entity never leaves it");
-			});
-		}
-	}
+	// Death isn't a brain state any more: every MOB dies by itself (AbstractAI.TickDeath), tuned by the entity's death block
+	if(has(brain, "deathState"))
+		report("warning", at + ".deathState", "deathState is no longer used: MOBs die by themselves (the entity's death block and the model's deathAnimation)");
 
 	for(const s of states){
 		const sp = `${at}.states[${s.name || "?"}]`;
@@ -476,7 +472,7 @@ function checkStateMachine(brain, schema, report){
 
 		if(isObject(s.action) && s.action.type){
 			const entry = schema.typeEntry("action", s.action.type);
-			if(entry && entry.durative === false && s.name !== brain.deathState)
+			if(entry && entry.durative === false)
 				report("warning", sp + ".action", `${s.action.type} is instant: a state's action normally runs over time (it finishes at once)`);
 		}
 
@@ -785,6 +781,11 @@ function checkCombatConfig(c, report){
 		report("error", at + ".lowHealthFraction", "lowHealthFraction must be between 0 and 1");
 	if(number(c.voxelNonBreakMultiplier) < 0 || number(c.voxelNonBreakMultiplier) > 1)
 		report("error", at + ".voxelNonBreakMultiplier", "voxelNonBreakMultiplier must be between 0 and 1");
+
+	for(const field of ["deathFallSeconds", "corpseSeconds", "sinkSeconds", "sinkExtraDepth"]){
+		if(number(c[field]) < 0)
+			report("error", at + "." + field, field + " can't be negative");
+	}
 }
 
 function checkSpawningConfig(s, report){

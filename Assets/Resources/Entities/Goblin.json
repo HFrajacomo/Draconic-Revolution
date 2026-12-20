@@ -1,6 +1,7 @@
 /*
 Goblin: the first monster. It wanders around, chases the players it sees and slashes them when they're close (BASE_GoblinSlash).
-A goblin hit while wandering turns on its attacker. Enough hits in a row break its poise and stagger it. At 0 health it dies (Death state).
+A goblin hit while wandering turns on its attacker. Enough hits in a row break its poise and stagger it.
+At 0 health it dies like every monster: it plays Goblin Death, lies in the Goblin Fallen pose for 30 seconds, then sinks into the ground (see "death").
 It walks on the ground, climbs 1-block ledges and drops into holes up to 2 blocks deep, never deeper.
 It only sees players within 16 blocks, in front of it and not behind walls. It stops (dormant) while no player is within 64 blocks.
 Spawns naturally from the HOSTILE spawn tables (Resources/Spawning/Tables), or with the Admin Console (Spawn Goblin). Deleted when its chunk leaves every player's render distance, but saved when the world closes.
@@ -26,7 +27,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
     "stats": {
         "strength": 2,                              // Base attributes, like a player's
         "precision": 3,
-        "vitality": 1,                              // Health (20 × vitality + 20 = 40) comes from it, like a player's
+        "vitality": 2,                              // Health (20 × vitality + 20 = 40) comes from it, like a player's
         "evasion": 3,
         "magic": 0,
         "charisma": 0,
@@ -46,6 +47,10 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "damageReductionMultiplier": 1,             // Multiplier of the damage it takes (1 = normal)
         "hasBlood": true,                           // Bleeds when hit
         "isImmortal": false                         // Never dies when true
+    },
+
+    "death": {                                      // How it dies. Values left out use Resources/Combat/COMBAT.json (lies 30 s, sinks in 1.5 s)
+        "fallSeconds": 2                            // Length of Goblin Death (48 frames at 24 fps), before it lies in the Goblin Fallen pose
     },
 
     "body": {
@@ -120,7 +125,6 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules
         "selector": {"type": "Triggers"},           // States only change through the "goto" of rules
         "initialState": "Wander",                   // State entered when spawned or loaded
-        "deathState": "Death",                      // State forced at 0 health. Its rules and anyState are ignored from then on
 
         "states": [
             {
@@ -161,14 +165,14 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                 },
                 "rules": [
                     {
-                        "trigger": {"type": "TargetInRange", "distance": 1.6, "perception": "Sight"},  // The player is within slashing reach
+                        "trigger": {"type": "TargetInRange", "distance": 1.1, "perception": "Sight"},  // The player is within slashing reach
                         "goto": "Attack"                                                               // so it attacks
                     },
                     {
                         "trigger": {
                             "type": "TargetInRange",        // The player is too far to slash but close enough to hit with a rock
                             "minDistance": 5,               // At least this far, so it doesn't throw when it's about to slash
-                            "distance": 14,                 // At most this far
+                            "distance": 12,                 // At most this far
                             "perception": "Sight",          // Seen, not just heard or remembered
                             "attackReady": "BASE_GoblinRockThrow"   // Only when its last throw was long enough ago (cooldownSeconds)
                         },
@@ -243,11 +247,6 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                         "goto": "Wander"                                            // and wanders again
                     }
                 ]
-            },
-            {
-                "name": "Death",                    // Forced at 0 health (deathState). Later: loot and a death clip, as actions here
-                "expression": "Pain",               // Pain face
-                "action": {"type": "Despawn"}       // Removed from the world and from every client, and never saved
             }
         ]
     },
@@ -273,6 +272,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "defaultExpression": "Normal",                      // Face of states without an expression
         "hurtExpression": "Pain",                           // Face shown when its health goes down
         "hurtSeconds": 0.4,                                 // How long the hurt face stays
+        "deathExpression": "Pain",                          // Face shown from its death on (left out: hurtExpression)
         "blinkSeconds": 3,                                  // Least time between blinks
         "blinkRandomSeconds": 3,                            // Up to this much more, at random, so goblins don't blink together
         "blinkDurationSeconds": 0.15,                       // How long the eyes stay shut
@@ -295,6 +295,8 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
             }
         ],
         "defaultStance": "Calm",                            // Stance of states without an animation
+        "deathAnimation": "Death",                          // Animator state played once when it dies (Goblin Death)
+        "fallenAnimation": "Fallen",                        // Animator state held while it lies dead, after the death animation (Goblin Fallen)
         "fadeSeconds": 0.2                                  // Crossfade time between animator states
     }
 }

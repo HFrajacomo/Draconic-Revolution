@@ -10,7 +10,7 @@ Per-entity state of an AIBrain
 		targetLostPosted keeps TARGET_LOST from being posted more than once for the same target
 
 	Combat (see HierarchicalStateMachineBrain):
-		dead: health reached 0 and the brain entered its deathState. It can't be hit or targeted, and isn't saved
+		dead: health reached 0 and it's dying (AbstractAI.TickDeath): it doesn't think, can't be hit or targeted, and isn't saved
 		staggerUntilTick: the durative action doesn't run before this tick (its poise broke). pendingRestart: the state's action
 		was stopped or deferred by the stagger and starts when it ends
 */
@@ -49,11 +49,11 @@ public struct BrainState{
 		return this.target != null;
 	}
 
-	// The remembered target, or null if there is none or it died (its slot may hold another entity by now)
+	// The remembered target, or null if there is none, it's dying or it was removed (its slot may hold another entity by now)
 	public AbstractAI GetValidTarget(){
 		if(this.target == null)
 			return null;
-		if(this.target.incarnation != this.targetIncarnation || this.target.markedForDelete)
+		if(this.target.incarnation != this.targetIncarnation || this.target.markedForDelete || this.target.brainState.dead)
 			return null;
 
 		return this.target;

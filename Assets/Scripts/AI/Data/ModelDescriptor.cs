@@ -16,6 +16,8 @@ How clients build and animate the entity's model (the "model" of an EntityDefini
 	A stance names the animator states played while idle, moving and in the air (air empty = keep the grounded one)
 	moveAnimationSpeed is the speed (blocks/s) the move clip shows at 1x: the clip is played faster or slower to match the real speed
 	Brain states choose a stance (their "animation") and an expression. Empty ones are inherited from the parent state, else the defaults
+	Death (MOBs, see AbstractAI.TickDeath): deathAnimation plays once when it dies, then fallenAnimation is held while it lies.
+	Without them it keeps its last pose. deathExpression is its face from then on (left out: hurtExpression)
 
 	Health bar: healthBarHeight is how many blocks above the feet the bar over the monster is drawn (EnemyHealthBars). Left out: hitbox height + 0.35
 */
@@ -68,6 +70,12 @@ public class ModelDescriptor{
 	public StanceDef[] stances;
 	[AIDoc("Stance of states without an animation"), AIRef("STANCE")]
 	public string defaultStance;
+	[AIDoc("Animator state played once when it dies. Left out: it keeps its last pose"), AIRef("ANIMATOR_STATE"), AIOptional]
+	public string deathAnimation;
+	[AIDoc("Animator state held while it lies dead, after the death animation. Left out: it keeps its last pose"), AIRef("ANIMATOR_STATE"), AIOptional]
+	public string fallenAnimation;
+	[AIDoc("Face shown from its death on. Left out: hurtExpression"), AIRef("EXPRESSION"), AIOptional]
+	public string deathExpression;
 	[AIDoc("Crossfade time between animator states")]
 	public float fadeSeconds;
 
@@ -84,6 +92,8 @@ public class ModelDescriptor{
 	[NonSerialized] public int defaultExpressionIndex;
 	// -1: no hurt face
 	[NonSerialized] public int hurtExpressionIndex = -1;
+	// -1: the face doesn't change when it dies
+	[NonSerialized] public int deathExpressionIndex = -1;
 	[NonSerialized] public int defaultStanceIndex;
 	// Stance and expression of each brain state (by StateDef.index). A brain without states uses index 0 = the defaults
 	[NonSerialized] public int[] stateStance;
@@ -135,6 +145,11 @@ public class ModelDescriptor{
 
 		this.defaultExpressionIndex = string.IsNullOrEmpty(this.defaultExpression) ? 0 : FindExpression(this.defaultExpression, context);
 		this.hurtExpressionIndex = string.IsNullOrEmpty(this.hurtExpression) ? -1 : FindExpression(this.hurtExpression, context);
+		this.deathExpressionIndex = string.IsNullOrEmpty(this.deathExpression) ? this.hurtExpressionIndex : FindExpression(this.deathExpression, context);
+
+		// Every MOB dies with a death animation (AbstractAI.TickDeath). Without one it still lies and sinks, frozen in its last pose
+		if(definition.type == EntityType.MOB && this.hasAnimator && (string.IsNullOrEmpty(this.deathAnimation) || string.IsNullOrEmpty(this.fallenAnimation)))
+			Debug.LogWarning($"[ModelDescriptor] {context} has no deathAnimation or fallenAnimation: its MOBs keep their last pose when they die");
 
 		if(this.hurtSeconds <= 0f)
 			this.hurtSeconds = 0.4f;

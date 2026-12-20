@@ -199,7 +199,8 @@ public class WalkerBody : EntityBody{
 		if(ai.bodyState.hasIntent && move.sqrMagnitude > distance * distance)
 			move = distance > 0.0001f ? move * (distance / move.magnitude) : Vector3.zero;
 
-		if(this.definition.separationRadius > 0f)
+		// The dead lie where they fell: they neither push nor get pushed
+		if(this.definition.separationRadius > 0f && !ai.brainState.dead)
 			move += Separation(ai, walk.GetSpeedPerTick(ai, true));
 
 		// Never steps off an edge it can't fall down. Knockback can push it off
@@ -606,7 +607,7 @@ public class WalkerBody : EntityBody{
 		for(int i=0; i < slots.Count; i++){
 			other = registry.Get(slots[i]);
 
-			if(other == ai || other.markedForDelete)
+			if(other == ai || other.markedForDelete || other.brainState.dead)
 				continue;
 			if(Mathf.Abs(other.position.y - ai.position.y) > this.definition.hitbox.y)
 				continue;

@@ -179,6 +179,9 @@ public class MobModelCache{
 			kind.moveHash[i] = Animator.StringToHash(model.stances[i].move);
 			kind.airHash[i] = string.IsNullOrEmpty(model.stances[i].air) ? 0 : Animator.StringToHash(model.stances[i].air);
 		}
+
+		kind.deathHash = string.IsNullOrEmpty(model.deathAnimation) ? 0 : Animator.StringToHash(model.deathAnimation);
+		kind.fallenHash = string.IsNullOrEmpty(model.fallenAnimation) ? 0 : Animator.StringToHash(model.fallenAnimation);
 	}
 
 	// What every MOB of a definition shares
@@ -191,6 +194,9 @@ public class MobModelCache{
 		public int[] idleHash;
 		public int[] moveHash;
 		public int[] airHash;
+		// Animator states of its death (played once) and of lying dead (held). 0 = none: it keeps its last pose
+		public int deathHash;
+		public int fallenHash;
 		// Frames of the face strip. 0 = no face
 		public int faceFrames;
 
@@ -221,6 +227,13 @@ public class MobModelCache{
 					Debug.LogError("[MobModelCache] Entity " + this.definition.name + ": stance " + stance.name + " names an animator state that " + this.definition.model.animatorController + " doesn't have. Its MOBs stand still");
 					this.statesValid = false;
 				}
+			}
+
+			// A missing death state only freezes the dead in their last pose
+			if((this.deathHash != 0 && !animator.HasState(0, this.deathHash)) || (this.fallenHash != 0 && !animator.HasState(0, this.fallenHash))){
+				Debug.LogWarning("[MobModelCache] Entity " + this.definition.name + ": deathAnimation or fallenAnimation names an animator state that " + this.definition.model.animatorController + " doesn't have. Its dead keep their last pose");
+				this.deathHash = 0;
+				this.fallenHash = 0;
 			}
 
 			return this.statesValid;

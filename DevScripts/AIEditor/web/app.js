@@ -7,10 +7,14 @@ import {Schema} from "./schema.js";
 import {h, renderFields, renderField} from "./forms.js";
 import {validate} from "./validate.js";
 import {isObject, meta, has, clone, setOrdered, setComment} from "./model.js";
+import {renderBrainGraph, newGraphUI, hasGraph, selectPath, flushLayout} from "./graph.js";
+import {renderNoiseMap} from "./noisemap.js";
 
 const NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_ \-]*$/;
 const RAW_TAB = "$raw";
 const GENERAL_TAB = "$general";
+const NOISEMAP_TAB = "$noisemap";
+const BRAIN_TAB = "brain";
 
 const state = {
 	schema: null,
@@ -19,7 +23,11 @@ const state = {
 	presets: [],
 	current: null,		// {mode: "document" | "preset", cls, name, originalName, value, snapshot, tab, slot, description}
 	issues: [],
-	validateTimer: 0
+	validateTimer: 0,
+	// Documents and presets left with unsaved changes, kept open in memory: key (keyOf) -> the same object as state.current had
+	drafts: new Map(),
+	draftCounter: 0,
+	sidebarDirty: false
 };
 
 const $ = id => document.getElementById(id);
@@ -84,6 +92,8 @@ function renderWelcome(){
 function renderSidebar(){
 	const side = $("sidebar");
 	const current = state.current;
+	const scroll = side.scrollTop;
+	state.sidebarDirty = isDirty();
 	side.replaceChildren();
 
 	for(const doc of state.documents){
@@ -96,8 +106,16 @@ function renderSidebar(){
 			const active = current && current.mode === "document" && current.cls === doc.class && current.originalName === item.name;
 			list.append(h("li", {class: active ? "active" : "", onclick: () => openDocument(doc.class, item.name, item)},
 				h("span", {class: "name"}, item.name),
+				unsavedMark(`doc/${doc.class}/${item.name}`),
 				!item.listed ? h("span", {class: "badge", title: `Not in ${doc.listFile}: the game doesn't load it. Saving adds it`}, "unlisted") : null,
 				!item.exists ? h("span", {class: "badge bad", title: "Listed, but the file doesn't exist"}, "no file") : null));
+		}
+		// New documents that were never saved
+		for(const draft of openDrafts(d => d.mode === "document" && d.cls === doc.class && d.originalName === null)){
+			list.append(h("li", {class: draft === current ? "active" : "", onclick: () => openDraft(draft)},
+				h("span", {class: "name"}, (isObject(draft.value) && draft.value.name) || draft.name || "new"),
+				unsavedMark(keyOf(draft)),
+				h("span", {class: "badge", title: "Not saved yet: it has no file"}, "new")));
 		}
 		section.append(list);
 		side.append(section);
@@ -113,6 +131,12 @@ function renderSidebar(){
 			groups.set(preset.slot, []);
 		groups.get(preset.slot).push(preset);
 	}
+	// New presets that were never saved
+	for(const draft of openDrafts(d => d.mode === "preset" && d.originalName === null)){
+		if(!groups.has(draft.slot))
+			groups.set(draft.slot, []);
+		groups.get(draft.slot).push({slot: draft.slot, name: draft.name || "new", description: draft.description, draft});
+	}
 
 	if(groups.size === 0)
 		section.append(h("p", {class: "muted"}, "No presets yet. Use ★ on any element to save one."));
@@ -121,13 +145,35 @@ function renderSidebar(){
 		section.append(h("h4", {}, label(slot)));
 		const list = h("ul", {});
 		for(const preset of presets){
+			if(preset.draft){
+				list.append(h("li", {class: preset.draft === current ? "active" : "", title: preset.description || "", onclick: () => openDraft(preset.draft)},
+					h("span", {class: "name"}, preset.name), unsavedMark(keyOf(preset.draft)), h("span", {class: "badge", title: "Not saved yet"}, "new")));
+				continue;
+			}
 			const active = current && current.mode === "preset" && current.slot === slot && current.originalName === preset.name;
-			list.append(h("li", {class: active ? "active" : "", title: preset.description || "", onclick: () => openPreset(preset)}, h("span", {class: "name"}, preset.name)));
+			list.append(h("li", {class: active ? "active" : "", title: preset.description || "", onclick: () => openPreset(preset)},
+				h("span", {class: "name"}, preset.name), unsavedMark(`preset/${slot}/${preset.name}`)));
 		}
 		section.append(list);
 	}
 
 	side.append(section);
+	side.scrollTop = scroll;
+}
+
+// The ● next to a sidebar entry with unsaved changes (the open document's, or a kept draft's)
+function unsavedMark(key){
+	const c = state.current;
+	const dirty = c && keyOf(c) === key ? isDirty() : (state.drafts.has(key) && isDirtyDoc(state.drafts.get(key)));
+	return dirty ? h("span", {class: "unsaved", title: "Unsaved changes: they're kept while you look at other files. Save or Revert it"}, "●") : null;
+}
+
+// Drafts for the sidebar, with the open document if it matches too (a new document shows up while it's edited)
+function openDrafts(filter){
+	const list = [...state.drafts.values()];
+	if(state.current && !list.includes(state.current))
+		list.push(state.current);
+	return list.filter(filter);
 }
 
 function label(slot){
@@ -137,23 +183,58 @@ function label(slot){
 // Opening and creating ---------------------------------------------------------------
 
 function isDirty(){
-	const c = state.current;
+	return isDirtyDoc(state.current);
+}
+
+function isDirtyDoc(c){
 	return !!c && (c.originalName === null || JSON.stringify(c.value) !== c.snapshot || (c.mode === "preset" && c.description !== c.savedDescription));
 }
 
-function confirmDiscard(){
-	if(!isDirty())
-		return true;
-	return confirm(`Discard the unsaved changes to ${state.current.name || "the new file"}?`);
+// Where a document or preset is kept while another one is open. New ones get a number until they're saved
+function keyOf(c){
+	if(c.originalName !== null && c.originalName !== undefined)
+		return c.mode === "preset" ? `preset/${c.slot}/${c.originalName}` : `doc/${c.cls}/${c.originalName}`;
+	if(!c.draftId)
+		c.draftId = ++state.draftCounter;
+	return `new/${c.draftId}`;
+}
+
+// Leaving the open document: kept in memory when it has unsaved changes, so nothing is lost and nothing is asked
+function stashCurrent(){
+	const c = state.current;
+	if(!c)
+		return;
+	if(isDirtyDoc(c))
+		state.drafts.set(keyOf(c), c);
+	else
+		state.drafts.delete(keyOf(c));
+}
+
+function openDraft(draft){
+	if(draft === state.current)
+		return;
+	stashCurrent();
+	setCurrent(draft, true);
+}
+
+function anyUnsaved(){
+	return isDirty() || [...state.drafts.values()].some(isDirtyDoc);
 }
 
 function documentType(cls){
 	return state.documents.find(d => d.class === cls) || null;
 }
 
-async function openDocument(cls, name, item = null){
-	if(!confirmDiscard())
+// reload: read the file again even when it's open (Revert)
+async function openDocument(cls, name, item = null, reload = false){
+	const draft = reload ? null : state.drafts.get(`doc/${cls}/${name}`);
+	if(draft){
+		openDraft(draft);
 		return;
+	}
+	if(!reload && state.current && state.current.mode === "document" && state.current.cls === cls && state.current.originalName === name)
+		return;
+	stashCurrent();
 
 	if(item && !item.exists){
 		if(confirm(`${name} is listed but has no file. Create it?`))
@@ -187,13 +268,15 @@ async function openFromHash(){
 	return false;
 }
 
-function setCurrent(current){
+// restored: a kept draft, which keeps its own tab and its unsaved state
+function setCurrent(current, restored = false){
 	const schema = state.schema;
-	current.snapshot = current.originalName === null ? "" : JSON.stringify(current.value);
+	if(current.snapshot === undefined)
+		current.snapshot = current.originalName === null ? "" : JSON.stringify(current.value);
 	current.tab = current.tab || (schema.missing ? RAW_TAB : GENERAL_TAB);
 
-	// Keep the tab when reopening the same kind of document
-	if(state.current && state.current.cls === current.cls && state.current.mode === current.mode && !schema.missing)
+	// Keep the tab when opening another document of the same kind
+	if(!restored && state.current && state.current !== current && state.current.cls === current.cls && state.current.mode === current.mode && !schema.missing)
 		current.tab = tabsOf(current).some(t => t.id === state.current.tab) ? state.current.tab : current.tab;
 
 	state.current = current;
@@ -206,9 +289,6 @@ function setCurrent(current){
 }
 
 async function newDocument(doc){
-	if(!confirmDiscard())
-		return;
-
 	const answer = await ask(`New ${doc.class}`, [{key: "name", label: "Name (also the file name)", value: ""}]);
 	if(!answer)
 		return;
@@ -260,21 +340,24 @@ function startNew(doc, name, force){
 	m.nl = "\n";
 	m.eof = true;
 
-	setCurrent({mode: "document", cls: doc.class, name, originalName: force ? name : null, value, isNew: true});
-	if(force)
-		state.current.snapshot = "";
+	stashCurrent();
+	setCurrent({mode: "document", cls: doc.class, name, originalName: force ? name : null, value, isNew: true, snapshot: force ? "" : undefined});
 }
 
-function openPreset(preset){
-	if(!confirmDiscard())
+function openPreset(preset, reload = false){
+	const draft = reload ? null : state.drafts.get(`preset/${preset.slot}/${preset.name}`);
+	if(draft){
+		openDraft(draft);
 		return;
+	}
+	if(!reload && state.current && state.current.mode === "preset" && state.current.slot === preset.slot && state.current.originalName === preset.name)
+		return;
+	stashCurrent();
 	setCurrent({mode: "preset", cls: null, slot: preset.slot, name: preset.name, originalName: preset.name,
 		value: {value: clone(preset.value)}, description: preset.description || "", savedDescription: preset.description || ""});
 }
 
 async function newPreset(){
-	if(!confirmDiscard())
-		return;
 	const schema = state.schema;
 	const answer = await ask("New preset", [
 		{key: "slot", label: "What it is", type: "select", options: schema.slots().map(s => [s, label(s)]).sort((a, b) => a[1].localeCompare(b[1]))},
@@ -288,6 +371,7 @@ async function newPreset(){
 	const [type, what] = answer.slot.split(":");
 	const first = type === "kind" ? schema.kindTypes(what)[0] : null;
 	const value = type === "kind" ? (first ? schema.newChild(what, first.name) : {}) : schema.newObject(what);
+	stashCurrent();
 	setCurrent({mode: "preset", cls: null, slot: answer.slot, name: answer.name, originalName: null, value: {value},
 		description: "", savedDescription: ""});
 }
@@ -321,8 +405,13 @@ async function save(){
 			return;
 	}
 
+	const draftKey = keyOf(c);
 	try{
 		const result = await api("PUT", "/api/doc", {class: c.cls, name, originalName: c.originalName, value: c.value});
+		state.drafts.delete(draftKey);
+		// A layout made before the entity had a file, or kept under its old name, is written under the saved name
+		if(c.cls === "EntityDefinition" && c.graph)
+			await flushLayout(c.graph, name);
 		c.name = name;
 		c.originalName = name;
 		c.isNew = false;
@@ -349,8 +438,10 @@ async function savePresetEdit(){
 		return;
 	}
 
+	const draftKey = keyOf(c);
 	try{
 		await api("PUT", "/api/presets", {slot: c.slot, name, description: c.description, value: c.value.value});
+		state.drafts.delete(draftKey);
 		if(c.originalName && c.originalName !== name)
 			await api("DELETE", "/api/presets?" + query({slot: c.slot, name: c.originalName}));
 		c.originalName = name;
@@ -379,12 +470,13 @@ async function revert(){
 	if(isDirty() && !confirm("Throw away the changes since the last save?"))
 		return;
 	c.snapshot = JSON.stringify(c.value);
+	state.drafts.delete(keyOf(c));
 	if(c.mode === "document")
-		await openDocument(c.cls, c.originalName);
+		await openDocument(c.cls, c.originalName, null, true);
 	else{
 		const preset = state.presets.find(p => p.slot === c.slot && p.name === c.originalName);
 		if(preset)
-			openPreset(preset);
+			openPreset(preset, true);
 	}
 }
 
@@ -410,6 +502,7 @@ async function remove(){
 			await api("DELETE", "/api/doc?" + query({class: c.cls, name: c.originalName}));
 		}
 		toast("Deleted " + c.originalName, "ok");
+		state.drafts.delete(keyOf(c));
 		state.current = null;
 		history.replaceState(null, "", "#");
 		await reloadLists();
@@ -449,8 +542,6 @@ async function exportCurrent(){
 }
 
 function importFile(){
-	if(!confirmDiscard())
-		return;
 	const input = $("importFile");
 	input.value = "";
 	input.onchange = async () => {
@@ -471,6 +562,7 @@ function importFile(){
 // Guesses what an imported file is from its keys, and asks when it can't
 async function openImported(value, fileName){
 	if(has(value, "slot") && has(value, "value")){
+		stashCurrent();
 		setCurrent({mode: "preset", cls: null, slot: value.slot, name: fileName, originalName: null, value: {value: value.value},
 			description: value.description || "", savedDescription: ""});
 		toast("Imported as a new preset: save it to add it to the library", "ok");
@@ -504,8 +596,12 @@ async function openImported(value, fileName){
 	if(exists && !confirm(`${name} already exists. Saving the import replaces it (a backup is kept). Continue?`))
 		return;
 
-	setCurrent({mode: "document", cls, name, originalName: exists ? name : null, value, isNew: !exists});
-	state.current.snapshot = "";
+	stashCurrent();
+	const kept = state.drafts.get(`doc/${cls}/${name}`);
+	if(kept && isDirtyDoc(kept) && !confirm(`${name} has unsaved changes, which the import replaces. Continue?`))
+		return;
+	state.drafts.delete(`doc/${cls}/${name}`);
+	setCurrent({mode: "document", cls, name, originalName: exists ? name : null, value, isNew: !exists, snapshot: ""});
 	renderToolbar();
 	toast(`Imported ${fileName} as ${doc.title}: check it and save`, "ok");
 }
@@ -527,8 +623,21 @@ function tabsOf(c){
 		if(isComplex(field))
 			tabs.push({id: field.key, label: field.key, field, missing: !has(c.value, field.key)});
 	}
+	if(c.cls === "SpawnTable" || c.cls === "SpawningConfig")
+		tabs.push({id: NOISEMAP_TAB, label: "Noise map"});
 	tabs.push({id: RAW_TAB, label: "Raw JSON"});
 	return tabs;
+}
+
+// The graph's own state (mode, selection, view, positions) lives on the open document, so it survives re-renders
+function graphUI(c){
+	if(!c.graph)
+		c.graph = newGraphUI();
+	return c.graph;
+}
+
+function isGraphTab(c){
+	return c && c.mode === "document" && c.cls === "EntityDefinition" && c.tab === BRAIN_TAB && hasGraph(c.value) && graphUI(c).mode === "graph";
 }
 
 function isComplex(field){
@@ -601,12 +710,34 @@ function renderContent(){
 		body.append(headerEditor(c));
 		renderFields(body, c.value, c.cls, ctx, c.cls, f => !isComplex(f));
 	}
+	else if(c.tab === NOISEMAP_TAB){
+		body.classList.add("wide");
+		renderNoiseMap(body, {cls: c.cls, value: c.value, originalName: c.originalName, ctx});
+	}
+	else if(isGraphTab(c)){
+		body.classList.add("wide");
+		state.graph = renderBrainGraph(body, {
+			ctx,
+			entity: c.value,
+			ui: graphUI(c),
+			entityName: c.originalName || null,
+			issues: () => state.issues,
+			toast,
+			onList: () => {graphUI(c).mode = "list"; renderContent();}
+		});
+	}
 	else{
 		const field = state.schema.field(c.cls, c.tab);
-		if(field)
+		if(field){
+			if(c.tab === BRAIN_TAB && c.cls === "EntityDefinition" && hasGraph(c.value))
+				body.append(h("div", {class: "graph-strip"}, h("span", {class: "spacer"}),
+					h("button", {class: "small", title: "The brain as a graph", onclick: () => {graphUI(c).mode = "graph"; renderContent();}}, "Graph")));
 			body.append(renderField(c.value, c.cls, field, ctx, c.cls));
+		}
 	}
 
+	if(!isGraphTab(c))
+		state.graph = null;
 	content.replaceChildren(body);
 	content.scrollTop = scroll;
 	renderTabsState();
@@ -747,6 +878,9 @@ function runValidation(){
 
 	renderIssues();
 	updateTabCounts();
+	// The graph outlines states and arrows with issues
+	if(state.graph && isGraphTab(c))
+		state.graph.queueRedraw();
 }
 
 function renderIssues(){
@@ -812,6 +946,15 @@ function tabOfPath(path){
 function jumpTo(path){
 	const c = state.current;
 	const tab = tabOfPath(path);
+
+	// In the brain graph: select the state or rule (its form opens in the inspector)
+	if(tab === BRAIN_TAB && c.cls === "EntityDefinition" && hasGraph(c.value) && graphUI(c).mode === "graph" && selectPath(graphUI(c), path)){
+		c.tab = tab;
+		renderTabs();
+		renderContent();
+		return;
+	}
+
 	if(c.tab !== tab){
 		c.tab = tab;
 		renderTabs();
@@ -868,6 +1011,8 @@ function updateTitle(){
 	const dot = document.querySelector("#toolbar .dirty");
 	if(!!dot !== isDirty())
 		renderToolbar();
+	if(state.sidebarDirty !== isDirty())
+		renderSidebar();
 }
 
 function bindKeys(){
@@ -881,7 +1026,7 @@ function bindKeys(){
 		}
 	});
 	window.addEventListener("beforeunload", e => {
-		if(isDirty()){
+		if(anyUnsaved()){
 			e.preventDefault();
 			e.returnValue = "";
 		}

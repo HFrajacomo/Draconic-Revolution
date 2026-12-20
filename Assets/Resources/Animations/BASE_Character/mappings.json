@@ -121,6 +121,18 @@
 			"state": "Carry Stow",
 			"layers": ["Left Arm"],
 			"priority": 5
+		},
+		{
+			"state": "Death",						// Falling dead
+			"layers": [""],							// Plays on the base layer
+			"priority": 0,							// Beats every other state (lower wins)
+			"stopLayer": ["Bottom", "Full Torso", "Right Arm", "Left Arm", "Head"]	// Clears the body layers, so nothing (weapon idles, carried torches) plays over the fall
+		},
+		{
+			"state": "Fallen",						// Lying dead
+			"layers": [""],							// Plays on the base layer
+			"priority": 0,							// Beats every other state (lower wins)
+			"stopLayer": ["Bottom", "Full Torso", "Right Arm", "Left Arm", "Head"]	// Keeps the body layers clear while lying
 		}
 	]
 }

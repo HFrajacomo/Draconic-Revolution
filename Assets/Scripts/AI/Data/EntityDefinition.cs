@@ -32,6 +32,9 @@ public class EntityDefinition{
 	// MOBs only: the stats every MOB of the kind starts with (see MonsterSheet)
 	[AIDoc("The stats every MOB of the kind starts with (MonsterSheet). MOBs only, and they need them"), AIOptional]
 	public MonsterStats stats;
+	// MOBs only: how it dies (fall animation, lying, sinking). Values left out use COMBAT.json. See DeathSettings
+	[AIDoc("MOBs only: how it dies (death animation, lying, sinking into the ground). Values left out use COMBAT.json"), AIOptional]
+	public DeathSettings death;
 	// SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance. See EntityUnloadBehaviour
 	[AIDoc("SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance"), AIEnum(typeof(EntityUnloadBehaviour)), AIOptional]
 	public string onUnload;
@@ -78,6 +81,7 @@ public class EntityDefinition{
 	[NonSerialized] public bool hasPathing;
 	[NonSerialized] public bool hasModel;
 	[NonSerialized] public bool hasStats;
+	[NonSerialized] public bool hasDeath;
 	// Delay of each age timer (TR_Age), in ticks. Indexes are the timer indexes of EntityTimers
 	[NonSerialized] public int[] ageTimerTicks = new int[0];
 	[NonSerialized] private List<int> ageTimerBuilder;
@@ -121,6 +125,16 @@ public class EntityDefinition{
 			PolymorphicJson.WarnUnknownKeys(value, typeof(MonsterStats), fileName + ".stats");
 			definition.stats.ReadPresentKeys(value);
 		}
+
+		value = PolymorphicJson.GetValue(json, "death");
+		definition.hasDeath = value != null;
+
+		if(definition.death == null)
+			definition.death = new DeathSettings();
+		if(definition.hasDeath)
+			PolymorphicJson.WarnUnknownKeys(value, typeof(DeathSettings), fileName + ".death");
+
+		definition.death.ReadPresentKeys(value);
 
 		value = PolymorphicJson.GetValue(json, "body");
 		definition.body = value == null ? new ExternalBody() : AITypeRegistry.CreateBody(value, fileName + ".body");
@@ -174,6 +188,14 @@ public class EntityDefinition{
 			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: only MOBs have stats");
 		if(this.hasStats)
 			this.stats.PostDeserialize(this);
+
+		// Every MOB dies the same way (AbstractAI.TickDeath), tuned by its death block or COMBAT.json
+		if(this.type != EntityType.MOB && this.hasDeath)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: only MOBs die with a death animation, so only they have a death block");
+		if(this.type == EntityType.MOB)
+			this.death.PostDeserialize(this);
+		else
+			this.death = null;
 
 		this.hasSpawnCategory = !string.IsNullOrEmpty(this.spawnCategory);
 

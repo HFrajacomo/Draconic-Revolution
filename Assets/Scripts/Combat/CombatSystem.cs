@@ -12,7 +12,8 @@ Server only. Resolves every hit of the simulation, owned by the EntityHandler_Se
 
 	Poise: a DAMAGE packet takes its poise from the target's poise bar. Poise refills poiseRegenPerSecond after poiseRegenDelaySeconds
 	without hits (COMBAT.json). At 0 it refills at once and a non-player target is staggered (AIBrain.Stagger)
-	Death: a non-player target whose health reaches 0 is killed by its brain (AIBrain.Kill: its deathState), or despawned when it has none.
+	Death: a non-player target whose health reaches 0 dies (AbstractAI.Die): a MOB falls, lies and sinks into the ground (AbstractAI.TickDeath),
+	anything else is despawned.
 	Players can't die yet: their health stops at playerMinimumHealth
 	Bars: every entity whose health or poise changed (hits, heals, poise regen) gets SendBars at the end of Resolve, awake or asleep,
 	so clients' health bars and the HUD follow. An entity whose message was held back (poise alone, throttled) is tried again next tick
@@ -388,15 +389,9 @@ public class CombatSystem{
 		this.handler.registry.Wake(target);
 	}
 
-	// Enters the deathState of the brain, or despawns the entity when there is none
+	// The entity dies: a MOB starts its death (AbstractAI.TickDeath), anything else is despawned. Loot will drop here
 	private void Kill(AbstractAI target){
-		if(!target.definition.brain.Kill(target)){
-			target.Despawn();
-			return;
-		}
-
-		if(!target.markedForDelete)
-			this.handler.registry.Wake(target);
+		target.Die();
 	}
 
 	private void SendPlayerKnockback(AbstractAI player, Vector3 velocity){

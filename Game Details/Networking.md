@@ -155,7 +155,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | CLIENTCHUNK | C→S | LastChunkPos 9, NewChunkPos 9 |
 | PLAYERSPAWN | S→C | NetID 4, AccountID 8, Pos 12, Pitch 2, Yaw 2, Timestamp 4, network CharacterSheet with compact appearance |
 | DROPSPAWN | S→C | ID 4, Pos 12, Standing 1, RotY 2, RotZ 2, ItemID 2, Amount 1, Timestamp 4 |
-| MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping), State 1 (brain state index), Health 2, MaxHealth 2, Poise 2, MaxPoise 2, Target 8 (AccountID of the targeted player, 0 for none), Timestamp 4 |
+| MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping, 8 dead: clients play its death animation, or show it lying when it arrives dead), State 1 (brain state index), Health 2, MaxHealth 2, Poise 2, MaxPoise 2, Target 8 (AccountID of the targeted player, 0 for none), Timestamp 4 |
 | MOBSTATE | S→C | ID 4, State 1 (brain state index) |
 | MOBHEALTH | S→C | ID 4, Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 | MOBTARGET | S→C | ID 4, Target 8 (AccountID of the targeted player, 0 for none) |
