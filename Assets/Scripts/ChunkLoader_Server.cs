@@ -54,6 +54,8 @@ public class ChunkLoader_Server : MonoBehaviour
     [System.NonSerialized]
     public RegionFileHandler regionHandler;
     [System.NonSerialized]
+    public WorldRules worldRules;
+    [System.NonSerialized]
     public EntityFileHandler entityFileHandler;
     [System.NonSerialized]
     public ContainerHandler_Server containerHandler;
@@ -73,6 +75,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
 
     void OnApplicationQuit(){
+        // Players dead when the Server closes are saved alive at the spawn (before their positions and sheets are written)
+        if(this.server != null)
+            this.server.entityHandler.RespawnDeadPlayers();
+
         if(this.chunkReader != null){
             this.chunkReader.Stop();
             this.chunkReader = null;
@@ -91,6 +97,12 @@ public class ChunkLoader_Server : MonoBehaviour
         
         if(this.worldGen != null)
             this.worldGen.DestroyNativeMemory();
+
+        // Path jobs first: they read the pathing tables
+        if(this.server != null)
+            this.server.entityHandler.Dispose();
+
+        EntityLoader.DisposeNative();
 
         if(this.playerServerInventory != null)
             this.playerServerInventory.Destroy();
@@ -144,6 +156,7 @@ public class ChunkLoader_Server : MonoBehaviour
         bool isEmptyInventory;
 
         this.regionHandler = new RegionFileHandler(this);
+        this.worldRules = new WorldRules(this.regionHandler.GetWorldDir());
         this.entityFileHandler = new EntityFileHandler(this);
         this.containerHandler = new ContainerHandler_Server(this);
         this.chunkReader = new ChunkReader();
@@ -446,7 +459,12 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Post-processing of all deleted chunks from cl.chunks
     // Return true if chunk has been deleted and false if it's still in cl.chunks
-    public bool UnloadChunk(ChunkPos pos, ulong id){
+    /*
+    A client stops having a chunk. Returns whether no client has it anymore (its entities were saved and must be unloaded)
+        playerLeft: the client is leaving the world, not walking away. Its chunks are saved as when the world closes, so DESPAWN entities
+        around it are kept and are still there when it comes back. They're only deleted when a player walks away from them
+    */
+    public bool UnloadChunk(ChunkPos pos, ulong id, bool playerLeft = false){
         // If chunk is already gone
         if(!this.loadedChunks.ContainsKey(pos)){
             if(this.Contains(pos)){
@@ -465,11 +483,12 @@ public class ChunkLoader_Server : MonoBehaviour
                 this.loadedChunks.Remove(pos);
                 RemoveChunk(pos);
                 this.vfx.RemoveChunk(pos, isServer:true);
-                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+                // Leaves every player's render distance: DESPAWN entities are deleted instead of saved, unless the player left the world
+                this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:!playerLeft);
                 return true;
             }
 
-            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:false);
 
             return false;
         }
@@ -519,7 +538,7 @@ public class ChunkLoader_Server : MonoBehaviour
         if(!this.chunks.ContainsKey(pos) || this.loadedChunks.ContainsKey(pos))
             return;
 
-        this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+        this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:true);
         RemoveChunk(pos);
 
         if(this.vfx.Contains(pos, isServer:true))
@@ -530,10 +549,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
 
     // Saves all entities
-    // Used whenever Server is shutdown
+    // Used whenever Server is shutdown. DESPAWN entities are saved too: they're only deleted when their chunk leaves every player's render distance
     private void ForceUnloadAll(){
         foreach(ChunkPos pos in this.chunks.Keys){
-            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos));
+            this.entityFileHandler.SaveChunkEntities(pos, this.server.entityHandler.GetEntitiesInChunk(pos), releasing:false);
         }
     }
 
@@ -565,89 +584,5 @@ public class ChunkLoader_Server : MonoBehaviour
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code
         }
-    }
-
-    // Returns two Voxeldata-like array of blocks and states respectively
-    public bool GetField(CastCoord c, int2 radius, ref ushort[] blocks, ref ushort[] states){
-        if(!this.chunks.ContainsKey(c.GetChunkPos()))
-            return false;
-
-        int minX, minZ;
-        int cX, cY, cZ;
-        int minBoundsX, minBoundsY, minBoundsZ;
-        ChunkPos pos;
-        ChunkPos middleChunk = c.GetChunkPos();
-    
-        // Set affected chunks
-        minX = ChunkOperation(c.blockX, radius.x, Chunk.chunkWidth);
-        minZ = ChunkOperation(c.blockZ, radius.x, Chunk.chunkWidth);
-
-        // Set border chunk bounds
-        minBoundsX = NegativeFlip(c.blockX - radius.x, Chunk.chunkWidth);
-        minBoundsZ = NegativeFlip(c.blockZ - radius.x, Chunk.chunkWidth);
-        minBoundsY = c.blockY - radius.y;
-
-        // Initial Pos
-        pos = new ChunkPos(middleChunk.x + minX, middleChunk.z + minZ, 3);
-        cX = minBoundsX;
-        
-        for(int x=0; x < (radius.x*2+1); x++){
-            // If X goes to another chunk
-            if(cX >= Chunk.chunkWidth){
-                pos = new ChunkPos(pos.x+1, middleChunk.z, 3);
-                cX = 0;
-            }
-            // If chunk doesn't exist
-            if(!this.chunks.ContainsKey(pos)){
-                cX++;
-                continue;
-            }
-            cY = minBoundsY;
-            for(int y=0; y < (radius.y*2+1); y++){
-                cZ = minBoundsZ;
-                // Set Y Limits
-                if(cY < 0 || cY >= Chunk.chunkDepth){
-                    cY++;
-                    pos = new ChunkPos(pos.x, middleChunk.z, 3);
-                    continue;
-                }
-
-                for(int z=0; z < (radius.x*2+1); z++){
-                    // If Z goes to another chunk
-                    if(cZ >= Chunk.chunkWidth){
-                        pos = new ChunkPos(pos.x, pos.z+1, 3);
-                        cZ = 0;
-                    }
-                    // If chunk doesn't exist
-                    if(!this.chunks.ContainsKey(pos)){
-                        cZ++;
-                        continue;
-                    }
-
-                    blocks[x*(radius.x*2+1)*(radius.y*2+1)+y*(radius.x*2+1)+z] = this.chunks[pos].data.GetCell(cX, cY, cZ);
-                    states[x*(radius.x*2+1)*(radius.y*2+1)+y*(radius.x*2+1)+z] = this.chunks[pos].metadata.GetState(cX, cY, cZ);
-                    cZ++;
-                }
-                pos = new ChunkPos(pos.x, middleChunk.z, 3);
-                cY++;
-            }
-            cX++;
-        }
-
-        return true;
-    }
-
-    private int ChunkOperation(int x, int y, int div){
-        if((float)x-y > 0)
-            return 0;
-        else
-            return Mathf.FloorToInt(((float)x-y)/div);
-    }
-
-    private int NegativeFlip(int sub, int mod){
-        if(sub > 0)
-            return sub%mod;
-        else
-            return (sub%mod)+mod;
     }
 }

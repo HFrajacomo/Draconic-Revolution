@@ -1,0 +1,41 @@
+/*
+A torch swing by a player. Fired by the AN_AttackHitBehaviour event of the Attack 1 state in Resources/BattleStyles/BASE_Torch.json,
+at the frame of the swing that hits. A clumsy blunt blow with a burning end: FIRE, so fire resistance reduces it.
+Damage is Strength x 2, like every basic melee attack.
+*/
+{
+    "name": "BASE_TorchSwing",                      // Must match the file's name and its line in ATTACK_LIST.txt
+    "targets": ["MOB", "NPC", "PLAYER"],            // EntityTypes it can hit. Players are only hit when they are HOSTILE (no PvP for now)
+    "relations": ["HOSTILE"],                       // Only enemies (FACTIONS.json)
+    "cooldownSeconds": 0.5,                         // Least time between two swings. The Server allows 75% of it, for network jitter
+
+    "delivery": {
+        "type": "Melee",                            // A thin slash from the player's eyes, along where the player looks
+        "reach": 1.8,                               // Blocks from the player's eyes to the closest point of the target's hitbox
+        "angle": 60,                                // Width of the swing, in degrees, centered on where the player looks
+        "height": 0.2,                              // Half the thickness of the swing: blocks above or below its plane (tilts with the look direction)
+        "maxTargets": 1,                            // Hits only the closest target
+        "requireSight": true                        // Doesn't hit through walls
+    },
+
+    "effects": [
+        {
+            "type": "Damage",                       // Takes health from the target
+            "attackType": "BLUNT",                  // Reduced by the target's physical defense
+            "element": "FIRE",                      // The flame: reduced by the target's fire resistance
+            "poise": 1,                             // Poise taken from the target
+            "terms": [
+                {
+                    "type": "Attribute",            // A part of the damage that comes from an attribute of the player
+                    "attribute": "STRENGTH",        // The player's Strength
+                    "multiplier": 2                 // Strength x 2
+                }
+            ]
+        },
+        {
+            "type": "Knockback",                    // Pushes the target away from the player
+            "force": 1.5,                           // Push speed, in blocks per second
+            "up": 0.5                               // Upward push, in blocks per second
+        }
+    ]
+}

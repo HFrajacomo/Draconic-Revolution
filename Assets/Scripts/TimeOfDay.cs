@@ -29,6 +29,10 @@ public class TimeOfDay : MonoBehaviour
 
     private float faketicks = 0f;
 
+    // Server only: real time not simulated by the entity tick yet. Entities tick at exactly tickRate, catching up at most MAX_ENTITY_CATCHUP_TICKS per frame
+    private float entityTickAccumulator = 0f;
+    private static readonly int MAX_ENTITY_CATCHUP_TICKS = 4;
+
     /*
     Client only: absolute in-game time in minutes, fraction included. It never steps or runs backwards, so anything animated from it (wind, clouds) stays smooth.
     Server time syncs only steer its rate: syncedMinutes is the last synced time and secondsSinceSync estimates how far the server is past it
@@ -76,7 +80,7 @@ public class TimeOfDay : MonoBehaviour
                 return;
 
             ticks += Time.deltaTime * TimeOfDay.tickRate;
-            faketicks += Time.deltaTime;
+            this.entityTickAccumulator += Time.deltaTime;
 
             if(ticks >= TimeOfDay.ticksForMinute){
             	ticks = 0f;
@@ -103,11 +107,7 @@ public class TimeOfDay : MonoBehaviour
                 this.SENDTIMEFLAG = false;
             }
 
-            if(faketicks >= TimeOfDay.timeRate){
-                if(this.server != null)
-                    this.server.entityHandler.RunEntities();
-                faketicks = 0f;
-            }
+            RunEntityTicks();
 
         }
         else if(isClient){
@@ -325,6 +325,22 @@ public class TimeOfDay : MonoBehaviour
         this.minutes = byteArray[5];
         this.ticks = (float)(byteArray[6]);
 
+    }
+
+    // Runs every entity tick that is due. A backlog larger than MAX_ENTITY_CATCHUP_TICKS (a long stall) is dropped instead of making the next frames slower
+    private void RunEntityTicks(){
+        int steps = 0;
+
+        while(this.entityTickAccumulator >= TimeOfDay.timeRate && steps < MAX_ENTITY_CATCHUP_TICKS){
+            if(this.server != null)
+                this.server.entityHandler.RunEntities();
+
+            this.entityTickAccumulator -= TimeOfDay.timeRate;
+            steps++;
+        }
+
+        if(steps == MAX_ENTITY_CATCHUP_TICKS && this.entityTickAccumulator >= TimeOfDay.timeRate)
+            this.entityTickAccumulator = 0f;
     }
 
     public float GetTicks(){

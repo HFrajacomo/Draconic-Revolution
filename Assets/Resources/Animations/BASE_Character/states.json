@@ -325,6 +325,20 @@
 			"layer": "Left Arm",
 			"isBlendTree": false,
 			"isDefaultState": false
+		},
+		{
+			"name": "Death",						// Falls to the ground dead, played once. The same for every battle style
+			"layer": "",							// Base layer (the mapping stops the other layers, so the whole body falls)
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Player Death"					// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Fallen",						// Lying dead on the ground, held after Death
+			"layer": "",							// Base layer
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Player Fallen"					// Take of Characters.fbx played directly, never overridden by battle styles
 		}
 	]
 }

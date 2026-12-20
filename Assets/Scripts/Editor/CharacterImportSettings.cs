@@ -10,13 +10,20 @@ Editor only. Import settings of the character models, applied on every (re)impor
 	Resources/CharacterModels/Characters.fbx: Generic rig without an Avatar, Read/Write on for CharacterBuilder's stitching,
 		no vertex welding, blend shapes on and no materials (every part gets its material from the builders).
 		It is also the source of every character animation: Editor Tools > Animations > Build Controllers copies its takes
-		into Resources/AnimationClips, so they are imported without compression or key reduction
+		into Resources/AnimationClips. The takes are baked with a key on every frame, so they are imported with Keyframe
+		Reduction within the errors below, and the constant scale curves (no character clip animates scale) are removed.
+		Before changing the errors, back up Resources/AnimationClips and check the new clips against it with
+		DevScripts/Animations/check_clip_reduction.py
 	FaceTextures and the db files in CharacterModels are not touched
 */
 public class CharacterImportSettings : AssetPostprocessor{
 	private static readonly string TEXTURE_FOLDER = "Assets/Resources/CharacterModels/Textures/";
 	private static readonly string MODEL_PATH = "Assets/Resources/CharacterModels/Characters.fbx";
 	private static readonly string FACE_PREFIX = "C2_Face";
+	// Keyframe Reduction errors: degrees for rotation, percent for position and scale. Lower is more faithful and bigger
+	private static readonly float ROTATION_ERROR = 0.5f;
+	private static readonly float POSITION_ERROR = 0.5f;
+	private static readonly float SCALE_ERROR = 0.5f;
 
 	void OnPreprocessTexture(){
 		if(!this.assetPath.StartsWith(TEXTURE_FOLDER))
@@ -73,14 +80,14 @@ public class CharacterImportSettings : AssetPostprocessor{
 		importer.optimizeBones = true;
 		importer.motionNodeName = "";
 
-		// Animation: every take, as exported (the settings the character animations were always imported with)
+		// Animation: every take, with its keys reduced
 		importer.importAnimation = true;
-		importer.animationCompression = ModelImporterAnimationCompression.Off;
+		importer.animationCompression = ModelImporterAnimationCompression.KeyframeReduction;
 		importer.resampleCurves = true;
-		importer.animationRotationError = 0.5f;
-		importer.animationPositionError = 0.5f;
-		importer.animationScaleError = 0.5f;
-		importer.removeConstantScaleCurves = false;
+		importer.animationRotationError = ROTATION_ERROR;
+		importer.animationPositionError = POSITION_ERROR;
+		importer.animationScaleError = SCALE_ERROR;
+		importer.removeConstantScaleCurves = true;
 		importer.importAnimatedCustomProperties = false;
 		importer.importConstraints = false;
 		importer.animationWrapMode = WrapMode.Default;

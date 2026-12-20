@@ -66,7 +66,7 @@ public class VX_GroundSupportBehaviour : VoxelBehaviour{
 		EmitBlockUpdate(BUDCode.BREAK, world.x, world.y, world.z, 0, cl);
 
 		cl.server.SendBlockUpdate(BUDCode.BREAK, pos, local.x, local.y, local.z, 0, ushort.MaxValue, ushort.MaxValue);
-		cl.server.entityHandler.SetRefreshVision(EntityType.DROP, pos);
+		cl.server.entityHandler.SetRefreshVision(pos);
 		cl.budscheduler.ScheduleSave(pos);
 	}
 

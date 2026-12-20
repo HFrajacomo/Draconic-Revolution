@@ -117,8 +117,8 @@ public class MainControllerManager : MonoBehaviour {
 
     public void OnPrimaryAction(){
     	if(!MainControllerManager.InUI && !LOCK_MOUSE1){
+            // Swings mine: a swing that hits no entity damages the voxel of the crosshair (AN_AttackHitBehaviour)
             playerActionController.RegisterPrimaryAction();
-            raycast.BreakBlock();
             LOCK_MOUSE1 = true;
         }
     }

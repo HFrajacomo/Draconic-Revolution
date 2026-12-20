@@ -45,7 +45,7 @@ Code that keeps a received array after its handler returns must take it out of t
 ## Connections
 
 1. The Server accepts a socket and gives it a **temporary ID**. It sends `ACCEPTEDCONNECT`.
-2. Temporary connections can only send `SENDCLIENTINFO`, `REQUESTCHARACTEREXISTENCE`, `SENDCHARSHEET`, `DISCONNECTINFO` and `HEARTBEAT`.
+2. Temporary connections can only send `SENDCLIENTINFO`, `REQUESTCHARACTEREXISTENCE`, `SENDCHARSHEET`, `DISCONNECTINFO` and `HEARTBEAT`. `SENDCHARSHEET` is only accepted here (character creation): the Server refuses it from connected players, since it owns their health and stats.
 3. `SENDCLIENTINFO` assigns the AccountID to the connection. The same connection keeps receiving, so messages after it are handled with the AccountID.
 4. InfoClient connections end with `DISCONNECTINFO`.
 
@@ -60,7 +60,7 @@ Players are identified in the network by a **NetID**, a `uint` given by the Serv
 
 **Spawn position:** players joining the world for the first time spawn over the world spawn (`SpawnFinder`, see [World Saves](World_Save.md#world-data-file)). Before sending `SENDSERVERINFO`, the Server runs `Server.ResolveSpawn`. If the player's `PlayerHitbox` at their saved position overlaps a voxel that adds to the terrain collider (`VoxelLoader.CheckAddsToCollider`), they're moved up their voxel column to the lowest spot with 2 free voxels, centered on it. Chunks needed for the check are loaded on the spot (`ChunkLoader_Server.IsCollidableAt`).
 Clients map NetIDs to AccountIDs when they receive `PLAYERSPAWN`, and forget them on `ENTITYDELETE`/`ENTITYDELETEBATCH`.
-Dropped items use their entity code (`uint`).
+Dropped items and MOBs use their entity code (`uint`).
 
 Messages about an entity a client doesn't know are ignored, so an entity must be spawned before its other messages are sent:
 - `PLAYERSPAWN` is sent whenever a client starts seeing a player (`Server.ShowPlayerTo`), followed by snapshots of its item in hand, BattleStyle, attachment anchors, animations, animator parameters, looping SFX, VFX and moving voxel light.
@@ -70,9 +70,26 @@ Only the latest animation state of each layer is kept, so effects created by Ani
 Since attachment switches and weapon effects come from the events of the owner's Third Person `Weapon Sheathe`/`Weapon Unsheathe` clips, those states are played explicitly from code (`PlayerActionController.ForceSheathe`) instead of being reached through Animator transitions, so they always run no matter what the Base layer was doing. Skipped events would leave effects behind forever, so the owner also protects them:
 - Style changes and Unsheathes requested while a Sheathe is still playing (`IsSheathePending`) are queued and run by `TrackSheathe` once both animators finished it, since swapping controllers or cutting the state would drop its pending events.
 - The owner keeps every effect its Animation Events created (`OwnedAnimationEffects`, filled by the `AN_*` behaviours). They are removed, sending `DESTROY` for the ones the Server knows of, whenever a style is applied (`ForceUseStyle`) and when a Sheathe ends with the weapon sheathed.
-- `DROPSPAWN` is sent when a drop is created (`EntityHandler_Server.AddItem`), when a chunk is sent to a client, and to the clients that only see the new chunk of a drop that moved between chunks (`Server.MoveDropBetweenChunks`).
+- `DROPSPAWN` and `MOBSPAWN` are built by the entity itself (`AbstractAI.TryBuildSpawnMessage`). They're sent when the entity is created (`EntityHandler_Server.AddItem`/`SpawnMob`, through `Server.BroadcastEntitySpawn`), when a chunk is sent to a client (`EntityHandler_Server.GetNetworkedEntitiesInChunk`), and to the clients that only see the new chunk of an entity that moved between chunks (`Server.MoveEntityBetweenChunks`, which deletes it for the clients that only see the old one). MOBs loaded from a save aren't broadcast: the chunk they're in isn't sent yet.
 
-**Movement** is not sent right away. Moved players (`CLIENTPLAYERPOSITION`) and drops (`Server.MarkDropMoved`) are collected during the frame and sent in `LateTick` as a single `ENTITYUPDATES` message per client. Every entry keeps the timestamp of its movement, used by `SmoothMovement` for snapshot interpolation.
+**Movement** is not sent right away. Moved players (`CLIENTPLAYERPOSITION`), drops and MOBs (`Server.MarkEntityMoved`) are collected during the frame and sent in `LateTick` as a single `ENTITYUPDATES` message per client. Every entry keeps the timestamp of its movement, used by `SmoothMovement` for snapshot interpolation. A MOB is also sent when only its flags change (it stopped or landed in place, `MobAI.OnTickEnd`).
+
+**MOB brain states.** Clients show a MOB's stance and face from its brain state (see [Entity_AI.md](Entity_AI.md#monster-visuals)). `MOBSPAWN` carries the current state, and `MobAI.OnTickEnd` sends `MOBSTATE` to the clients that see the MOB's chunk (`Server.SendToClients`) only when the state changed since the last one sent. A state index is one byte, so a brain with a model has at most 256 states.
+
+**MOB health.** `MOBSPAWN` also carries the current and maximum health and poise of the MOB's `MonsterSheet`. `MobAI.SendBars` sends `MOBHEALTH` to the clients that see its chunk when any of them changed since the last one sent; `CombatSystem` calls it for every entity whose bars changed, even asleep. A poise-only change is sent at most every 4 ticks. Clients keep the values in the MOB's `MobVisual` for its health bar, and show its hurt face when health goes down.
+
+**MOB targets.** `MOBSPAWN` carries the AccountID of the player the MOB targets (0 for none), and `MobAI.OnTickEnd` sends `MOBTARGET` when it changes. A client shows the health bar of a MOB that targets it.
+
+**Player bars.** `PlayerAI.SendBars` sends `PLAYERBARS` (health and poise) to the player's own client when they change, the same way. The client updates its `CharacterSheet` and the HUD. See [Combat.md](Combat.md#health-bars).
+
+**Player death.** `PLAYERDEATH` starts the death screen on the dead player's client, `RESPAWNREQUEST` asks to respawn sooner, and `PLAYERRESPAWN` teleports the client to the spawn. While a player is dead, the Server ignores its world and inventory actions, and after a respawn it ignores its positions until one comes from near the spawn. See [Combat.md](Combat.md#player-death).
+
+**Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
+- **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds), the aim and the voxel under the crosshair. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position. The voxel is only a claim: it's damaged only when the swing hit no entity, after the Server checked its reach and sight. This is also how players mine: clients never send block damage.
+- **`PROJSPAWN` / `PROJEND`:** sent to the clients that have the chunk a projectile was launched from. Clients fly it themselves from its launch point and velocity, so there are no per-tick updates.
+- **`BLOCKDAMAGE`:** Server → client only: a voxel's new HP after an attack damaged it (`VoxelDamageApplier`).
+- **`MOBANIM`:** sent to the clients that see the MOB's chunk when a monster's `Attack` action starts a swing. Clients play that animator state once, then go back to the stance.
+- **`PLAYERKNOCKBACK`:** sent only to the player that was hit. Its client calls `PlayerMovement.AddKnockback`.
 
 **Positions** in every message and save file are absolute world coordinates. The client uses a Floating Origin (see Chunk_Renderer.md, Far from the World Origin), so it converts at the boundary: received positions go through `WorldOrigin.ToUnity` in `Client.cs` before reaching `EntityHandler` and `SmoothMovement`, and sent positions (`CLIENTPLAYERPOSITION`, `DROPITEM`) go through `WorldOrigin.ToAbsolute`. Chunk and block coordinates are always absolute.
 
@@ -103,6 +120,8 @@ Every change increases the chunk version. Changes that replace whole arrays mark
 **Occupied voxels:** the Server answers `PLACEMENTDENIED` to a `PLACEBLOCK` whose voxel is not air, so a repeated or concurrent placement never overwrites a voxel or runs its `OnPlace` again. A second `OnPlace` would duplicate SFX/VFX and consume another item. Client block SFX (`SFXLoader.LoadBlockSFX`) also replace any previous SFX of the same voxel instead of leaking it.
 
 **Placing inside players:** voxels that add geometry to the terrain collider (`VoxelLoader.CheckAddsToCollider`: OPAQUE/ICE blocks, ASSETS_SOLID objects and solid ANIMATED_OBJECTS) can't be placed inside any player, the placer included. `PlayerHitbox` tests the bounding box of the player's CharacterController in Game.unity (keep them in sync), scaled by race like `PlayerModelHandler.Rescale`, so a capsule sliding off a ledge still occupies the voxel its bottom dips into. The only exception is a placer in a jump (`PlayerMovement.IsInJump`, sent as `InJump` in `PLACEBLOCK`), who may place in the voxel at their feet once the feet are at least `PlayerHitbox.MIN_FEET_CLEARANCE` (0.8) above its bottom, so a placement right at take-off doesn't lift them; `PlacementPredictor` then lifts them on top of it. The Server checks every player in the target chunk and its 8 horizontal neighbors and answers `PLACEMENTDENIED`. The placing client runs the same test against itself (`PlayerMovement.OccupiesVoxel`) and the remote players it sees (`EntityHandler.IsVoxelOccupiedByPlayer`) before sending, so it doesn't predict a block that will be denied.
+
+**Placing inside MOBs:** the same voxels can't be placed inside a MOB either. `EntityHitbox.OverlapsVoxel` tests the MOB's `hitbox` (its definition's box, from the feet up). The Server checks every MOB, dormant ones included, in the target chunk, its 8 horizontal neighbors and the layers right above and below (`Server.IsInsideMob`), and answers `PLACEMENTDENIED`. The placing client runs the same test against the MOBs it sees (`EntityHandler.IsVoxelOccupiedByMob`) before sending. Non-solid voxels (torches, leaves) can still be placed in a MOB, and dropped items never block a placement.
 The box only becomes active once the player's hitbox has left the voxel. If the player's feet are still inside the placed voxel when its chunk collider is swapped in, `PlayerMovement.PlaceFeetOn` nudges them on top of that block (even if their head clips into terrain above), since a `CharacterController` inside a mesh collider falls through the terrain. No other voxel ever moves the player.
 
 ## Message layouts
@@ -128,7 +147,6 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | PLACEMENTDENIED | S→C | ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2, ChunkPos 9, Local 2 |
 | BATCHLOADBUD | C→S | ChunkPos 9, Count 2, Count × Local 2 |
 | INTERACT | C→S | ChunkPos 9, Local 2, Facing 1 |
-| BLOCKDAMAGE | C→S | ChunkPos 9, Local 2, Damage 2 |
 | BLOCKDAMAGE | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 |
 | VFXDATA / VFXCHANGE | S→C | ChunkPos 9, Local 2, Facing 1, Block 2, State 2 |
 | VFXBREAK / SFXPLAY | S→C | ChunkPos 9, Local 2, Block 2, State 2 |
@@ -139,14 +157,28 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | CLIENTCHUNK | C→S | LastChunkPos 9, NewChunkPos 9 |
 | PLAYERSPAWN | S→C | NetID 4, AccountID 8, Pos 12, Pitch 2, Yaw 2, Timestamp 4, network CharacterSheet with compact appearance |
 | DROPSPAWN | S→C | ID 4, Pos 12, Standing 1, RotY 2, RotZ 2, ItemID 2, Amount 1, Timestamp 4 |
-| ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4) |
+| MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping, 8 dead: clients play its death animation, or show it lying when it arrives dead), State 1 (brain state index), Health 2, MaxHealth 2, Poise 2, MaxPoise 2, Target 8 (AccountID of the targeted player, 0 for none), Timestamp 4 |
+| MOBSTATE | S→C | ID 4, State 1 (brain state index) |
+| MOBHEALTH | S→C | ID 4, Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
+| MOBTARGET | S→C | ID 4, Target 8 (AccountID of the targeted player, 0 for none) |
+| PLAYERBARS | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
+| MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
+| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
+| PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4 |
+| PROJEND | S→C | ID 4, Pos 12, Hit 1 |
+| PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
+| PLAYERDEATH | S→owner | Seconds 4 (float: until the automatic respawn) |
+| RESPAWNREQUEST | C→S | (empty: Quick Respawn) |
+| PLAYERRESPAWN | S→owner | Pos 12 (absolute spawn), Yaw 4 (float, degrees) |
+| HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
+| ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |
 | ENTITYDELETE | S→C | EntityType 1, ID 4 |
-| ENTITYDELETEBATCH | S→C | PlayerCount 2, NetIDs, DropCount 2, IDs |
+| ENTITYDELETEBATCH | S→C | PlayerCount 2, NetIDs, DropCount 2, IDs, MobCount 2, IDs |
 | DROPITEM | C→S | Pos 12, Move 12, ItemID 2, Amount 1, Slot 1 |
 | SENDINVENTORY | Both | Inventory bytes (save layout) |
 | REQUESTCHARACTEREXISTENCE / REQUESTCHARACTERSHEET | C→S | AccountID 8 |
 | SENDCHARACTERPRELOAD | S→C | Exists 1, then if it exists: CharacterAppearance 247, IsMale 1 |
-| SENDCHARSHEET | Both | AccountID 8, network CharacterSheet with full appearance |
+| SENDCHARSHEET | Both | AccountID 8, network CharacterSheet with full appearance. C→S only over a temporary connection (character creation) |
 | SENDHOTBARPOSITION | C→S | HotbarSlot 1, AttackSlot 1, IsNormalHotbar 1 |
 | SENDITEMINHAND | S→C | NetID 4, IsItem 1, ItemID 2, ConnectedItem 2, Amount 1 |
 | SENDANIMATIONLAYER | C→S / S→C | (NetID 4), Layer 1, StateHash 4 |

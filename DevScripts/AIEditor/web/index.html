@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>AI Editor</title>
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="app.js"></script>
+</head>
+<body>
+	<header id="top">
+		<span class="brand">Draconic Revolution · <strong>AI Editor</strong></span>
+		<div id="toolbar"></div>
+	</header>
+	<div id="banner" hidden></div>
+	<div id="layout">
+		<aside id="sidebar"></aside>
+		<main>
+			<nav id="tabs"></nav>
+			<section id="content"><div class="empty">Loading…</div></section>
+		</main>
+		<aside id="issues" data-info="0"></aside>
+	</div>
+	<input type="file" id="importFile" accept=".json,application/json" hidden>
+	<dialog id="dialog"></dialog>
+	<div id="toasts"></div>
+</body>
+</html>

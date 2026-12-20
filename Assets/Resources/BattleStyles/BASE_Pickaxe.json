@@ -74,15 +74,33 @@
 			},
 			{
 				"state": "Attack 1",
-				"clip": "CharacterArmature_Attack X - Pickaxe"
+				"clip": "CharacterArmature_Attack X - Pickaxe",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 2",
-				"clip": "CharacterArmature_Attack X - Pickaxe"
+				"clip": "CharacterArmature_Attack X - Pickaxe",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 3",
-				"clip": "CharacterArmature_Attack X - Pickaxe"
+				"clip": "CharacterArmature_Attack X - Pickaxe",
+				"events": [
+					{
+						"type": "AN_AttackHitBehaviour",
+						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 4",

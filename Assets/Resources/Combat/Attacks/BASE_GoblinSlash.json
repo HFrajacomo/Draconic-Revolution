@@ -1,0 +1,40 @@
+/*
+The goblin's basic claw slash. Used by the Attack action of the goblin's brain (Resources/Entities/Goblin.json), which also sets
+its animation and timing. Base damage is Strength x 2, like every monster's basic melee attack.
+*/
+{
+    "name": "BASE_GoblinSlash",                     // Must match the file's name and its line in ATTACK_LIST.txt
+    "targets": ["PLAYER", "MOB"],                   // EntityTypes it can hit
+    "relations": ["HOSTILE"],                       // Only enemies (FACTIONS.json): goblins never hurt goblins
+    "cooldownSeconds": 1.2,                         // Least time between two slashes by the same goblin
+
+    "delivery": {
+        "type": "Melee",                            // A thin slash from the goblin's eyes, aimed at the middle of its target
+        "reach": 1.2,                               // Blocks from the goblin's eyes to the closest point of the target's hitbox
+        "angle": 67.5,                              // Width of the slash, in degrees, centered on where the goblin aims
+        "height": 0.2,                              // Half the thickness of the slash: blocks above or below its plane (tilts with the aim)
+        "maxTargets": 1,                            // Hits only the closest target
+        "requireSight": true                        // Doesn't hit through walls
+    },
+
+    "effects": [
+        {
+            "type": "Damage",                       // Takes health from the target
+            "attackType": "BLUNT",                  // Reduced by the target's physical defense
+            "element": "NONE",                      // No elemental resistance applies
+            "poise": 1,                             // Poise taken from the target
+            "terms": [
+                {
+                    "type": "Attribute",            // A part of the damage that comes from an attribute of the attacker
+                    "attribute": "STRENGTH",        // The goblin's Strength (stats in Goblin.json)
+                    "multiplier": 2                 // Strength x 2
+                }
+            ]
+        },
+        {
+            "type": "Knockback",                    // Pushes the target away from the attacker
+            "force": 1,                             // Push speed, in blocks per second
+            "up": 1                                 // Upward push, in blocks per second
+        }
+    ]
+}

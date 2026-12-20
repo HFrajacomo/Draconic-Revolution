@@ -44,6 +44,10 @@ public class VoxelLoader : BaseLoader {
 	private static Blocks[] blockBook;
 	private static BlocklikeObject[] objectBook;
 
+	// Defense and resistances against attacks, indexed like the books (see GetDefense)
+	private static VoxelDefense[] blockDefenses;
+	private static VoxelDefense[] objectDefenses;
+
 	// Voxels that have an onGenerate event, indexed like the books
 	private static bool[] blockGenerateEvent;
 	private static bool[] objectGenerateEvent;
@@ -134,6 +138,9 @@ public class VoxelLoader : BaseLoader {
 
 	public static ushort GetAmountOfBlocks(){return amountOfBlocks;}
 	public static ushort GetAmountOfObjects(){return amountOfObjects;}
+	// Voxels actually loaded (the size of the code space). Lower than GetAmountOfBlocks when the list has texture-only entries without a JSON
+	public static int GetLoadedBlockCount(){return blockBook.Length;}
+	public static int GetLoadedObjectCount(){return objectBook.Length;}
 
 	public static void InitBlockEncyclopediaECS(){
     	// Loads all blocks
@@ -173,7 +180,30 @@ public class VoxelLoader : BaseLoader {
             BlockEncyclopediaECS.objectAffectLight[i] = objectBook[i].affectLight;
             BlockEncyclopediaECS.objectLuminosity[i] = objectBook[i].luminosity;
         }
+
+        blockDefenses = new VoxelDefense[blockBook.Length];
+        objectDefenses = new VoxelDefense[objectBook.Length];
+
+        for(int i=0; i < blockBook.Length; i++)
+            blockDefenses[i] = blockBook[i].GetDefense();
+        for(int i=0; i < objectBook.Length; i++)
+            objectDefenses[i] = objectBook[i].GetDefense();
 	}
+
+    // Defense and resistances of a voxel against attacks (codes above ushort.MaxValue/2 are objects)
+    public static VoxelDefense GetDefense(ushort code){
+        if(code <= ushort.MaxValue/2)
+            return blockDefenses[code];
+
+        return objectDefenses[ushort.MaxValue - code];
+    }
+
+    public static bool IsIndestructible(ushort code){
+        if(code <= ushort.MaxValue/2)
+            return blockBook[code].indestructible;
+
+        return objectBook[ushort.MaxValue - code].indestructible;
+    }
 
     public static void Destroy(){
         BlockEncyclopediaECS.Destroy();
@@ -304,13 +334,6 @@ public class VoxelLoader : BaseLoader {
     }
 
     // Get the damage received by a given block/object
-    public static int GetDamageReceived(ushort block, ushort blockDamage){
-        if(block <= ushort.MaxValue/2)
-            return blockBook[block].CalculateDamage(blockDamage);
-        else
-            return objectBook[ushort.MaxValue - block].CalculateDamage(blockDamage);
-    }
-
 
 	private void InitAtlases(){
 		foreach(ShaderIndex atlas in (ShaderIndex[])Enum.GetValues(typeof(ShaderIndex))){

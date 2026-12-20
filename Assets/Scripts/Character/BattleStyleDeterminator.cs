@@ -68,6 +68,19 @@ public static class BattleStyleDeterminator {
 		return items;
 	}
 
+	// The weapon in the main hand of a player's equipment, or null when unarmed (or only carrying a SubWeapon). Used by DT_WeaponDamage
+	public static BaseWeapon GetMainWeapon(ChunkLoader_Server cl, ulong playerCode){
+		if(!cl.playerServerInventory.HasInventory(playerCode))
+			return null;
+
+		ResolveEquipment(cl, playerCode, out string style, out AttachmentItems items);
+
+		if(items.rightHand == 0)
+			return null;
+
+		return ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+	}
+
 	// Checks if two items can be equipped together. Used by clients before changing equipment
 	public static bool IsValidCombination(Item first, Item second){
 		if(!IsEquippable(first) || !IsEquippable(second))

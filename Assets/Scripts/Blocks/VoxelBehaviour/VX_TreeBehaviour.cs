@@ -260,7 +260,7 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 		foreach(ChunkPos pos in this.touchedChunks){
 			cl.budscheduler.ScheduleSave(pos);
 			cl.budscheduler.SchedulePropagation(pos);
-			cl.server.entityHandler.SetRefreshVision(EntityType.DROP, pos);
+			cl.server.entityHandler.SetRefreshVision(pos);
 		}
 
 		this.touchedChunks.Clear();

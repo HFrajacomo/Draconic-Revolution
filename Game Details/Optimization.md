@@ -50,6 +50,14 @@ The hot paths of the Chunk Renderer and Voxel Lighting don't allocate per call:
 - Visible faces of a chunk are found in parallel slices, so building a single chunk (like after a block change) takes a fraction of the time.
 - The render mesh stores normals and tangents as signed bytes and UVs as half floats, using 36 bytes per vertex instead of 64. Colliders are greedy meshed, merging flat surfaces into few large triangles.
 
+## Battle Style Animations (CPU and Disk)
+
+A BattleStyle (and its Carry Style) is applied to an Animator as an `AnimatorOverrideController`. `StyleAnimationCache` (client only) loads every style clip once while the game loads, applies their Animation Events once and keeps static references to them, so `Resources.UnloadUnusedAssets` never unloads them. It also builds the override controller of every style and carry combination once, with a single `ApplyOverrides` call, and shares it with every Animator that uses it. A style change (like equipping a weapon) only assigns an existing controller to the Animators and looks up clip lengths in a table.
+
+Never create `AnimatorOverrideController`s or `Resources.Load` clips when a style changes: before this cache, every equipment change rebuilt both controllers, and the clips the 20-second unload had dropped were loaded again from disk, causing a lag spike. New styles and carries need no extra code: `StyleAnimationCache.GetController` builds any combination it hasn't seen on first use.
+
+The clips themselves are imported with Keyframe Reduction (`CharacterImportSettings`, like the goblin's), since Blender bakes a key on every frame for every bone: a 3 s idle went from about 17 MB of keys to a fraction of it, which shortens the preload and the memory it keeps.
+
 ## Uniform Metadata (RAM)
 
 Most chunks have the same HP in every voxel, and many have the same State in every voxel too. `VoxelMetadata` keeps each of them as a single value while that's true, and only allocates the full array (128 KB) when a voxel gets a different value. Full arrays come from the `MetadataPool` and go back to it when the chunk is unloaded. Decompression detects uniform data, and the Chunk Builder, Voxel Lighting and Compression read uniform metadata without allocating its array.

@@ -1,0 +1,30 @@
+/*
+Factions and how they see each other, read by the AttackLoader (both builds) into the FactionTable.
+An entity's faction is the "faction" of its definition in Resources/Entities. An entity without one is NEUTRAL to everything.
+Relations are directional: "from" is the attacker or the one looking, "to" is the target. A pair that isn't listed is NEUTRAL,
+and a faction is always ALLY to itself. Attacks hit only the relations in their "relations" list (HOSTILE if left out), and the
+Relation perception filter decides who brains chase. So NEUTRAL means "can be hit, but isn't attacked on sight".
+Later layers of the TargetResolver (provoked creatures, parties, reputation, PvP) are checked before this table.
+See Game Details/Combat.md
+*/
+{
+    "factions": [                                   // Every faction. Names are used by entity definitions and by the relations below
+        "PLAYERS",                                  // Every player
+        "GOBLINS",                                  // Goblins and their kin
+        "WILDLIFE"                                  // Animals. Neutral to everyone for now
+    ],
+
+    "relations": [                                  // How one faction sees another
+        {
+            "from": "GOBLINS",                      // Goblins...
+            "to": "PLAYERS",                        // ...see players...
+            "relation": "HOSTILE",                  // ...as enemies: they chase and attack them
+            "mutual": true                          // Players see goblins the same way, so swords hit them
+        },
+        {
+            "from": "PLAYERS",                      // Players...
+            "to": "WILDLIFE",                       // ...see animals...
+            "relation": "NEUTRAL"                   // ...as neutral: sword swings don't hit them (swords hit HOSTILE only)
+        }
+    ]
+}

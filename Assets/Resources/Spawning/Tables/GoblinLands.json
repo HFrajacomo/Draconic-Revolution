@@ -1,0 +1,48 @@
+/*
+GoblinLands: Surface regions of medium danger, where small goblin groups roam the grasslands and forests.
+Goblins appear at night, or by day in dark places (caves and overhangs of the Surface layer).
+Its danger box sits between Quiet (lower) and GoblinWarband (higher), so goblin areas grow stronger towards warband regions.
+The second rule spawns goblins strictly on top of the terrain (SURFACE), so they also roam the open land, not only the caves.
+*/
+{
+    "name": "GoblinLands",                          // Must match this file's name and its line in SPAWN_TABLE_LIST.txt
+    "category": "HOSTILE",                          // HOSTILE, PASSIVE, AMBIENT or AQUATIC. Every entity in the rules must have this spawnCategory
+    "layer": "SURFACE",                             // SURFACE, UNDERGROUND, HELL or CORE: the layer whose regions can take this table
+    "noise": [                                      // Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions
+        {
+            "danger": [0.01, 0.62],                 // [min, max) of the danger noise. About 44% of the regions
+            "wildness": [0.0, 1.0],                 // [min, max) of the wildness noise. Not used to split goblin tables yet
+            "priority": 0                           // When several boxes hold a region's values, the highest priority wins
+        }
+    ],
+    "rules": [                                      // What can spawn, picked by weight on each attempt
+        {
+            "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
+            "weight": 15,                           // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 3,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "GROUND",                  // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 4,                        // Most Goblins in a spawn cell, on top of the HOSTILE cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first, so the light estimate runs last
+                {
+                    "type": "Biome",                // The chunk's biome is one of these
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest", "BASE_Savannah", "BASE_Snowy_Plains"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
+        },
+        {
+            "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
+            "weight": 10,                           // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 3,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "SURFACE",                 // On top of the terrain only: the highest opaque ground of the column, never in caves nor on leaves
+            "capPerCell": 4,                        // Most Goblins in a spawn cell, on top of the HOSTILE cap. Counts the Goblins of both rules
+            "conditions": [                         // All of them must pass. The same as the rule above
+                {
+                    "type": "Biome",                // The chunk's biome is one of these
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest", "BASE_Savannah", "BASE_Snowy_Plains"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
+        }
+    ]
+}

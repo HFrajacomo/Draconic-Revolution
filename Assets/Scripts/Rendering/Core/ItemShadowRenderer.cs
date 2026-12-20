@@ -25,7 +25,7 @@ public class ItemShadowRenderer{
 	private static readonly float SHADOW_DIAMETER = 0.55f;
 	private static readonly float BOX_TOP = 0.2f;
 	private static readonly float BOX_BOTTOM = 3f;
-	// Resting items float 0.9 above the floor (DroppedItemBehaviour). The shadow has full strength down to it
+	// Resting items float 0.9 above the floor (ProjectileBody, restHeight in DroppedItem.json). The shadow has full strength down to it
 	private static readonly float REST_HEIGHT = 0.9f;
 
 	private Material material;

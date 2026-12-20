@@ -292,17 +292,7 @@ public struct NetMessage
 		this.size = 13;
 	}
 
-	// Client damages a voxel
-	// {CODE}[ChunkPos][Local 2][Damage 2]
-	public void BlockDamage(ChunkPos pos, int x, int y, int z, ushort damage){
-		Reset();
-		NetDecoder.WriteChunkPos(pos, NetMessage.buffer, 1);
-		NetDecoder.WriteLocalPos(x, y, z, NetMessage.buffer, 10);
-		NetDecoder.WriteUshort(damage, NetMessage.buffer, 12);
-		this.size = 14;
-	}
-
-	// Server sends the new HP of a damaged voxel to Clients (uses the BLOCKDAMAGE NetCode)
+	// Server sends the new HP of a damaged voxel to Clients (BLOCKDAMAGE). Voxels are only damaged by attacks (VoxelDamageApplier)
 	// {CODE}[ChunkPos][Local 2][HP 2][ShouldRedraw]
 	public void BlockHP(ChunkPos pos, int x, int y, int z, ushort newHP, bool shouldRedrawChunk){
 		Reset();
@@ -417,6 +407,175 @@ public struct NetMessage
 		NetDecoder.WriteByte(amount, NetMessage.buffer, 24);
 		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 25);
 		this.size = 29;
+	}
+
+	// Server tells a Client that a MOB became visible to it. Flags are MobAI.FLAG_* (grounded, moving, jumping). State is its brain state
+	// Target is the AccountID of the player it targets, 0 when none (health bars)
+	// {CODE}[ID 4][DefinitionID 2][Pos 12][Yaw 2][Flags][State][Health 2][MaxHealth 2][Poise 2][MaxPoise 2][Target 8][Timestamp 4]
+	public void MobSpawn(uint id, ushort definitionID, Vector3 pos, float yaw, byte flags, byte state, ushort health, ushort maxHealth, ushort poise, ushort maxPoise, ulong target, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(definitionID, NetMessage.buffer, 5);
+		NetDecoder.WriteFloat3(pos, NetMessage.buffer, 7);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 19);
+		NetDecoder.WriteByte(flags, NetMessage.buffer, 21);
+		NetDecoder.WriteByte(state, NetMessage.buffer, 22);
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 23);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 25);
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 27);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 29);
+		NetDecoder.WriteLong(target, NetMessage.buffer, 31);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 39);
+		this.size = 43;
+	}
+
+	// Server tells the Clients that see a MOB that its brain state changed. Clients show the state's stance and expression (ModelDescriptor)
+	// {CODE}[ID 4][State]
+	public void MobState(uint id, byte state){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(state, NetMessage.buffer, 5);
+		this.size = 6;
+	}
+
+	// Server tells the Clients that see a MOB that its health or poise changed (kept by clients for health bars)
+	// {CODE}[ID 4][Health 2][MaxHealth 2][Poise 2][MaxPoise 2]
+	public void MobHealth(uint id, ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 5);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 7);
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 9);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 11);
+		this.size = 13;
+	}
+
+	// Server tells the Clients that see a MOB which player it targets now: the AccountID, 0 when none or not a player (health bars)
+	// {CODE}[ID 4][Target 8]
+	public void MobTarget(uint id, ulong target){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteLong(target, NetMessage.buffer, 5);
+		this.size = 13;
+	}
+
+	// Server tells a Client its player died. Seconds is how long until it respawns by itself
+	// {CODE}[Seconds 4]
+	public void PlayerDeath(float seconds){
+		Reset();
+		NetDecoder.WriteFloat(seconds, NetMessage.buffer, 1);
+		this.size = 5;
+	}
+
+	// Client asks the Server to respawn its dead player now (Quick Respawn)
+	// {CODE}
+	public void RespawnRequest(){
+		Reset();
+		this.size = 1;
+	}
+
+	// Server tells a Client its player respawned. Position is absolute, yaw in degrees
+	// {CODE}[Position 12][Yaw 4]
+	public void PlayerRespawn(Vector3 position, float yaw){
+		Reset();
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat(yaw, NetMessage.buffer, 13);
+		this.size = 17;
+	}
+
+	// Server tells a Client the current and maximum health and poise of its own player (HUD)
+	// {CODE}[Health 2][MaxHealth 2][Poise 2][MaxPoise 2]
+	public void PlayerBars(ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
+		Reset();
+		NetDecoder.WriteUshort(health, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(maxHealth, NetMessage.buffer, 3);
+		NetDecoder.WriteUshort(poise, NetMessage.buffer, 5);
+		NetDecoder.WriteUshort(maxPoise, NetMessage.buffer, 7);
+		this.size = 9;
+	}
+
+	// Server tells clients a projectile was launched. Attack is its code in ATTACK_LIST (its AD_Projectile says how it flies and looks)
+	// Position is absolute, velocity in blocks/s
+	// {CODE}[ID 4][Attack 2][Position 12][Velocity 12][Timestamp 4]
+	public void ProjSpawn(uint id, ushort attack, Vector3 position, Vector3 velocity, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 5);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 7);
+		NetDecoder.WriteFloat3(velocity, NetMessage.buffer, 19);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 31);
+		this.size = 35;
+	}
+
+	// Server tells clients a projectile stopped at an absolute position. Hit: it hit an entity or a voxel there
+	// {CODE}[ID 4][Position 12][Hit]
+	public void ProjEnd(uint id, Vector3 position, bool hit){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 5);
+		NetDecoder.WriteBool(hit, NetMessage.buffer, 17);
+		this.size = 18;
+	}
+
+	// Client tells the Server that a swing of its battle style landed (AN_AttackHitBehaviour). The Server checks and resolves the hit
+	// Voxel: the voxel of the player's crosshair, damaged when the swing hits no entity (the Server checks its reach)
+	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][HasVoxel][ChunkPos][Local 2]
+	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel){
+		Reset();
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(comboHit, NetMessage.buffer, 3);
+		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 4);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 6);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 8);
+		NetDecoder.WriteBool(hasVoxel, NetMessage.buffer, 12);
+
+		if(hasVoxel){
+			NetDecoder.WriteChunkPos(voxel.GetChunkPos(), NetMessage.buffer, 13);
+			NetDecoder.WriteLocalPos(voxel.blockX, voxel.blockY, voxel.blockZ, NetMessage.buffer, 22);
+		}
+		else{
+			NetDecoder.WriteChunkPos(new ChunkPos(0, 0, 0), NetMessage.buffer, 13);
+			NetDecoder.WriteLocalPos(0, 0, 0, NetMessage.buffer, 22);
+		}
+
+		this.size = 24;
+	}
+
+	// Server tells the Clients that see a MOB to play an animator state once (an attack), then go back to its stance
+	// {CODE}[ID 4][StateHash 4][Timestamp 4]
+	public void MobAnim(uint id, int stateHash, uint timestamp){
+		Reset();
+		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
+		NetDecoder.WriteInt(stateHash, NetMessage.buffer, 5);
+		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 9);
+		this.size = 13;
+	}
+
+	// Server tells an admin Client with SeeHitArea on that an attack was executed, so it can draw the volume it tested
+	// Origin and points are absolute. Points are the hitbox points that were hit, at most maxPoints
+	// {CODE}[Attack 2][Origin 12][Yaw 2][Pitch 2][Count 1][Count x Point 12]
+	public void HitArea(ushort attack, Vector3 origin, float yaw, float pitch, List<Vector3> points, int maxPoints){
+		int count = Mathf.Min(points.Count, maxPoints, byte.MaxValue);
+
+		Reset();
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
+		NetDecoder.WriteFloat3(origin, NetMessage.buffer, 3);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 15);
+		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 17);
+		NetDecoder.WriteByte((byte)count, NetMessage.buffer, 19);
+
+		for(int i=0; i < count; i++)
+			NetDecoder.WriteFloat3(points[i], NetMessage.buffer, 20 + i*12);
+
+		this.size = 20 + count*12;
+	}
+
+	// Server tells a Client that hits pushed its player. Velocity in blocks/s (PlayerMovement.AddKnockback)
+	// {CODE}[Velocity 12]
+	public void PlayerKnockback(Vector3 velocity){
+		Reset();
+		NetDecoder.WriteFloat3(velocity, NetMessage.buffer, 1);
+		this.size = 13;
 	}
 
 	// Server tells a Client to delete an entity
@@ -870,7 +1029,21 @@ public enum NetCode : byte{
 	SERVERLOG,
 	CONSOLECOMMAND, // Server command typed in the Admin Console
 	CONSOLERESULT,
-	WEATHEROVERRIDE // Weather forced by the SetWeather command
+	WEATHEROVERRIDE, // Weather forced by the SetWeather command
+	MOBSPAWN, // A MOB became visible to a client
+	MOBSTATE, // The brain state of a MOB changed (its stance and expression)
+	MOBHEALTH, // The health of a MOB changed
+	PLAYERATTACK, // A swing of a player's battle style landed (client to Server)
+	MOBANIM, // A MOB plays an animator state once (its attacks)
+	PLAYERKNOCKBACK, // Hits pushed the player (Server to its client)
+	HITAREA, // Debug: the volume of an attack that was executed (SeeHitArea, Server to admin clients)
+	MOBTARGET, // The player a MOB targets changed (Server to the clients that see it, for health bars)
+	PLAYERBARS, // The health or poise of a player changed (Server to its client, for the HUD)
+	PROJSPAWN, // A projectile was launched (Server to the clients with its launch chunk): they fly it themselves
+	PROJEND, // A projectile stopped (Server to the same clients)
+	PLAYERDEATH, // The player died (Server to its client): the death screen shows until PLAYERRESPAWN
+	RESPAWNREQUEST, // Quick Respawn was clicked (client to Server)
+	PLAYERRESPAWN // The dead player respawned at the world spawn (Server to its client): it teleports there
 }
 
 public enum NetBroadcast{

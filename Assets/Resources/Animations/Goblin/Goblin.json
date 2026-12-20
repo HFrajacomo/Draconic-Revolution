@@ -1,0 +1,24 @@
+/*
+Animation set of the Goblin monster (see Game Details/Entity_AI.md, Monsters, and SOPs/add_new_animation_set.md)
+Built by Editor Tools/Animations/Build Controllers into the Goblin AnimatorController.
+Monster sets have no transitions nor parameters: clients crossfade to states by name (MobVisual), as chosen by the stances in Goblin.json (Entities)
+The takes come from Goblin.fbx, exported from Assets/BlenderFiles/Monsters/Goblin.blend with every action, in Pose Position
+*/
+{
+	"controllerName": "Goblin",                                    // Name of the AnimatorController, used by "animatorController" in entity models
+	"armatureName": "CharacterArmature",                            // Armature of the takes (the part before | in the FBX take names)
+	"fbxFile": "Assets/Resources/MonsterModels/Goblin.fbx",         // FBX the takes are copied from
+	"layersFile": "Animations/Goblin/layers",                       // Extra layers (none: monsters play one layer)
+	"statesFile": "Animations/Goblin/states",                       // States and the takes they play
+	"transitionFile": "Animations/Goblin/transitions",              // Transitions (none: states are played from code)
+	"animations": [                                                 // Takes copied from the FBX, and whether they loop
+		{"name": "Goblin Idle", "loop": true},                      // Standing still, calm
+		{"name": "Goblin Walking", "loop": true},                   // Walking, calm
+		{"name": "Goblin Attack Idle", "loop": true},               // Standing still, ready to fight
+		{"name": "Goblin Attack Walk", "loop": true},               // Moving while ready to fight (chasing)
+		{"name": "Goblin Attack 1", "loop": false},                 // Attack swing (animator state Attack 1, used by BASE_GoblinSlash)
+		{"name": "Goblin Attack 2", "loop": false},                 // Second attack swing (animator state Attack 2, the rock throw)
+		{"name": "Goblin Death", "loop": false},                    // Falls to the ground dead (animator state Death), played once
+		{"name": "Goblin Fallen", "loop": true}                     // Lying dead on the ground, held (animator state Fallen)
+	]
+}

@@ -1,0 +1,24 @@
+/*
+Combat settings, read by the AttackLoader (both builds). The Server's CombatSystem uses the poise settings, clients use the health bar settings.
+Damage formulas live in the attacks (Combat/Attacks) and in DamageResolver, not here. See Game Details/Combat.md
+*/
+{
+    "playerRespawnSeconds": 30,                     // A dead player lies this long, then respawns at the world spawn. Quick Respawn skips the wait
+    "poiseRegenDelaySeconds": 2,                    // Poise starts coming back this long after the last hit that took poise
+    "poiseRegenPerSecond": 10,                      // Poise regained per second once it comes back, up to the maximum
+    "staggerSeconds": 0.6,                          // How long a monster stays staggered when its poise breaks: its action stops, then starts again
+    "voxelNonBreakMultiplier": 0.1,                 // Voxels take this fraction (rounded up) of damage that isn't VOXEL_BREAK, so only tools like pickaxes mine fast
+
+    "deathFallSeconds": 2,                          // A dying monster plays its death animation for this long before lying in its fallen pose. Entities can override it ("death")
+    "corpseSeconds": 30,                            // A dead monster lies this long in its fallen pose before sinking into the ground. Entities can override it
+    "sinkSeconds": 1.5,                             // How long a dead monster takes to sink into the ground before it's removed. Entities can override it
+    "sinkExtraDepth": 0.2,                          // A dead monster sinks its hitbox height plus this many blocks, so it's fully underground. Entities can override the depth
+
+    "enemyBarDistance": 32,                         // Monsters farther than this many blocks from the camera never show their health bar
+    "enemyBarHurtSeconds": 6,                       // A monster's health bar stays this long after its last hit (it also shows while it targets you)
+    "enemyBarFadeSeconds": 0.3,                     // How long a monster's health bar takes to fade in or out
+    "damageTrailDelaySeconds": 0.4,                 // The lost part of a health bar stays light for this long before draining away
+    "damageTrailSeconds": 0.5,                      // How long the lost part takes to drain away
+    "lowHealthFraction": 0.25,                      // The HUD's health bar pulses below this fraction of maximum health
+    "poiseHideSeconds": 1.5                         // The HUD's poise bar fades out once it has been full for this long
+}

@@ -1,0 +1,65 @@
+/*
+States of the Goblin AnimatorController. Each one plays a take of Goblin.fbx directly ("clip"), without placeholders
+Clients pick them by name through the stances of Resources/Entities/Goblin.json ("idle", "move", "air"),
+and the attack states through the "animation" of its Attack actions (sent by MOBANIM, played once, then back to the stance)
+*/
+{
+	"data": [
+		{
+			"name": "Idle",                     // Calm stance, standing still
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": true,             // Played when the goblin appears
+			"clip": "Goblin Idle"               // Take played
+		},
+		{
+			"name": "Walk",                     // Calm stance, moving
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Walking"            // Take played
+		},
+		{
+			"name": "Combat Idle",              // Combat stance, standing still
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack Idle"        // Take played
+		},
+		{
+			"name": "Combat Walk",              // Combat stance, moving (chasing)
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack Walk"        // Take played
+		},
+		{
+			"name": "Attack 1",                 // First attack swing, played once by the Attack action (BASE_GoblinSlash)
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack 1"           // Take played
+		},
+		{
+			"name": "Attack 2",                 // Rock throw, played once by the Throw state's Attack action (BASE_GoblinRockThrow)
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Attack 2"           // Take played
+		},
+		{
+			"name": "Death",                    // Falls to the ground dead, played once
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Death"              // Take played
+		},
+		{
+			"name": "Fallen",                   // Lying dead on the ground, held after Death
+			"layer": "",                        // Base layer
+			"isBlendTree": false,               // A single clip
+			"isDefaultState": false,            // Not the starting state
+			"clip": "Goblin Fallen"             // Take played
+		}
+	]
+}

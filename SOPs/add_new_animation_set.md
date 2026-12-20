@@ -144,6 +144,7 @@ Animation States are used to hold an animation clip and provide possibilities of
 | blendParameter | {str, str} | Defines options of the Blending parameter for this BlendTree |
 | parameterName | str | Define the name of a AnimationController parameter to be used to blend this BlendTree |
 | parameterType | str | Defines the type of the parameter; "int", "float", "bool" or "trigger" are allowed only |
+| clip | str | Optional. The take (from `<character_controller_name>.json`'s animations, without the armature prefix) this state plays. Empty creates a placeholder, filled at runtime by override controllers (players) |
 
 \* If you want a state to be created in the default layer, leave this field empty
 \*\* This attribute should only be defined if 'isBlendTree' is set to true
@@ -343,6 +344,17 @@ if the model and animations you are creating have a first person model too, the 
 Example: If the Third Person controller is called "TestCharacter", then the First Person version is "TestCharacter_FP". This automatically binds this controller to the other one.
 
 After that, the entire process is the same.
+
+### Monster Animation Sets
+
+Monsters (see [add_new_entity.md](add_new_entity.md#model-mob-only)) play their clips directly, without mappings or override controllers:
+
+- `<Name>.json` lists the FBX and its takes, as for players.
+- `states.json` gives each state a `clip`. No parameters or transitions are needed: clients crossfade between states by name, using the stances of the entity's `model`.
+- `layers.json`, `transitions.json`, `rigs.json` and `mappings.json` have an empty `data`. `armature.json` holds the armature name, and `anchors.json` the anchors (copy BASE_Character's for the shared rig).
+- Export the FBX with every action, in Pose Position.
+
+See `Resources/Animations/Goblin/`.
 
 ### Auto-Build Controllers
 

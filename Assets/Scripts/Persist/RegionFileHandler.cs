@@ -91,6 +91,9 @@ public class RegionFileHandler{
 			openHandlers[i].FlushAllSaves();
 	}
 
+	// Folder of the world's files, ending in /
+	public string GetWorldDir(){return this.worldDir;}
+
 	// Initializes all files after received first player
 	public void InitDataFiles(ChunkPos pos){
 		LoadRegionFile(pos);

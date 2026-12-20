@@ -23,6 +23,8 @@ public abstract class PlayerServerInventorySlot{
 	public bool IsInGlobalWhitelist(ItemStack its){return InventoryLoader.GetInventory(GetInventoryType()).IsInGlobalWhitelist(its);}
 	public bool IsInLocalWhitelist(ItemStack its){return InventoryLoader.GetInventory(GetInventoryType()).IsInLocalWhitelist(its, this.slotID);}
 	public override string ToString(){return $"{this.GetType().Name} - {this.GetItemID()}";}
+	// A copy of the item the slot holds, with its state (durability, refine, enchantment). Used to drop it (a player's death)
+	public virtual Item BuildItem(){return ItemLoader.GetCopy(this.itemID);}
 
 	public static List<PlayerServerInventorySlot> BuildInventory(byte[] data, int init, ref int bytesWritten, int readSize = -1){
 		List<PlayerServerInventorySlot> slots = new List<PlayerServerInventorySlot>();
@@ -186,6 +188,16 @@ public abstract class BaseWeaponPlayerInventorySlot : PlayerServerInventorySlot 
 	public void SetDurability(uint dur){
 		this.currentDurability = dur;
 	}
+
+	public override Item BuildItem(){
+		Item item = base.BuildItem();
+		BaseWeapon weapon = item as BaseWeapon;
+
+		if(weapon != null)
+			weapon.currentDurability = this.currentDurability;
+
+		return item;
+	}
 }
 
 /*
@@ -213,6 +225,18 @@ public class WeaponPlayerInventorySlot : BaseWeaponPlayerInventorySlot {
 		NetDecoder.WriteByte(this.refineLevel, buffer, init+7);
 		NetDecoder.WriteByte((byte)this.enchant, buffer, init+8);
 		return this.slotMemorySize;
+	}
+
+	public override Item BuildItem(){
+		Item item = base.BuildItem();
+		Weapon weapon = item as Weapon;
+
+		if(weapon != null){
+			weapon.refineLevel = this.refineLevel;
+			weapon.extraEffect = this.enchant;
+		}
+
+		return item;
 	}
 }
 

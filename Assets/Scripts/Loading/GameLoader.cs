@@ -23,6 +23,9 @@ public class GameLoader : MonoBehaviour {
 	private BiomeLoader biomeLoader;
 	private AnchorLoader anchorLoader;
 	private ParticleEmissionLoader particleEmissionLoader;
+	private EntityLoader entityLoader;
+	private SpawnLoader spawnLoader;
+	private AttackLoader attackLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -49,6 +52,9 @@ public class GameLoader : MonoBehaviour {
         this.biomeLoader = new BiomeLoader(this.isClient);
         this.anchorLoader = new AnchorLoader(this.isClient);
         this.particleEmissionLoader = new ParticleEmissionLoader(this.isClient);
+		this.entityLoader = new EntityLoader(this.isClient);
+		this.spawnLoader = new SpawnLoader(this.isClient);
+		this.attackLoader = new AttackLoader(this.isClient);
 		
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
@@ -63,16 +69,24 @@ public class GameLoader : MonoBehaviour {
 		this.biomeLoader.Load();
 		// Particle emitters read Anchors and biome codenames
 		this.particleEmissionLoader.Load();
+		// Attacks and factions: battle styles (AnimationLoader) and entities name them
+		this.attackLoader.Load();
 		this.animationLoader.Load();
 		this.inventoryLoader.Load();
 		this.actionLoader.Load();
 		this.attachmentLoader.Load();
+		// Entity definitions can name any other content, so they load last
+		this.entityLoader.Load();
+		// Spawn tables name entities, biomes and voxels
+		this.spawnLoader.Load();
 
 
 		this.itemLoader.RunPostDeserializationRoutine();
 		this.voxelLoader.RunPostDeserializationRoutine();
 		this.structureLoader.RunPostDeserializationRoutine();
 		this.actionLoader.RunPostDeserializationRoutine();
+		this.entityLoader.RunPostDeserializationRoutine();
+		this.spawnLoader.RunPostDeserializationRoutine();
 
 		if(!testScene){
 			if(this.isClient)

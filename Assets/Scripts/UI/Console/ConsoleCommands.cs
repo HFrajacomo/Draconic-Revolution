@@ -18,7 +18,21 @@ public static class ConsoleCommands {
 	private static readonly ConsoleCommand[] COMMANDS = new ConsoleCommand[]{
 		new HelpCommand(),
 		new SetTimeCommand(),
-		new SetWeatherCommand()
+		new SetWeatherCommand(),
+		new SpawnCommand(),
+		new DespawnCommand(),
+		new EntitiesCommand(),
+		new SpawnInfoCommand(),
+		new DamageCommand(),
+		new KillCommand(),
+		new DieCommand(),
+		new HealthCommand(),
+		new HealCommand(),
+		new GodCommand(),
+		new InvulnerableCommand(),
+		new SeeHitAreaCommand(),
+		new SetRuleCommand(),
+		new RulesCommand()
 	};
 
 	// Suggestion box colors (rich text)
@@ -183,9 +197,9 @@ public static class ConsoleCommands {
 		int parameterIndex = wordIndex - 1;
 		output.Add(new ConsoleSuggestion(FormatCommand(command, parameterIndex, false), null));
 
-		if(parameterIndex < command.parameters.Length && command.parameters[parameterIndex].options != null){
-			string[] options = command.parameters[parameterIndex].options;
+		string[] options = parameterIndex < command.parameters.Length ? command.parameters[parameterIndex].GetOptions() : null;
 
+		if(options != null){
 			for(int i=0; i < options.Length; i++){
 				if(options[i].StartsWith(partial, StringComparison.OrdinalIgnoreCase))
 					output.Add(new ConsoleSuggestion(options[i], options[i]));
@@ -213,7 +227,7 @@ public static class ConsoleCommands {
 		builder.Append("<b>").Append(Colorize(command.name, NAME_COLOR)).Append("</b>");
 
 		for(int i=0; i < command.parameters.Length; i++){
-			string parameter = " <noparse><" + command.parameters[i].name + "></noparse>";
+			string parameter = " <noparse>" + command.parameters[i].GetDisplayName() + "</noparse>";
 			builder.Append(Colorize(parameter, i == highlight ? HIGHLIGHT_COLOR : PARAMETER_COLOR));
 		}
 

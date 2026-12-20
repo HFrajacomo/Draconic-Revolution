@@ -69,3 +69,6 @@ PlayerStructures/
 debugLog.txt
 
 Directories.txt
+# AI Editor (DevScripts/AIEditor): file backups made before every save, and Python caches
+DevScripts/AIEditor/.backups/
+__pycache__/

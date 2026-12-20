@@ -69,4 +69,35 @@ void FaceMask_half(half4 texel, half4 skin, half4 eyes, half4 secondary, half4 h
 	color = (half3)c;
 }
 
+/*
+Colour of a monster model texel, used by MonsterMask.shadergraph (see ModelDescriptor)
+	A monster is one mesh with one material: its mask is read as CharacterMask, except inside faceRect
+	faceRect (UV min x, min y, width, height) is a square of the mask its face is UV'd into. There the face strip is drawn instead:
+	faceFrames square frames side by side, and the one at expressionIndex is shown, coloured with the Face code (FaceMask)
+	faceFrames 0 turns the face off. The strip is sampled at mip 0 with its own sampler (point filter), so frames never bleed
+*/
+void MonsterMask_float(float4 mask, float4 skin, float4 primary, float4 secondary, float2 uv, UnityTexture2D faceTexture, float4 faceRect, float faceFrames, float expressionIndex, float4 eyes, float4 hair, out float3 color, out float alpha){
+	CharacterMask_float(mask, skin, primary, secondary, color, alpha);
+
+	float2 f = (uv - faceRect.xy) / max(faceRect.zw, float2(1e-5, 1e-5));
+
+	if(faceFrames >= 1.0 && f.x >= 0.0 && f.y >= 0.0 && f.x < 1.0 && f.y < 1.0){
+		float frame = clamp(floor(expressionIndex + 0.5), 0.0, faceFrames - 1.0);
+		float2 st = float2((frame + min(f.x, 0.9999)) / faceFrames, min(f.y, 0.9999));
+		float4 texel = SAMPLE_TEXTURE2D_LOD(faceTexture.tex, faceTexture.samplerstate, st, 0);
+		float3 c;
+
+		FaceMask_float(texel, skin, eyes, secondary, hair, float4(1.0, 1.0, 1.0, 1.0), c);
+		color = c;
+	}
+}
+
+void MonsterMask_half(half4 mask, half4 skin, half4 primary, half4 secondary, half2 uv, UnityTexture2D faceTexture, half4 faceRect, half faceFrames, half expressionIndex, half4 eyes, half4 hair, out half3 color, out half alpha){
+	float3 c;
+	float a;
+	MonsterMask_float(mask, skin, primary, secondary, uv, faceTexture, faceRect, faceFrames, expressionIndex, eyes, hair, c, a);
+	color = (half3)c;
+	alpha = (half)a;
+}
+
 #endif

@@ -215,34 +215,15 @@ public class AnimationHandler : MonoBehaviour {
 		return -1f;
 	}
 
-	// Looks for a given state clip in the ThirdPerson (or FirstPerson) Animator and returns its clip length in seconds
-	// Returns a default value if clip wasn't found
+	// Length in seconds of the clip the current style plays in a state of the ThirdPerson (or FirstPerson) Animator
+	// Returns a default value if the style doesn't override that state
 	public float GetClipLength(string stateName, float defaultValue=0.01f, bool firstPerson=false){
 		Animator animator = firstPerson ? this.fpAnimator : this.tpAnimator;
 
 		if(animator == null)
 			return defaultValue;
 
-		AnimatorOverrideController overrideController = animator.runtimeAnimatorController as AnimatorOverrideController;
-		if(overrideController != null){
-			List<KeyValuePair<AnimationClip, AnimationClip>> overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(overrideController.overridesCount);
-			overrideController.GetOverrides(overrides);
-
-			for(int i = 0; i < overrides.Count; i++){
-				KeyValuePair<AnimationClip, AnimationClip> pair = overrides[i];
-				AnimationClip originalClip = pair.Key;
-				AnimationClip overrideClip = pair.Value;
-
-				if(originalClip != null && originalClip.name == stateName){
-					if(overrideClip == null)
-						return defaultValue;
-
-					return overrideClip.length;
-				}
-			}
-		}
-
-		return defaultValue;
+		return StyleAnimationCache.GetClipLength(animator.runtimeAnimatorController, stateName, defaultValue);
 	}
 
 	/*

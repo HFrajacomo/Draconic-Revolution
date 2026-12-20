@@ -155,7 +155,7 @@ public static class AnimationControlBuilder {
 			// Create all states for the layers
 			for(int i=0; i < stateSettings[controllerName].Length; i++){
 				AnimationStateSettings ass = stateSettings[controllerName][i];
-				AnimatorState state = ass.Build(controllers[controllerName], animations["BASE_Default"], ANIMATION_CLIPS_PATH);
+				AnimatorState state = ass.Build(controllers[controllerName], animations["BASE_Default"], ANIMATION_CLIPS_PATH, animations[controllerName]);
 				layerNumber = layers[controllerName][ass.layer];
 
 				/*

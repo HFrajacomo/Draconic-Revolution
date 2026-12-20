@@ -66,6 +66,22 @@ The script prints a `RETARGET {...}` line and writes `--report`. It holds:
 
 `process_take.py` also checks the video before GEM-X runs, and warns when it is under 720 px, drops frames, or averages under 25 fps.
 
+**Which file `process_take.py` reads and writes:**
+- `--input` is the `.blend` the action is made in. The default is `Characters.blend`.
+- `--blend` is where the result is saved, and it is required. If that file already exists, the new action is added to it: its other actions are kept, and an action with the same name is replaced. `--input` is only used to start a new output file. Giving the same file as `--input` saves into it.
+- An existing output is backed up to `%TEMP%\mocap_backups` first.
+- The run stops before GEM-X if Blender has the output open.
+
+A humanoid monster's file works as the input too, because its `CharacterArmature` is a library override of the player's rig:
+
+```
+python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Goblin.blend --blend Assets\BlenderFiles\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
+```
+
+- An `--action` the file doesn't have yet is made new, with a fake user.
+- A new action's fingers stay at rest, unless `--grip-from` names an action in that file that has a grip (append one first if you need it).
+- The feet are kept out of the ground by the monster's own foot mesh, so the goblin's longer feet are measured, not the player's.
+
 ## How the retarget works
 
 - **Space:** SOMA is metres and Y up. The motion is turned to Z up, scaled by leg length (hip socket to ankle) to the rig, and turned so the character faces −Y. The ground is the median height of the lower ankle while it stands still.
@@ -181,4 +197,33 @@ Its `EDITS` table gives, per clip (clips are edited in the table's order, so a c
 
 Current edits: `Unsheathe - Sword` takes the sword at frame 10 of 24 (0.417, where the hand passes the hilt; `BASE_Sword.json` matches) and turns it into the grip by frame 18; `Idle - Sword` holds the right arm 12 degrees further out (forearm 6 back), and the three sword attacks end on it (Attack 1 also starts on it); `Attack 1 - Torch` ends on `Idle - Torch`; the four Sheathes end on `Idle` (Sword, Pickaxe and Torch hold the arm until 0.8); the four Unsheathes end on their weapon's idle (`Idle - Sword`, `Idle - Unarmed`, `Idle - Pickaxe`, `Idle - Torch`), and `Unsheathe - Pickaxe` takes the grip of `Idle - Pickaxe` (the mocap held the pickaxe turned about 150 degrees around its handle); `Attack X - Pickaxe` keeps 30% of its twist and starts and ends on `Idle - Pickaxe`. For the pickaxe and the three sword attacks, run `fp_steady.py --only` on them afterwards (above). An end already on its pose is left alone, so running it again changes nothing.
 
-`make_fp.py`, `fp_steady.py`, `retarget_mocap.py` and `tp_edit.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.
+## Laying a fall down on the floor (`lie_down.py`)
+
+Falls are recorded onto a mattress, so a converted death stops propped at an angle with its feet planted. `lie_down.py` carries the fall through to the floor and keeps the motion before it. Run it with Blender closed, after converting the take:
+```
+blender -b goblin_review.blend --python DevScripts\Animations\lie_down.py -- --action "Goblin Death" --in-place
+blender -b characters_review.blend --python DevScripts\Animations\lie_down.py -- --action "Player Death" --meshes "C2_Head,C2_Face,C2_Torso,C2_Legs,C2_Feet,Basic_Gloves,C2_Ears_Human,C2_Ears_Elven,C2_Ears_Orcish" --in-place
+```
+- **Where the fall begins and lands:** the fall begins where the hips start their drop into the landing, so a lean or a stagger before it is kept as captured: going back from their fastest drop, it is the last frame they sink faster than 0.2 of their height per second. It hits the ground 0.45 s later. Set them with `--fall-start` and `--land` (frames).
+- **The lying pose:** the rig's rest A pose, turned to lie the way the clip falls (face up or down, from the chest on the last frame, or `--face`), with the feet where they were planted. It is relaxed and fitted to the evaluated mesh, so nothing goes through the floor and nothing floats:
+  - the back rests on the floor
+  - the legs roll outward, the knees bend a little, the feet point, and the heels (or the backs of the legs) touch the floor
+  - the arms keep the A pose with a slight elbow bend, turned down until the hands (or the backs of the arms) touch the floor
+  - the neck bends forward until the head rests on the floor, then the head turns to the side (`--head-turn`) until an ear meets it
+- **The blend:** the body topples over the feet, speeding up like a fall. The feet lift and swing into place, and the arms and the head settle a few frames after the impact. An arm or the head that would go through the floor on the way settles sooner instead (never snapping), and anything else lifts the body on that frame. The held items follow the hands.
+- **Modular characters:** the pose is fitted to the shown meshes, or to `--meshes`. For the player, name the body, the gloves and every ear variant, and leave out hair and horns: they vary per character and may touch the floor.
+- **Once per clip:** the action is marked `lie_down`, and a second run is refused. To redo it, convert the take again with `process_take.py --reuse`.
+
+## Checking the key reduction of the character clips (`check_clip_reduction.py`)
+
+Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.5° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Errors add up along a bone chain, so after changing those settings, measure what moved:
+1. Copy `Assets/Resources/AnimationClips/*.anim` to a folder outside `Assets`. Build Controllers deletes that folder and it isn't in git.
+2. Change the settings, let Unity reimport the FBX and run **Editor Tools > Animations > Build Controllers**.
+3. Compare (plain Python, no Blender):
+```
+python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder>
+python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder> --only "Sword" --bones
+```
+For every clip it samples both versions on each frame of the original, the way Unity evaluates keys (Hermite from the key slopes, quaternions normalized), runs the bones' forward kinematics and reports how far every end effector moved: hands, held items (`Item.L/R`), feet, the neck and the anchors items are put away on (belt and back). A held item must meet its anchor at the grab and put-away events, or it pops. Errors are given as a percent of the skeleton height (from the A-Pose clip) and in mm on a 1.8 m character. Clips with an end effector over `--limit` (default 0.5%, about 9 mm) are flagged and the script exits with 1. A curve the reduction removed although it changed over time is reported too. If clips are flagged, lower `ROTATION_ERROR` (then `POSITION_ERROR`) in `CharacterImportSettings` and repeat.
+
+`make_fp.py`, `fp_steady.py`, `retarget_mocap.py`, `tp_edit.py` and `lie_down.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.

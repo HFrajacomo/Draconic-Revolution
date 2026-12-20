@@ -44,6 +44,7 @@ public class Client
 	public PlayerInventoryManager playerInventoryManager;
 
 	// Cache
+	private List<Vector3> hitAreaPoints = new List<Vector3>();
 	private bool[] cachedColumns = new bool[Chunk.chunkWidth*Chunk.chunkWidth];
 
 
@@ -236,6 +237,42 @@ public class Client
 				break;
 			case NetCode.DROPSPAWN:
 				DropSpawn(data);
+				break;
+			case NetCode.MOBSPAWN:
+				MobSpawn(data);
+				break;
+			case NetCode.MOBSTATE:
+				MobState(data);
+				break;
+			case NetCode.MOBHEALTH:
+				MobHealth(data);
+				break;
+			case NetCode.MOBANIM:
+				MobAnim(data);
+				break;
+			case NetCode.PLAYERKNOCKBACK:
+				PlayerKnockback(data);
+				break;
+			case NetCode.HITAREA:
+				HitArea(data);
+				break;
+			case NetCode.MOBTARGET:
+				MobTarget(data);
+				break;
+			case NetCode.PLAYERBARS:
+				PlayerBars(data);
+				break;
+			case NetCode.PLAYERDEATH:
+				PlayerDeath(data);
+				break;
+			case NetCode.PLAYERRESPAWN:
+				PlayerRespawn(data);
+				break;
+			case NetCode.PROJSPAWN:
+				ProjSpawn(data);
+				break;
+			case NetCode.PROJEND:
+				ProjEnd(data);
 				break;
 			case NetCode.ENTITYUPDATES:
 				EntityUpdates(data);
@@ -578,6 +615,136 @@ public class Client
 		}
 	}
 
+	// Receives a MOB that became visible. Its model is built from the definition's model descriptor (MobModelCache)
+	private void MobSpawn(byte[] data){
+		ulong code = NetDecoder.ReadUint(data, 1);
+		ushort definitionID = NetDecoder.ReadUshort(data, 5);
+		float3 pos = WorldOrigin.ToUnity(NetDecoder.ReadFloat3(data, 7));
+		float yaw = NetDecoder.ReadAngle(data, 19);
+		byte flags = data[21];
+		byte state = data[22];
+		ushort health = NetDecoder.ReadUshort(data, 23);
+		ushort maxHealth = NetDecoder.ReadUshort(data, 25);
+		ushort poise = NetDecoder.ReadUshort(data, 27);
+		ushort maxPoise = NetDecoder.ReadUshort(data, 29);
+		ulong target = NetDecoder.ReadUlong(data, 31);
+		uint timestamp = NetDecoder.ReadUint(data, 39);
+
+		// Spawned again without being deleted
+		if(this.entityHandler.Contains(EntityType.MOB, code)){
+			this.smoothMovement.AddSnapshot(EntityType.MOB, code, timestamp, pos, new float3(0f, yaw, 0f));
+			this.entityHandler.SetMobFlags(code, flags);
+			this.entityHandler.SetMobState(code, state);
+			this.entityHandler.SetMobHealth(code, health, maxHealth, poise, maxPoise);
+			this.entityHandler.SetMobTarget(code, target);
+			return;
+		}
+
+		if(!this.entityHandler.AddMob(code, definitionID, pos, yaw))
+			return;
+
+		this.entityHandler.SetMobFlags(code, flags);
+		this.entityHandler.SetMobState(code, state);
+		this.entityHandler.SetMobHealth(code, health, maxHealth, poise, maxPoise);
+		this.entityHandler.SetMobTarget(code, target);
+		this.smoothMovement.AddMob(code, timestamp, pos, yaw);
+	}
+
+	// Receives a new brain state of a MOB: its stance and expression change
+	private void MobState(byte[] data){
+		this.entityHandler.SetMobState(NetDecoder.ReadUint(data, 1), data[5]);
+	}
+
+	// Receives the new health and poise of a MOB
+	private void MobHealth(byte[] data){
+		this.entityHandler.SetMobHealth(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUshort(data, 5), NetDecoder.ReadUshort(data, 7),
+			NetDecoder.ReadUshort(data, 9), NetDecoder.ReadUshort(data, 11));
+	}
+
+	// Receives the player a MOB targets now (0: none). The one targeting this client shows its health bar
+	private void MobTarget(byte[] data){
+		this.entityHandler.SetMobTarget(NetDecoder.ReadUint(data, 1), NetDecoder.ReadUlong(data, 5));
+	}
+
+	// Receives the health and poise of the own player: kept in its sheet and shown by the HUD
+	// A projectile was launched near this player: it's flown here (ProjectileVisuals)
+	private void ProjSpawn(byte[] data){
+		uint id = NetDecoder.ReadUint(data, 1);
+		ushort attack = NetDecoder.ReadUshort(data, 5);
+		float3 position = NetDecoder.ReadFloat3(data, 7);
+		float3 velocity = NetDecoder.ReadFloat3(data, 19);
+
+		if(this.cl.projectileVisuals != null)
+			this.cl.projectileVisuals.Spawn(id, attack, new Vector3(position.x, position.y, position.z), new Vector3(velocity.x, velocity.y, velocity.z));
+	}
+
+	private void ProjEnd(byte[] data){
+		uint id = NetDecoder.ReadUint(data, 1);
+		float3 position = NetDecoder.ReadFloat3(data, 5);
+
+		if(this.cl.projectileVisuals != null)
+			this.cl.projectileVisuals.End(id, new Vector3(position.x, position.y, position.z));
+	}
+
+	private void PlayerBars(byte[] data){
+		ushort health = NetDecoder.ReadUshort(data, 1);
+		ushort maxHealth = NetDecoder.ReadUshort(data, 3);
+		ushort poise = NetDecoder.ReadUshort(data, 5);
+		ushort maxPoise = NetDecoder.ReadUshort(data, 7);
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+
+		if(sheet != null){
+			sheet.SetHealth(new DepletableAttribute(health, maxHealth, sheet.GetHealth().GetZeroFlag()));
+			sheet.SetPoise(new DepletableAttribute(poise, maxPoise, sheet.GetPoise().GetZeroFlag()));
+		}
+
+		if(this.cl.playerBarsHUD != null)
+			this.cl.playerBarsHUD.SetBars(health, maxHealth, poise, maxPoise, instant:false);
+	}
+
+	// A MOB plays an animator state once (an attack), then goes back to its stance
+	private void MobAnim(byte[] data){
+		this.entityHandler.PlayMobAnimation(NetDecoder.ReadUint(data, 1), NetDecoder.ReadInt(data, 5));
+	}
+
+	// Hits pushed the player. Velocity in blocks/s
+	// The player died: the death screen and camera show until PLAYERRESPAWN (see PlayerDeathHandler)
+	private void PlayerDeath(byte[] data){
+		float seconds = NetDecoder.ReadFloat(data, 1);
+
+		if(this.cl.playerDeathHandler != null)
+			this.cl.playerDeathHandler.OnDeath(seconds);
+	}
+
+	// The player respawned at the world spawn: it teleports there
+	private void PlayerRespawn(byte[] data){
+		Vector3 position = (Vector3)NetDecoder.ReadFloat3(data, 1);
+		float yaw = NetDecoder.ReadFloat(data, 13);
+
+		if(this.cl.playerDeathHandler != null)
+			this.cl.playerDeathHandler.OnRespawn(position, yaw);
+	}
+
+	private void PlayerKnockback(byte[] data){
+		Vector3 velocity = (Vector3)NetDecoder.ReadFloat3(data, 1);
+
+		if(this.cl.playerMovement != null && velocity.sqrMagnitude > 0f)
+			this.cl.playerMovement.AddKnockback(velocity, velocity.magnitude);
+	}
+
+	// Debug (SeeHitArea): an attack the Server just executed. Positions stay absolute: HitAreaDisplay converts them every frame
+	private void HitArea(byte[] data){
+		Vector3 origin = (Vector3)NetDecoder.ReadFloat3(data, 3);
+		int count = NetDecoder.ReadByte(data, 19);
+
+		this.hitAreaPoints.Clear();
+
+		for(int i=0; i < count; i++)
+			this.hitAreaPoints.Add((Vector3)NetDecoder.ReadFloat3(data, 20 + i*12));
+
+		HitAreaDisplay.Show(NetDecoder.ReadUshort(data, 1), origin, NetDecoder.ReadAngle(data, 15), NetDecoder.ReadAngle(data, 17), this.hitAreaPoints);
+	}
+
 	// Receives the movement of every visible entity that moved in a Server frame
 	private void EntityUpdates(byte[] data){
 		int offset = 1;
@@ -617,6 +784,23 @@ public class Client
 
 			offset += EntityUpdateBatcher.DROP_ENTRY_SIZE;
 		}
+
+		count = NetDecoder.ReadUshort(data, offset);
+		offset += 2;
+
+		for(int i=0; i < count; i++){
+			code = NetDecoder.ReadUint(data, offset);
+
+			if(this.entityHandler.Contains(EntityType.MOB, code)){
+				pos = WorldOrigin.ToUnity(NetDecoder.ReadFloat3(data, offset+4));
+				timestamp = NetDecoder.ReadUint(data, offset+19);
+
+				this.smoothMovement.AddSnapshot(EntityType.MOB, code, timestamp, pos, new float3(0f, NetDecoder.ReadAngle(data, offset+16), 0f));
+				this.entityHandler.SetMobFlags(code, data[offset+18]);
+			}
+
+			offset += EntityUpdateBatcher.MOB_ENTRY_SIZE;
+		}
 	}
 
 	// Receives entity deletion command
@@ -642,6 +826,14 @@ public class Client
 
 		for(int i=0; i < count; i++){
 			RemoveEntity(EntityType.DROP, NetDecoder.ReadUint(data, offset));
+			offset += 4;
+		}
+
+		count = NetDecoder.ReadUshort(data, offset);
+		offset += 2;
+
+		for(int i=0; i < count; i++){
+			RemoveEntity(EntityType.MOB, NetDecoder.ReadUint(data, offset));
 			offset += 4;
 		}
 	}
@@ -677,6 +869,9 @@ public class Client
 
 		if(code == Configurations.accountID){
 			this.cl.playerSheetController.SetSheet(sheet);
+			if(this.cl.playerBarsHUD != null)
+				this.cl.playerBarsHUD.SetBars(sheet.GetHealth().GetCurrentValue(), sheet.GetHealth().GetMaximumValue(),
+					sheet.GetPoise().GetCurrentValue(), sheet.GetPoise().GetMaximumValue(), instant:true);
 			this.cl.hotbarHandler.ScrollToNormalSlot((byte)(sheet.GetHotbarSlot() - InventoryLoader.GetInventorySize("ACTION_HOTBAR")));
 			this.cl.hotbarHandler.ScrollToActionSlot(sheet.GetAttackHotbarSlot());
 			this.cl.playerActionController.UseStyle(sheet.GetBattleStyleCode());
@@ -1111,6 +1306,7 @@ public class Client
 		this.entityHandler.RunEntityActivation();
 		this.entityHandler.RunPendingItemHolds();
 		this.smoothMovement.MoveEntities();
+		this.entityHandler.UpdateMobVisuals(Time.deltaTime);
 	}
 
 	// Received positions are buffered in Unity space (see FloatingOrigin)

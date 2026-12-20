@@ -1,0 +1,6 @@
+BASE_GoblinSlash
+BASE_SwordSlash
+BASE_PickaxeSwing
+BASE_Punch
+BASE_TorchSwing
+BASE_GoblinRockThrow

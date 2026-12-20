@@ -30,6 +30,16 @@ public static class SecondaryAttributeCalculator{
 		return (ushort)(magic*2+totalLevel);
 	}
 
+	// Walking speed in blocks per second from the Speed attribute. Players move at most this fast (BaseMovePreset), and monsters walk at it
+	public static float CalculateMoveSpeed(int speed){
+		float blocksPerSecond = 2 + speed/5f;
+
+		if(blocksPerSecond < 0f)
+			return 0f;
+
+		return blocksPerSecond;
+	}
+
 	public static ushort CalculateEquipmentWeight(short vitality){
 		if(vitality < 0)
 			return 0;

@@ -1,0 +1,56 @@
+/*
+Player: the server side of a connected player. Its position comes from the client (ExternalBody),
+so it has no physics and no terrain vision. It picks up dropped items it walks over.
+It exists while the player is connected and isn't saved with chunks (players have their own files).
+It's in the PLAYERS faction (Resources/Combat/FACTIONS.json): goblins are HOSTILE to it, and players are ALLY to each other (no PvP).
+Its health and poise are its CharacterSheet's. At 0 health it dies: its inventory and hotbar items drop where it died, it lies
+dead for playerRespawnSeconds (Resources/Combat/COMBAT.json) or until Quick Respawn, then respawns at the world spawn with full bars.
+See Game Details/Entity_AI.md and SOPs/add_new_entity.md
+*/
+{
+    "name": "Player",                               // Must match this file's name and its line in ENTITY_LIST.txt
+    "entityType": "PLAYER",                         // EntityType it's stored and sent to clients as
+    "hitbox": {"x": 0.8, "y": 1.8, "z": 0.8},       // Size of the hitbox in blocks
+    "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
+    "eyeOffset": {"x": 0, "y": 1, "z": 0},          // Where perceptions look from, relative to the position (Constants.CHARACTER_MODEL_EYE_Y_OFFSET)
+    "lifespanSeconds": 0,                           // 0: never despawns by age
+    "faction": "PLAYERS",                           // Faction of Resources/Combat/FACTIONS.json: decides who can hit it and who it can hit
+
+    "body": {
+        "type": "ExternalBody"                      // Position and rotation are set by the client's position messages
+    },
+
+    "perception": [
+        {
+            "name": "PickupRadar",                  // Name states use to turn this perception on
+            "range": 1.4,                           // Distance in blocks from the eyes it picks items up at
+            "fovHorizontal": 0,                     // View angle in degrees. 0 sees all around
+            "fovVertical": 0,                       // Vertical view angle in degrees. 0 sees all around
+            "lineOfSight": "NONE",                  // NONE: sees through every block
+            "targets": ["DROP"],                    // EntityTypes it looks for
+            "scanIntervalSeconds": 0,               // Time between scans. 0 scans every tick
+            "filters": [
+                {"type": "PickupableDrop"}          // Items no one is taking, except the ones this player just dropped
+            ]
+        }
+    ],
+
+    "brain": {
+        "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules
+        "selector": {"type": "Triggers"},           // States only change through the "goto" of rules
+        "initialState": "Default",                  // State entered when the player connects
+
+        "states": [
+            {
+                "name": "Default",                              // The only state
+                "perception": ["PickupRadar"],                  // Always looking for items
+                "rules": [
+                    {
+                        "trigger": {"type": "SeesEntity", "perception": "PickupRadar"},  // An item passed the PickupRadar filters
+                        "action": {"type": "PickupItem"}                                 // Takes as much as fits in the inventory
+                    }
+                ]
+            }
+        ]
+    }
+}

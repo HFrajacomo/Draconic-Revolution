@@ -19,7 +19,7 @@ The Admin Console is a semi-transparent overlay with every log of the game and a
 | [ConsoleCommands](../Assets/Scripts/UI/Console/ConsoleCommands.cs) | Registers the commands, runs typed lines on the Client and on the Server, handles `-h`, builds suggestions and completions |
 | [ConsoleCommandResult](../Assets/Scripts/UI/Console/ConsoleCommandResult.cs) | Answer of a command: `Ok`, `Fail` or `Pending` (answered later by the Server) |
 | [ConsoleCommand](../Assets/Scripts/UI/Console/Commands/ConsoleCommand.cs) | Base class of every command: name, description, parameters, validation, syntax and help |
-| [ConsoleParameter](../Assets/Scripts/UI/Console/Commands/ConsoleParameter.cs) | A parameter of a command: name, description and the values it suggests |
+| [ConsoleParameter](../Assets/Scripts/UI/Console/Commands/ConsoleParameter.cs) | A parameter of a command: name, description, the values it suggests (fixed, or from an `optionsProvider` asked while typing) and whether it's optional |
 | [ConsoleSuggestion](../Assets/Scripts/UI/Console/Commands/ConsoleSuggestion.cs) | A row of the suggestion box |
 | [ServerCommandContext](../Assets/Scripts/UI/Console/Commands/ServerCommandContext.cs) | What a Server command acts on: the `Server`, its `ChunkLoader_Server` and the AccountID of the player |
 | [WeatherOverride](../Assets/Scripts/Ambientation/WeatherOverride.cs) | A weather forced by `SetWeather` |
@@ -73,8 +73,22 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `Help` | Client | Lists every command with its syntax. Server commands are tagged `[Server]` |
 | `SetTime <HH:MM>` | Server | Moves the clock of the current day, forwards or backwards |
 | `SetWeather <WeatherState>` | Server | Forces `RAINY`, `OVERCAST`, `CLOUDY2`, `CLOUDY1` or `SUNNY` for 4 in-game hours. `NATURAL` ends it early |
+| `Spawn <entity> [count]` | Server | Spawns 1 to 32 MOBs (names suggested from `ENTITY_LIST`) 3 blocks in front of the player, facing them |
+| `Despawn <entity\|all> [radius]` | Server | Removes the MOBs of a kind, or all of them, within `radius` blocks of the player (32 if left out, at most 1024) |
+| `Entities` | Server | Prints the entity counts per type (total and awake), the dormant MOBs, the MOBs per kind and the pathfinding statistics |
+| `SpawnInfo` | Server | Prints natural spawning where the player stands: region, cell, the table of each category, the border blend, populations against caps, the estimated light and the attempts of the last minute. Changes nothing |
+| `Damage <amount> [type] [element]` | Server | Damages the nearest living MOB within 16 blocks through the whole damage pipeline (type TRUE and element NONE if left out). See [Combat.md](Combat.md#console) |
+| `Kill` | Server | Kills the nearest MOB within 16 blocks: it falls, lies and sinks into the ground like any killed MOB |
+| `Die` | Server | Kills your own player: your inventory drops, the death screen shows and you respawn at the world spawn. Fails while `God` is on |
+| `Health` | Server | Prints your health and poise as the Server has them |
+| `Heal [amount]` | Server | Heals you (fully if left out) |
+| `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
+| `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
+| `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
+| `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
+| `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |
 
-Command names and values are case-insensitive. Any command followed by `-h` (anywhere in the line) prints its syntax, description, every parameter with its accepted values, and the `-h` flag itself. `-h` is handled by `ConsoleCommands` for every command, so commands never implement it.
+Parameters shown as `[name]` are optional and can be left out. Command names and values are case-insensitive. Any command followed by `-h` (anywhere in the line) prints its syntax, description, every parameter with its accepted values, and the `-h` flag itself. `-h` is handled by `ConsoleCommands` for every command, so commands never implement it.
 
 ### Running a line
 
@@ -120,9 +134,26 @@ Debug Mode is a Client option, so Servers don't trust it. `Server.IsAdmin(accoun
 - **Rain**: the forced state keeps its natural chance of rain (RAINY always rains, OVERCAST and CLOUDY2 roll their usual chances).
 - **Replacing**: forcing the state already forced renews it for 4 hours without easing in again. Forcing another state eases the old one out under the new one, so the weather goes from one to the other without going back to the natural weather first. `NATURAL` ends the forced weather now and eases out.
 
+### Spawn, Despawn and Entities
+
+These test the [Entity AI](Entity_AI.md) and will stay useful once monsters spawn naturally.
+
+- **Spawn**: the MOBs are spread around the point 3 blocks in front of the player. Each one is placed on the first spot of its column, from 3 blocks above the player's feet to 8 below, where its hitbox fits (no solid or liquid voxels) on ground that adds to the collider. Spots with no room are skipped, and the answer says how many.
+- **Despawn**: removes the MOBs and tells every client. Dropped items and players are never removed.
+- **Entities**: "awake" entities are the ones in the active lists (see [Sleeping entities](Entity_AI.md#sleeping-entities)). Path statistics are the requests started in the last tick, the requests waiting, and the totals since the Server started: paths, failures, average nodes searched and average snapshot copy time.
+
+### SpawnInfo
+
+Read-only view of [natural spawning](Entity_Spawning.md), for tuning tables:
+
+- The layer, region and spawn cell of the player, and the number of active cells.
+- Near a region border (closer than `blendBlocks`), the region across it and the share of attempts that use its tables.
+- Per category: the region's table and its noise values (danger, wildness), the neighbour's table near a border, the MOBs of the category in the cell against `capPerCell`, the MOBs of each capped rule against its own cap, and the attempts and spawns of the last 60 seconds.
+- The light estimate at the player's feet (natural and extra) and the Server's time, as the `Light` and `TimeOfDay` conditions see them.
+
 ### Adding a command
 
-1. Create a class in `Assets/Scripts/UI/Console/Commands/` that extends `ConsoleCommand`. Pass its name, description, whether it runs on the Server, and its `ConsoleParameter`s (name, description and, optionally, the values to suggest) to the base constructor.
+1. Create a class in `Assets/Scripts/UI/Console/Commands/` that extends `ConsoleCommand`. Pass its name, description, whether it runs on the Server, and its `ConsoleParameter`s (name, description and, optionally, the values to suggest and whether it may be left out) to the base constructor. Optional parameters come after every required one.
 2. Check the values of the arguments in `ValidateArguments`. The number of arguments is already checked. This runs on the Client before sending and again on the Server.
 3. Implement `ExecuteClient` or `ExecuteServer` and return `ConsoleCommandResult.Ok` or `Fail`.
 4. Add an instance to `ConsoleCommands.COMMANDS`.

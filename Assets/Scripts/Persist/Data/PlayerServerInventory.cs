@@ -192,6 +192,43 @@ public class PlayerServerInventory{
         SaveInventory(playerId);
     }
 
+    /*
+    Empties every item slot of the player's HOTBAR and PLAYER inventories and adds what they held to items: a copy of each item with its
+        state (durability, refine, enchantment) and its amount. The EQUIPMENT inventory, action slots and storage items stay. Used when a player dies (PlayerAI.Die)
+        Returns whether anything was taken. The inventory is saved
+    */
+    public bool TakeAllItems(ulong playerId, List<ItemStack> items){
+        List<PlayerServerInventorySlot> inv;
+        PlayerServerInventorySlot slot;
+        byte hotbar = InventoryLoader.GetInventoryID("HOTBAR");
+        byte main = InventoryLoader.GetInventoryID("PLAYER");
+        bool taken = false;
+
+        if(!this.inventories.TryGetValue(playerId, out inv))
+            return false;
+
+        for(int i=0; i < inv.Count; i++){
+            slot = inv[i];
+
+            if(!(slot is ItemPlayerInventorySlot || slot is BaseWeaponPlayerInventorySlot))
+                continue;
+            // Equipment is kept (it's worn, not carried)
+            if(slot.GetInventoryType() != hotbar && slot.GetInventoryType() != main)
+                continue;
+            if(slot.GetItemID() == 0 || slot.GetQuantity() <= 0)
+                continue;
+
+            items.Add(new ItemStack(slot.BuildItem(), (byte)slot.GetQuantity()));
+            inv[i] = new EmptyPlayerInventorySlot(slot.GetInventoryType(), slot.GetSlotID());
+            taken = true;
+        }
+
+        if(taken)
+            SaveInventory(playerId);
+
+        return taken;
+    }
+
     public byte GetQuantity(ulong playerId, byte slotId){
         return (byte)(this.inventories[playerId][slotId].GetQuantity());
     }

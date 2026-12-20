@@ -95,6 +95,20 @@ public class ChunkLoader : MonoBehaviour
     // Contact shadows of dropped items
     private ItemShadowRenderer itemShadows;
 
+    // Health and poise bars above monsters (see EnemyHealthBars)
+    private EnemyHealthBars enemyBars;
+
+    // Projectiles the Server launched nearby, flown here from PROJSPAWN (see ProjectileVisuals)
+    [System.NonSerialized]
+    public ProjectileVisuals projectileVisuals;
+
+    // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
+    [System.NonSerialized]
+    public PlayerBarsHUD playerBarsHUD;
+    // Death screen, death camera and the respawn teleport of the player (see PlayerDeathHandler)
+    [System.NonSerialized]
+    public PlayerDeathHandler playerDeathHandler;
+
     // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
     [System.NonSerialized]
     public FoliageRenderer foliage;
@@ -164,6 +178,11 @@ public class ChunkLoader : MonoBehaviour
         CreateBuildSlots();
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
+        this.enemyBars = new EnemyHealthBars();
+        this.projectileVisuals = new ProjectileVisuals(this);
+        if(this.hotbarHandler != null)
+            this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
+        this.playerDeathHandler = PlayerDeathHandler.Create(this);
         this.foliage = new FoliageRenderer(this);
         // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
         if(Configurations.particlesOn){
@@ -230,6 +249,8 @@ public class ChunkLoader : MonoBehaviour
         this.volume = null;
         this.rend = null;
         this.hotbarHandler = null;
+        this.playerBarsHUD = null;
+        this.playerDeathHandler = null;
         this.playerModelHandler = null;
         this.time = null;
         this.client = null;
@@ -241,6 +262,8 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeEnemyBars();
+        DisposeProjectileVisuals();
         DisposeFoliage();
         DisposeParticles();
         WorldOrigin.Reset();
@@ -256,6 +279,8 @@ public class ChunkLoader : MonoBehaviour
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
+        DisposeEnemyBars();
+        DisposeProjectileVisuals();
         DisposeFoliage();
         DisposeParticles();
 
@@ -296,6 +321,22 @@ public class ChunkLoader : MonoBehaviour
 
         this.itemShadows.Dispose();
         this.itemShadows = null;
+    }
+
+    private void DisposeEnemyBars(){
+        if(this.enemyBars == null)
+            return;
+
+        this.enemyBars.Dispose();
+        this.enemyBars = null;
+    }
+
+    private void DisposeProjectileVisuals(){
+        if(this.projectileVisuals == null)
+            return;
+
+        this.projectileVisuals.Dispose();
+        this.projectileVisuals = null;
     }
 
     // Chunks remove their Foliage when destroyed, so they must be destroyed first
@@ -414,6 +455,12 @@ public class ChunkLoader : MonoBehaviour
             this.animatedObjects.Update();
             // After MoveEntities and the floating origin, so shadows use this frame's item positions
             this.itemShadows.Render(this.client.entityHandler.GetDroppedItems());
+            // After MoveEntities and the floating origin, so bars sit above this frame's MOB positions
+            if(this.enemyBars != null)
+                this.enemyBars.Render(this.client.entityHandler, this.playerRaycast.playerCamera);
+            // After the floating origin, so projectiles are placed at this frame's positions
+            if(this.projectileVisuals != null)
+                this.projectileVisuals.Update(Time.deltaTime);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions
@@ -1270,6 +1317,18 @@ public class ChunkLoader : MonoBehaviour
 
     // Keeps the StreamWindow around the player. Chunks that leave it are unloaded locally and the Server is informed of every change
     // reload=true discards every chunk and starts streaming from scratch
+    // Moves the world now if the player is far from the Unity origin (a teleport), instead of at the start of the next frame
+    public void RebaseOrigin(){
+        this.floatingOrigin.Update();
+    }
+
+    // Whether a chunk is loaded and drawn (it has its mesh and collider)
+    public bool IsChunkDrawn(ChunkPos pos){
+        Chunk chunk;
+
+        return this.chunks.TryGetValue(pos, out chunk) && chunk.drawMain;
+    }
+
     public void GetChunks(bool reload){
         StreamWindow newWindow = new StreamWindow(this.playerPositionHandler.GetCurrentChunk(), this.playerPositionHandler.GetPlayerVerticalChunk(), this.renderDistance);
 

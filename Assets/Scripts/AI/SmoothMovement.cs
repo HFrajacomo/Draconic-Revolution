@@ -12,6 +12,7 @@ public class SmoothMovement {
 	private EntityHandler handler;
 	private Dictionary<ulong, SnapshotBuffer> players = new Dictionary<ulong, SnapshotBuffer>();
 	private Dictionary<ulong, SnapshotBuffer> items = new Dictionary<ulong, SnapshotBuffer>();
+	private Dictionary<ulong, SnapshotBuffer> mobs = new Dictionary<ulong, SnapshotBuffer>();
 	private EntitySnapshot cachedSnapshot;
 
 	public SmoothMovement(EntityHandler hand){
@@ -35,11 +36,21 @@ public class SmoothMovement {
 		return true;
 	}
 
+	public bool AddMob(ulong id, uint timestamp, float3 pos, float yaw){
+		if(this.mobs.ContainsKey(id))
+			return false;
+
+		this.mobs.Add(id, new SnapshotBuffer(timestamp, new Vector3(pos.x, pos.y, pos.z), yaw, 0f, Time.unscaledTimeAsDouble));
+		return true;
+	}
+
 	public bool Remove(EntityType type, ulong id){
 		if(type == EntityType.PLAYER)
 			return this.players.Remove(id);
 		else if(type == EntityType.DROP)
 			return this.items.Remove(id);
+		else if(type == EntityType.MOB)
+			return this.mobs.Remove(id);
 		return false;
 	}
 
@@ -49,9 +60,12 @@ public class SmoothMovement {
 
 		foreach(SnapshotBuffer buffer in this.items.Values)
 			buffer.ShiftOrigin(delta);
+
+		foreach(SnapshotBuffer buffer in this.mobs.Values)
+			buffer.ShiftOrigin(delta);
 	}
 
-	// Buffers a new position received from the Server. Rot is (pitch, yaw, roll) for players and ignored for drops
+	// Buffers a new position received from the Server. Rot is (pitch, yaw, roll) for players and MOBs (only yaw), and ignored for drops
 	public void AddSnapshot(EntityType type, ulong id, uint timestamp, float3 pos, float3 rot){
 		Vector3 posV = new Vector3(pos.x, pos.y, pos.z);
 
@@ -62,6 +76,10 @@ public class SmoothMovement {
 		else if(type == EntityType.DROP){
 			if(this.items.ContainsKey(id))
 				this.items[id].Add(timestamp, posV, 0f, 0f, Time.unscaledTimeAsDouble);
+		}
+		else if(type == EntityType.MOB){
+			if(this.mobs.ContainsKey(id))
+				this.mobs[id].Add(timestamp, posV, rot.y, 0f, Time.unscaledTimeAsDouble);
 		}
 	}
 
@@ -77,6 +95,11 @@ public class SmoothMovement {
 		foreach(KeyValuePair<ulong, SnapshotBuffer> item in this.items){
 			if(item.Value.Sample(now, out this.cachedSnapshot))
 				this.handler.SetItemPosition(item.Key, this.cachedSnapshot.position);
+		}
+
+		foreach(KeyValuePair<ulong, SnapshotBuffer> item in this.mobs){
+			if(item.Value.Sample(now, out this.cachedSnapshot))
+				this.handler.SetMobTransform(item.Key, this.cachedSnapshot.position, this.cachedSnapshot.yaw);
 		}
 	}
 }
