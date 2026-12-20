@@ -214,4 +214,16 @@ blender -b characters_review.blend --python DevScripts\Animations\lie_down.py --
 - **Modular characters:** the pose is fitted to the shown meshes, or to `--meshes`. For the player, name the body, the gloves and every ear variant, and leave out hair and horns: they vary per character and may touch the floor.
 - **Once per clip:** the action is marked `lie_down`, and a second run is refused. To redo it, convert the take again with `process_take.py --reuse`.
 
+## Checking the key reduction of the character clips (`check_clip_reduction.py`)
+
+Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.5° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Errors add up along a bone chain, so after changing those settings, measure what moved:
+1. Copy `Assets/Resources/AnimationClips/*.anim` to a folder outside `Assets`. Build Controllers deletes that folder and it isn't in git.
+2. Change the settings, let Unity reimport the FBX and run **Editor Tools > Animations > Build Controllers**.
+3. Compare (plain Python, no Blender):
+```
+python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder>
+python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder> --only "Sword" --bones
+```
+For every clip it samples both versions on each frame of the original, the way Unity evaluates keys (Hermite from the key slopes, quaternions normalized), runs the bones' forward kinematics and reports how far every end effector moved: hands, held items (`Item.L/R`), feet, the neck and the anchors items are put away on (belt and back). A held item must meet its anchor at the grab and put-away events, or it pops. Errors are given as a percent of the skeleton height (from the A-Pose clip) and in mm on a 1.8 m character. Clips with an end effector over `--limit` (default 0.5%, about 9 mm) are flagged and the script exits with 1. A curve the reduction removed although it changed over time is reported too. If clips are flagged, lower `ROTATION_ERROR` (then `POSITION_ERROR`) in `CharacterImportSettings` and repeat.
+
 `make_fp.py`, `fp_steady.py`, `retarget_mocap.py`, `tp_edit.py` and `lie_down.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.

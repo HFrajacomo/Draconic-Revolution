@@ -17,7 +17,7 @@ public abstract class AnimationBehaviour {
 
 		if(!behaviours.ContainsKey(clip.name))
 			behaviours.Add(clip.name, new List<AnimationBehaviour>());
-		// Clip was reloaded without its runtime events: indexes restart, so stale behaviours must be dropped
+		// Events are being applied to the clip again (StyleAnimationCache removed the old ones): indexes restart, so stale behaviours must be dropped
 		else if(index == 0)
 			behaviours[clip.name].Clear();
 

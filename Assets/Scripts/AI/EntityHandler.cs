@@ -232,16 +232,9 @@ public class EntityHandler
 		this.playerCarryStyle[code] = carryStyle;
 
 		BattleStyleData bsd = AnimationLoader.GetBattleStyle(style);
-		AnimatorOverrideController animationOverrideController;
 
-		animationOverrideController = new AnimatorOverrideController(BASE_CONTROLLER);
-
-		animationOverrideController = ApplyOverrides(animationOverrideController, bsd.GetOverrides());
-
-		if(carryStyle != BattleStyleDeterminator.NO_CARRY)
-			animationOverrideController = ApplyOverrides(animationOverrideController, AnimationLoader.GetCarryStyle(carryStyle).GetOverrides());
-
-		this.playerAnimations[code].GetThirdPersonAnimator().runtimeAnimatorController = animationOverrideController;
+		// Cached override controller (StyleAnimationCache): no clips are loaded nor controllers built here
+		this.playerAnimations[code].GetThirdPersonAnimator().runtimeAnimatorController = StyleAnimationCache.GetController(BASE_CONTROLLER, style, carryStyle);
 		this.playerSheet[code].SetBattleStyleCode(style);
 		this.playerAnimations[code].CreateAttachments(bsd, this.playerAttachmentItems[code], carryStyle);
 		ApplyAttachmentAnchors(code);
@@ -861,13 +854,5 @@ public class EntityHandler
 			return time < 0f;
 
 		return hold.elapsed >= SHEATHE_START_GRACE_TIME;
-	}
-
-	private AnimatorOverrideController ApplyOverrides(AnimatorOverrideController controller, StateClipPair[] overrides){
-		foreach(StateClipPair over in overrides){
-			controller[over.FetchStateClip()] = over.FetchFinalClip();
-		}
-
-		return controller;
 	}
 }

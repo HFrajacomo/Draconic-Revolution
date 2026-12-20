@@ -38,6 +38,10 @@ public class AnimationLoader : BaseLoader {
 		ValidateSubWeaponCarries();
 		ValidateCarryAnchors();
 
+		// Style clips and override controllers are built here once, so style changes in game never load or build them
+		if(isClient)
+			StyleAnimationCache.Preload();
+
 		return true;
 	}
 
