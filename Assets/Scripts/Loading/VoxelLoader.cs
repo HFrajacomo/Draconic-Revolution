@@ -21,6 +21,15 @@ public class VoxelLoader : BaseLoader {
 
 	private static readonly int TEXTURE_SIZE = 32;
 
+	/*
+	Alpha clip of the shaders that cut out transparent texels. Their mips keep the alpha coverage of the full texture (see CoverageScale).
+	Each must match the _AlphaClippingThreshold of its material: LeavesMaterial.mat (Materials/Game Materials) and Foliage.mat (Resources/Materials)
+	*/
+	private static readonly Dictionary<ShaderIndex, float> ALPHA_CUTOFF = new Dictionary<ShaderIndex, float>(){
+		{ShaderIndex.LEAVES, 0.7f},
+		{ShaderIndex.FOLIAGE, 0.5f}
+	};
+
 	// Entries read from main list
 	private static List<string> blockEntries = new List<string>();
 	private static List<string> objectEntries = new List<string>();
@@ -567,8 +576,8 @@ public class VoxelLoader : BaseLoader {
 				currentTexID++;
 			}
 		
-			// Get Atlas Sizes
-			int count = 0;
+			float cutoff = ALPHA_CUTOFF.ContainsKey(shader) ? ALPHA_CUTOFF[shader] : -1f;
+			float normalIntensity;
 
 			textureArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true));
 			textureArray[shader].filterMode = FilterMode.Point;
@@ -578,69 +587,230 @@ public class VoxelLoader : BaseLoader {
 			pbrArray.Add(shader, new Texture2DArray(TEXTURE_SIZE, TEXTURE_SIZE, Mathf.Max(1, textures.Count), TextureFormat.RGBA32, true));
 			pbrArray[shader].filterMode = FilterMode.Point;
 
-			// Build Atlas and Normals
-			foreach(Texture2D tex2d in textures){
-				if(texnameToNormalIntensity.ContainsKey(tex2d.name)){
-					AddImageToAtlas(textureArray[shader], normalArray[shader], tex2d, texnameToNormalIntensity[tex2d.name], TEXTURE_SIZE, count);
-				}
-				else{
-					AddImageToAtlas(textureArray[shader], normalArray[shader], tex2d, 1f, TEXTURE_SIZE,count);	
-				}
+			// Build Atlas, Normals and PBR. Their mips are written here too (see WriteMipChains), so Apply must not recalculate them
+			for(int i = 0; i < textures.Count; i++){
+				if(!texnameToNormalIntensity.TryGetValue(textures[i].name, out normalIntensity))
+					normalIntensity = 1f;
 
-				count++;
-			}
-
-			count = 0;
-
-			foreach(Texture2D tex2d in pbrTextures){
-				AddImageToPBR(pbrArray[shader], tex2d, TEXTURE_SIZE, count);
-				count++;
+				AddImageToAtlas(textureArray[shader], normalArray[shader], pbrArray[shader], textures[i], pbrTextures[i], normalIntensity, cutoff, i);
 			}
 
 			currentTexID = 0;
 			textures.Clear();
 			pbrTextures.Clear();
 
-			textureArray[shader].Apply();
-			normalArray[shader].Apply();
-			pbrArray[shader].Apply();
+			textureArray[shader].Apply(false);
+			normalArray[shader].Apply(false);
+			pbrArray[shader].Apply(false);
 		}
 	}
 
-	private void AddImageToAtlas(Texture2DArray main, Texture2DArray normalMain, Texture2D tex2d, float normalIntensity, int TEXTURE_SIZE, int count){
-		RenderTexture rendTex = RenderTexture.GetTemporary(TEXTURE_SIZE, TEXTURE_SIZE, 0, RenderTextureFormat.Default, RenderTextureReadWrite.sRGB);
-		Graphics.Blit(tex2d, rendTex);
-	    RenderTexture previous = RenderTexture.active;
-	    RenderTexture.active = rendTex;
-
-		Texture2D final = new Texture2D(TEXTURE_SIZE, TEXTURE_SIZE, TextureFormat.RGBA32, false, false);
-		final.wrapMode = TextureWrapMode.Clamp;
-	    final.ReadPixels(new Rect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE), 0, 0);
-	    final.Apply();
-	    RenderTexture.active = previous;
-	    RenderTexture.ReleaseTemporary(rendTex);
-
+	// Writes a texture, the normal map made from it and its PBR texture to one layer of their arrays, with all of their mips
+	private void AddImageToAtlas(Texture2DArray main, Texture2DArray normalMain, Texture2DArray pbrMain, Texture2D tex2d, Texture2D pbr2d, float normalIntensity, float cutoff, int layer){
+		Texture2D final = ReadTexture(tex2d);
+		Texture2D finalPBR = ReadTexture(pbr2d);
 		Texture2D finalNormal = new Texture2D(TEXTURE_SIZE, TEXTURE_SIZE, TextureFormat.RGBA32, false, false);
 
-		main.SetPixels(final.GetPixels(), count);
 		CalculateNormalMap(final, final.GetPixels(), finalNormal, normalIntensity);
-		normalMain.SetPixels(finalNormal.GetPixels(), count);
+
+		Color[] albedo = final.GetPixels();
+		Color[] normal = finalNormal.GetPixels();
+		Color[] pbr = finalPBR.GetPixels();
+
+		main.SetPixels(albedo, layer);
+		normalMain.SetPixels(normal, layer);
+		pbrMain.SetPixels(pbr, layer);
+		WriteMipChains(main, normalMain, pbrMain, albedo, normal, pbr, cutoff, layer);
+
+		Object.Destroy(final);
+		Object.Destroy(finalPBR);
+		Object.Destroy(finalNormal);
 	}
 
-	private void AddImageToPBR(Texture2DArray main, Texture2D tex2d, int TEXTURE_SIZE, int count){
+	// Readable copy of a texture at TEXTURE_SIZE, made through a temporary RenderTexture, since the textures in Resources aren't readable
+	private Texture2D ReadTexture(Texture2D tex2d){
 		RenderTexture rendTex = RenderTexture.GetTemporary(TEXTURE_SIZE, TEXTURE_SIZE, 0, RenderTextureFormat.Default, RenderTextureReadWrite.sRGB);
 		Graphics.Blit(tex2d, rendTex);
-	    RenderTexture previous = RenderTexture.active;
-	    RenderTexture.active = rendTex;
+		RenderTexture previous = RenderTexture.active;
+		RenderTexture.active = rendTex;
 
 		Texture2D final = new Texture2D(TEXTURE_SIZE, TEXTURE_SIZE, TextureFormat.RGBA32, false, false);
 		final.wrapMode = TextureWrapMode.Clamp;
-	    final.ReadPixels(new Rect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE), 0, 0);
-	    final.Apply();
-	    RenderTexture.active = previous;
-	    RenderTexture.ReleaseTemporary(rendTex);
+		final.ReadPixels(new Rect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE), 0, 0);
+		final.Apply();
+		RenderTexture.active = previous;
+		RenderTexture.ReleaseTemporary(rendTex);
 
-		main.SetPixels(final.GetPixels(), count);
+		return final;
+	}
+
+	/*
+	Writes mips 1 and up of one layer of the albedo, normal and PBR arrays. Each mip is a 2x2 average of the one above it. Unity's own mips (Apply) are a plain
+	box filter that knows nothing about cutouts or normals. That shows here: the arrays are Point filtered, so a distant block shows the texels of its mip as they are:
+	 - Albedo and PBR arrays are sRGB, so they're averaged decoded (linear), the way the GPU filters sRGB. Averaging the stored values darkens the smaller mips
+	 - Colors, normals and PBR are weighted by the albedo's alpha, so the colors of transparent texels don't bleed into the visible ones
+	 - Normals are averaged as vectors and renormalized, so distant bumps keep their direction instead of flattening (the graphs rebuild z from x and y)
+	 - Shaders with an alpha cutoff (see ALPHA_CUTOFF) keep the share of texels that survive the clip (see CoverageScale), so canopies don't thin out at distance
+	Every mip is averaged from the unscaled alpha of the one above, so the coverage scale of a mip doesn't pile up in the ones below it
+	*/
+	private void WriteMipChains(Texture2DArray albedoMain, Texture2DArray normalMain, Texture2DArray pbrMain, Color[] albedo, Color[] normal, Color[] pbr, float cutoff, int layer){
+		int size = TEXTURE_SIZE;
+		Vector4[] albedoLevel = new Vector4[albedo.Length];
+		Vector4[] normalLevel = new Vector4[normal.Length];
+		Vector4[] pbrLevel = new Vector4[pbr.Length];
+		bool preserveCoverage = cutoff > 0f;
+		float coverage = 0f;
+		float scale;
+
+		for(int i = 0; i < albedo.Length; i++){
+			albedoLevel[i] = DecodeColor(albedo[i]);
+			normalLevel[i] = DecodeNormal(normal[i]);
+			pbrLevel[i] = DecodeColor(pbr[i]);
+		}
+
+		if(preserveCoverage)
+			coverage = AlphaCoverage(albedoLevel, 1f, cutoff);
+
+		for(int mip = 1; mip < albedoMain.mipmapCount; mip++){
+			// Normals and PBR are weighted by the albedo of the level above, so the albedo is averaged last
+			normalLevel = DownsampleLevel(normalLevel, albedoLevel, size);
+			pbrLevel = DownsampleLevel(pbrLevel, albedoLevel, size);
+			albedoLevel = DownsampleLevel(albedoLevel, albedoLevel, size);
+			size = Mathf.Max(1, size / 2);
+
+			for(int i = 0; i < normalLevel.Length; i++)
+				normalLevel[i] = NormalizeNormal(normalLevel[i]);
+
+			scale = preserveCoverage ? CoverageScale(albedoLevel, coverage, cutoff) : 1f;
+
+			albedoMain.SetPixels(EncodeColors(albedoLevel, scale), layer, mip);
+			normalMain.SetPixels(EncodeNormals(normalLevel), layer, mip);
+			pbrMain.SetPixels(EncodeColors(pbrLevel, 1f), layer, mip);
+		}
+	}
+
+	// 2x2 average of a level of size x size, into a level of half the size. xyz is weighted by the alpha of the albedo level (weights), alpha is a plain average
+	private Vector4[] DownsampleLevel(Vector4[] level, Vector4[] weights, int size){
+		int nextSize = Mathf.Max(1, size / 2);
+		Vector4[] next = new Vector4[nextSize * nextSize];
+		Vector3 sum;
+		Vector3 weightedSum;
+		Vector3 average;
+		float weightTotal;
+		float alpha;
+		float weight;
+		int index;
+
+		for(int y = 0; y < nextSize; y++){
+			for(int x = 0; x < nextSize; x++){
+				sum = Vector3.zero;
+				weightedSum = Vector3.zero;
+				weightTotal = 0f;
+				alpha = 0f;
+
+				for(int dy = 0; dy < 2; dy++){
+					for(int dx = 0; dx < 2; dx++){
+						index = Mathf.Min(y * 2 + dy, size - 1) * size + Mathf.Min(x * 2 + dx, size - 1);
+						weight = weights[index].w;
+
+						sum += (Vector3)level[index];
+						weightedSum += (Vector3)level[index] * weight;
+						weightTotal += weight;
+						alpha += level[index].w;
+					}
+				}
+
+				// A fully transparent block of texels has no visible color to keep, so it gets the plain average
+				average = weightTotal > 0f ? weightedSum / weightTotal : sum / 4f;
+				next[y * nextSize + x] = new Vector4(average.x, average.y, average.z, alpha / 4f);
+			}
+		}
+
+		return next;
+	}
+
+	/*
+	Scale of a mip's alpha that brings its alpha coverage (the share of texels that survive the clip) closest to the coverage of the full texture (target).
+	Averaging mixes cut out texels with visible ones, so the alpha of a canopy's small mips falls below the cutoff and the canopy thins out at distance.
+	Coverage only grows with the scale, so it's a binary search. The scale stays 1 when that's as close, so textures with nothing to fix are left untouched
+	*/
+	private float CoverageScale(Vector4[] level, float target, float cutoff){
+		float low = 0f;
+		float high = 256f;
+		float middle;
+		float lowError;
+		float highError;
+
+		for(int i = 0; i < 24; i++){
+			middle = (low + high) * 0.5f;
+
+			if(AlphaCoverage(level, middle, cutoff) < target)
+				low = middle;
+			else
+				high = middle;
+		}
+
+		lowError = Mathf.Abs(AlphaCoverage(level, low, cutoff) - target);
+		highError = Mathf.Abs(AlphaCoverage(level, high, cutoff) - target);
+
+		if(Mathf.Abs(AlphaCoverage(level, 1f, cutoff) - target) <= Mathf.Min(lowError, highError))
+			return 1f;
+
+		return lowError < highError ? low : high;
+	}
+
+	// Share of the texels of a level that survive the alpha clip once their alpha is scaled. Alpha is rounded to 8 bits like the array stores it, so this matches what the GPU reads
+	private float AlphaCoverage(Vector4[] level, float scale, float cutoff){
+		int survivors = 0;
+
+		for(int i = 0; i < level.Length; i++){
+			if(Mathf.Round(Mathf.Clamp01(level[i].w * scale) * 255f) / 255f >= cutoff)
+				survivors++;
+		}
+
+		return (float)survivors / level.Length;
+	}
+
+	// sRGB texel to linear color, alpha untouched
+	private Vector4 DecodeColor(Color color){
+		Color linear = color.linear;
+		return new Vector4(linear.r, linear.g, linear.b, linear.a);
+	}
+
+	// Normal map texel (0 to 1) to a tangent space vector (-1 to 1), alpha untouched
+	private Vector4 DecodeNormal(Color color){
+		return new Vector4(color.r * 2f - 1f, color.g * 2f - 1f, color.b * 2f - 1f, color.a);
+	}
+
+	// Averaged normals are shorter than 1. Texels whose normals cancel out face straight up
+	private Vector4 NormalizeNormal(Vector4 normal){
+		Vector3 vector = normal;
+
+		if(vector.sqrMagnitude < 1e-8f)
+			vector = Vector3.forward;
+
+		vector.Normalize();
+		return new Vector4(vector.x, vector.y, vector.z, normal.w);
+	}
+
+	// Linear colors back to sRGB texels, with their alpha scaled (see CoverageScale)
+	private Color[] EncodeColors(Vector4[] level, float alphaScale){
+		Color[] colors = new Color[level.Length];
+
+		for(int i = 0; i < level.Length; i++)
+			colors[i] = new Color(level[i].x, level[i].y, level[i].z, Mathf.Clamp01(level[i].w * alphaScale)).gamma;
+
+		return colors;
+	}
+
+	// Tangent space vectors back to normal map texels
+	private Color[] EncodeNormals(Vector4[] level){
+		Color[] colors = new Color[level.Length];
+
+		for(int i = 0; i < level.Length; i++)
+			colors[i] = new Color(level[i].x * 0.5f + 0.5f, level[i].y * 0.5f + 0.5f, level[i].z * 0.5f + 0.5f, level[i].w);
+
+		return colors;
 	}
 
     // Tangent space normal map from the grayscale of the texture, used as a height map: brighter pixels are raised
