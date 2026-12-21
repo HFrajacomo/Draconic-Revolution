@@ -277,7 +277,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "blinkRandomSeconds": 3,                            // Up to this much more, at random, so goblins don't blink together
         "blinkDurationSeconds": 0.15,                       // How long the eyes stay shut
 
-        "animatorController": "Goblin",                     // Animation set of Resources/Animations (Build Controllers)
+        "animatorController": "BASE_Goblin",                // Animation set of Resources/Animations (Build Controllers)
         "stances": [                                        // Animator states played while idle, moving and in the air (air empty = keep the grounded one)
             {
                 "name": "Calm",                             // Wandering
@@ -291,7 +291,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                 "idle": "Combat Idle",                      // Goblin Attack Idle
                 "move": "Combat Walk",                      // Goblin Attack Walk
                 "air": "",                                  // No falling clip: keeps playing the grounded one
-                "moveAnimationSpeed": 0.65                  // Blocks/s Goblin Attack Walk shows at 1x (measured from its planted foot in Goblin.blend, 30-frame cycle)
+                "moveAnimationSpeed": 0.45                  // Blocks/s Goblin Attack Walk shows at 1x (measured from its planted foot in Goblin.blend, 30-frame cycle)
             }
         ],
         "defaultStance": "Calm",                            // Stance of states without an animation

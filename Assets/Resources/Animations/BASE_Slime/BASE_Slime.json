@@ -1,0 +1,22 @@
+/*
+Animation set of the Goblin monster (see Game Details/Entity_AI.md, Monsters, and SOPs/add_new_animation_set.md)
+Built by Editor Tools/Animations/Build Controllers into the Goblin AnimatorController.
+Monster sets have no transitions nor parameters: clients crossfade to states by name (MobVisual), as chosen by the stances in Goblin.json (Entities)
+The takes come from Goblin.fbx, exported from Assets/BlenderFiles/Monsters/Goblin.blend with every action, in Pose Position
+*/
+{
+	"controllerName": "BASE_Slime",                                    // Name of the AnimatorController, used by "animatorController" in entity models
+	"armatureName": "Armature",                            // Armature of the takes (the part before | in the FBX take names)
+	"fbxFile": "Assets/Resources/MonsterModels/Slime.fbx",         // FBX the takes are copied from
+	"layersFile": "Animations/BASE_Slime/layers",                       // Extra layers (none: monsters play one layer)
+	"statesFile": "Animations/BASE_Slime/states",                       // States and the takes they play
+	"transitionFile": "Animations/BASE_Slime/transitions",              // Transitions (none: states are played from code)
+	"animations": [                                                 // Takes copied from the FBX, and whether they loop
+		{"name": "Slime T-Pose", "loop": true},               // Standing still, ready to fight
+		{"name": "Slime Idle", "loop": true},                      // Standing still, calm
+		{"name": "Slime Walk", "loop": true},                   // Walking, calm
+		{"name": "Slime Damage", "loop": false},               // Moving while ready to fight (chasing)
+		{"name": "Slime Death", "loop": false},                 // Attack swing (animator state Attack 1, used by BASE_GoblinSlash)
+		{"name": "Slime Fallen", "loop": false}                // Second attack swing (animator state Attack 2, the rock throw)
+	]
+}

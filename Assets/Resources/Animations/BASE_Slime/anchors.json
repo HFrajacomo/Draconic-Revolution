@@ -1,0 +1,4 @@
+// Bones of the shared CharacterArmature that items can be attached to. Not used yet: kept for when monsters hold weapons
+{
+	"data": []
+}

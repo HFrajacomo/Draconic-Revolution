@@ -1,0 +1,31 @@
+/*
+BASE_PoisonOnTouch: An attack shared by monsters and battle styles: how it reaches its targets, what it may hit and what it does. One file per attack in Resources/Combat/Attacks, listed in ATTACK_LIST.txt
+*/
+{
+    "name": "BASE_PoisonOnTouch",                   // Must match the file's name and its line in ATTACK_LIST.txt
+    "targets": ["PLAYER", "MOB"],                   // EntityTypes it can hit
+    "relations": ["HOSTILE"],                       // Relations of the attacker to the target that it hits (see FACTIONS.json). Left out: HOSTILE only
+    "cooldownSeconds": 1.5,                         // Least time between two uses by the same entity, in seconds
+    "delivery": {                                   // How it reaches its targets
+        "type": "Melee",                            // A slash in front of the attacker along where it aims: hits what enters a thin slice of a sphere around its eyes
+        "reach": 0.8,                               // Blocks from the attacker's eyes to the closest point of a target's hitbox
+        "angle": 360,                               // Width of the slash in degrees, around where the attacker aims (360: all around)
+        "height": 0.2,                              // Half the thickness of the slash: blocks it still hits above or below its plane (which tilts with the aim)
+        "maxTargets": 0,                            // Most targets one swing hits, nearest first. 0: every one in reach
+        "requireSight": true                        // A voxel ray must reach the target, so swings don't hit through walls
+    },
+    "effects": [                                    // What it does to each target it hits, in order
+        {
+            "type": "Damage",                       // Damages the target: the sum of the terms, reduced by its defense against attackType and its resistance to element
+            "attackType": "MAGIC",                  // Decides the defense that reduces it: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none
+            "element": "POISON",                    // Decides the resistance that reduces it. NONE is never resisted. VOXEL_BREAK (tools like pickaxes) isn't resisted by creatures, only by voxels
+            "terms": [                              // Parts of the amount, summed
+                {
+                    "type": "Attribute",            // An attribute of the attacker's sheet × multiplier + flat. Every monster's basic melee is Strength × 2
+                    "attribute": "STRENGTH",        // Attribute of the attacker's sheet
+                    "multiplier": 2                 // Multiplies the attribute
+                }
+            ]
+        }
+    ]
+}

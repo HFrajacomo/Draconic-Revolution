@@ -1,0 +1,44 @@
+/*
+States of the Slime AnimatorController. Each one plays a take of Slime.fbx directly ("clip"), without placeholders
+Clients pick them by name through the stances of Resources/Entities/Slime.json ("idle", "move", "air"),
+and the attack states through the "animation" of its Attack actions (sent by MOBANIM, played once, then back to the stance)
+*/
+{
+	"data": [
+		{
+			"name": "Idle",
+			"layer": "",
+			"isBlendTree": false,
+			"isDefaultState": true,
+			"clip": "Slime Idle"
+		},
+		{
+			"name": "Walk",
+			"layer": "",
+			"isBlendTree": false,
+			"isDefaultState": false,
+			"clip": "Slime Walk"           		
+		},
+		{
+			"name": "Take Damage",
+			"layer": "",
+			"isBlendTree": false,
+			"isDefaultState": false,
+			"clip": "Slime Damage"
+		},
+		{
+			"name": "Death",
+			"layer": "",
+			"isBlendTree": false,
+			"isDefaultState": false,
+			"clip": "Slime Death"
+		},
+		{
+			"name": "Fallen",
+			"layer": "",
+			"isBlendTree": false,
+			"isDefaultState": false,
+			"clip": "Slime Fallen"
+		}
+	]
+}

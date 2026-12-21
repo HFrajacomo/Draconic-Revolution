@@ -1,0 +1,21 @@
+/*
+AI Editor preset: Slime (class:ModelDescriptor). Inserted as a copy into entities and spawn tables
+*/
+{
+    "slot": "class:ModelDescriptor",                // What it can be inserted as (a kind of the AITypeRegistry, or a class)
+    "description": "Lime jelly slime, colours taken from the material in Slime.blend",  // Shown in the preset library
+    "value": {
+        "modelPath": "MonsterModels/Slime",         // Slime.fbx under Resources, exported from BlenderFiles/Monsters/Slime.blend (not exported yet)
+        "scale": 0.3,                               // The mesh is 2.34 units tall in Slime.blend, so 0.3 makes a slime about 0.7 blocks tall
+        "material": "MonsterModels/MonsterMask",    // The shared monster material: tints the mask's three channels with the colours below
+        "maskTexture": "MonsterModels/Textures/Slime",  // Slime.png mask: R = jelly body (full on the lit top, 93% on the rest), G = flared skirt, B = bubble specks
+        "skinColor": "#4EEE10",                     // Jelly body (mask red), the material's lime green lit from inside
+        "primaryColor": "#30D604",                  // Flared skirt at the base (mask green), a slightly deeper green
+        "secondaryColor": "#96FA5A",                // Bubbles inside the jelly (mask blue), a pale green
+        "eyeColor": "#FFFFFF",                      // Unused: the slime has no face
+        "hairColor": "#FFFFFF",                     // Unused: the slime has no hair
+        "animatorController": "",                   // Not animated yet: no animator controller for the slime
+        "stances": [],                              // Not animated yet, so no stances
+        "fadeSeconds": 0.2                          // Seconds to cross-fade between clips, once the slime is animated
+    }
+}

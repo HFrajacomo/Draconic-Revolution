@@ -5,12 +5,12 @@ Monster sets have no transitions nor parameters: clients crossfade to states by 
 The takes come from Goblin.fbx, exported from Assets/BlenderFiles/Monsters/Goblin.blend with every action, in Pose Position
 */
 {
-	"controllerName": "Goblin",                                    // Name of the AnimatorController, used by "animatorController" in entity models
+	"controllerName": "BASE_Goblin",                                    // Name of the AnimatorController, used by "animatorController" in entity models
 	"armatureName": "CharacterArmature",                            // Armature of the takes (the part before | in the FBX take names)
 	"fbxFile": "Assets/Resources/MonsterModels/Goblin.fbx",         // FBX the takes are copied from
-	"layersFile": "Animations/Goblin/layers",                       // Extra layers (none: monsters play one layer)
-	"statesFile": "Animations/Goblin/states",                       // States and the takes they play
-	"transitionFile": "Animations/Goblin/transitions",              // Transitions (none: states are played from code)
+	"layersFile": "Animations/BASE_Goblin/layers",                       // Extra layers (none: monsters play one layer)
+	"statesFile": "Animations/BASE_Goblin/states",                       // States and the takes they play
+	"transitionFile": "Animations/BASE_Goblin/transitions",              // Transitions (none: states are played from code)
 	"animations": [                                                 // Takes copied from the FBX, and whether they loop
 		{"name": "Goblin Idle", "loop": true},                      // Standing still, calm
 		{"name": "Goblin Walking", "loop": true},                   // Walking, calm

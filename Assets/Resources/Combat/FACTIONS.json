@@ -11,7 +11,8 @@ See Game Details/Combat.md
     "factions": [                                   // Every faction. Names are used by entity definitions and by the relations below
         "PLAYERS",                                  // Every player
         "GOBLINS",                                  // Goblins and their kin
-        "WILDLIFE"                                  // Animals. Neutral to everyone for now
+        "WILDLIFE",                                 // Animals. Neutral to everyone for now
+        "SLIMES"                                    // Slimes
     ],
 
     "relations": [                                  // How one faction sees another
@@ -20,6 +21,12 @@ See Game Details/Combat.md
             "to": "PLAYERS",                        // ...see players...
             "relation": "HOSTILE",                  // ...as enemies: they chase and attack them
             "mutual": true                          // Players see goblins the same way, so swords hit them
+        },
+        {
+            "from": "SLIMES",                       // Slimes...
+            "to": "PLAYERS",                        // ...see players...
+            "relation": "HOSTILE",                  // ...as enemies: they chase and attack them
+            "mutual": true                          // Players see slimes the same way, so swords hit them
         },
         {
             "from": "PLAYERS",                      // Players...

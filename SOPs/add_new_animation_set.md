@@ -354,7 +354,7 @@ Monsters (see [add_new_entity.md](add_new_entity.md#model-mob-only)) play their 
 - `layers.json`, `transitions.json`, `rigs.json` and `mappings.json` have an empty `data`. `armature.json` holds the armature name, and `anchors.json` the anchors (copy BASE_Character's for the shared rig).
 - Export the FBX with every action, in Pose Position.
 
-See `Resources/Animations/Goblin/`.
+See `Resources/Animations/BASE_Goblin/`.
 
 ### Auto-Build Controllers
 
