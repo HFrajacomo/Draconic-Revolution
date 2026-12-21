@@ -1,6 +1,7 @@
 {
 	"codename": "BASE_Silverwood_Leaves",
 	"name":  "Silverwood Leaves",
+	"tooltipType": "BLOCK",                        // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
 	"memoryType": 1,
 	"stacksize": 50,
 	"hasDurability": false

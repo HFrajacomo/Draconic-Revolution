@@ -158,6 +158,17 @@ public class ContainerInventoryManager : MonoBehaviour{
 
 	public bool IsOpen(){return this.isOpen;}
 
+	// Item in a slot of the open container, for the hover tooltip. Null when closed, out of range or empty
+	public Item GetItemAt(ushort slot){
+		ItemStack its;
+
+		if(!this.isOpen || this.container == null || slot >= this.container.GetLimit())
+			return null;
+
+		its = this.container.GetSlot(slot);
+		return its == null ? null : its.GetItem();
+	}
+
 	// Closes the container UI. The Server is told unless it was the one that closed it
 	public void Close(bool notifyServer){
 		if(!this.isOpen)

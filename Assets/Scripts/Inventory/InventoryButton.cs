@@ -24,8 +24,16 @@ public class InventoryButton : MonoBehaviour, IPointerEnterHandler, IPointerExit
     	}
     }
 
-    public void OnPointerEnter(PointerEventData eventData){this.isHovered = true;}
-    public void OnPointerExit(PointerEventData eventData){this.isHovered = false;}
+    // Hovering also shows the item's tooltip (ItemTooltip, through PlayerInventoryManager)
+    public void OnPointerEnter(PointerEventData eventData){
+        this.isHovered = true;
+        this.invController.SetHoveredSlot(this.inventoryCode, this.slot);
+    }
+
+    public void OnPointerExit(PointerEventData eventData){
+        this.isHovered = false;
+        this.invController.ClearHoveredSlot(this.inventoryCode, this.slot);
+    }
 
     public void OnCtrl(){
         if(!InventoryButton.ctrl){

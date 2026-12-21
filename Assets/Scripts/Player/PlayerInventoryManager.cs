@@ -28,6 +28,9 @@ public class PlayerInventoryManager : MonoBehaviour {
     // Container UI
     [HideInInspector]
     public ContainerInventoryManager containerManager;
+
+    // Tooltip of the hovered item slot, built in Init
+    private ItemTooltip itemTooltip;
     private bool containerMode = false;
     private GameObject actionHotbarObject;
     private GameObject equipmentObject;
@@ -67,6 +70,10 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private readonly Item NULL_ITEM = ItemLoader.GetItem(0);
 
 	void OnDisable(){
+		// The inventory closed: the cursor may have left without an exit event
+		if(this.itemTooltip != null)
+			this.itemTooltip.Hide();
+
 		if(this.draggedStack != null){
 			RemoveConnection(this.draggedStackOriginInventory, (byte)this.draggedStackOriginSlot);
 
@@ -106,6 +113,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		CreateEquipmentInventory(this.gameObject);
 		CreateContainerPanel(this.gameObject);
 		CreateDragSlot(this.gameObject);
+		this.itemTooltip = ItemTooltip.Create(this, this.liberationSans);
 
 		this.detailsImage.material = Instantiate(this.itemIconMaterial);
 		this.background.material = Instantiate(this.backgroundMaterial);
@@ -1289,6 +1297,31 @@ public class PlayerInventoryManager : MonoBehaviour {
 			return null;
 
 		return this.inventory[inventoryCode].GetSlot(slot);
+	}
+
+	// ------------------------- Item Tooltip --------------------------------
+
+	// An InventoryButton was entered: shows the tooltip of its item
+	public void SetHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.itemTooltip != null)
+			this.itemTooltip.SetHoveredSlot(inventoryCode, slot);
+	}
+
+	// An InventoryButton was left
+	public void ClearHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.itemTooltip != null)
+			this.itemTooltip.ClearHoveredSlot(inventoryCode, slot);
+	}
+
+	// Item shown by the tooltip of a slot: null for empty slots, action slots and closed containers
+	public Item GetTooltipItem(byte inventoryCode, ushort slot){
+		ItemStack its;
+
+		if(inventoryCode == Constants.CONTAINER_INVENTORY_CODE)
+			return this.containerManager == null ? null : this.containerManager.GetItemAt(slot);
+
+		its = GetItemStack(inventoryCode, slot);
+		return its == null ? null : its.GetItem();
 	}
 
 	public int GetInventoryLimit(byte inventoryCode){

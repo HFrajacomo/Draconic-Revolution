@@ -84,6 +84,8 @@ public abstract class BaseWeapon : Item {
 		copy.memoryStorageType = this.memoryStorageType;
 		copy.stacksize = this.stacksize;
 		copy.hasDurability = this.hasDurability;
+		copy.tooltipType = this.tooltipType;
+		copy.tooltipTypeValue = this.tooltipTypeValue;
 		copy.attachmentMaterials = this.attachmentMaterials;
 		copy.onHoldPlayerBehaviour = this.onHoldPlayerBehaviour != null ? new List<ItemBehaviour>(this.onHoldPlayerBehaviour) : null;
 		copy.onHoldClientBehaviour = this.onHoldClientBehaviour != null ? new List<ItemBehaviour>(this.onHoldClientBehaviour) : null;

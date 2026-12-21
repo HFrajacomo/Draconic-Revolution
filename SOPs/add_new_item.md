@@ -22,6 +22,26 @@ The `--->Type` section at the end of the item JSON defines which class the item 
 | Weapon | An item that can be equipped. Requires `weaponType`, which decides its BattleStyle |
 | SubWeapon | A weapon that can also be carried in the off-hand (Torch, Book, Lantern...). Unlike Weapons, SubWeapons can stack but can't be refined or enchanted, so they don't have `refineLevel` or `extraEffect` |
 
+### Tooltip Type
+
+Every item must have a `tooltipType`, written after `name`. It decides how the item is shown in the tooltip that appears when the mouse hovers it in an inventory, a hotbar, the equipment slots or a container. The game refuses to load an item without one, or with a value that isn't in the list below:
+
+```json
+    "name":  "Dirt",
+    "tooltipType": "BLOCK",                     // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+```
+
+| tooltipType | Use it for | Shown as |
+|:--:|:--:|:--:|
+| BLOCK | Placeable building blocks | "Block", in brown |
+| MATERIAL | Crafting materials, like the magic crystals | "Material", in light blue |
+| ORE | Ores | "Ore", in grey-blue |
+| WEAPON | Weapons and tools, and the Torch | "Weapon", in red-orange. Weapons and SubWeapons also list their `damage` and `impact` |
+| CARRY | Items carried in the hands | "Carry", in yellow |
+| CONTAINER | Placeable containers that store items, like the Chest | "Container", in teal |
+
+The tooltip only shows information: the type doesn't change how the item behaves. The item's `name` is always shown above its type.
+
 ### Memory Type and Stacking
 
 The `memoryType` field defines how the item is saved and sent over the network, so it must match the item type. The game refuses to load an item whose `memoryType` doesn't match:

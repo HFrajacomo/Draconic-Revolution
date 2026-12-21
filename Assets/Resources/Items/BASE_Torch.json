@@ -1,6 +1,7 @@
 {
     "codename": "BASE_Torch",
     "name":  "Torch",
+    "tooltipType": "WEAPON",                    // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
     "memoryType": 5,
     "stacksize": 50,
     "tags": ["Weapon", "Light"],
