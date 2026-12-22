@@ -93,7 +93,7 @@ public class AD_Projectile : AttackDelivery{
 
 	public override int Execute(AttackDefinition attack, AbstractAI attacker, in AttackAim aim){
 		EntityHandler_Server handler = attacker.GetHandler();
-		Vector3 eyes = attacker.GetEyePosition();
+		Vector3 eyes = attacker.GetAttackOrigin();
 		float yaw = aim.yaw;
 		float pitch = aim.pitch;
 		Vector3 direction, origin;

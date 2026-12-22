@@ -116,6 +116,17 @@ public class PlayerAI : AbstractAI
 	// Players are never despawned by the simulation: they leave when they disconnect
 	public override void Despawn(){}
 
+	/*
+	Attacks start at the player's camera, where its crosshair aims from, so it hits what the crosshair is on. The camera's height
+	depends on the race's scale (PlayerHitbox.GetEyeHeight). The definition's eyeOffset stays for perceptions (pickups, being seen)
+	*/
+	public override Vector3 GetAttackOrigin(){
+		CharacterSheet sheet = this.entityHandler.FindSheet(this.entityCode);
+		Race race = sheet != null ? sheet.GetRace() : Race.HUMAN;
+
+		return this.position + Vector3.up * PlayerHitbox.GetEyeHeight(PlayerHitbox.GetScale(race));
+	}
+
 	// Death ------------------------------------------------
 
 	public override void Die(){

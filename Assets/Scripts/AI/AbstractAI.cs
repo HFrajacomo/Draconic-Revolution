@@ -260,6 +260,8 @@ public abstract class AbstractAI
 	public Vector3 GetPosition(){return this.position;}
 	public Vector3 GetRotation(){return this.rotation;}
 	public Vector3 GetEyePosition(){return this.position + this.definition.eyeOffset;}
+	// Where its attacks start (deliveries). The eyes, unless the entity aims from elsewhere (players: their camera). Perceptions use the eyes
+	public virtual Vector3 GetAttackOrigin(){return GetEyePosition();}
 	// Middle of the hitbox. Positions are at the feet of walking entities and players
 	public Vector3 GetCenterPosition(){return new Vector3(this.position.x, this.position.y + this.definition.hitbox.y * 0.5f, this.position.z);}
 	public ChunkPos GetChunkPos(){return this.coords.GetChunkPos();}

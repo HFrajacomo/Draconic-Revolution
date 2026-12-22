@@ -12,6 +12,13 @@ public static class CombatSight{
 
 	// Moves points on the box of a voxel this far inside it, so the ray ends in that voxel
 	private static readonly float INSIDE_NUDGE = 0.01f;
+	// CanReachVoxel: points tested on a face, from its center toward its corners (in units of FACE_SAMPLE_OFFSET along the face's two axes)
+	private static readonly Vector2[] FACE_SAMPLES = new Vector2[]{
+		new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(-1f, -1f)
+	};
+	// Blocks from a face's center to its corner samples. Under 0.5, so the samples stay off the face's edges, where rays graze neighbors
+	private static readonly float FACE_SAMPLE_OFFSET = 0.35f;
+	private static readonly Vector3[] AXES = new Vector3[]{Vector3.right, Vector3.up, Vector3.forward};
 
 	public static bool IsClear(TerrainReader terrain, Vector3 from, Vector3 to){
 		return LineOfSight.IsClear(terrain, GetBlockers(), from, to);
@@ -31,15 +38,50 @@ public static class CombatSight{
 	}
 
 	/*
-	Whether an attack from 'from' can reach a voxel: no solid voxel between 'from' and the point of the voxel closest to it
-		The ray ends just inside the voxel, so the voxel itself never blocks
+	Whether an attack from 'from' can reach a voxel: some point of the faces of the voxel that face 'from' is within reach and
+	nothing solid lies between it and 'from'. The whole visible side of the voxel counts, not a single point of it, so a voxel at the
+	back of a hole is reached even when the ray to its nearest corner grazes the hole's side
+		Points tested on each facing face (at most 3): its center and FACE_SAMPLE_OFFSET toward each of its 4 corners
+		Each ray ends just inside the voxel, so the voxel itself never blocks. point: the nearest reachable one
 	*/
-	public static bool CanReachVoxel(TerrainReader terrain, Vector3 from, int x, int y, int z){
-		Vector3 point = ClosestPointOfVoxel(x, y, z, from);
+	public static bool CanReachVoxel(TerrainReader terrain, Vector3 from, int x, int y, int z, float reach, out Vector3 point){
 		Vector3 center = new Vector3(x, y, z);
+		Vector3 normal, axisU, axisV, faceCenter, sample;
+		float reachSqr = reach * reach;
+		float bestSqr = float.PositiveInfinity;
+		float sqr;
+		bool[] blocks = GetBlockers();
 
-		point = Vector3.MoveTowards(point, center, INSIDE_NUDGE);
-		return LineOfSight.IsClear(terrain, GetBlockers(), from, point);
+		point = center;
+
+		for(int axis=0; axis < 3; axis++){
+			// Only the face on the side of 'from' can be seen, and none when 'from' is between the two faces of this axis
+			if(from[axis] > center[axis] + 0.5f)
+				normal = AXES[axis];
+			else if(from[axis] < center[axis] - 0.5f)
+				normal = -AXES[axis];
+			else
+				continue;
+
+			axisU = AXES[(axis + 1) % 3];
+			axisV = AXES[(axis + 2) % 3];
+			faceCenter = center + normal * (0.5f - INSIDE_NUDGE);
+
+			for(int s=0; s < FACE_SAMPLES.Length; s++){
+				sample = faceCenter + (axisU * FACE_SAMPLES[s].x + axisV * FACE_SAMPLES[s].y) * FACE_SAMPLE_OFFSET;
+				sqr = (sample - from).sqrMagnitude;
+
+				if(sqr > reachSqr || sqr >= bestSqr)
+					continue;
+				if(!LineOfSight.IsClear(terrain, blocks, from, sample))
+					continue;
+
+				bestSqr = sqr;
+				point = sample;
+			}
+		}
+
+		return bestSqr < float.PositiveInfinity;
 	}
 
 	/*

@@ -91,7 +91,7 @@ Every delivery hits a target when **any part of its hitbox** is inside the deliv
 - **Choosing targets:** candidates are sorted by distance, and only the first `maxTargets` are kept (0 means no limit).
 - **Push:** the push direction is horizontal, from the attacker to the target.
 
-Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTACK`), from their eyes at their Server position. Monsters slash along their facing, pitched at the middle of their target (`AA_Attack`).
+Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTACK`), from their camera at their Server position: `PlayerAI.GetAttackOrigin`, 3.8 × the race's scale above the feet (1.71 for humans, 1.28 for dwarves and halflings, `PlayerHitbox.GetEyeHeight`), where their crosshair aims from. Every delivery starts at `GetAttackOrigin`, which is the eyes for everything else; perceptions keep using the eyes (`eyeOffset`). Monsters slash along their facing, pitched at the middle of their target (`AA_Attack`).
 
 When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#voxel-damage)).
 
@@ -111,7 +111,7 @@ When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#vox
 
 Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, the default). A swing at a goblin standing in front of a wall only hurts the goblin.
 - **Which voxel:**
-  - **Players:** the client sends the voxel under its crosshair in `PLAYERATTACK`. The Server only uses it if it's loaded, isn't air or liquid, lies within the delivery's reach (+0.1) of the eyes and nothing solid is in between (`CombatSight.CanReachVoxel`).
+  - **Players:** the client sends the voxel under its crosshair in `PLAYERATTACK`. The Server only uses it if it's loaded, isn't air or liquid, and either the ray from the camera along the aim reaches it first (`CombatSight.FindVoxel`), or some visible part of it is within the delivery's reach (+0.1): `CombatSight.CanReachVoxel` tests the centre and 4 inset points of every face that faces the camera, so a block at the back of a hole counts even when the ray to its nearest corner grazes the hole's side.
   - **Monster melee:** a voxel walk from the eyes along the aim, within reach, finds the first voxel (`CombatSight.FindVoxel`). Blocks use their `VoxelShape` boxes; objects count as their whole cell, because the Server has no object meshes.
   - **Projectiles:** the voxel they stopped on.
 - **Packets:** only `Damage` effects reach voxels (`BuildVoxel`). They become VOXEL packets, resolved after every entity packet of the tick, so the order stays deterministic.
@@ -282,7 +282,7 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 **Players.** `AN_AttackHitBehaviour` is an event on the Attack states of a third-person battle style (copies in `-FP` styles are ignored, so it's never sent twice). On the local player it sends `PLAYERATTACK`: attack code, combo hit, aim pitch and yaw, timestamp, and the voxel under the crosshair (if any). `Server.PlayerAttack` then:
 1. checks that the attack belongs to the player's current battle style (`BattleStyleData.HasAttack`);
 2. checks its cooldown, allowing 75% of it for network jitter;
-3. resolves the delivery from the player's Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
+3. resolves the delivery from the player's camera at its Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
 
 ## Health bars
 

@@ -105,10 +105,8 @@ public class Inventory : BaseInventory {
 			receivedAmount += t.amount;
 		}
 
-		if(this.slots[this.GetLastEmptySlot()] != null){
-			this.FindLastEmptySlot();
-			this.SetFull();
-		}
+		this.FindLastEmptySlot();
+		this.SetFull();
 
 		if(!this.itemInInventory.Contains(id)){
 			this.itemInInventory.Add(id);
@@ -118,27 +116,16 @@ public class Inventory : BaseInventory {
 	}
 
 	// Forcefully adds a Stack to a slot in inventory, overwriting whatever was there before
+	// The empty-slot records are refreshed every time, so filling the last empty slot marks the inventory full
 	public override void ForceAddStack(ItemStack its, ushort slot){
-		ItemStack previousIts;
-		short lastEmptySlot;
-
 		if(slot >= this.GetLimit())
 			return;
 
-
-		previousIts = this.DropStack((short)slot);
+		this.DropStack((short)slot);
 		this.slots[slot] = its;
 
 		this.FindLastEmptySlot();
-
-		lastEmptySlot = this.GetLastEmptySlot();
-
-		if(lastEmptySlot == -1)
-			return;
-
-		if(this.slots[lastEmptySlot] != null){
-			this.SetFull();
-		}
+		this.SetFull();
 	}
 
 	// Switch slots in an one or two inventories
@@ -239,9 +226,14 @@ public class Inventory : BaseInventory {
 		return returnStack;		
 	}
 
-	// Sets an ItemStack as null
+	// Sets an ItemStack as null. The slot is free again, so the inventory isn't full and the first empty slot may move back to it
 	public override void SetNull(ushort slot){
 		this.slots[slot] = null;
+
+		if(this.lastEmptySlot < 0 || slot < this.lastEmptySlot)
+			this.lastEmptySlot = (short)slot;
+
+		this.isFull = false;
 	}
 
 	// Injects input ItemStack into a given slot that contains the same ItemStack until it's fully transferred or reaches stacksize
@@ -272,89 +264,44 @@ public class Inventory : BaseInventory {
 		this.slots = new ItemStack[limit];
 	}
 
-	// Checks if an ItemStack can be fitted into the inventory
-	// Returns a Transaction List
-	// fitItems returns the amount of items taken into the transactions
+	/*
+	Where a stack would go in this inventory, without changing anything. Empty when none of it fits
+		First into the stacks of the same item that aren't full, then what's left into the first empty slot that accepts it
+		(local whitelist). A stack is never bigger than its stacksize, so one empty slot holds the rest. When nothing has room
+		for the rest, only what fits is listed
+		Reads the slots themselves, never the lastEmptySlot and isFull records, so it can't send a stack outside the inventory
+	*/
 	public override List<InventoryTransaction> CanFit(ItemStack its){
 		List<InventoryTransaction> transactions = new List<InventoryTransaction>();
+		byte remainder = its.GetAmount();
+		byte stacksize = its.GetStacksize();
+		byte room;
 
-		// If the item to be added is not in the Inventory's global whitelist
 		if(!this.IsInGlobalWhitelist(its))
 			return transactions;
 
-		// If there's no space and no available stack
-		if(this.IsFull() && !this.itemInInventory.Contains(its.GetID()))
-			return transactions;
+		for(ushort i=0; i < this.limit && remainder > 0; i++){
+			if(this.slots[i] == null || !this.slots[i].IsEqual(its) || this.slots[i].GetAmount() >= stacksize)
+				continue;
 
-		// If inventory is full but has space for an ItemID
-		else if(this.IsFull()){
-			byte remainder = its.GetAmount();
-			byte difference;
-			byte stacksize = its.GetStacksize();
+			room = (byte)(stacksize - this.slots[i].GetAmount());
 
-			for(ushort i=0; i < this.limit; i++){
-				if(this.slots[i] == its){
-					if(this.slots[i].IsFull())
-						continue;
+			if(room > remainder)
+				room = remainder;
 
-					difference = (byte)(stacksize - this.slots[i].GetAmount());
-					if(difference >= remainder){
-						transactions.Add(new InventoryTransaction(i, remainder));
-						return transactions;
-					}
-					else{
-						transactions.Add(new InventoryTransaction(i, difference));
-						remainder = (byte)(remainder - difference);
-					}
-				}
-			}
-
-			return transactions;
+			transactions.Add(new InventoryTransaction(i, room));
+			remainder = (byte)(remainder - room);
 		}
 
-		// If there's free space in inventory but there's a stack of that given item
-		else if(this.itemInInventory.Contains(its.GetID())){
-			byte remainder = its.GetAmount();
-			byte difference;
-			byte stacksize = its.GetStacksize();
-			InventoryTransaction trans;
+		for(ushort i=0; i < this.limit && remainder > 0; i++){
+			if(this.slots[i] != null || !this.IsInLocalWhitelist(its, i))
+				continue;
 
-			for(ushort i=0; i < this.limit; i++){
-				if(this.slots[i] == null)
-					continue;
-
-				if(this.slots[i].IsEqual(its)){
-					if(this.slots[i].IsFull())
-						continue;
-
-					difference = (byte)(stacksize - this.slots[i].GetAmount());
-					if(difference >= remainder){
-						trans = new InventoryTransaction(i, remainder);
-						transactions.Add(trans);
-						return transactions;
-					}
-					else{
-						trans = new InventoryTransaction(i, difference);
-						transactions.Add(trans);
-						remainder = (byte)(remainder - difference);
-					}
-				}
-			}
-
-			transactions.Add(new InventoryTransaction((ushort)this.GetLastEmptySlot(), remainder));
-			this.FindLastEmptySlot();
-			return transactions;
+			transactions.Add(new InventoryTransaction(i, remainder));
+			remainder = 0;
 		}
 
-		// If there's no ItemStack of given ItemID and there's free space
-		else{
-			if(!IsInLocalWhitelist(its, (ushort)this.GetLastEmptySlot()))
-				return transactions;
-
-			transactions.Add(new InventoryTransaction((ushort)this.GetLastEmptySlot(), its.GetAmount()));
-			this.FindLastEmptySlot();
-			return transactions;
-		}
+		return transactions;
 	}
 
 	// Checks if an item is part of the global whitelist for this inventory (like magic items for Bag of Holding)

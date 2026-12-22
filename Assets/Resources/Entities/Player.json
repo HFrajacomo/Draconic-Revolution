@@ -12,7 +12,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
     "entityType": "PLAYER",                         // EntityType it's stored and sent to clients as
     "hitbox": {"x": 0.8, "y": 1.8, "z": 0.8},       // Size of the hitbox in blocks
     "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
-    "eyeOffset": {"x": 0, "y": 1, "z": 0},          // Where perceptions look from, relative to the position (Constants.CHARACTER_MODEL_EYE_Y_OFFSET)
+    "eyeOffset": {"x": 0, "y": 1, "z": 0},          // Where perceptions look from (pickups, being seen), relative to the position. Attacks start at the camera instead (PlayerAI.GetAttackOrigin)
     "lifespanSeconds": 0,                           // 0: never despawns by age
     "faction": "PLAYERS",                           // Faction of Resources/Combat/FACTIONS.json: decides who can hit it and who it can hit
 

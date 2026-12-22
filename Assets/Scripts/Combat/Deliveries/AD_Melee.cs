@@ -4,8 +4,8 @@ using Unity.Mathematics;
 using UnityEngine;
 
 /*
-A slash in front of the attacker (type "Melee"), from its eyes along where it aims (yaw and pitch: a player's look direction,
-a monster's aim at its target)
+A slash in front of the attacker (type "Melee"), from its attack origin along where it aims (yaw and pitch: a player's look
+direction from its camera, a monster's aim at its target from its eyes. See AbstractAI.GetAttackOrigin). "Eyes" below means that origin
 	The slash is a thin slice of a sphere: within reach of the eyes, inside angle (degrees) around the aim, and at most height away
 	from the plane of the slash (the plane through the aim that is level with the attacker's sides). So looking up or down tilts it
 	A target is hit when any part of its hitbox is inside that slice. The slice cut out of the hitbox (box, slab and wedge are all
@@ -14,7 +14,8 @@ a monster's aim at its target)
 	requireSight: a voxel ray from the eyes must reach that point (or the target's middle), so swings don't hit through walls
 	The nearest maxTargets are hit (0: every one). Each hit pushes away from the attacker
 	Voxels: when it hits no entity, it damages a voxel within reach (attacks with voxelDamage FALLBACK). Players: the voxel of their
-	crosshair (AttackAim.voxel), checked here: loaded, not air or liquid, within reach (+VOXEL_REACH_SLACK) and not behind a wall.
+	crosshair (AttackAim.voxel), checked here: loaded, not air or liquid, and the ray along the aim reaches it first, or else some
+	visible point of its faces is within reach (+VOXEL_REACH_SLACK). So it's never behind a wall.
 	Monsters: the first voxel along their aim (CombatSight.FindVoxel)
 */
 [AIDoc("A slash in front of the attacker along where it aims: hits what enters a thin slice of a sphere around its eyes")]
@@ -95,7 +96,7 @@ public class AD_Melee : AttackDelivery{
 		float pitch = aim.pitch;
 		EntityHandler_Server handler = attacker.GetHandler();
 		EntityRegistry registry = handler.registry;
-		Vector3 origin = attacker.GetEyePosition();
+		Vector3 origin = attacker.GetAttackOrigin();
 		Vector3 forward = new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 		Quaternion rotation = GetAim(yaw, pitch);
 		Vector3 normal = rotation * Vector3.up;
@@ -248,7 +249,8 @@ public class AD_Melee : AttackDelivery{
 
 	/*
 	The voxel a swing that hit no entity damages. Players: the voxel of their crosshair, if the Server agrees it's within reach and
-	not behind a wall. Others: the first voxel along the aim, within reach
+	not behind a wall: the ray along the aim reaches it first, or else any visible point of its faces is within reach. Others: the
+	first voxel along the aim, within reach
 	*/
 	private bool FindVoxel(TerrainReader terrain, AbstractAI attacker, Vector3 origin, Vector3 forward, in AttackAim aim, out CastCoord voxel, out Vector3 point){
 		int x, y, z;
@@ -270,11 +272,15 @@ public class AD_Melee : AttackDelivery{
 			if(!terrain.TryGetBlock(x, y, z, out block) || block == 0 || VoxelLoader.CheckLiquid(block))
 				return false;
 
-			point = CombatSight.ClosestPointOfVoxel(x, y, z, origin);
+			// The crosshair's own ray, from the camera along the aim: it reaches that voxel first
+			if(CombatSight.FindVoxel(terrain, origin, forward, reach, out cell, out point) && cell.x == x && cell.y == y && cell.z == z){
+				voxel = aim.voxel;
+				return true;
+			}
 
-			if((point - origin).sqrMagnitude > reach * reach)
-				return false;
-			if(!CombatSight.CanReachVoxel(terrain, origin, x, y, z))
+			// The client and the Server see the player at slightly different places, and third-person cameras aim from behind it:
+			// any visible part of the voxel within reach will do
+			if(!CombatSight.CanReachVoxel(terrain, origin, x, y, z, reach, out point))
 				return false;
 
 			voxel = aim.voxel;
