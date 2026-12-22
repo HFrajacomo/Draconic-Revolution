@@ -413,7 +413,10 @@ public class EntityHandler
 
 		if(visual.SetHealth(health, maxHealth, poise, maxPoise)){
 			visual.ShowHurt();
-			AddBar(visual);
+
+			// A killing blow shows no bar (MobVisual.IsDying)
+			if(!visual.IsDying())
+				AddBar(visual);
 		}
 	}
 

@@ -149,7 +149,8 @@ public class MobVisual{
 		this.poise = poise;
 		this.maxPoise = maxPoise;
 
-		if(hurt){
+		// A blow that kills never shows the bar: the death (FLAG_DEAD) only arrives with its next flags, and there's nothing left to show
+		if(hurt && health > 0){
 			CombatConfig config = AttackLoader.GetConfig();
 
 			this.barShowUntil = now + config.enemyBarHurtSeconds;
@@ -176,6 +177,8 @@ public class MobVisual{
 	// The root is destroyed with the MOB
 	public bool IsRemoved(){return this.root == null;}
 	public bool IsDead(){return this.dead;}
+	// Dead, or its health already reached 0: the Server killed it, and its death flag (FLAG_DEAD) is on its way
+	public bool IsDying(){return this.dead || (this.hasHealth && this.health == 0);}
 
 	// Its health went down: shows the hurt face for a while
 	public void ShowHurt(){

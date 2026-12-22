@@ -300,7 +300,7 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 - Sizes and colors are constants at the top of `PlayerBarsHUD.cs`, to be replaced by painted art later.
 
 **Bars above monsters (`EnemyHealthBars`).**
-- **When:** while the monster targets you, or for `enemyBarHurtSeconds` after it was hurt, within `enemyBarDistance` blocks of the camera. Bars fade over `enemyBarFadeSeconds`.
+- **When:** while the monster targets you, or for `enemyBarHurtSeconds` after it was hurt, within `enemyBarDistance` blocks of the camera. Bars fade over `enemyBarFadeSeconds`. A monster whose health reached 0 never shows it: a monster killed in one blow shows no bar, and a visible bar fades out at the killing blow, before the death flag arrives (`MobVisual.IsDying`).
 - **What:** border, health (with the same damage trail as the HUD) and a thin poise bar, facing the camera at `model.healthBarHeight` (left out: hitbox height + 0.35). Past 12 blocks they grow with distance so they stay readable.
 - **Which monsters are looked at:** only those in the client `EntityHandler`'s bar list. A monster joins it when it's hurt or targets you, and leaves once its bar has faded out.
 - **Drawing:** every bar goes into one dynamic mesh drawn with a single `Graphics.RenderMesh`; nothing is drawn without bars. HDRP Unlit has no vertex colors, so each quad's UV picks its color and opacity from an 8×8 point-filtered palette texture made at load.

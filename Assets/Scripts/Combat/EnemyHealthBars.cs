@@ -8,7 +8,8 @@ using Object = UnityEngine.Object;
 /*
 Client only. Draws the health and poise bars above monsters, all of them in one mesh and a single draw call
 	A MOB shows its bar while it targets the local player (MOBTARGET) or for enemyBarHurtSeconds after it was hurt (MOBHEALTH),
-	within enemyBarDistance blocks of the camera. Bars fade in and out over enemyBarFadeSeconds (COMBAT.json). Dead MOBs never show it
+	within enemyBarDistance blocks of the camera. Bars fade in and out over enemyBarFadeSeconds (COMBAT.json). Dead MOBs never show it,
+	nor do MOBs whose health reached 0 (killed, with their death flag still on its way), so a MOB killed in one blow never shows a bar
 	Only the MOBs in EntityHandler's bar list are looked at: a MOB enters it when it's hurt or targets the player, and leaves it once its bar faded out
 
 	Each bar is a set of camera-facing quads: border, background, damage trail, health, poise background and poise. They're rebuilt every frame
@@ -127,13 +128,13 @@ public class EnemyHealthBars{
 
 			center = visual.root.transform.position + new Vector3(0f, visual.GetBarHeight(), 0f);
 			distanceSqr = (center - cameraPos).sqrMagnitude;
-			wanted = (visual.targetsLocalPlayer || now < visual.barShowUntil) && !visual.IsDead() && distanceSqr <= maxDistanceSqr && visual.root.activeInHierarchy;
+			wanted = (visual.targetsLocalPlayer || now < visual.barShowUntil) && !visual.IsDying() && distanceSqr <= maxDistanceSqr && visual.root.activeInHierarchy;
 
 			visual.barAlpha = Mathf.MoveTowards(visual.barAlpha, wanted ? 1f : 0f, fadeStep);
 			UpdateTrail(visual, config, now, deltaTime);
 
 			if(visual.barAlpha <= 0f){
-				if((!visual.targetsLocalPlayer && now >= visual.barShowUntil) || visual.IsDead())
+				if((!visual.targetsLocalPlayer && now >= visual.barShowUntil) || visual.IsDying())
 					entityHandler.RemoveBar(visual);
 				continue;
 			}
