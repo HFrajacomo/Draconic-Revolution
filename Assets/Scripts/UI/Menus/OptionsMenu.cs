@@ -12,6 +12,7 @@ public class OptionsMenu : Menu
 	public GameObject videoTab;
 	public GameObject audioTab;
 	public GameObject adminTab;
+	public GameObject languageTab;
 
 	// Tab Buttons
 	[Header("Div Buttons")]
@@ -19,6 +20,7 @@ public class OptionsMenu : Menu
 	public Button videoButton;
 	public Button audioButton;
 	public Button adminButton;
+	public Button languageButton;
 
 	// Backgrounds
 	[Header("Background")]
@@ -48,6 +50,10 @@ public class OptionsMenu : Menu
 	[Header("Admin Tab")]
 	public Toggle fullbright_toggle;
 	public Toggle debugMode_toggle;
+
+	[Header("Language Tab")]
+	[Tooltip("Lists every language of Resources/Localization/LANGUAGE_LIST, each in its own name. Made by Editor Tools/Localization/Build Language Tab")]
+	public Dropdown language_dropdown;
 
 	[Header("Other")]
 	// Materials
@@ -96,8 +102,15 @@ public class OptionsMenu : Menu
 		this.particles_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.grassShadows_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 
+		// The Language dropdown is the size of the Account ID field (both fill a 300x40 grid cell), so it takes the same look
+		if(this.language_dropdown != null)
+			this.language_dropdown.GetComponent<Image>().material = Instantiate(ifMat);
+
 		// Set validations
         this.accountID_field.onValidateInput += ValidateAccountID;
+
+		if(this.language_dropdown != null)
+			this.language_dropdown.onValueChanged.AddListener(SelectLanguage);
 	}
 
 	public override void Enable(){
@@ -128,6 +141,8 @@ public class OptionsMenu : Menu
 		this.grassShadows_toggle.isOn = Configurations.grassShadowsOn;
 		this.subtitles_toggle.isOn = Configurations.subtitlesOn;
 
+		FillLanguageDropdown();
+
 		INIT = true;
 
 
@@ -139,6 +154,9 @@ public class OptionsMenu : Menu
 		this.videoTab.SetActive(false);
 		this.audioTab.SetActive(false);
 		this.adminTab.SetActive(false);
+
+		if(this.languageTab != null)
+			this.languageTab.SetActive(false);
 
 		this.gameButton.Select();
 		go.SetActive(true);
@@ -173,6 +191,38 @@ public class OptionsMenu : Menu
 			Configurations.DEBUG_MODE = !Configurations.DEBUG_MODE;
 			this.debugMode_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.DEBUG_MODE);
 		}
+	}
+
+	// Every language, each written in its own language, with the current one selected
+	private void FillLanguageDropdown(){
+		List<string> names = new List<string>();
+		IReadOnlyList<Language> languages = Localization.GetLanguages();
+		int selected = 0;
+
+		if(this.language_dropdown == null)
+			return;
+
+		for(int i = 0; i < languages.Count; i++){
+			names.Add(languages[i].name);
+
+			if(languages[i].code == Configurations.language)
+				selected = i;
+		}
+
+		this.language_dropdown.ClearOptions();
+		this.language_dropdown.AddOptions(names);
+		this.language_dropdown.SetValueWithoutNotify(selected);
+		this.language_dropdown.RefreshShownValue();
+	}
+
+	// Picked in the dropdown: the menus change language at once, and Save & Exit writes it to config.cfg
+	public void SelectLanguage(int index){
+		IReadOnlyList<Language> languages = Localization.GetLanguages();
+
+		if(!INIT || index < 0 || index >= languages.Count)
+			return;
+
+		Configurations.SetLanguage(languages[index].code);
 	}
 
 	public void SaveAndLeaveMenu(){

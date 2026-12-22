@@ -20,7 +20,6 @@ public class PlayerInventoryManager : MonoBehaviour {
     public Material itemIconMaterial;
     public Material backgroundMaterial;
     public Material actionSlotMaterial;
-    public TMP_FontAsset liberationSans;
 
     private bool INIT = false;
     private bool bulkMoveAbove = true; // If inventory shift-move should be done upwards or downwards
@@ -113,7 +112,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		CreateEquipmentInventory(this.gameObject);
 		CreateContainerPanel(this.gameObject);
 		CreateDragSlot(this.gameObject);
-		this.itemTooltip = ItemTooltip.Create(this, this.liberationSans);
+		this.itemTooltip = ItemTooltip.Create(this);
 
 		this.detailsImage.material = Instantiate(this.itemIconMaterial);
 		this.background.material = Instantiate(this.backgroundMaterial);
@@ -2135,7 +2134,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 		TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
 
-		tmp.font = this.liberationSans;
+		tmp.font = GameFonts.Body();
 		tmp.fontSize = 24;
 		tmp.raycastTarget = false;
 		tmp.alignment = TextAlignmentOptions.BottomRight;

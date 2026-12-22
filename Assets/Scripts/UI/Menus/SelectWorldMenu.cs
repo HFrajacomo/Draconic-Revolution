@@ -21,7 +21,6 @@ public class SelectWorldMenu : Menu
     public Button carouselPrevButton;
     
     // Dropdown selection
-    private string dropDownSelection;
 
     // Carousel
     [Header("Carousel Controllers")]
@@ -36,6 +35,12 @@ public class SelectWorldMenu : Menu
     private Text cacheText;
     private Dropdown cacheDD;
 
+    // Order of the options of a world's "more" dropdown (MoreDD in the WorldItem prefab)
+    private const int DROPDOWN_RENAME = 0;
+    private const int DROPDOWN_RESET = 1;
+    private const int DROPDOWN_DEFRAGMENT = 2;
+    private const int DROPDOWN_DELETE = 3;
+
 
     public void OpenInitialMenu(){
         this.RequestMenuChange(MenuID.INITIAL_MENU);
@@ -49,21 +54,18 @@ public class SelectWorldMenu : Menu
         this.cacheDD = worldItem.GetComponentInChildren<Dropdown>();
         this.cacheText = worldItem.GetComponentInChildren<Text>();
 
-        this.dropDownSelection = this.cacheDD .options[this.cacheDD .value].text;
-
-        switch(this.dropDownSelection){
-            case null:
-                return;
-            case "Rename":
+        // The option is found by its position, never by its text, which changes with the language
+        switch(this.cacheDD.value){
+            case DROPDOWN_RENAME:
                 OpenRenameWorld(this.cacheText);
                 break;
-            case "Defragment":
-                OpenDefragmentWorld(this.cacheText);
-                break;
-            case "Reset":
+            case DROPDOWN_RESET:
                 OpenResetWorld(this.cacheText);
                 break;
-            case "Delete":
+            case DROPDOWN_DEFRAGMENT:
+                OpenDefragmentWorld(this.cacheText);
+                break;
+            case DROPDOWN_DELETE:
                 OpenDeleteWorld(this.cacheText);
                 break;
             default:
@@ -146,7 +148,7 @@ public class SelectWorldMenu : Menu
         foreach(string world in this.worldNames){
             worldName = GetDirectoryName(world);
 
-            this.carousel.AddWorld(this.worldItem, worldName, "Description...");
+            this.carousel.AddWorld(this.worldItem, worldName, Localization.Get("menu.select_world.description"));
         }
 
         SetPlayButtonFunctionality();

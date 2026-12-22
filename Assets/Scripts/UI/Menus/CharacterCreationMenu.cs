@@ -407,7 +407,8 @@ public class CharacterCreationMenu : Menu{
             this.cachedRect = this.cachedObject.transform as RectTransform;
             this.cachedRect.anchoredPosition3D = Vector3.zero;
 
-            this.cachedObject.GetComponentInChildren<Text>().text = mi.name;
+            // The button's GameObject keeps the model's name (its ID); its label shows the name in the player's language
+            SetItemLabel(this.cachedObject.GetComponentInChildren<Text>(), mi);
             referenceDict.Add(mi.GetHandlerName(), counter);
             referenceList.Add(this.cachedObject);
 
@@ -650,7 +651,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedClothes = this.cachedText.text;
+            this.selectedClothes = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedClothesObj = go;
             this.selectedModel = go;
@@ -662,7 +663,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedLeg = this.cachedText.text;
+            this.selectedLeg = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedLegObj = go;
             this.selectedModel = go;
@@ -674,7 +675,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedBoot = this.cachedText.text;
+            this.selectedBoot = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedBootObj = go;
             this.selectedModel = go;
@@ -686,7 +687,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedHat = this.cachedText.text;
+            this.selectedHat = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedHatObj = go;
             this.selectedModel = go;
@@ -698,7 +699,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedHair = this.cachedText.text;
+            this.selectedHair = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedHairObj = go;
             this.selectedModel = go;
@@ -710,7 +711,7 @@ public class CharacterCreationMenu : Menu{
             }
 
             this.cachedText = go.GetComponentInChildren<Text>();
-            this.selectedFace = this.cachedText.text;
+            this.selectedFace = go.name;
             this.cachedText.color = this.selectedColor;
             this.selectedFaceObj = go;
             this.selectedModel = go;
@@ -732,7 +733,7 @@ public class CharacterCreationMenu : Menu{
 
         this.cachedText.color = this.selectedColor;
 
-        SetGender(this.cachedText.text);
+        SetGender(ButtonId(bt));
         DestroyAllItems();
         
         PopulateItemList(this.clothesButton);
@@ -764,7 +765,7 @@ public class CharacterCreationMenu : Menu{
 
         this.cachedText.color = this.selectedColor;
 
-        SetRace(this.cachedText.text);
+        SetRace(ButtonId(bt));
         // Every race uses the human parts and plain skin until its own parts exist
         this.characterBuilder.ChangeRace(this.race, this.selectedGenderIsMale);
         
@@ -1001,14 +1002,22 @@ public class CharacterCreationMenu : Menu{
         return name + "/F";
     }
 
+    // The item button of a model: it's named after the model, while its label is translated
     private GameObject IdentifyItemGO(string name){
-        foreach(Text text in this.scrollViewContent.GetComponentsInChildren<Text>()){
-            if(text.text == name){
-                return text.transform.parent.gameObject;
-            }
-        }
+        return FetchItemByName(name);
+    }
 
-        return null;
+    // The label follows the language, falling back to the model's English name when it has no translation
+    private void SetItemLabel(Text label, ModelInfo mi){
+        LocalizedText localized;
+
+        label.text = mi.GetDisplayName();
+        localized = label.GetComponent<LocalizedText>();
+
+        if(localized == null)
+            localized = label.gameObject.AddComponent<LocalizedText>();
+
+        localized.SetKey(mi.GetLocalizationKey(), mi.name);
     }
 
     private char IdentifyGender(){
@@ -1058,6 +1067,19 @@ public class CharacterCreationMenu : Menu{
         if(b == this.preset2)
             return 2;
         return 3;
+    }
+
+    /*
+    The race or gender a button stands for, from its GameObject name ("HumanButton" -> "Human", "MaleButton" -> "Male").
+    Never from its label, which changes with the language
+    */
+    private string ButtonId(Button bt){
+        string name = bt.gameObject.name.Trim();
+
+        if(name.EndsWith("Button"))
+            return name.Substring(0, name.Length - "Button".Length);
+
+        return name;
     }
 
     private void SetGender(string text){

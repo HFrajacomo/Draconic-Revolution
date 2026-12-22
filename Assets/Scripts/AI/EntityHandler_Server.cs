@@ -26,6 +26,8 @@ public class EntityHandler_Server
 	public CombatSystem combat;
 	// Projectiles in flight (AD_Projectile). Stepped after the entities, before combat resolves
 	public ProjectileSystem projectiles;
+	// Debug: admins with SeeHitboxes both, sent the Server's hitboxes at the end of each tick
+	public HitboxViewers hitboxes;
 	// Ticks simulated since the Server started. Ages and timers count in it
 	public long currentTick = 0;
 
@@ -59,6 +61,7 @@ public class EntityHandler_Server
 		this.paths = new PathScheduler(this.terrain);
 		this.combat = new CombatSystem(this);
 		this.projectiles = new ProjectileSystem(this);
+		this.hitboxes = new HitboxViewers(this);
 	}
 
 	public ChunkLoader_Server GetChunkLoader(){return this.cl;}
@@ -100,6 +103,7 @@ public class EntityHandler_Server
 		this.projectiles.Step();
 		this.combat.Resolve();
 		this.registry.Sweep();
+		this.hitboxes.Tick(this.currentTick);
 
 		if(this.spawner == null && this.cl != null && this.cl.INITIALIZEDWORLD)
 			this.spawner = new SpawnScheduler(this.cl, this);

@@ -45,6 +45,19 @@ public struct ModelInfo{
 		secondary = this.hasFixedSecondary ? this.fixedSecondary : skin;
 	}
 
+	/*
+	The name shown in character creation, in the player's language. The name in the *_db file is the English text and the model's
+	ID (saved as such, so it never changes); its translation is "model.<type>.<name>.name" in Resources/Localization/<code>/models.json,
+	like model.clothes.no_top.name for "<No Top>"
+	*/
+	public string GetDisplayName(){
+		return Localization.GetOr(GetLocalizationKey(), this.name);
+	}
+
+	public string GetLocalizationKey(){
+		return "model." + this.type.ToString().ToLowerInvariant() + "." + Localization.KeyName(this.name) + ".name";
+	}
+
 	public string GetHandlerName(){
 		return this.name + "/" + this.sex;
 	}

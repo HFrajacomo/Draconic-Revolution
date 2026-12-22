@@ -267,4 +267,4 @@ A new trigger, action, filter, body, terrain vision, selector or brain is a `[Se
 
 ## Step 4: Test
 
-Open the Loader scene and check that nothing is logged by `EntityLoader`, `EntityDefinition`, `PolymorphicJson` or `AITypeRegistry`. For a MOB, open a world in Debug Mode and run `Spawn <name>` in the Admin Console, then `Entities` to see it counted. Server-side changes need a new Server build (and `fix_server.bat`); definitions are also loaded by clients, so changing them needs a Client build too.
+Open the Loader scene and check that nothing is logged by `EntityLoader`, `EntityDefinition`, `PolymorphicJson` or `AITypeRegistry`. For a MOB, open a world in Debug Mode and run `Spawn <name>` in the Admin Console, then `Entities` to see it counted. Server-side changes need a new Server build; definitions are also loaded by clients, so changing them needs a Client build too.

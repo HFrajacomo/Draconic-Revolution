@@ -127,7 +127,7 @@ public class AdminConsole : MonoBehaviour {
 	public static bool IsOpen(){return AdminConsole.isOpen;}
 
 	void Awake(){
-		this.font = TMP_Settings.defaultFontAsset;
+		this.font = GameFonts.Body();
 
 		if(this.font == null)
 			this.font = Resources.Load<TMP_FontAsset>(DEFAULT_FONT_PATH);

@@ -10,7 +10,6 @@ public class ResetWorldMenu : Menu
 	public Text confirmText;
 
 	private static string WORLD_NAME;
-	private static readonly string MESSAGE = "Are you sure you want to reset world ";
 	private static readonly string RICHTEXT_COLOR = "#ff0000ff";
 	private List<string> filenames;
 
@@ -19,7 +18,7 @@ public class ResetWorldMenu : Menu
 
 	public override void Enable(){
 		this.mainObject.SetActive(true);
-		confirmText.text = MESSAGE + ApplyColor(WORLD_NAME);
+		confirmText.text = Localization.Format("menu.reset_world.confirm", ApplyColor(WORLD_NAME));
 	}
 
 	private string ApplyColor(string text){return "<color=" + RICHTEXT_COLOR + ">" + text + "</color>";}

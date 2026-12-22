@@ -73,3 +73,9 @@ At least one of the two fields must be set. Two SubWeapons can never be equipped
 ## Registering the Item
 
 Open the *Assets\Resources\Textures\Items\ITEM_LIST.txt* file and append your item's name to the end of the file. This tells Draconic Revolution that this item is registered and ready to be processed in the game. Items that are not registered in this file are considered "work in progress" and will not be imported.
+
+## Translating the Name (Optional)
+
+The item's `"name"` is its English name, and it is shown in every language that has no translation for it. To translate it, add a line `"item.<codename>.name": "<translated name>"` to `Assets/Resources/Localization/<code>/items.json` of each other language (pt-BR, es...), in the section of its tooltip type. A description can be translated the same way with `item.<codename>.description`. Don't add the item to an English table: English comes from the JSON.
+
+`python DevScripts/Localization/localization_check.py` lists every item that a language hasn't translated yet, with its English name. See `SOPs/add_new_language.md`.

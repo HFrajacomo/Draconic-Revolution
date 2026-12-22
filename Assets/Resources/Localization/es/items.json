@@ -1,0 +1,102 @@
+/*
+	Español (es). Item names, shown in the inventory, its tooltips and an opened chest's title. Keys are item.<codename>.name
+	The English names are not in a table: they are the "name" of each item's JSON in Resources/Items, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Blocks
+	"item.BASE_Basalt.name": "Basalto",
+	"item.BASE_Bone_Block.name": "Bloque de Hueso",
+	"item.BASE_Clay_Block.name": "Bloque de Arcilla",
+	"item.BASE_Dirt.name": "Tierra",
+	"item.BASE_Grass_Block.name": "Bloque de Hierba",
+	"item.BASE_Ice.name": "Hielo",
+	"item.BASE_Leaves.name": "Hojas",
+	"item.BASE_Pine_Leaves.name": "Hojas de Pino",
+	"item.BASE_Pine_Log.name": "Tronco de Pino",
+	"item.BASE_Pine_Planks.name": "Tablones de Pino",
+	"item.BASE_Sand.name": "Arena",
+	"item.BASE_Sandstone.name": "Arenisca",
+	"item.BASE_Sandstone_Bricks.name": "Ladrillos de Arenisca",
+	"item.BASE_Snow.name": "Nieve",
+	"item.BASE_Stone.name": "Piedra",
+	"item.BASE_Stone_Bricks.name": "Ladrillos de Piedra",
+	"item.BASE_Water.name": "Agua",
+	"item.BASE_Wood_Log.name": "Tronco de Madera",
+	"item.BASE_Wood_Planks.name": "Tablones de Madera",
+	"item.BASE_Acaster.name": "Acaster",
+	"item.BASE_Basalt_Bricks.name": "Ladrillos de Basalto",
+	"item.BASE_Black_Marble.name": "Mármol Negro",
+	"item.BASE_Black_Marble_Bricks.name": "Ladrillos de Mármol Negro",
+	"item.BASE_Bricks.name": "Ladrillos",
+	"item.BASE_Cobblestone.name": "Adoquín",
+	"item.BASE_Gabbro.name": "Gabro",
+	"item.BASE_Gabbro_Bricks.name": "Ladrillos de Gabro",
+	"item.BASE_Gravel.name": "Grava",
+	"item.BASE_Gravel_Fine.name": "Grava Fina",
+	"item.BASE_Hell_Marble.name": "Mármol Infernal",
+	"item.BASE_Hell_Marble_Bricks.name": "Ladrillos de Mármol Infernal",
+	"item.BASE_Lava.name": "Lava",
+	"item.BASE_Limestone.name": "Caliza",
+	"item.BASE_Limestone_Bricks.name": "Ladrillos de Caliza",
+	"item.BASE_Metal_Tile.name": "Baldosa de Metal",
+	"item.BASE_Metal_Wall.name": "Pared de Metal",
+	"item.BASE_Moonstone.name": "Piedra Lunar",
+	"item.BASE_Obsidian.name": "Obsidiana",
+	"item.BASE_Quartz_Plain.name": "Cuarzo Liso",
+	"item.BASE_Sandstone_Bricks_Tiled.name": "Baldosas de Arenisca",
+	"item.BASE_Silverwood_Leaves.name": "Hojas de Árbol de Plata",
+	"item.BASE_Silverwood_Log.name": "Tronco de Árbol de Plata",
+	"item.BASE_Silverwood_Planks.name": "Tablones de Árbol de Plata",
+	"item.BASE_Sunstone.name": "Piedra Solar",
+	"item.BASE_White_Marble.name": "Mármol Blanco",
+	"item.BASE_White_Marble_Bricks.name": "Ladrillos de Mármol Blanco",
+	"item.BASE_Cold_Grass_Block.name": "Hierba Fría",
+	"item.BASE_Dry_Grass_Block.name": "Hierba Seca",
+	"item.BASE_Beach_Log.name": "Tronco de playa",
+	"item.BASE_Beach_Leaves.name": "Hojas de playa",
+	"item.BASE_Beach_Planks.name": "Tablones de playa",
+	"item.BASE_Desert_Log.name": "Tronco del Desierto",
+	"item.BASE_Desert_Leaves.name": "Hojas del Desierto",
+	"item.BASE_Desert_Planks.name": "Tablones del Desierto",
+	"item.BASE_Cactus.name": "Cactus",
+
+	// Ores
+	"item.BASE_Iron_Ore_Block.name": "Mineral de Hierro",
+	"item.BASE_Aluminium_Ore.name": "Mineral de Aluminio",
+	"item.BASE_Ardite_Ore.name": "Mineral de Ardite",
+	"item.BASE_Coal_Ore.name": "Mineral de Carbón",
+	"item.BASE_Cobalt_Ore.name": "Mineral de Cobalto",
+	"item.BASE_Copper_Ore.name": "Mineral de Cobre",
+	"item.BASE_Emerald_Ore.name": "Mineral de Esmeralda",
+	"item.BASE_Emerium_Ore.name": "Mineral de Emerium",
+	"item.BASE_Gold_Ore.name": "Mineral de Oro",
+	"item.BASE_Grandium_Ore.name": "Mineral de Grandium",
+	"item.BASE_Magnetite_Ore.name": "Mineral de Magnetita",
+	"item.BASE_Quartz_Ore.name": "Mineral de Cuarzo",
+	"item.BASE_Ruby_Ore.name": "Mineral de Rubí",
+	"item.BASE_Steonyx_Ore.name": "Mineral de Steonyx",
+	"item.BASE_Tin_Ore.name": "Mineral de Estaño",
+	"item.BASE_Uranium_Ore.name": "Mineral de Uranio",
+	"item.BASE_Vinteum_Ore.name": "Mineral de Vinteum",
+
+	// Materials
+	"item.BASE_AquaCrystal.name": "Cristal de Aqua",
+	"item.BASE_CastusCrystal.name": "Cristal de Castus",
+	"item.BASE_IgnisCrystal.name": "Cristal de Ignis",
+	"item.BASE_MagiaCrystal.name": "Cristal de Magia",
+	"item.BASE_RuinaCrystal.name": "Cristal de Ruina",
+	"item.BASE_SolumCrystal.name": "Cristal de Solum",
+	"item.BASE_VentusCrystal.name": "Cristal Ventus",
+
+	// Weapons and tools
+	"item.BASE_Torch.name": "Antorcha",
+	"item.BASE_Bastard_Sword.name": "Espada Bastarda (Prueba)",
+	"item.BASE_Pickaxe.name": "Pico (Prueba)",
+
+	// Containers
+	"item.BASE_Chest.name": "Cofre"
+}

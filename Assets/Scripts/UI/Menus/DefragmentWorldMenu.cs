@@ -65,9 +65,12 @@ public class DefragmentWorldMenu : Menu
 			this.cachedString = this.regionFilepath[0];
 			this.regionFilepath.RemoveAt(0);
 
-			currentRegionText.text = "Defragmenting: " + this.cachedString;
-			progressText.text = ((this.amountOfRegions - (this.regionFilepath.Count+1))/this.amountOfRegions).ToString("0.00") + "%";
-			progressBar.value = ((this.amountOfRegions - (this.regionFilepath.Count+1))/this.amountOfRegions);
+			// Fraction of regions already done. The cast to float matters: int/int was always 0
+			float progress = (float)(this.amountOfRegions - (this.regionFilepath.Count+1))/this.amountOfRegions;
+
+			currentRegionText.text = Localization.Format("menu.defragment_world.current_region", this.cachedString);
+			progressText.text = Localization.Format("menu.defragment_world.progress", progress*100f);
+			progressBar.value = progress;
 
 			this.defrag = new RegionDefragmenter(this.cachedString, WORLD_NAME, EnvironmentVariablesCentral.saveDir + WORLD_NAME + "/");
 			this.defrag.Defragment();
@@ -75,8 +78,8 @@ public class DefragmentWorldMenu : Menu
 			ConvertTotalSize(this.defrag.GetPreviousSize());
 			ConvertNewSize(this.defrag.GetDefragSize());
 
-			this.defragedWorldSize.text = "New World Size: " + this.newWorldSize.ToString("0.00") + " " + this.newWorldSizeLevel;
-			this.totalWorldSize.text = "World Size: " + this.totalSize.ToString("0.00") + " " + this.totalSizeLevel;
+			this.defragedWorldSize.text = Localization.Format("menu.defragment_world.new_world_size", this.newWorldSize, this.newWorldSizeLevel);
+			this.totalWorldSize.text = Localization.Format("menu.defragment_world.world_size", this.totalSize, this.totalSizeLevel);
 		}
 	}
 
@@ -99,7 +102,7 @@ public class DefragmentWorldMenu : Menu
 
 	private void FinishedDefragment(){
 		this.currentRegionText.text = "";
-		this.progressText.text = "100%";
+		this.progressText.text = Localization.Format("menu.defragment_world.progress", 100f);
 		this.progressBar.value = 1f;
 		this.isDefraging = false;
 		this.backButton.interactable = true;

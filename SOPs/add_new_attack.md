@@ -131,4 +131,4 @@ In the third-person battle style (`Resources/BattleStyles/<Style>.json`, not the
 - `SeeHitArea true` (Admin Console) draws the volume of each attack as it lands: red when it hit, yellow when it missed. Projectiles show their predicted path.
 - An attack that misses every entity chips the voxel it reaches (cracks appear), unless it's `NEVER` or, for monsters, the world rule `mobVoxelDamage` is off.
 
-Both a **Client build** and a **Server build** (then run `fix_server.bat`) are needed after adding attacks.
+Both a **Client build** and a **Server build** are needed after adding attacks.

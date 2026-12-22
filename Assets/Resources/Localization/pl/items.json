@@ -1,0 +1,102 @@
+/*
+	Polski (pl). Item names, shown in the inventory, its tooltips and an opened chest's title. Keys are item.<codename>.name
+	The English names are not in a table: they are the "name" of each item's JSON in Resources/Items, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Blocks
+	"item.BASE_Basalt.name": "Bazalt",
+	"item.BASE_Bone_Block.name": "Blok kości",
+	"item.BASE_Clay_Block.name": "Blok gliny",
+	"item.BASE_Dirt.name": "Ziemia",
+	"item.BASE_Grass_Block.name": "Trawa",
+	"item.BASE_Ice.name": "Lód",
+	"item.BASE_Leaves.name": "Liście",
+	"item.BASE_Pine_Leaves.name": "Igły sosnowe",
+	"item.BASE_Pine_Log.name": "Kłoda sosnowa",
+	"item.BASE_Pine_Planks.name": "Deski sosnowe",
+	"item.BASE_Sand.name": "Piasek",
+	"item.BASE_Sandstone.name": "Piaskowiec",
+	"item.BASE_Sandstone_Bricks.name": "Cegły z piaskowca",
+	"item.BASE_Snow.name": "Śnieg",
+	"item.BASE_Stone.name": "Kamień",
+	"item.BASE_Stone_Bricks.name": "Kamienne cegły",
+	"item.BASE_Water.name": "Blok wody",
+	"item.BASE_Wood_Log.name": "Kłoda drewna",
+	"item.BASE_Wood_Planks.name": "Deski",
+	"item.BASE_Acaster.name": "Acaster",
+	"item.BASE_Basalt_Bricks.name": "Cegły bazaltowe",
+	"item.BASE_Black_Marble.name": "Czarny marmur",
+	"item.BASE_Black_Marble_Bricks.name": "Cegły z czarnego marmuru",
+	"item.BASE_Bricks.name": "Cegły",
+	"item.BASE_Cobblestone.name": "Bruk",
+	"item.BASE_Gabbro.name": "Gabro",
+	"item.BASE_Gabbro_Bricks.name": "Cegły z gabro",
+	"item.BASE_Gravel.name": "Żwir",
+	"item.BASE_Gravel_Fine.name": "Drobny żwir",
+	"item.BASE_Hell_Marble.name": "Piekielny marmur",
+	"item.BASE_Hell_Marble_Bricks.name": "Cegły z piekielnego marmuru",
+	"item.BASE_Lava.name": "Lawa",
+	"item.BASE_Limestone.name": "Wapień",
+	"item.BASE_Limestone_Bricks.name": "Cegły wapienne",
+	"item.BASE_Metal_Tile.name": "Płytka metalowa",
+	"item.BASE_Metal_Wall.name": "Ściana metalowa",
+	"item.BASE_Moonstone.name": "Kamień księżycowy",
+	"item.BASE_Obsidian.name": "Obsydian",
+	"item.BASE_Quartz_Plain.name": "Gładki kwarc",
+	"item.BASE_Sandstone_Bricks_Tiled.name": "Płytki z piaskowca",
+	"item.BASE_Silverwood_Leaves.name": "Liście srebrnego drewna",
+	"item.BASE_Silverwood_Log.name": "Kłoda srebrnego drewna",
+	"item.BASE_Silverwood_Planks.name": "Deski ze srebrnego drewna",
+	"item.BASE_Sunstone.name": "Kamień słoneczny",
+	"item.BASE_White_Marble.name": "Biały marmur",
+	"item.BASE_White_Marble_Bricks.name": "Cegły z białego marmuru",
+	"item.BASE_Cold_Grass_Block.name": "Zimna trawa",
+	"item.BASE_Dry_Grass_Block.name": "Sucha trawa",
+	"item.BASE_Beach_Log.name": "Kłoda plażowa",
+	"item.BASE_Beach_Leaves.name": "Liście plażowe",
+	"item.BASE_Beach_Planks.name": "Deski plażowe",
+	"item.BASE_Desert_Log.name": "Kłoda pustynna",
+	"item.BASE_Desert_Leaves.name": "Liście pustynne",
+	"item.BASE_Desert_Planks.name": "Deski pustynne",
+	"item.BASE_Cactus.name": "Kaktus",
+
+	// Ores
+	"item.BASE_Iron_Ore_Block.name": "Ruda żelaza",
+	"item.BASE_Aluminium_Ore.name": "Ruda aluminium",
+	"item.BASE_Ardite_Ore.name": "Ruda Ardite",
+	"item.BASE_Coal_Ore.name": "Ruda węgla",
+	"item.BASE_Cobalt_Ore.name": "Ruda kobaltu",
+	"item.BASE_Copper_Ore.name": "Ruda miedzi",
+	"item.BASE_Emerald_Ore.name": "Ruda szmaragdu",
+	"item.BASE_Emerium_Ore.name": "Ruda Emerium",
+	"item.BASE_Gold_Ore.name": "Ruda złota",
+	"item.BASE_Grandium_Ore.name": "Ruda Grandium",
+	"item.BASE_Magnetite_Ore.name": "Ruda magnetytu",
+	"item.BASE_Quartz_Ore.name": "Ruda kwarcu",
+	"item.BASE_Ruby_Ore.name": "Ruda rubinu",
+	"item.BASE_Steonyx_Ore.name": "Ruda Steonyx",
+	"item.BASE_Tin_Ore.name": "Ruda cyny",
+	"item.BASE_Uranium_Ore.name": "Ruda uranu",
+	"item.BASE_Vinteum_Ore.name": "Ruda Vinteum",
+
+	// Materials
+	"item.BASE_AquaCrystal.name": "Kryształ Aqua",
+	"item.BASE_CastusCrystal.name": "Kryształ Castus",
+	"item.BASE_IgnisCrystal.name": "Kryształ Ignis",
+	"item.BASE_MagiaCrystal.name": "Kryształ Magia",
+	"item.BASE_RuinaCrystal.name": "Kryształ Ruina",
+	"item.BASE_SolumCrystal.name": "Kryształ Solum",
+	"item.BASE_VentusCrystal.name": "Kryształ Ventus",
+
+	// Weapons and tools
+	"item.BASE_Torch.name": "Pochodnia",
+	"item.BASE_Bastard_Sword.name": "Miecz półtoraręczny (test)",
+	"item.BASE_Pickaxe.name": "Kilof (test)",
+
+	// Containers
+	"item.BASE_Chest.name": "Skrzynia"
+}

@@ -123,7 +123,20 @@ public class Item {
 
 	// Returns a string array with name and description to use in Details UI
 	public virtual string[] GetDetails(){
-		return new string[2]{this.name, this.description};
+		return new string[2]{GetDisplayName(), GetDisplayDescription()};
+	}
+
+	/*
+	The name and description shown to the player, in their language. Translations are keyed by codename in
+	Resources/Localization/<code>/items.json ("item.BASE_Stone.name"). The JSON's name and description are the English
+	text, and are shown whenever a language has no translation
+	*/
+	public string GetDisplayName(){
+		return Localization.GetOr("item." + this.codename + ".name", this.name);
+	}
+
+	public string GetDisplayDescription(){
+		return Localization.GetOr("item." + this.codename + ".description", this.description);
 	}
 
 	// Generate the force vector for new Item Entities

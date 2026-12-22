@@ -27,6 +27,8 @@ public static class Configurations
     public static bool particlesOn;
     // "Grass Shadows" Video option: whether Foliage (grass blades) casts shadows from the sun and moon. Read every frame by FoliageRenderer.Render
     public static bool grassShadowsOn;
+    // "Language" option: code of the language the game is shown in (a folder of Resources/Localization, see Localization)
+    public static string language = Localization.DEFAULT_LANGUAGE;
 
     // Config File
     private static bool firstRun = true;
@@ -54,12 +56,23 @@ public static class Configurations
         Configurations.AddToDictEntry("foliage_render_distance", DATATYPE.INT, (Object)50);
         Configurations.AddToDictEntry("particles", DATATYPE.BOOL, (Object)true);
         Configurations.AddToDictEntry("grass_shadows", DATATYPE.BOOL, (Object)true);
+        Configurations.AddToDictEntry("language", DATATYPE.STRING, (Object)Localization.DEFAULT_LANGUAGE);
         Configurations.firstRun = false;
     }
 
 
     public static void SetFoliageRenderDistance(int percentage){
         Configurations.foliageRenderDistance = Mathf.Clamp(percentage, 0, 100);
+    }
+
+    // Shows the game in a language. A code that isn't in LANGUAGE_LIST (a deleted language, a typo in config.cfg) becomes English.
+    // Without the Loader (a scene opened directly in the Editor) no language is loaded, so the code is kept as it is
+    public static void SetLanguage(string code){
+        if(string.IsNullOrEmpty(code) || (Localization.IsLoaded() && !Localization.HasLanguage(code)))
+            code = Localization.DEFAULT_LANGUAGE;
+
+        Configurations.language = code;
+        Localization.SetLanguage(code);
     }
 
     public static int GetFullbright(){
@@ -102,6 +115,7 @@ public static class Configurations
         CreateIntField("foliage_render_distance", foliageRenderDistance);
         CreateBoolField("particles", particlesOn);
         CreateBoolField("grass_shadows", grassShadowsOn);
+        CreateStringField("language", language);
 
         Configurations.file.Close();
     }
@@ -223,6 +237,9 @@ public static class Configurations
             case "grass_shadows":
                 Configurations.grassShadowsOn = (bool)defaults[entry];
                 break;
+            case "language":
+                Configurations.SetLanguage((string)defaults[entry]);
+                break;
             default:
                 break;
         }
@@ -275,6 +292,9 @@ public static class Configurations
                 break;
             case "grass_shadows":
                 Configurations.grassShadowsOn = ReadBoolField(value);
+                break;
+            case "language":
+                Configurations.SetLanguage(ReadStringField(value).Trim());
                 break;
             default:
                 break;

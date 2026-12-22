@@ -14,6 +14,10 @@ public class PlayerHotbarHandler : MonoBehaviour
 	public static bool IS_SWITCHING = false;
 	public static bool IS_NORMAL_HOTBAR = true;
 	private float animationTime = 0.25f;
+	private static readonly string TO_NORMAL_STATE = "HotbarSwitch-AttackToNormal";
+	private static readonly string TO_ATTACK_STATE = "HotbarSwitch-NormalToAttack";
+	// The switch happened while the HUD was hidden, so the hotbars must be placed once it's shown again
+	private bool hotbarPoseOutdated = false;
 
 	// Inventory
 	public Inventory hotbar = InventoryLoader.GetInventory("HOTBAR");
@@ -73,6 +77,7 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 	void Update(){
 		RefreshItemEffects();
+		ApplyOutdatedHotbarPose();
 
 		if(PlayerHotbarHandler.HOTBAR_SELECTED_VALID){
 			PlayerHotbarHandler.HOTBAR_SELECTION_TIME += Time.deltaTime;
@@ -109,12 +114,18 @@ public class PlayerHotbarHandler : MonoBehaviour
 		SendHotbarInfoToServer();
 		StartCoroutine(SwitchCoroutine());
 	}
-	// Hold/Unhold events of the switch are handled by RefreshItemEffects
+	/*
+	Hold/Unhold events of the switch are handled by RefreshItemEffects
+		The Animator is in the HUD, which may be hidden (HUD toggle). An inactive Animator can't play, so the switch is shown once the HUD is visible
+	*/
 	private IEnumerator SwitchCoroutine(){
-		if(IS_NORMAL_HOTBAR)
-			this.animator.Play("HotbarSwitch-AttackToNormal");
-		else
-			this.animator.Play("HotbarSwitch-NormalToAttack");
+		if(this.animator.isActiveAndEnabled){
+			this.animator.Play(GetSwitchState());
+			this.hotbarPoseOutdated = false;
+		}
+		else{
+			this.hotbarPoseOutdated = true;
+		}
 
 		yield return new WaitForSeconds(this.animationTime/2);
 
@@ -128,6 +139,17 @@ public class PlayerHotbarHandler : MonoBehaviour
 		yield return new WaitForSeconds(this.animationTime/2);
 
 		IS_SWITCHING = false;
+	}
+
+	private string GetSwitchState(){return IS_NORMAL_HOTBAR ? TO_NORMAL_STATE : TO_ATTACK_STATE;}
+
+	// Jumps to the end of the last switch, placing the hotbars as if it had played while the HUD was hidden
+	private void ApplyOutdatedHotbarPose(){
+		if(!this.hotbarPoseOutdated || !this.animator.isActiveAndEnabled)
+			return;
+
+		this.animator.Play(GetSwitchState(), 0, 1f);
+		this.hotbarPoseOutdated = false;
 	}
 
 	/*

@@ -25,10 +25,8 @@ public class Weapon : BaseWeapon {
 	public virtual void SetExtraEffects(EnchantmentType enchant){this.extraEffect = enchant;}
 
 	protected override void AppendStats(StringBuilder sb){
-		sb.Append("\nRefinement: ");
-		sb.Append(this.refineLevel.ToString());
-		sb.Append("\nExtra: ");
-		sb.Append(this.extraEffect.ToString());
+		sb.Append('\n').Append(Localization.Format("item.stats.refinement", this.refineLevel));
+		sb.Append('\n').Append(Localization.Format("item.stats.extra", this.extraEffect));
 	}
 
 	public override Item Copy() {

@@ -1,0 +1,145 @@
+/*
+	Português (Brasil) (pt-BR). Texts of the menus, the Options, the HUD and the inventory
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- {0} {1}... are values the game fills in (a number, a name). Keep every one of them; their place in the sentence may change.
+	  {0:0.00} is the value written with 2 decimals
+	- \n is a line break and \" is a quote mark. <b> <i> <color=...> are text styles: keep them around the same words
+	- A key missing here is shown in English, so a new text can be translated later
+	- Every language has the same keys in the same order, so the files can be read side by side
+	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
+*/
+{
+	// Buttons used by many screens
+	"common.back": "Voltar",
+	"common.next": "Próximo",
+	"common.cancel": "Cancelar",
+	"common.yes": "Sim",
+	"common.no": "Não",
+
+	// Main menu
+	"menu.main.singleplayer": "Um Jogador",
+	"menu.main.multiplayer": "Multijogador",
+	"menu.main.options": "Opções",
+	"menu.main.exit": "Sair",
+
+	// Select World menu
+	"menu.select_world.title": "Selecione um Mundo",
+	// Buttons that page through the worlds; the arrows are part of the text
+	"menu.select_world.previous": "◁ Anterior",
+	"menu.select_world.next": "Próximo ▷",
+	"menu.select_world.create_world": "Criar Novo Mundo",
+	"menu.select_world.play": "Jogar",
+	// Shown under a world's name, until worlds have descriptions
+	"menu.select_world.description": "Descrição...",
+	// The options of a world's "more" dropdown
+	"menu.select_world.rename": "Renomear",
+	"menu.select_world.reset": "Reiniciar",
+	"menu.select_world.defragment": "Desfragmentar",
+	"menu.select_world.delete": "Excluir",
+
+	// Create World menu
+	"menu.create_world.title": "Criar Novo Mundo",
+	// Shown inside the empty name and seed fields
+	"menu.create_world.world_name": "Nome do Mundo",
+	"menu.create_world.seed": "Semente",
+	"menu.create_world.create": "Criar",
+
+	// Rename World menu
+	"menu.rename_world.title": "Renomear Mundo",
+	"menu.rename_world.rename": "Renomear",
+
+	// Reset World menu
+	"menu.reset_world.title": "Reiniciar Mundo",
+	// {0} = the world's name, coloured
+	"menu.reset_world.confirm": "Tem certeza de que deseja reiniciar o mundo {0}?",
+
+	// Delete World menu
+	"menu.delete_world.title": "Excluir Mundo",
+	// {0} = the world's name, coloured
+	"menu.delete_world.confirm": "Tem certeza de que deseja excluir o mundo {0}?",
+
+	// Defragment World menu
+	"menu.defragment_world.title": "Desfragmentar Mundo",
+	"menu.defragment_world.defragment": "Desfragmentar",
+	// {0} = the region file being defragmented
+	"menu.defragment_world.current_region": "Desfragmentando: {0}",
+	// {0:0} = the progress from 0 to 100, without decimals
+	"menu.defragment_world.progress": "{0:0}%",
+	// {0:0.00} = the size with 2 decimals, {1} = its unit (B, KB, MB...)
+	"menu.defragment_world.world_size": "Tamanho do Mundo: {0:0.00} {1}",
+	"menu.defragment_world.new_world_size": "Novo Tamanho do Mundo: {0:0.00} {1}",
+
+	// Multiplayer menu
+	"menu.multiplayer.title": "Jogo Multijogador",
+	// Shown inside the empty address field
+	"menu.multiplayer.ip_address": "Endereço IP",
+	"menu.multiplayer.local": "Local",
+	"menu.multiplayer.connect": "Conectar",
+
+	// Options menu: title and tabs
+	"options.title": "Opções",
+	"options.tab.game": "Jogo",
+	"options.tab.video": "Vídeo",
+	"options.tab.audio": "Áudio",
+	"options.tab.admin": "Admin",
+	"options.tab.language": "Idioma",
+	"options.save_and_exit": "Salvar e Sair",
+
+	// Options menu: Game tab
+	"options.game.account_id": "ID da Conta",
+	"options.game.subtitles": "Legendas",
+
+	// Options menu: Video tab
+	"options.video.render_distance": "Distância de Renderização",
+	"options.video.field_of_view": "Campo de Visão",
+	"options.video.foliage_fade_distance": "Distância da Folhagem",
+	"options.video.particles": "Ativar Partículas",
+	"options.video.grass_shadows": "Sombras da Grama",
+
+	// Options menu: Audio tab
+	"options.audio.music_2d": "Volume da Música (2D)",
+	"options.audio.music_3d": "Volume da Música (3D)",
+	"options.audio.sfx_2d": "Volume dos Efeitos (2D)",
+	"options.audio.sfx_3d": "Volume dos Efeitos (3D)",
+	"options.audio.voice_2d": "Volume das Vozes (2D)",
+	"options.audio.voice_3d": "Volume das Vozes (3D)",
+
+	// Options menu: Admin tab
+	"options.admin.fullbright": "Iluminação Total",
+	"options.admin.debug_mode": "Modo de Depuração",
+
+	// Options menu: Language tab (the dropdown shows each language's own name, from its LANGUAGE.json)
+	"options.language.language": "Idioma",
+
+	// Death screen (in game)
+	"death.title": "Você morreu",
+	"death.quick_respawn": "Renascer Rápido",
+	"death.respawning": "Renascendo...",
+	// {0} = seconds left
+	"death.respawn_in": "Renascendo em {0}",
+
+	// Inventory: item tooltip (shown when hovering an item)
+	// The item's type, shown under its name
+	"tooltip.type.block": "Bloco",
+	"tooltip.type.material": "Material",
+	"tooltip.type.ore": "Minério",
+	"tooltip.type.weapon": "Arma",
+	"tooltip.type.carry": "Carregável",
+	"tooltip.type.container": "Contêiner",
+	// A weapon's stats; the value is written after them
+	"tooltip.damage": "Dano",
+	"tooltip.impact": "Impacto",
+
+	// Inventory: details of the selected weapon. {0} = the value
+	"item.stats.damage": "Dano: {0}",
+	"item.stats.durability": "Durabilidade: {0}",
+	"item.stats.impact": "Impacto: {0}",
+	"item.stats.refinement": "Refinamento: {0}",
+	"item.stats.extra": "Extra: {0}",
+
+	// Inventory: buttons of an open container (chest)
+	"container.take_all": "Pegar Tudo",
+	"container.store_all": "Guardar Tudo",
+	"container.quick_stack": "Empilhar Rápido"
+}

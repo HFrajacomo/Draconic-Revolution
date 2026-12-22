@@ -1,6 +1,6 @@
 {
     "codename": "BASE_Dry_Grass_Block",
-    "name":  "Dry Grass Block",
+    "name":  "Dry Grass",
     "tooltipType": "BLOCK",                     // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
     "memoryType": 1,
     "stacksize": 50,

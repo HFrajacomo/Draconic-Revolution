@@ -62,8 +62,17 @@ public class MenuManager : MonoBehaviour{
 	}
 
 	private void DisableMenus(){
+		Menu[] others = {this.createWorldMenu, this.multiplayerMenu, this.optionsMenu, this.renameWorldMenu, this.defragmentWorldMenu,
+			this.resetWorldMenu, this.deleteWorldMenu, this.characterCreationMenu, this.characterCreationDataMenu, this.characterCreationReligionMenu};
+
 		this.initialMenu.Disable();
 		this.selectWorldMenu.Disable();
+
+		// A menu saved visible in the scene would show without its Enable() (Options with an empty Language dropdown...)
+		foreach(Menu menu in others){
+			if(menu != null)
+				menu.Hide();
+		}
 	}
 
 	public static void SetInitCharacterCreationFlag(bool b){initCharacterCreation = b;}

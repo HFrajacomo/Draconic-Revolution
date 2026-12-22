@@ -72,3 +72,5 @@ Directories.txt
 # AI Editor (DevScripts/AIEditor): file backups made before every save, and Python caches
 DevScripts/AIEditor/.backups/
 __pycache__/
+# Localization review page (DevScripts/Localization/localization_review.py), generated
+DevScripts/Localization/LocalizationReview.html

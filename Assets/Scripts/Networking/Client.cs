@@ -45,6 +45,8 @@ public class Client
 
 	// Cache
 	private List<Vector3> hitAreaPoints = new List<Vector3>();
+	private List<ushort> hitboxDefinitions = new List<ushort>();
+	private List<Vector3> hitboxPositions = new List<Vector3>();
 	private bool[] cachedColumns = new bool[Chunk.chunkWidth*Chunk.chunkWidth];
 
 
@@ -255,6 +257,12 @@ public class Client
 				break;
 			case NetCode.HITAREA:
 				HitArea(data);
+				break;
+			case NetCode.HITBOXVIEW:
+				HitboxView(data);
+				break;
+			case NetCode.HITBOXES:
+				Hitboxes(data);
 				break;
 			case NetCode.MOBTARGET:
 				MobTarget(data);
@@ -743,6 +751,26 @@ public class Client
 			this.hitAreaPoints.Add((Vector3)NetDecoder.ReadFloat3(data, 20 + i*12));
 
 		HitAreaDisplay.Show(NetDecoder.ReadUshort(data, 1), origin, NetDecoder.ReadAngle(data, 15), NetDecoder.ReadAngle(data, 17), this.hitAreaPoints);
+	}
+
+	// Debug (SeeHitboxes): what to show, sent by the Server once the command ran
+	private void HitboxView(byte[] data){
+		HitboxDisplay.SetMode((HitboxViewMode)data[1], this.entityHandler);
+	}
+
+	// Debug (SeeHitboxes both): the hitboxes near the player, as the Server has them. Positions stay absolute: HitboxDisplay converts them every frame
+	private void Hitboxes(byte[] data){
+		int count = NetDecoder.ReadUshort(data, 1);
+
+		this.hitboxDefinitions.Clear();
+		this.hitboxPositions.Clear();
+
+		for(int i=0; i < count; i++){
+			this.hitboxDefinitions.Add(NetDecoder.ReadUshort(data, 3 + i*14));
+			this.hitboxPositions.Add((Vector3)NetDecoder.ReadFloat3(data, 5 + i*14));
+		}
+
+		HitboxDisplay.SetServerBoxes(this.hitboxDefinitions, this.hitboxPositions);
 	}
 
 	// Receives the movement of every visible entity that moved in a Server frame

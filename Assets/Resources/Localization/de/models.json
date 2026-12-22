@@ -1,0 +1,33 @@
+/*
+	Deutsch (de). Clothing, hair and face names of character creation. Keys are model.<type>.<name>.name, made from the English name
+	The English names are not in a table: they are the first column of Resources/CharacterModels/*_db.txt, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Clothes
+	"model.clothes.no_top.name": "<Kein Oberteil>",
+	"model.clothes.basic_with_gloves.name": "Einfach mit Handschuhen",
+
+	// Legs
+	"model.legs.no_pants.name": "<Keine Hose>",
+	"model.legs.simple_pants.name": "Einfache Hose",
+
+	// Boots
+	"model.footgear.no_boots.name": "<Keine Stiefel>",
+	"model.footgear.simple_boots.name": "Einfache Stiefel",
+
+	// Hats
+	"model.headgear.no_hat.name": "<Kein Hut>",
+
+	// Hair
+	"model.hair.no_hair.name": "<Keine Haare>",
+	"model.hair.short_side_part.name": "Kurz mit Seitenscheitel",
+	"model.hair.long_straight.name": "Lang und glatt",
+
+	// Faces
+	"model.face.face_basic.name": "Einfaches Gesicht",
+	"model.face.face_minimal.name": "Minimales Gesicht"
+}

@@ -118,6 +118,21 @@ public class PlayerServerInventory{
         return this.inventories[playerCode][index];
     }
 
+    // Like GetSlot(ulong, int, byte), but returns null when the slot doesn't exist
+    public PlayerServerInventorySlot FindSlot(ulong playerCode, int inventoryCode, byte slot){
+        int index;
+
+        if(!this.inventories.ContainsKey(playerCode))
+            return null;
+
+        index = GetFlatIndex(playerCode, inventoryCode, slot);
+
+        if(index < 0)
+            return null;
+
+        return this.inventories[playerCode][index];
+    }
+
     // Converts an (inventoryCode, slot) pair into the index of the flattened inventory list
     // Returns -1 if it couldn't be found
     private int GetFlatIndex(ulong playerCode, int inventoryCode, byte slot){
@@ -194,7 +209,8 @@ public class PlayerServerInventory{
 
     /*
     Empties every item slot of the player's HOTBAR and PLAYER inventories and adds what they held to items: a copy of each item with its
-        state (durability, refine, enchantment) and its amount. The EQUIPMENT inventory, action slots and storage items stay. Used when a player dies (PlayerAI.Die)
+        state (durability, refine, enchantment) and its amount. The EQUIPMENT inventory and storage items stay. Used when a player dies (PlayerAI.Die)
+        Actions connected to a taken item are removed, as the client would do on load (it warns about broken connections). Other actions stay
         Returns whether anything was taken. The inventory is saved
     */
     public bool TakeAllItems(ulong playerId, List<ItemStack> items){
@@ -223,10 +239,32 @@ public class PlayerServerInventory{
             taken = true;
         }
 
-        if(taken)
-            SaveInventory(playerId);
+        if(!taken)
+            return false;
 
-        return taken;
+        RemoveActionsWithoutItem(playerId, inv);
+        SaveInventory(playerId);
+        return true;
+    }
+
+    // Empties every action slot whose item connection no longer points to an item. Actions not connected to an item stay
+    private void RemoveActionsWithoutItem(ulong playerId, List<PlayerServerInventorySlot> inv){
+        ActionInventorySlot action;
+        int index;
+
+        for(int i=0; i < inv.Count; i++){
+            action = inv[i] as ActionInventorySlot;
+
+            if(action == null || !action.IsConnectedToItem())
+                continue;
+
+            index = GetFlatIndex(playerId, action.GetStackInventory(), action.GetStackSlot());
+
+            if(index >= 0 && !(inv[index] is EmptyPlayerInventorySlot))
+                continue;
+
+            inv[i] = new EmptyPlayerInventorySlot(action.GetInventoryType(), action.GetSlotID());
+        }
     }
 
     public byte GetQuantity(ulong playerId, byte slotId){

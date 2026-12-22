@@ -32,8 +32,8 @@ public class ItemTooltip : MonoBehaviour {
 	private static readonly string DAMAGE_COLOR = "#FF5A5A";
 	private static readonly string IMPACT_COLOR = "#FFA040";
 
-	// Name and colour of each ItemTooltipType, in the enum's order
-	private static readonly string[] TYPE_NAMES = new string[]{"Block", "Material", "Ore", "Weapon", "Carry", "Container"};
+	// Text key and colour of each ItemTooltipType, in the enum's order
+	private static readonly string[] TYPE_KEYS = new string[]{"tooltip.type.block", "tooltip.type.material", "tooltip.type.ore", "tooltip.type.weapon", "tooltip.type.carry", "tooltip.type.container"};
 	private static readonly string[] TYPE_COLORS = new string[]{
 		"#C8A070", // BLOCK: earthy brown
 		"#7FC8FF", // MATERIAL: light blue
@@ -61,7 +61,7 @@ public class ItemTooltip : MonoBehaviour {
 	Builds the hidden tooltip in the root Canvas of the game UI
 		Called from PlayerInventoryManager.Init, maybe while the inventory is inactive, so the Canvas is found through the parents
 	*/
-	public static ItemTooltip Create(PlayerInventoryManager manager, TMP_FontAsset font){
+	public static ItemTooltip Create(PlayerInventoryManager manager){
 		Canvas[] canvases = manager.GetComponentsInParent<Canvas>(true);
 		Canvas root = canvases[canvases.Length - 1];
 		GameObject go = new GameObject("ItemTooltip", typeof(RectTransform));
@@ -83,7 +83,7 @@ public class ItemTooltip : MonoBehaviour {
 		tooltip.manager = manager;
 		tooltip.rootCanvas = root;
 		tooltip.canvasRect = (RectTransform)root.transform;
-		tooltip.Build(rect, font);
+		tooltip.Build(rect, GameFonts.Body());
 
 		return tooltip;
 	}
@@ -189,12 +189,12 @@ public class ItemTooltip : MonoBehaviour {
 		Vector2 size;
 
 		this.sb.Clear();
-		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(item.name).Append("</noparse></color></size>");
-		this.sb.Append("\n<color=").Append(TYPE_COLORS[(int)type]).Append(">").Append(TYPE_NAMES[(int)type]).Append("</color>");
+		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(item.GetDisplayName()).Append("</noparse></color></size>");
+		this.sb.Append("\n<color=").Append(TYPE_COLORS[(int)type]).Append(">").Append(Localization.Get(TYPE_KEYS[(int)type])).Append("</color>");
 
 		if(type == ItemTooltipType.WEAPON && item is BaseWeapon weapon){
-			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">Damage</color>  <color=").Append(DAMAGE_COLOR).Append(">").Append(weapon.damage).Append("</color>");
-			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">Impact</color>  <color=").Append(IMPACT_COLOR).Append(">").Append(weapon.impact).Append("</color>");
+			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get("tooltip.damage")).Append("</color>  <color=").Append(DAMAGE_COLOR).Append(">").Append(weapon.damage).Append("</color>");
+			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get("tooltip.impact")).Append("</color>  <color=").Append(IMPACT_COLOR).Append(">").Append(weapon.impact).Append("</color>");
 		}
 
 		this.text.text = this.sb.ToString();

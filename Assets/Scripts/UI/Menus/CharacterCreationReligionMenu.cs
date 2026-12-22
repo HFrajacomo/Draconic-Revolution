@@ -49,11 +49,6 @@ public class CharacterCreationReligionMenu : Menu{
 	private bool CREATE = false;
 	private ColorBlock colorBlock = new ColorBlock();
 
-
-	private Dictionary<string, string> religion_to_description = new Dictionary<string, string>();
-	private Dictionary<string, string> alignment_to_description = new Dictionary<string, string>();
-
-	private static readonly string DESCRIPTION_DIR = "Text/CharacterCreationReligion/";
 	private static readonly Dictionary<string, Alignment> NAME_TO_ALIGNMENT = new Dictionary<string, Alignment>(){
 		{"Lawful Good", Alignment.LAWFUL_GOOD},
 		{"Lawful Neutral", Alignment.LAWFUL_NEUTRAL},
@@ -104,7 +99,6 @@ public class CharacterCreationReligionMenu : Menu{
 	void Start(){
 		Init();
 		SetupShaders();
-		LoadDescriptions();
 	}
 
 	public override void Enable(){
@@ -191,12 +185,16 @@ public class CharacterCreationReligionMenu : Menu{
 		SetDisabilities();
 	}
 
+	/*
+	Descriptions are found by the GameObject's name ("No Religion", "Chaotic Evil"), never by
+	its label, because the label changes with the language. "No Religion" reads the text key
+	religion.no_religion.description from the character.json translation table
+	*/
 	public void HoverIn(GameObject go){
-		string key = go.GetComponentInChildren<Text>().text;
+		string name = FindRowName(go, NAME_TO_RELIGION);
 
-		key = key.Replace("\n", "");
-
-		this.descriptionText.text = this.religion_to_description[key];
+		if(name != null)
+			this.descriptionText.text = Localization.Get("religion." + Localization.KeyName(name) + ".description");
 	}
 
 	public void HoverOut(){
@@ -204,11 +202,27 @@ public class CharacterCreationReligionMenu : Menu{
 	}
 
 	public void HoverInAlignment(GameObject go){
-		string key = go.GetComponentInChildren<Text>().text;
+		string name = FindRowName(go, NAME_TO_ALIGNMENT);
 
-		key = key.Replace("\n", "");
+		if(name != null)
+			this.descriptionText.text = Localization.Get("alignment." + Localization.KeyName(name) + ".description");
+	}
 
-		this.descriptionText.text = this.alignment_to_description[key];		
+	// The hovered object or its parent is the row named after the religion or alignment
+	private string FindRowName<T>(GameObject go, Dictionary<string, T> names){
+		string name = go.name.Trim();
+
+		if(names.ContainsKey(name))
+			return name;
+
+		if(go.transform.parent != null){
+			name = go.transform.parent.name.Trim();
+
+			if(names.ContainsKey(name))
+				return name;
+		}
+
+		return null;
 	}
 
 	public void OpenCharacterCreationDataMenu(){
@@ -270,18 +284,6 @@ public class CharacterCreationReligionMenu : Menu{
 		}
 
 		INIT = true;
-	}
-
-	private void LoadDescriptions(){
-		if(this.religion_to_description.Count > 0)
-			return;
-
-		foreach(string key in NAME_TO_ALIGNMENT.Keys){
-			this.alignment_to_description.Add(key, Resources.Load<TextAsset>(DESCRIPTION_DIR + key.ToLower()).ToString());
-		}
-		foreach(string key in NAME_TO_RELIGION.Keys){
-			this.religion_to_description.Add(key, Resources.Load<TextAsset>(DESCRIPTION_DIR + key.ToLower()).ToString());
-		}
 	}
 
 	private void SetupShaders(){

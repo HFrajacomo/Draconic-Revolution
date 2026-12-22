@@ -31,6 +31,7 @@ public static class ConsoleCommands {
 		new GodCommand(),
 		new InvulnerableCommand(),
 		new SeeHitAreaCommand(),
+		new SeeHitboxesCommand(),
 		new SetRuleCommand(),
 		new RulesCommand()
 	};
