@@ -48,6 +48,7 @@ public class MenuManager : MonoBehaviour{
 			UnloadMemory();
 
 		Configurations.LoadConfigFile();
+		GraphicsSettingsApplier.ApplyDisplay();
 		World.SetGameSceneFlag(false);
 
 		MenuManager.firstLoad = false;

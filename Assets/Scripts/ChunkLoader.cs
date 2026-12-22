@@ -217,6 +217,8 @@ public class ChunkLoader : MonoBehaviour
         this.playerModelHandler.BuildModel(PlayerAppearanceData.GetAppearance(), PlayerAppearanceData.GetGender(), true);
         this.playerModelHandler.parent.AddComponent<EntityVoxelLight>().SetChunkLoader(this);
         this.ambientHandler.SetChunkLoader(this);
+        // Graphics tab options (shadows, AO, reflections, fog, anti-aliasing, post-processing), saved in config.cfg
+        GraphicsSettingsApplier.ApplyQuality(this);
     }
 
     public Chunk Get(ChunkPos pos){return this.chunks[pos];}

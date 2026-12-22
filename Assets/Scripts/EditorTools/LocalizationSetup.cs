@@ -63,8 +63,8 @@ public static class LocalizationSetup{
 		{"Skin Color", "character.appearance.skin_color"},
 	};
 
-	private const string OPTIONS_TABS = "OptionsMenu/Content/MainLayout/HorizontalBar/MenuDIV/";
-	private const string OPTIONS_CONTENT = "OptionsMenu/Content/MainLayout/HorizontalBar/OptionsDIV/Scroll View/Viewport/";
+	internal const string OPTIONS_TABS = "OptionsMenu/Content/MainLayout/HorizontalBar/MenuDIV/";
+	internal const string OPTIONS_CONTENT = "OptionsMenu/Content/MainLayout/HorizontalBar/OptionsDIV/Scroll View/Viewport/";
 	private const string APPEARANCE = "CharacterCreationMenu/Content/CharacterAppearanceMenu/";
 	private const string APPEARANCE_UI = "CharacterCreationMenu/Content/CharacterAppearanceMenu/MenuUI/VerticalGroup/";
 	private const string STATUS = "CharacterStatusMenu/Content/TopGroup/";
@@ -128,7 +128,8 @@ public static class LocalizationSetup{
 			{"MultiplayerMenu/Content/VerticalGroup/VerticalGroup/HorizontalButtonLayout/LocalButton/Text (Legacy)", "menu.multiplayer.local"},
 			{"MultiplayerMenu/Content/VerticalGroup/VerticalGroup/HorizontalButtonLayout/ConnectWorldButton/Text (Legacy)", "menu.multiplayer.connect"},
 
-			// Options menu: title and tabs (the Language tab's texts are bound by Build Language Tab)
+			// Options menu: title and tabs (the Language tab's texts are bound by Build Language Tab, the Graphics tab's new rows and the Video
+			// tab's Display rows by Editor Tools/Options. Foliage Distance, Particles and Grass Shadows were moved to the Graphics tab by Build Graphics Tab)
 			{"OptionsMenu/Content/MainLayout/OptionsLabel", "options.title"},
 			{OPTIONS_TABS + "GameTabButton/Text (Legacy)", "options.tab.game"},
 			{OPTIONS_TABS + "VideoTabButton/Text (Legacy)", "options.tab.video"},
@@ -139,9 +140,9 @@ public static class LocalizationSetup{
 			{OPTIONS_CONTENT + "Content (Game Tab)/Subtitles_label", "options.game.subtitles"},
 			{OPTIONS_CONTENT + "Content (Video Tab)/RenderDistance_label", "options.video.render_distance"},
 			{OPTIONS_CONTENT + "Content (Video Tab)/FOV_label", "options.video.field_of_view"},
-			{OPTIONS_CONTENT + "Content (Video Tab)/FoliageRenderDistance_label", "options.video.foliage_fade_distance"},
-			{OPTIONS_CONTENT + "Content (Video Tab)/particles_label", "options.video.particles"},
-			{OPTIONS_CONTENT + "Content (Video Tab)/grassShadow_label", "options.video.grass_shadows"},
+			{OPTIONS_CONTENT + "Content (Graphics Tab)/FoliageRenderDistance_label", "options.video.foliage_fade_distance"},
+			{OPTIONS_CONTENT + "Content (Graphics Tab)/particles_label", "options.video.particles"},
+			{OPTIONS_CONTENT + "Content (Graphics Tab)/grassShadow_label", "options.video.grass_shadows"},
 			{OPTIONS_CONTENT + "Content (Audio Tab)/2DMusic_label", "options.audio.music_2d"},
 			{OPTIONS_CONTENT + "Content (Audio Tab)/3DMusic_label", "options.audio.music_3d"},
 			{OPTIONS_CONTENT + "Content (Audio Tab)/2DSFX_label", "options.audio.sfx_2d"},
@@ -347,7 +348,7 @@ public static class LocalizationSetup{
 		dropdown = languageContent.Find(LANGUAGE_DROPDOWN)?.GetComponent<Dropdown>();
 
 		if(dropdown == null){
-			dropdown = CreateDropdown(languageContent);
+			dropdown = CreateDropdown(languageContent, LANGUAGE_DROPDOWN);
 			report.AppendLine($"Made {LANGUAGE_DROPDOWN}");
 		}
 		else{
@@ -401,7 +402,7 @@ public static class LocalizationSetup{
 	A legacy Dropdown made like GameObject > UI > Legacy > Dropdown. StyleDropdown gives it its look.
 	Its options are filled by OptionsMenu when the menu opens, so it starts with one placeholder
 	*/
-	private static Dropdown CreateDropdown(Transform parent){
+	internal static Dropdown CreateDropdown(Transform parent, string name){
 		DefaultControls.Resources resources = new DefaultControls.Resources();
 		GameObject go;
 		Dropdown dropdown;
@@ -415,7 +416,7 @@ public static class LocalizationSetup{
 		resources.mask = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UIMask.psd");
 
 		go = DefaultControls.CreateDropdown(resources);
-		go.name = LANGUAGE_DROPDOWN;
+		go.name = name;
 		go.transform.SetParent(parent, false);
 		SetLayer(go, parent.gameObject.layer);
 
@@ -432,7 +433,7 @@ public static class LocalizationSetup{
 	The open list gets that dark colour too, with its rows lit in the label's colour when hovered. Texts use the label's font,
 	size and colour. Safe to run again on a dropdown made before
 	*/
-	private static void StyleDropdown(Dropdown dropdown, Text label, OptionsMenu menu){
+	internal static void StyleDropdown(Dropdown dropdown, Text label, OptionsMenu menu){
 		Image field = menu.accountID_field != null ? menu.accountID_field.GetComponent<Image>() : null;
 		Image background = dropdown.GetComponent<Image>();
 		Material divMaterial = menu.backgroundDiv != null ? menu.backgroundDiv.material : null;
@@ -530,17 +531,17 @@ public static class LocalizationSetup{
 	SingleButtonGroup stops the hover arrow of every button in its list but the hovered one. A button left out of the list keeps
 	its arrow on when another tab is hovered, so two arrows show. The list is kept in the buttons' order
 	*/
-	private static void AddToButtonGroup(Transform tabButtons, Button button, StringBuilder report){
+	internal static void AddToButtonGroup(Transform tabButtons, Button button, StringBuilder report){
 		SingleButtonGroup group = tabButtons.GetComponent<SingleButtonGroup>();
 		List<Button> buttons = new List<Button>();
 		HashSet<Button> listed = new HashSet<Button>();
 
 		if(group == null){
-			report.AppendLine($"WARNING: {tabButtons.name} has no SingleButtonGroup, so {LANGUAGE_BUTTON}'s arrow is not stopped by the other tabs");
+			report.AppendLine($"WARNING: {tabButtons.name} has no SingleButtonGroup, so {(button != null ? button.name : "the new tab button")}'s arrow is not stopped by the other tabs");
 			return;
 		}
 		if(button == null){
-			report.AppendLine($"WARNING: {LANGUAGE_BUTTON} has no Button, so it was not put in {tabButtons.name}'s SingleButtonGroup");
+			report.AppendLine($"WARNING: the new tab button has no Button, so it was not put in {tabButtons.name}'s SingleButtonGroup");
 			return;
 		}
 
@@ -568,7 +569,7 @@ public static class LocalizationSetup{
 
 		group.buttons = buttons.ToArray();
 		MarkChanged(group);
-		report.AppendLine(wasListed ? $"{LANGUAGE_BUTTON} is in {tabButtons.name}'s SingleButtonGroup already" : $"{LANGUAGE_BUTTON} added to {tabButtons.name}'s SingleButtonGroup ({buttons.Count} buttons)");
+		report.AppendLine(wasListed ? $"{button.name} is in {tabButtons.name}'s SingleButtonGroup already" : $"{button.name} added to {tabButtons.name}'s SingleButtonGroup ({buttons.Count} buttons)");
 	}
 
 	/*
@@ -577,7 +578,7 @@ public static class LocalizationSetup{
 	the buttons don't fit it at their size, the gap between them becomes TAB_BUTTON_SPACING and they all get the same shorter height.
 	Buttons that fit already are left as they are. Save & Exit ignores the layout, so it is not counted nor resized
 	*/
-	private static void FitTabButtons(Transform tabButtons, StringBuilder report){
+	internal static void FitTabButtons(Transform tabButtons, StringBuilder report){
 		RectTransform rect = tabButtons as RectTransform;
 		VerticalLayoutGroup layout = tabButtons.GetComponent<VerticalLayoutGroup>();
 		List<RectTransform> buttons = new List<RectTransform>();
@@ -632,7 +633,7 @@ public static class LocalizationSetup{
 	}
 
 	// Every ToggleDiv call of the object's events (Button and Event Trigger) gets the tab as its argument. Returns how many
-	private static int RetargetToggleDiv(GameObject go, GameObject tab){
+	internal static int RetargetToggleDiv(GameObject go, GameObject tab){
 		int count = 0;
 
 		foreach(Component component in go.GetComponents<Component>()){
@@ -761,7 +762,7 @@ public static class LocalizationSetup{
 	}
 
 	// Adds or updates the LocalizedText of a text. True if it was added
-	private static bool Bind(Component text, string key){
+	internal static bool Bind(Component text, string key){
 		LocalizedText localized = text.GetComponent<LocalizedText>();
 		bool added = localized == null;
 
@@ -822,7 +823,7 @@ public static class LocalizationSetup{
 		return Localization.KeyName(name);
 	}
 
-	private static bool OpenMenuScene(out Scene scene, out SceneSetup[] sceneSetup){
+	internal static bool OpenMenuScene(out Scene scene, out SceneSetup[] sceneSetup){
 		scene = default;
 		sceneSetup = new SceneSetup[0];
 
@@ -849,7 +850,7 @@ public static class LocalizationSetup{
 		EditorUtility.DisplayDialog(DIALOG_TITLE + ": " + tool, (success ? "Done." : "Stopped, the scene was not saved.") + " The Console has the details.\n\n" + report, "OK");
 	}
 
-	private static T FindInScene<T>(Scene scene) where T : Component{
+	internal static T FindInScene<T>(Scene scene) where T : Component{
 		foreach(GameObject root in scene.GetRootGameObjects()){
 			T found = root.GetComponentInChildren<T>(true);
 
@@ -861,7 +862,7 @@ public static class LocalizationSetup{
 	}
 
 	// Finds root/child/... comparing trimmed names, inactive objects included
-	private static Transform FindByPath(Scene scene, string path){
+	internal static Transform FindByPath(Scene scene, string path){
 		string[] names = path.Split('/');
 
 		foreach(GameObject root in scene.GetRootGameObjects()){
@@ -902,14 +903,14 @@ public static class LocalizationSetup{
 		return path;
 	}
 
-	private static void SetLayer(GameObject go, int layer){
+	internal static void SetLayer(GameObject go, int layer){
 		go.layer = layer;
 
 		foreach(Transform child in go.transform)
 			SetLayer(child.gameObject, layer);
 	}
 
-	private static void MarkChanged(UnityEngine.Object obj){
+	internal static void MarkChanged(UnityEngine.Object obj){
 		EditorUtility.SetDirty(obj);
 
 		if(obj is Component component && PrefabUtility.IsPartOfPrefabInstance(component))

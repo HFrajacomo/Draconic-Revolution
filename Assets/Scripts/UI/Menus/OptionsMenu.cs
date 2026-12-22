@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Collections.Generic;
 using UnityEngine;
@@ -13,6 +14,8 @@ public class OptionsMenu : Menu
 	public GameObject audioTab;
 	public GameObject adminTab;
 	public GameObject languageTab;
+	[Tooltip("Made by Editor Tools/Options/Build Graphics Tab")]
+	public GameObject graphicsTab;
 
 	// Tab Buttons
 	[Header("Div Buttons")]
@@ -21,6 +24,7 @@ public class OptionsMenu : Menu
 	public Button audioButton;
 	public Button adminButton;
 	public Button languageButton;
+	public Button graphicsButton;
 
 	// Backgrounds
 	[Header("Background")]
@@ -38,6 +42,24 @@ public class OptionsMenu : Menu
 	public Slider foliageDistance_slider;
 	public Toggle particles_toggle;
 	public Toggle grassShadows_toggle;
+
+	[Header("Video Tab: Display")]
+	[Tooltip("Made by Editor Tools/Options/Build Video Tab, like the other Display rows")]
+	public Dropdown windowMode_dropdown;
+	public Dropdown resolution_dropdown;
+	public Toggle vsync_toggle;
+	public Dropdown fpsCap_dropdown;
+	public Slider brightness_slider;
+
+	[Header("Graphics Tab")]
+	[Tooltip("Made by Editor Tools/Options/Build Graphics Tab. Options and presets are in GraphicsQuality")]
+	public Dropdown preset_dropdown;
+	public Dropdown shadows_dropdown;
+	public Dropdown ambientOcclusion_dropdown;
+	public Dropdown reflections_dropdown;
+	public Dropdown fogQuality_dropdown;
+	public Dropdown antiAliasing_dropdown;
+	public Dropdown postProcessing_dropdown;
 
 	[Header("Audio Tab")]
 	public Slider music2D_slider;
@@ -72,6 +94,27 @@ public class OptionsMenu : Menu
 	// Shader Toggle Settings
 	private static readonly float HORIZONTAL_ADJUSTMENT_TG = 1f;
 
+	// Window Mode dropdown texts, in the order of the GraphicsSettingsApplier.WINDOW_* values
+	private static readonly string[] WINDOW_MODE_KEYS = {"options.video.window_mode.fullscreen", "options.video.window_mode.borderless", "options.video.window_mode.windowed"};
+
+	// Texts of the Graphics tab's dropdowns, in the order of their levels (see GraphicsQuality)
+	private static readonly string LEVEL_OFF = "options.graphics.level.off";
+	private static readonly string LEVEL_LOW = "options.graphics.level.low";
+	private static readonly string LEVEL_MEDIUM = "options.graphics.level.medium";
+	private static readonly string LEVEL_HIGH = "options.graphics.level.high";
+	private static readonly string LEVEL_ULTRA = "options.graphics.level.ultra";
+	private static readonly string[] PRESET_KEYS = {LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_ULTRA, "options.graphics.preset.custom"};
+	private static readonly string[] SHADOW_KEYS = {LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_ULTRA};
+	private static readonly string[] OFF_TO_HIGH_KEYS = {LEVEL_OFF, LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH};
+	private static readonly string[] FOG_KEYS = {LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH};
+	private static readonly string[] ANTI_ALIASING_KEYS = {LEVEL_OFF, "options.graphics.anti_aliasing.fxaa", "options.graphics.anti_aliasing.smaa", "options.graphics.anti_aliasing.taa"};
+	private static readonly string[] POST_PROCESSING_KEYS = {LEVEL_LOW, LEVEL_HIGH};
+
+	// The scroll view the tabs are shown in: it scrolls the open tab (see ToggleDiv)
+	private ScrollRect optionsScroll;
+	// Resolutions listed in the Resolution dropdown, in its order
+	private List<Resolution> resolutions = new List<Resolution>();
+
 	// Flags
 	private static bool INIT = false;
 
@@ -102,15 +145,56 @@ public class OptionsMenu : Menu
 		this.particles_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 		this.grassShadows_toggle.GetComponent<Image>().material = Instantiate(tgMat);
 
+		if(this.vsync_toggle != null)
+			this.vsync_toggle.GetComponent<Image>().material = Instantiate(tgMat);
+
 		// The Language dropdown is the size of the Account ID field (both fill a 300x40 grid cell), so it takes the same look
 		if(this.language_dropdown != null)
 			this.language_dropdown.GetComponent<Image>().material = Instantiate(ifMat);
+
+		// The Display dropdowns look like the Language one
+		foreach(Dropdown dropdown in new Dropdown[]{this.windowMode_dropdown, this.resolution_dropdown, this.fpsCap_dropdown, this.preset_dropdown, this.shadows_dropdown,
+			this.ambientOcclusion_dropdown, this.reflections_dropdown, this.fogQuality_dropdown, this.antiAliasing_dropdown, this.postProcessing_dropdown}){
+			if(dropdown != null)
+				dropdown.GetComponent<Image>().material = Instantiate(ifMat);
+		}
 
 		// Set validations
         this.accountID_field.onValidateInput += ValidateAccountID;
 
 		if(this.language_dropdown != null)
 			this.language_dropdown.onValueChanged.AddListener(SelectLanguage);
+
+		// The Display rows are wired here, not in the scene: Build Video Tab clears the events they were copied with
+		if(this.windowMode_dropdown != null)
+			this.windowMode_dropdown.onValueChanged.AddListener(SelectWindowMode);
+		if(this.resolution_dropdown != null)
+			this.resolution_dropdown.onValueChanged.AddListener(SelectResolution);
+		if(this.fpsCap_dropdown != null)
+			this.fpsCap_dropdown.onValueChanged.AddListener(SelectFPSCap);
+		if(this.vsync_toggle != null)
+			this.vsync_toggle.onValueChanged.AddListener(SetVSync);
+		if(this.brightness_slider != null)
+			this.brightness_slider.onValueChanged.AddListener(SetBrightness);
+
+		// The Graphics tab's dropdowns
+		if(this.preset_dropdown != null)
+			this.preset_dropdown.onValueChanged.AddListener(SelectPreset);
+		WireQuality(this.shadows_dropdown, Configurations.SetShadowQuality);
+		WireQuality(this.ambientOcclusion_dropdown, Configurations.SetAmbientOcclusion);
+		WireQuality(this.reflections_dropdown, Configurations.SetReflections);
+		WireQuality(this.fogQuality_dropdown, Configurations.SetFogQuality);
+		WireQuality(this.antiAliasing_dropdown, Configurations.SetAntiAliasing);
+		WireQuality(this.postProcessing_dropdown, Configurations.SetPostProcessing);
+
+		// Every tab is a child of the scroll view's Viewport
+		this.optionsScroll = this.videoTab.GetComponentInParent<ScrollRect>(true);
+
+		Localization.LanguageChanged += FillDisplayDropdowns;
+	}
+
+	void OnDestroy(){
+		Localization.LanguageChanged -= FillDisplayDropdowns;
 	}
 
 	public override void Enable(){
@@ -135,13 +219,18 @@ public class OptionsMenu : Menu
 		this.particles_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.particlesOn);
 		this.grassShadows_toggle.GetComponent<ShaderBorderFillToggle>().RefreshToggle(Configurations.grassShadowsOn);
 
-		this.fullbright_toggle.isOn = Configurations.FULLBRIGHT;
-		this.debugMode_toggle.isOn = Configurations.DEBUG_MODE;
-		this.particles_toggle.isOn = Configurations.particlesOn;
-		this.grassShadows_toggle.isOn = Configurations.grassShadowsOn;
-		this.subtitles_toggle.isOn = Configurations.subtitlesOn;
+		/*
+		Without notifying: each toggle's onValueChanged flips its setting (ToggleParticles...), and INIT stays true after the first
+		visit to the menu. Setting isOn here made every return from a game flip the settings that were on, turning them off
+		*/
+		this.fullbright_toggle.SetIsOnWithoutNotify(Configurations.FULLBRIGHT);
+		this.debugMode_toggle.SetIsOnWithoutNotify(Configurations.DEBUG_MODE);
+		this.particles_toggle.SetIsOnWithoutNotify(Configurations.particlesOn);
+		this.grassShadows_toggle.SetIsOnWithoutNotify(Configurations.grassShadowsOn);
+		this.subtitles_toggle.SetIsOnWithoutNotify(Configurations.subtitlesOn);
 
 		FillLanguageDropdown();
+		FillDisplayOptions();
 
 		INIT = true;
 
@@ -157,9 +246,19 @@ public class OptionsMenu : Menu
 
 		if(this.languageTab != null)
 			this.languageTab.SetActive(false);
+		if(this.graphicsTab != null)
+			this.graphicsTab.SetActive(false);
 
 		this.gameButton.Select();
 		go.SetActive(true);
+
+		// The scroll view scrolls the tab just opened, from its top (a tab taller than the view, like Video, can then be scrolled)
+		if(this.optionsScroll != null){
+			this.optionsScroll.StopMovement();
+			this.optionsScroll.content = go.GetComponent<RectTransform>();
+			Canvas.ForceUpdateCanvases();
+			this.optionsScroll.verticalNormalizedPosition = 1f;
+		}
 	}
 
 	public void ToggleSubtitles(){
@@ -225,8 +324,187 @@ public class OptionsMenu : Menu
 		Configurations.SetLanguage(languages[index].code);
 	}
 
+	/////////////////////////////////////////////////////// Display (Video tab)
+
+	// Puts the saved Display options in their rows, without calling their events
+	private void FillDisplayOptions(){
+		FillDisplayDropdowns();
+
+		if(this.vsync_toggle != null){
+			this.vsync_toggle.SetIsOnWithoutNotify(Configurations.vsyncOn);
+			RefreshToggleLook(this.vsync_toggle, Configurations.vsyncOn);
+		}
+
+		if(this.brightness_slider != null)
+			this.brightness_slider.value = Configurations.brightness;
+
+		RefreshFPSCapState();
+	}
+
+	// The dropdowns' texts, in the current language. Also called when the language changes
+	private void FillDisplayDropdowns(){
+		List<string> names = new List<string>();
+		Resolution current;
+		int selected;
+
+		FillQualityDropdowns();
+
+		if(this.windowMode_dropdown != null){
+			foreach(string key in WINDOW_MODE_KEYS)
+				names.Add(Localization.Get(key));
+
+			SetOptions(this.windowMode_dropdown, names, Configurations.windowMode);
+		}
+
+		if(this.resolution_dropdown != null){
+			this.resolutions = GraphicsSettingsApplier.GetResolutions();
+			current = GraphicsSettingsApplier.GetConfiguredResolution();
+			selected = 0;
+			names.Clear();
+
+			for(int i = 0; i < this.resolutions.Count; i++){
+				Resolution r = this.resolutions[i];
+				int hz = GraphicsSettingsApplier.GetHz(r);
+
+				names.Add(Localization.Format("options.video.resolution.entry", r.width, r.height, hz));
+
+				if(r.width == current.width && r.height == current.height && hz == GraphicsSettingsApplier.GetHz(current))
+					selected = i;
+			}
+
+			SetOptions(this.resolution_dropdown, names, selected);
+		}
+
+		if(this.fpsCap_dropdown != null){
+			selected = 0;
+			names.Clear();
+
+			for(int i = 0; i < GraphicsSettingsApplier.FPS_CAPS.Length; i++){
+				int cap = GraphicsSettingsApplier.FPS_CAPS[i];
+
+				names.Add(cap == 0 ? Localization.Get("options.video.fps_cap.unlimited") : cap.ToString());
+
+				if(cap == Configurations.fpsCap)
+					selected = i;
+			}
+
+			SetOptions(this.fpsCap_dropdown, names, selected);
+		}
+	}
+
+	private static void SetOptions(Dropdown dropdown, List<string> names, int selected){
+		dropdown.ClearOptions();
+		dropdown.AddOptions(names);
+		dropdown.SetValueWithoutNotify(Mathf.Clamp(selected, 0, Mathf.Max(0, names.Count - 1)));
+		dropdown.RefreshShownValue();
+	}
+
+	private static void RefreshToggleLook(Toggle toggle, bool on){
+		ShaderBorderFillToggle look = toggle.GetComponent<ShaderBorderFillToggle>();
+
+		if(look != null)
+			look.RefreshToggle(on);
+	}
+
+	// The FPS Limit only works with VSync off (VSync paces the frames itself), so it is greyed out while VSync is on
+	private void RefreshFPSCapState(){
+		if(this.fpsCap_dropdown != null)
+			this.fpsCap_dropdown.interactable = !Configurations.vsyncOn;
+	}
+
+	// The choices below are kept in Configurations and applied by Save & Exit (GraphicsSettingsApplier.ApplyDisplay)
+	public void SelectWindowMode(int index){
+		if(INIT)
+			Configurations.SetWindowMode(index);
+	}
+
+	public void SelectResolution(int index){
+		if(!INIT || index < 0 || index >= this.resolutions.Count)
+			return;
+
+		Configurations.resolutionWidth = this.resolutions[index].width;
+		Configurations.resolutionHeight = this.resolutions[index].height;
+		Configurations.refreshRate = GraphicsSettingsApplier.GetHz(this.resolutions[index]);
+	}
+
+	public void SelectFPSCap(int index){
+		if(INIT && index >= 0 && index < GraphicsSettingsApplier.FPS_CAPS.Length)
+			Configurations.SetFPSCap(GraphicsSettingsApplier.FPS_CAPS[index]);
+	}
+
+	public void SetVSync(bool on){
+		if(!INIT)
+			return;
+
+		Configurations.vsyncOn = on;
+		RefreshToggleLook(this.vsync_toggle, on);
+		RefreshFPSCapState();
+	}
+
+	public void SetBrightness(float value){
+		if(INIT)
+			Configurations.SetBrightness(Mathf.RoundToInt(value));
+	}
+
+	/////////////////////////////////////////////////////// Quality (Graphics tab)
+
+	// The Graphics tab's dropdowns: their texts in the current language and the saved levels, without calling their events
+	private void FillQualityDropdowns(){
+		FillLevels(this.preset_dropdown, PRESET_KEYS, Configurations.graphicsPreset);
+		FillLevels(this.shadows_dropdown, SHADOW_KEYS, Configurations.shadowQuality);
+		FillLevels(this.ambientOcclusion_dropdown, OFF_TO_HIGH_KEYS, Configurations.ambientOcclusion);
+		FillLevels(this.reflections_dropdown, OFF_TO_HIGH_KEYS, Configurations.reflections);
+		FillLevels(this.fogQuality_dropdown, FOG_KEYS, Configurations.fogQuality);
+		FillLevels(this.antiAliasing_dropdown, ANTI_ALIASING_KEYS, Configurations.antiAliasing);
+		FillLevels(this.postProcessing_dropdown, POST_PROCESSING_KEYS, Configurations.postProcessing);
+	}
+
+	private static void FillLevels(Dropdown dropdown, string[] keys, int selected){
+		List<string> names = new List<string>();
+
+		if(dropdown == null)
+			return;
+
+		foreach(string key in keys)
+			names.Add(Localization.Get(key));
+
+		SetOptions(dropdown, names, selected);
+	}
+
+	// An option's dropdown writes its level, then the Preset shows the preset the options now match (or Custom)
+	private void WireQuality(Dropdown dropdown, Action<int> setter){
+		if(dropdown == null)
+			return;
+
+		dropdown.onValueChanged.AddListener(index => {
+			if(!INIT)
+				return;
+
+			setter(index);
+			RefreshPreset();
+		});
+	}
+
+	// Picking a preset writes its six options and shows them. Picking Custom changes nothing: it only names options that match no preset
+	public void SelectPreset(int index){
+		if(!INIT)
+			return;
+
+		GraphicsQuality.ApplyPreset(index);
+		FillQualityDropdowns();
+		RefreshPreset();
+	}
+
+	private void RefreshPreset(){
+		Configurations.graphicsPreset = GraphicsQuality.PresetOf();
+
+		if(this.preset_dropdown != null)
+			this.preset_dropdown.SetValueWithoutNotify(Configurations.graphicsPreset);
+	}
+
 	public void SaveAndLeaveMenu(){
 		Configurations.SaveConfigFile();
+		GraphicsSettingsApplier.ApplyDisplay();
 		GameObject.Find("AudioManager").GetComponent<AudioManager>().RefreshVolume();
 
 		this.RequestMenuChange(MenuID.INITIAL_MENU);
