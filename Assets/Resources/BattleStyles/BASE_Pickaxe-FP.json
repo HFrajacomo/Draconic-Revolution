@@ -48,15 +48,45 @@
 			},
 			{
 				"state": "Attack 1",
-				"clip": "CharacterArmature_Attack X - Pickaxe -FP"
+				"clip": "CharacterArmature_Attack X - Pickaxe -FP",
+				"events": [
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Iron\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Weapon\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 2",
-				"clip": "CharacterArmature_Attack X - Pickaxe -FP"
+				"clip": "CharacterArmature_Attack X - Pickaxe -FP",
+				"events": [
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Iron\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Weapon\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 3",
-				"clip": "CharacterArmature_Attack X - Pickaxe -FP"
+				"clip": "CharacterArmature_Attack X - Pickaxe -FP",
+				"events": [
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Iron\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Weapon\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 4",

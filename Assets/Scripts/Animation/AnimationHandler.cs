@@ -27,6 +27,9 @@ public class AnimationHandler : MonoBehaviour {
 	private Dictionary<BoneAnchorType, AttachmentSource> attachmentSourceFP = new Dictionary<BoneAnchorType, AttachmentSource>();
 	private Dictionary<BoneAnchorType, AttachmentMaterialData> attachmentSkinFP = new Dictionary<BoneAnchorType, AttachmentMaterialData>();
 	private List<BoneAnchorType> cachedAnchors = new List<BoneAnchorType>();
+	// Anchor bones found by GetAnchorBone
+	private Dictionary<BoneAnchorType, Transform> anchorBonesTP = new Dictionary<BoneAnchorType, Transform>();
+	private Dictionary<BoneAnchorType, Transform> anchorBonesFP = new Dictionary<BoneAnchorType, Transform>();
 
 	private static Dictionary<string, Dictionary<string, AnimationStateMapping>> stateMappings;
 	private static Dictionary<string, Dictionary<BoneAnchorType, string>> anchorMappings;
@@ -465,6 +468,29 @@ public class AnimationHandler : MonoBehaviour {
 	}
 
 	public static string GetStateName(string controllerName, AnimatorStateInfo stateInfo){return AnimationHandler.hashToName[controllerName][stateInfo.shortNameHash];}
+
+	// True for the local player's own character, which also has a First Person model
+	public bool IsUserCharacter(){return this.isPlayer;}
+
+	// Bone of an anchor in the Third or First Person model (the bone attachments hang from), or null if the model has none
+	public Transform GetAnchorBone(BoneAnchorType anchor, bool firstPerson){
+		Dictionary<BoneAnchorType, Transform> bones = firstPerson ? this.anchorBonesFP : this.anchorBonesTP;
+		Animator animator = firstPerson ? this.fpAnimator : this.tpAnimator;
+		Dictionary<BoneAnchorType, string> paths;
+		Transform bone;
+		string path;
+
+		// A rebuilt model destroys its old bones
+		if(bones.TryGetValue(anchor, out bone) && bone != null)
+			return bone;
+
+		if(animator == null || AnimationHandler.anchorMappings == null || !AnimationHandler.anchorMappings.TryGetValue(this.controllerName, out paths) || !paths.TryGetValue(anchor, out path))
+			return null;
+
+		bone = animator.transform.Find(path);
+		bones[anchor] = bone;
+		return bone;
+	}
 
 	public Animator GetThirdPersonAnimator(){return this.tpAnimator;}
 	public Animator GetFirstPersonAnimator(){return this.fpAnimator;}

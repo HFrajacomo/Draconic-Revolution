@@ -72,7 +72,17 @@
 			},
 			{
 				"state": "Attack 1",
-				"clip": "CharacterArmature_Attack 1 - Torch -FP"
+				"clip": "CharacterArmature_Attack 1 - Torch -FP",
+				"events": [
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Ember\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Weapon\"}"
+					}
+				]
 			},
 			{
 				"state": "Attack 2",

@@ -101,6 +101,9 @@ public class ChunkLoader : MonoBehaviour
     // Projectiles the Server launched nearby, flown here from PROJSPAWN (see ProjectileVisuals)
     [System.NonSerialized]
     public ProjectileVisuals projectileVisuals;
+    // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
+    [System.NonSerialized]
+    public SlashTrailRenderer slashTrails;
 
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
@@ -180,6 +183,7 @@ public class ChunkLoader : MonoBehaviour
         this.itemShadows = new ItemShadowRenderer();
         this.enemyBars = new EnemyHealthBars();
         this.projectileVisuals = new ProjectileVisuals(this);
+        this.slashTrails = new SlashTrailRenderer(this);
         if(this.hotbarHandler != null)
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
@@ -264,6 +268,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeItemShadows();
         DisposeEnemyBars();
         DisposeProjectileVisuals();
+        DisposeSlashTrails();
         DisposeFoliage();
         DisposeParticles();
         WorldOrigin.Reset();
@@ -281,6 +286,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeItemShadows();
         DisposeEnemyBars();
         DisposeProjectileVisuals();
+        DisposeSlashTrails();
         DisposeFoliage();
         DisposeParticles();
 
@@ -290,9 +296,13 @@ public class ChunkLoader : MonoBehaviour
 
     // Light calculations are also finished and started at the end of the frame, so more of them run per frame
     // Every message sent during the frame is written to the socket at once
+    // Slash trails sample the blades after the animators moved them this frame
     void LateUpdate(){
         if(this.lightingSystem != null && this.REQUESTEDCHUNKS)
             this.lightingSystem.Update();
+
+        if(this.slashTrails != null)
+            this.slashTrails.LateUpdate(Time.deltaTime);
 
         if(this.client != null)
             this.client.Flush();
@@ -337,6 +347,14 @@ public class ChunkLoader : MonoBehaviour
 
         this.projectileVisuals.Dispose();
         this.projectileVisuals = null;
+    }
+
+    private void DisposeSlashTrails(){
+        if(this.slashTrails == null)
+            return;
+
+        this.slashTrails.Dispose();
+        this.slashTrails = null;
     }
 
     // Chunks remove their Foliage when destroyed, so they must be destroyed first

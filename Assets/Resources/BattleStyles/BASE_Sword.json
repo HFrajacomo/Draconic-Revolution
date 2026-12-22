@@ -77,6 +77,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_SwordSlash\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Steel\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Weapon\"}"
 					}
 				]
 			},
@@ -84,6 +92,14 @@
 				"state": "Attack 2",
 				"clip": "CharacterArmature_Attack 2 - Sword",
 				"events": [
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.01, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Steel\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.2, \"trailName\": \"Weapon\"}"
+					},
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_SwordSlash\"}"
@@ -97,6 +113,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_SwordSlash\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.1, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Steel\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.35, \"trailName\": \"Weapon\"}"
 					}
 				]
 			},

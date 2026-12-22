@@ -58,6 +58,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
 					}
 				]
 			},
@@ -68,6 +76,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_LEFT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
 					}
 				]
 			},
@@ -78,6 +94,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_Punch\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
 					}
 				]
 			},

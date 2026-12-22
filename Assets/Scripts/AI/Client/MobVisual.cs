@@ -19,6 +19,8 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 
 	Actions: MOBANIM plays an animator state once (an attack). It crossfades in, plays at normal speed until its clip ends,
 	then the stance takes over again. States the controller doesn't have are ignored
+	Slash trails: the model's trails of the action's state start and stop as its clip passes their start and end (SlashTrailRenderer).
+	They also stop when the action ends early, is replaced, the MOB dies or leaves view
 
 	Death: when the Server's flags say it died (MobAI.FLAG_DEAD), it crossfades to the model's deathAnimation, then to fallenAnimation
 	once that clip ends, and shows deathExpression (no blinking nor hurt faces). From then on stances, brain states and MOBANIM are ignored
@@ -27,6 +29,7 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 */
 public class MobVisual{
 	public readonly GameObject root;
+	private readonly ulong code;
 	private readonly MobModelCache.MobKind kind;
 	private readonly ModelDescriptor model;
 	private readonly Animator animator;
@@ -73,6 +76,14 @@ public class MobVisual{
 	private bool actionStarted;
 	private float actionTimer;
 
+	// Slash trails of the model (MobKind.trailHash), their bones and how far each got in the current action
+	private readonly Transform[] trailBones;
+	private readonly byte[] trailProgress;
+	private SlashTrailRenderer trails;
+	private static readonly byte TRAIL_WAITING = 0;
+	private static readonly byte TRAIL_RUNNING = 1;
+	private static readonly byte TRAIL_DONE = 2;
+
 	// Death (MobAI.FLAG_DEAD). deathFallen: the death animation is over (or skipped), fallenAnimation is held
 	private bool dead;
 	private bool hasFlags;
@@ -91,8 +102,9 @@ public class MobVisual{
 	private static readonly float MAX_ACTION_SECONDS = 5f;
 
 
-	public MobVisual(GameObject root, MobModelCache.MobKind kind, Animator animator, Renderer[] renderers){
+	public MobVisual(GameObject root, ulong code, MobModelCache.MobKind kind, Animator animator, Renderer[] renderers){
 		this.root = root;
+		this.code = code;
 		this.kind = kind;
 		this.model = kind.definition.model;
 		this.animator = kind.HasAnimation() ? animator : null;
@@ -113,6 +125,14 @@ public class MobVisual{
 			this.animator.applyRootMotion = false;
 			this.animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 			this.animator.keepAnimatorStateOnDisable = true;
+		}
+
+		this.trailBones = new Transform[kind.trailHash.Length];
+		this.trailProgress = new byte[kind.trailHash.Length];
+
+		for(int i=0; i < this.trailBones.Length; i++){
+			if(this.animator != null && kind.trailBonePath[i] != null)
+				this.trailBones[i] = this.animator.transform.Find(kind.trailBonePath[i]);
 		}
 
 		ScheduleBlink();
@@ -212,13 +232,16 @@ public class MobVisual{
 		}
 	}
 
-	public void Tick(float deltaTime){
+	public void Tick(float deltaTime, SlashTrailRenderer trails){
 		bool active = this.root.activeInHierarchy;
+
+		this.trails = trails;
 
 		if(!active){
 			this.wasActive = false;
 			this.hasLastPosition = false;
 			this.actionHash = 0;
+			StopTrails();
 			// Nobody saw it fall: it lies when it comes back into view
 			if(this.dead)
 				this.deathFallen = true;
@@ -302,6 +325,12 @@ public class MobVisual{
 			return false;
 
 		if(!this.actionStarted){
+			// A new action replaces the one playing, and its trails
+			StopTrails();
+
+			for(int i=0; i < this.trailProgress.Length; i++)
+				this.trailProgress[i] = TRAIL_WAITING;
+
 			this.animator.CrossFadeInFixedTime(this.actionHash, this.model.fadeSeconds, 0);
 			this.animator.speed = 1f;
 			this.playingHash = this.actionHash;
@@ -311,10 +340,12 @@ public class MobVisual{
 
 		this.actionTimer -= deltaTime;
 		info = this.animator.GetCurrentAnimatorStateInfo(0);
+		UpdateTrails();
 
 		// Over when its clip ended (leaving the fade back to the stance inside it), or when it ran too long
 		if(this.actionTimer <= 0f || (!this.animator.IsInTransition(0) && info.shortNameHash == this.actionHash && info.normalizedTime >= GetActionEnd(info))){
 			this.actionHash = 0;
+			StopTrails();
 			return false;
 		}
 
@@ -325,6 +356,7 @@ public class MobVisual{
 	private void EnterDeath(bool lying){
 		this.dead = true;
 		this.actionHash = 0;
+		StopTrails();
 		this.hurtTimer = 0f;
 		this.blinking = false;
 		this.targetsLocalPlayer = false;
@@ -384,6 +416,57 @@ public class MobVisual{
 		}
 
 		this.animator.speed = 1f;
+	}
+
+	/*
+	Starts and stops the action's trails as its clip passes their start and end
+		While crossfading in, the action is the animator's next state, so its time is read from there
+	*/
+	private void UpdateTrails(){
+		AnimatorStateInfo info;
+		SlashTrailDef trail;
+		float time;
+
+		if(this.trails == null || this.trailBones.Length == 0)
+			return;
+
+		info = this.animator.IsInTransition(0) ? this.animator.GetNextAnimatorStateInfo(0) : this.animator.GetCurrentAnimatorStateInfo(0);
+
+		if(info.shortNameHash != this.actionHash)
+			return;
+
+		time = info.normalizedTime;
+
+		for(int i=0; i < this.trailBones.Length; i++){
+			if(this.kind.trailHash[i] != this.actionHash || this.trailBones[i] == null)
+				continue;
+
+			trail = this.model.trails[i];
+
+			if(this.trailProgress[i] == TRAIL_WAITING && time >= trail.start){
+				this.trails.StartTrail(GetTrailKey(i), trail.profile, this.trailBones[i], this.animator.transform, this.root.transform, trail.baseOffset, trail.tipOffset, true, this.root.layer);
+				this.trailProgress[i] = TRAIL_RUNNING;
+			}
+
+			if(this.trailProgress[i] == TRAIL_RUNNING && time >= trail.end){
+				this.trails.StopTrail(GetTrailKey(i));
+				this.trailProgress[i] = TRAIL_DONE;
+			}
+		}
+	}
+
+	// The running trails fade out
+	private void StopTrails(){
+		for(int i=0; i < this.trailProgress.Length; i++){
+			if(this.trailProgress[i] == TRAIL_RUNNING && this.trails != null)
+				this.trails.StopTrail(GetTrailKey(i));
+
+			this.trailProgress[i] = TRAIL_DONE;
+		}
+	}
+
+	private SlashTrailKey GetTrailKey(int index){
+		return new SlashTrailKey(this.code, SlashTrailKey.MOB, index);
 	}
 
 	private float GetActionEnd(AnimatorStateInfo info){

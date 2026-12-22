@@ -69,21 +69,40 @@ public class EntityVoxelLight : MonoBehaviour{
 			Apply();
 	}
 
-	// Takes the brightest of the block the entity is in and the one above it, since its pivot may touch the ground block
+	// A chunk without light yet keeps the last targets
 	private bool Sample(){
-		Vector3 pos = this.transform.position + Vector3.up * SAMPLE_HEIGHT;
-		CastCoord lower = WorldOrigin.ToCastCoord(pos);
-		CastCoord upper = WorldOrigin.ToCastCoord(pos + Vector3.up);
+		float natural, extra;
 
-		int naturalLevel = Mathf.Max(this.cl.GetLight(lower), this.cl.GetLight(upper));
-		int extraLevel = Mathf.Max(this.cl.GetLight(lower, isNatural:false), this.cl.GetLight(upper, isNatural:false));
+		if(!SampleAt(this.cl, this.transform.position, out natural, out extra))
+			return false;
+
+		this.targetNatural = natural;
+		this.targetExtra = extra;
+		return true;
+	}
+
+	/*
+	Voxel Light of an entity whose pivot (feet) is at pos, a Unity position: natural and extra normalized like _EntityLightNatural and _EntityLightExtra
+		Takes the brightest of the block it's in and the one above it, since its pivot may touch the ground block
+		False while that chunk has no light yet. Also used by effects that follow an entity (SlashTrail)
+	*/
+	public static bool SampleAt(ChunkLoader cl, Vector3 pos, out float natural, out float extra){
+		Vector3 samplePos = pos + Vector3.up * SAMPLE_HEIGHT;
+		CastCoord lower = WorldOrigin.ToCastCoord(samplePos);
+		CastCoord upper = WorldOrigin.ToCastCoord(samplePos + Vector3.up);
+
+		int naturalLevel = Mathf.Max(cl.GetLight(lower), cl.GetLight(upper));
+		int extraLevel = Mathf.Max(cl.GetLight(lower, isNatural:false), cl.GetLight(upper, isNatural:false));
+
+		natural = 1f;
+		extra = 0f;
 
 		if(naturalLevel < 0 || extraLevel < 0)
 			return false;
 
 		// Same normalization as the Light UV of chunk meshes (see VoxelLightIntensity.hlsl)
-		this.targetNatural = naturalLevel / 15f;
-		this.targetExtra = Mathf.Max(0, extraLevel - 1) / 15f;
+		natural = naturalLevel / 15f;
+		extra = Mathf.Max(0, extraLevel - 1) / 15f;
 		return true;
 	}
 

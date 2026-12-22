@@ -465,7 +465,7 @@ public class EntityHandler
 	// Animates every MOB and its face. Once per frame, after SmoothMovement placed them
 	public void UpdateMobVisuals(float deltaTime){
 		foreach(MobVisual visual in this.mobVisuals.Values)
-			visual.Tick(deltaTime);
+			visual.Tick(deltaTime, this.cl.slashTrails);
 	}
 
 	// States are identified by their short name hash (Animator.StringToHash)

@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "e7fd2d37fb832ecb5a64fbbcacef0409531f487c",
-    "newestTicks": 639335067309779303,
+    "hash": "0f37f273352930d31b308361e4d8bd28351c3291",
+    "newestTicks": 639335119328804826,
     "count": 161
   },
   "version": 1,
-  "generated": "2026-12-22T03:26:30Z",
+  "generated": "2026-12-22T05:03:14Z",
   "documents": [
     {
       "title": "Entities",
@@ -2292,6 +2292,14 @@
           "array": false,
           "type": "float",
           "default": 0
+        },
+        {
+          "key": "trails",
+          "doc": "Slash trails drawn while actions (attacks) play an animator state",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "SlashTrailDef"
         }
       ]
     },
@@ -3089,6 +3097,90 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "SlashTrailDef": {
+      "doc": "A slash trail drawn while an action (attack) plays an animator state, following a bone of the animation set's anchors",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "state",
+          "doc": "Animator state of the action (MOBANIM) it's drawn in",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "start",
+          "doc": "When it starts, as a fraction of the state's clip (0 to 1)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "end",
+          "doc": "When it stops and fades out, as a fraction of the state's clip (0 to 1, after start)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "anchor",
+          "doc": "Anchor of the animation set whose bone it follows (anchors.json)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "BASE_CHARACTER_BELT_CURVED_RIGHT",
+            "BASE_CHARACTER_BELT_CURVED_LEFT",
+            "BASE_CHARACTER_BELT_STRAIGHT_RIGHT",
+            "BASE_CHARACTER_BELT_STRAIGHT_LEFT",
+            "BASE_CHARACTER_BACK_CURVED_RIGHT",
+            "BASE_CHARACTER_BACK_CURVED_LEFT",
+            "BASE_CHARACTER_BACK_STRAIGHT",
+            "BASE_CHARACTER_BACK_SHIELD",
+            "BASE_CHARACTER_HAND_RIGHT",
+            "BASE_CHARACTER_HAND_LEFT"
+          ],
+          "default": ""
+        },
+        {
+          "key": "baseOffset",
+          "doc": "Base of the blade (or claw), in blocks along the bone's axes",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "tipOffset",
+          "doc": "Tip of the blade (or claw), in blocks along the bone's axes",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "profile",
+          "doc": "How it looks: a trail of Resources/VFX/Trails/TRAIL_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "TRAIL",
+          "default": ""
         }
       ]
     }

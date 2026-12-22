@@ -32,6 +32,7 @@ public static class ConsoleCommands {
 		new InvulnerableCommand(),
 		new SeeHitAreaCommand(),
 		new SeeHitboxesCommand(),
+		new SeeTrailPointsCommand(),
 		new SetRuleCommand(),
 		new RulesCommand()
 	};

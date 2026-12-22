@@ -57,7 +57,7 @@ The current attacks:
 | `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, reach 1.8, 1 target | Strength × 2, BLUNT, FIRE | 0.5 s |
 | `BASE_GoblinRockThrow` | Goblin's `Throw` state (5–14 blocks) | Projectile, speed 18, gravity 20, lobbed, texture `Projectiles/Stone` | Strength × 1.5, BLUNT, poise 5 | 4 s |
 
-Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`.
+Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`. The slash trails of swings are client visuals driven by the same animations, not part of combat: see [Slash_Trails.md](Slash_Trails.md).
 
 ```
 {
@@ -329,6 +329,7 @@ These commands run on the Server and need admin rights:
 | `God` | Toggles your `invulnerable` flag |
 | `Invulnerable` | Toggles the nearest MOB's `invulnerable` flag |
 | `SeeHitArea <true\|false>` | Shows the volume of every attack executed within 128 blocks of you, for 1.5 s: red when it hit something, yellow when it didn't, with the hitbox points it hit as white cubes |
+| `SeeTrailPoints <true\|false>` | Shows the blade points slash trails follow and freezes finished trails. See [Slash_Trails.md](Slash_Trails.md) |
 | `SeeHitboxes <client\|both\|off>` | Shows the hitbox of every MOB, other player and dropped item as a wireframe box. See [Admin_Console.md](Admin_Console.md#seehitboxes) |
 
 `SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.

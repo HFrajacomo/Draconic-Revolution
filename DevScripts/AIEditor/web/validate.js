@@ -197,6 +197,7 @@ function checkRef(value, kind, path, info, report){
 		case "ATTACK":
 		case "FACTION":
 		case "ITEM":
+		case "TRAIL":
 			if(refs[kind] && !refs[kind].includes(value))
 				report("error", path, `${value} isn't a ${refLabel(kind)}`);
 			return;
@@ -220,7 +221,7 @@ function checkRef(value, kind, path, info, report){
 function refLabel(kind){
 	return {STATE: "state", PERCEPTION: "perception", STANCE: "stance", EXPRESSION: "expression", VOXEL: "voxel of BLOCK_LIST or OBJECT_LIST",
 		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST", ATTACK: "attack of ATTACK_LIST",
-		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST"}[kind] || kind.toLowerCase();
+		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST", TRAIL: "slash trail of VFX/Trails/TRAIL_LIST"}[kind] || kind.toLowerCase();
 }
 
 function elementName(value, i){
@@ -567,6 +568,26 @@ function checkModel(m, brain, report){
 	});
 	if(m.animatorController && stances.length === 0)
 		report("error", at + ".stances", "An animatorController needs at least one stance");
+
+	const trails = Array.isArray(m.trails) ? m.trails : [];
+	trails.forEach((t, i) => {
+		const tp = `${at}.trails[${i}]`;
+		if(!isObject(t)){
+			report("error", tp, `Trail ${i} is empty`);
+			return;
+		}
+		if(!t.state)
+			report("error", tp + ".state", `Trail ${i} needs the animator state it's drawn in`);
+		if(number(t.start) < 0 || number(t.end) > 1 || number(t.start) >= number(t.end))
+			report("error", tp, `Trail ${i} needs 0 <= start < end <= 1`);
+		if(!t.anchor)
+			report("error", tp + ".anchor", `Trail ${i} needs the anchor whose bone it follows`);
+		const tip = isObject(t.tipOffset) ? t.tipOffset : {};
+		if(number(tip.x) === 0 && number(tip.y) === 0 && number(tip.z) === 0)
+			report("error", tp + ".tipOffset", `Trail ${i} needs a tipOffset`);
+		if(!t.profile)
+			report("error", tp + ".profile", `Trail ${i} needs a profile (Resources/VFX/Trails)`);
+	});
 
 	const states = isObject(brain) && Array.isArray(brain.states) ? brain.states : [];
 	if(states.length > MAX_STATES)

@@ -85,6 +85,7 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
 | `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
 | `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
+| `SeeTrailPoints <true\|false>` | Client | Shows (true) or hides (false) the base-to-tip segment of every sample of every slash trail (magenta), and keeps finished trails frozen for 3 s. See [Slash_Trails.md](Slash_Trails.md#tuning-seetrailpoints) |
 | `SeeHitboxes <client\|both\|off>` | Server | Shows the hitbox of every MOB (green), other player (cyan) and dropped item (yellow) as a wireframe box where your client shows them. `both` also shows where the Server has them (magenta), within 48 blocks. See [SeeHitboxes](#seehitboxes) |
 | `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
 | `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |

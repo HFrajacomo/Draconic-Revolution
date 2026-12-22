@@ -333,6 +333,7 @@ Client only. Everything comes from the definition's `model` ([ModelDescriptor](.
 | `animatorController` | Animation set in `Resources/Animations/` (built by *Editor Tools/Animations/Build Controllers*) |
 | `stances` | `{name, idle, move, air, moveAnimationSpeed}`: animator state names. `air` is optional. `moveAnimationSpeed` is the blocks/s the move clip shows at 1× |
 | `defaultStance`, `fadeSeconds` | For states without an `animation`; crossfade seconds |
+| `trails` | Optional. Slash trails drawn while an action plays an animator state: `state`, `start`/`end` (fractions of its clip), `anchor`, `baseOffset`/`tipOffset` (blocks along the bone) and `profile`. See [Slash_Trails.md](Slash_Trails.md#monster-swings) |
 | `deathAnimation`, `fallenAnimation`, `deathExpression` | Optional. Animator state played once when it dies, the one held while it lies dead, and its face from then on (left out: `hurtExpression`). Without the animations its dead keep their last pose. See [Combat.md](Combat.md#monster-death) |
 
 Names are checked when loading, on the client and the Server: a missing stance or expression stops loading with the file name. The stance and expression of every brain state are resolved then (`stateStance`, `stateExpression`), and a brain with a model has at most 256 states, sent in one byte.
