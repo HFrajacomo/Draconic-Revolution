@@ -173,13 +173,17 @@ public class ItemTooltip : MonoBehaviour {
 			return;
 		}
 
+		/*
+		Shown before its text is measured: the text is built while the game UI is inactive, so TextMeshPro's Awake only runs at this first activation
+			Before it, the text measures itself as a world-space text (a tenth of its real size), which made the first tooltip of a session too small
+		*/
+		if(!this.box.gameObject.activeSelf)
+			this.box.gameObject.SetActive(true);
+
 		if(item != this.shownItem){
 			this.shownItem = item;
 			SetText(item);
 		}
-
-		if(!this.box.gameObject.activeSelf)
-			this.box.gameObject.SetActive(true);
 
 		FollowCursor();
 	}
