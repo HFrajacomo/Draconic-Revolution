@@ -107,6 +107,7 @@ In the monster's `Resources/Entities/<Name>.json`, do the following:
    with rules `ActionFinished → Chase`, `Staggered → Chase` and `TargetLost → ClearTarget → Wander`.
 3. In the chasing state, add a rule `{"trigger": {"type": "TargetInRange", "distance": <reach>, "perception": "Sight"}, "goto": "Attack"}`. For a ranged attack, add `"minDistance"` (so it doesn't fire when it's about to melee) and `"attackReady": "<attack>"` (so it only goes to that state once the cooldown is over), like the goblin's `Throw` state.
 4. If the animation is new, add it to `Resources/Animations/<Set>/states.json` and run *Editor Tools > Animations > Build Controllers*.
+5. Optional: to make this monster's hits deal another damage type or element without a new attack file, add an entry to the entity's `attackOverrides` (`attack`, plus `attackType`, `element` or both). See [Combat.md](../Game%20Details/Combat.md#per-monster-overrides).
 
 ## Step 3b: Give it to a weapon swing
 

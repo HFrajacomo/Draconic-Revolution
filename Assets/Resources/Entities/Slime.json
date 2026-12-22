@@ -24,9 +24,9 @@ Slime: A kind of entity (a monster, the dropped item, the player): its body, sen
         "scale": 0.315,                             // Transform scale of the model
         "material": "MonsterModels/MonsterMask",    // Template material under Resources. Every entity of the kind shares one copy of it
         "maskTexture": "MonsterModels/Textures/Slime",  // 128x128 RGB mask under Resources: R skin, G primary, B secondary
-        "skinColor": "#4EEE10",                     // Color of the mask's red channel (skin), as #RRGGBB
-        "primaryColor": "#30D604",                  // Color of the mask's green channel (clothes), as #RRGGBB
-        "secondaryColor": "#96FA5A",                // Color of the mask's blue channel (belts, details), as #RRGGBB
+        "skinColor": "#50D41C",                     // Color of the mask's red channel (skin), as #RRGGBB
+        "primaryColor": "#2AC71F",                  // Color of the mask's green channel (clothes), as #RRGGBB
+        "secondaryColor": "#A0F76E",                // Color of the mask's blue channel (belts, details), as #RRGGBB
         "eyeColor": "#FFFFFF",                      // Color of the face's blue pixels (eyes), as #RRGGBB
         "hairColor": "#FFFFFF",                     // Color of the face's red = blue pixels (eyebrows), as #RRGGBB
         "faceTexture": "",                          // Strip of 32x32 face frames under Resources, side by side. Empty: no face
@@ -86,6 +86,13 @@ Slime: A kind of entity (a monster, the dropped item, the player): its body, sen
     "activationRadius": 64,                         // Stops (dormant, costs nothing) while no player is this close. 0: always simulated
     "separationRadius": 0,                          // MOBs with a WalkerBody closer than this push each other apart. 0: off
     "faction": "SLIMES",                            // Faction of FACTIONS.json: decides who it attacks and who can hit it. Left out: NEUTRAL to everything
+    "attackOverrides": [                            // Changes the damage type and element of attacks this entity uses, without touching the attack files. MOBs only
+        {
+            "attack": "BASE_DamageOnTouch",         // Attack of Resources/Combat/Attacks this entity uses (Attack actions, TargetInRange attackReady)
+            "attackType": "BLUNT",                  // Replaces the attackType of its Damage effects: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none. Left out: the attack's own
+            "element": "POISON"                     // Replaces the element of its Damage effects: decides the resistance that reduces them. NONE is never resisted. Left out: the attack's own
+        }
+    ],
     "body": {                                       // How it moves through the world. Left out: an ExternalBody (moved by someone else)
         "type": "WalkerBody",                       // Walks on the ground with the movement capabilities of its definition, colliding like players do
         "gravity": 15.6,                            // Downward acceleration in blocks/s²
@@ -192,7 +199,7 @@ Slime: A kind of entity (a monster, the dropped item, the player): its body, sen
                 "animation": "Slime",               // Stance shown by clients (model.stances). Empty: the parent's
                 "action": {                         // Durative action run while in this state
                     "type": "Attack",               // Durative: attacks the brain's target once (waits for the cooldown, swings, recovers). Fails when the target is gone or out of range
-                    "attack": "BASE_PoisonOnTouch", // Attack of Resources/Combat/Attacks
+                    "attack": "BASE_DamageOnTouch", // Attack of Resources/Combat/Attacks
                     "windupSeconds": 0,             // Seconds from the start of the swing to the moment it lands (the hit frame of the animation)
                     "recoverySeconds": 0            // Seconds it stays still after the attack landed, before it's done
                 },

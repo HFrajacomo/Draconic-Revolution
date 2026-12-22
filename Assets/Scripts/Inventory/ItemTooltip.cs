@@ -5,12 +5,14 @@ using UnityEngine.UI;
 using TMPro;
 
 /*
-Tooltip shown next to the cursor while it hovers an item slot of an inventory UI (bag, hotbars, equipment and containers)
+Tooltip shown next to the cursor while it hovers a slot of an inventory UI (bag, hotbars, equipment, containers and the action hotbar)
 	Built in code by PlayerInventoryManager.Init (no scene objects), in the root Canvas of the game UI, with its own Canvas drawn above the inventory
-	InventoryButton tells PlayerInventoryManager which slot is hovered. While one is, the slot's item is looked up every frame,
-		so the tooltip follows clicks and container updates, but its text is only rebuilt when the item changes
-	Shows the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage and impact. Each in its own colour
-	Nothing in it is a raycast target, so it never blocks clicks
+	InventoryButton tells PlayerInventoryManager which slot is hovered. While one is, the slot's item or action is looked up every frame,
+		so the tooltip follows clicks, container updates and equipment changes, but its text is only rebuilt when what it shows changes
+	Items: the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage and impact
+	Actions: what the action's onTooltip behaviour fills (ActionTooltip): a name (two joined with " & "), its ActionTooltipType and, for
+		NORMAL_ATTACK, the damage of the attack with the player's Strength bonus. Actions without onTooltip show nothing
+	Each line has its own colour. Nothing in it is a raycast target, so it never blocks clicks
 */
 public class ItemTooltip : MonoBehaviour {
 	// Drawn above the inventory and container panels, below the Admin Console and the death screen
@@ -43,6 +45,15 @@ public class ItemTooltip : MonoBehaviour {
 		"#5FD3B0"  // CONTAINER: teal
 	};
 
+	// Text key and colour of each ActionTooltipType, in the enum's order
+	private static readonly string[] ACTION_TYPE_KEYS = new string[]{"tooltip.action.place", "tooltip.action.normal_attack"};
+	private static readonly string[] ACTION_TYPE_COLORS = new string[]{
+		"#9ED36A", // PLACE: leafy green
+		"#FFB347"  // NORMAL_ATTACK: amber
+	};
+	// Joins the two names of an action (main hand & off-hand)
+	private static readonly string NAME_JOINER = " & ";
+
 	private PlayerInventoryManager manager;
 	private RectTransform canvasRect;
 	private Canvas rootCanvas;
@@ -55,6 +66,8 @@ public class ItemTooltip : MonoBehaviour {
 	private byte hoveredInventory;
 	private ushort hoveredSlot;
 	private Item shownItem;
+	private bool showingAction;
+	private ActionTooltip shownAction;
 
 
 	/*
@@ -138,6 +151,7 @@ public class ItemTooltip : MonoBehaviour {
 		this.hoveredInventory = inventoryCode;
 		this.hoveredSlot = slot;
 		this.shownItem = null;
+		this.showingAction = false;
 		Refresh();
 	}
 
@@ -153,6 +167,7 @@ public class ItemTooltip : MonoBehaviour {
 	public void Hide(){
 		this.hovering = false;
 		this.shownItem = null;
+		this.showingAction = false;
 
 		if(this.box != null)
 			this.box.gameObject.SetActive(false);
@@ -164,42 +179,108 @@ public class ItemTooltip : MonoBehaviour {
 	}
 
 	private void Refresh(){
-		Item item = this.manager.GetTooltipItem(this.hoveredInventory, this.hoveredSlot);
+		Item item;
+		EntityAction action;
+		ActionTooltip actionTooltip;
 
-		// Nothing to show: an empty or action slot, or a stack held by the cursor (the details panel shows it)
-		if(item == null || this.manager.GetDraggedStack() != null){
-			this.shownItem = null;
-			this.box.gameObject.SetActive(false);
+		// A stack or action held by the cursor: the details panel shows it
+		if(this.manager.GetDraggedStack() != null){
+			HideBox();
 			return;
 		}
 
-		/*
-		Shown before its text is measured: the text is built while the game UI is inactive, so TextMeshPro's Awake only runs at this first activation
-			Before it, the text measures itself as a world-space text (a tenth of its real size), which made the first tooltip of a session too small
-		*/
-		if(!this.box.gameObject.activeSelf)
-			this.box.gameObject.SetActive(true);
+		item = this.manager.GetTooltipItem(this.hoveredInventory, this.hoveredSlot);
 
-		if(item != this.shownItem){
-			this.shownItem = item;
-			SetText(item);
+		if(item != null){
+			ShowBox();
+
+			if(this.showingAction || item != this.shownItem){
+				this.showingAction = false;
+				this.shownItem = item;
+				SetText(item);
+			}
+		}
+		else{
+			action = this.manager.GetTooltipAction(this.hoveredInventory, this.hoveredSlot);
+
+			/*
+			Nothing to show: an empty slot, or an action without a tooltip
+				The action's connected stack is read without reconnecting it (GetItemStack(null)): drawing the slot already keeps it connected,
+				and reconnecting searches the inventories, which isn't needed every frame
+			*/
+			if(action == null || !action.OnTooltip(this.manager.cl, action.GetItemStack(null), out actionTooltip)){
+				HideBox();
+				return;
+			}
+
+			ShowBox();
+
+			if(!this.showingAction || !actionTooltip.Equals(this.shownAction)){
+				this.showingAction = true;
+				this.shownItem = null;
+				this.shownAction = actionTooltip;
+				SetText(in actionTooltip);
+			}
 		}
 
 		FollowCursor();
 	}
 
+	/*
+	Shown before its text is measured: the text is built while the game UI is inactive, so TextMeshPro's Awake only runs at this first activation
+		Before it, the text measures itself as a world-space text (a tenth of its real size), which made the first tooltip of a session too small
+	*/
+	private void ShowBox(){
+		if(!this.box.gameObject.activeSelf)
+			this.box.gameObject.SetActive(true);
+	}
+
+	// Hidden while the cursor stays on the slot: the text is rebuilt once there's something to show again
+	private void HideBox(){
+		this.shownItem = null;
+		this.showingAction = false;
+		this.box.gameObject.SetActive(false);
+	}
+
 	private void SetText(Item item){
 		ItemTooltipType type = item.GetTooltipType();
-		Vector2 size;
 
 		this.sb.Clear();
 		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(item.GetDisplayName()).Append("</noparse></color></size>");
 		this.sb.Append("\n<color=").Append(TYPE_COLORS[(int)type]).Append(">").Append(Localization.Get(TYPE_KEYS[(int)type])).Append("</color>");
 
 		if(type == ItemTooltipType.WEAPON && item is BaseWeapon weapon){
-			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get("tooltip.damage")).Append("</color>  <color=").Append(DAMAGE_COLOR).Append(">").Append(weapon.damage).Append("</color>");
-			this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get("tooltip.impact")).Append("</color>  <color=").Append(IMPACT_COLOR).Append(">").Append(weapon.impact).Append("</color>");
+			AppendStat("tooltip.damage", DAMAGE_COLOR, weapon.damage);
+			AppendStat("tooltip.impact", IMPACT_COLOR, weapon.impact);
 		}
+
+		ApplyText();
+	}
+
+	private void SetText(in ActionTooltip tooltip){
+		this.sb.Clear();
+		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(tooltip.name);
+
+		if(tooltip.secondName != null)
+			this.sb.Append(NAME_JOINER).Append(tooltip.secondName);
+
+		this.sb.Append("</noparse></color></size>");
+		this.sb.Append("\n<color=").Append(ACTION_TYPE_COLORS[(int)tooltip.type]).Append(">").Append(Localization.Get(ACTION_TYPE_KEYS[(int)tooltip.type])).Append("</color>");
+
+		if(tooltip.hasDamage)
+			AppendStat("tooltip.damage", DAMAGE_COLOR, tooltip.damage);
+
+		ApplyText();
+	}
+
+	// A stat line: its label, then its value in the stat's colour
+	private void AppendStat(string labelKey, string valueColor, int value){
+		this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get(labelKey)).Append("</color>  <color=").Append(valueColor).Append(">").Append(value).Append("</color>");
+	}
+
+	// Writes the built text and fits the box around it
+	private void ApplyText(){
+		Vector2 size;
 
 		this.text.text = this.sb.ToString();
 		size = this.text.GetPreferredValues(this.text.text);

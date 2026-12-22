@@ -5,7 +5,7 @@ Some problems only happen while developing in the Unity Editor and look like eng
 ### Topics
 
  - Server Profile Active in the Editor
- - Sky Flicker in Standalone Builds (the CPU ambient probe, and two lit celestial lights)
+ - Sky Flicker in Standalone Builds (root cause: Graphics Jobs; earlier triggers: the CPU ambient probe, and two lit celestial lights)
  - Lens Flare Debug View Errors
  - Missing Buffer Warnings on Previews
 
@@ -44,6 +44,53 @@ As an extra protection, `AmbientHandler` writes every value of the sky hash toge
  2. Always develop and test with the **Windows** profile. Switch to **Windows Server** only to make a Server build, and switch back right after.
 
 ## Sky Flicker in Standalone Builds
+
+### Root Cause: Graphics Jobs
+
+The flicker below came back three times. The two fixes further down each removed a **trigger** that made it show more often, but not its cause. The cause is Unity's **Graphics Jobs** in the Windows Player.
+
+**Third report (2026-12-22).** A Client build at 06:24 in a new world. The water blinked between its normal teal and a dark brown.
+ - The moon was fully off: intensity 0, no disc, no look. So HDRP's sky had a single lit light, and the "two lit lights" trigger below didn't apply.
+ - Screenshots of the two states had the same sky colour. The sunlit sand was slightly greener in the normal state, and the water much greener and bluer. So the visible sky didn't change, but the sky's **lighting** (its reflection cubemap and GPU ambient probe) dropped out on the dark frames. Water is lit mostly by that ambient light, so it shows the drop most.
+ - The Dec 10 captures show the same shape. On single frames, the cubemap's horizon fell about 5× and the GPU ambient probe about 18%, both computed from that frame's inputs. On some frames, HDRP builds the sky's lighting from the wrong light data.
+
+**Why only Players.** The Windows Player ran with Graphics Jobs in Split mode. `Player.log` shows `GfxDevice: creating device client; kGfxThreadingModeSplitJobs`. The Editor never flickered.
+
+**What races.** HDRP 17.6's Physically Based Sky writes its data outside the render graph's order:
+ - `PhysicallyBasedSkyRenderer.UpdateCelestialBodyBuffer` fills `_CelestialBodyDatas` with an immediate `GraphicsBuffer.SetData` while the graph is being recorded.
+ - `SkyRenderer.DoUpdate` pushes `ShaderVariablesPhysicallyBasedSky` through a command buffer that runs at once (`Graphics.ExecuteCommandBuffer`, "called during render graph construction").
+ - The graph's passes then read and write the same buffers: `RenderSkyToCubemap`, `UpdateAmbientProbe` and `SetGlobalSkyData`.
+
+Split Graphics Jobs record those passes on worker threads, so the immediate writes can land out of order. Update Period 0 rebuilds the sky every frame, so every frame is another chance for the race, which shows as irregular bursts. It's the same class of D3D12 Graphics Jobs bug as the GPU hang in [Optimization.md](Optimization.md) (Unity's UUM-153790).
+
+**A/B runs** of the same build (made with Graphics Jobs on, Split by default), each launched with a different threading flag:
+
+| Launch flag | Threading mode (`Player.log`) | Water flicker | Menu UI |
+|---|---|---|---|
+| none (Split) | `kGfxThreadingModeSplitJobs` | Flickers | Works |
+| `-force-gfx-direct` | `kGfxThreadingModeDirect` | Gone | Missing after leaving a world |
+| `-force-gfx-jobs native` | `kGfxThreadingModeClientWorkerNativeJobs` | Gone | Works |
+| `-force-gfx-jobs legacy` | `kGfxThreadingModeClientWorkerJobs` | Gone | Works |
+
+**Graphics Jobs off breaks the menu.** Unticking Graphics Jobs in Player Settings (which the Editor follows too) left every menu blank, except its background:
+ - The Frame Debugger showed the canvas still drawn (`Canvas.RenderSubBatch`, 3 draws), but only the background image appeared. The button and text draws put nothing on screen.
+ - Nothing in the menu code depends on threading, so it's a second Unity bug, in the path without Graphics Jobs.
+ - So Graphics Jobs can't simply be turned off.
+
+**Fix:** Graphics Jobs stay **on** for Windows, with **Graphics Jobs Mode: Legacy** (Player Settings > Windows > Other Settings > Rendering). It passed both tests, and it's not one of the modes (Split and Native) that UUM-153790 hangs in.
+ - Rendering keeps its render thread, and draws are still recorded in parallel on job workers.
+ - Legacy schedules that work less directly than Native, so it may cost a little CPU time on the render thread compared to Native. The GPU's work is the same.
+ - The Server runs `-batchmode -nographics` and has no graphics device, so it's unaffected.
+
+**Status: fixed** (Legacy and Native both passed in a Client build). Pending: the Editor and a new Client build with the mode set in Player Settings.
+
+**Rules:**
+ - Keep Graphics Jobs on with **Legacy** mode for Windows. Split makes the sky flicker, and off (or `-force-gfx-direct`) loses the menu UI.
+ - Native also passed, but UUM-153790 hangs the GPU with it. Re-test Split and Native in a Client build after each Unity upgrade before moving to them: watch the water at 06:00–07:00 (take an F8 capture), check the menu at startup and after leaving a world, and check for GPU hangs.
+ - For a Player-only flicker or corruption that the Editor never shows, A/B the build with `-force-gfx-jobs legacy|native|split` (and `-force-gfx-direct`) to rule the threading mode in or out. `Player.log`'s `GfxDevice:` line names the mode that ran.
+ - The fixes below stay in place. They're correct on their own and keep HDRP's sky work per frame small.
+
+### The CPU Ambient Probe (first trigger)
 
 Only Standalone Client builds show it, never the Editor, and only in some worlds. The sky's own light drops out on some frames, while direct sunlight stays the same:
  - areas lit only by the sky's ambient light, like under tree canopies and inside leaf blocks, flicker between normal and almost black;
@@ -216,7 +263,7 @@ What the rule does in each preset:
  - Changing the Physically Based Sky's Update Period. Period 0 is intentional, because it fixes another sky problem in AmbientHandler.
  - Patching HDRP. It would mean embedding the whole package and redoing the patch on every Unity upgrade.
 
-**Status: fixed**, pending confirmation in a Client build. The Sky Capture and Sky Tests stay bound until then.
+**Status: fixed** as a trigger. The flicker came back with a single lit light, and the root cause turned out to be Graphics Jobs (see *Root Cause: Graphics Jobs* above). The Sky Capture and Sky Tests stay bound until a Client build without Graphics Jobs confirms the fix.
 
 #### Rules
  - Never light the sun and the moon in the sky at the same time. A disc at 0 lux is fine.
@@ -226,10 +273,11 @@ What the rule does in each preset:
  - A preset that wants two lit lights (like Hell or Core) is allowed. Only one of them lights the sky, so tune the sky's look with the one that stays.
 
 #### If it comes back
-1. In a Client build with Debug Mode on, press **F8** during the flicker.
-2. In the CSV, check whether `skyHorizonG` and `gpuAmbientG` alternate between two values. Check `sunIntensity`, `moonEnabled` and `moonIntensity` to see whether both lights were lit.
-3. Press **F9**. If clouds off makes the glitch stronger, it's the sky's atmosphere again.
-4. Press **F11** to Forced Off. If the flicker stops, a path that lights both lights has bypassed `UpdateSkyLights`. Look for code that changes a light's intensity, `enabled` or `interactsWithSky` after `UpdateSkyLights` runs.
+1. Check `Player.log`'s `GfxDevice:` line. It should say `kGfxThreadingModeClientWorkerJobs` (Legacy). If it says `SplitJobs`, the mode was changed: see *Root Cause: Graphics Jobs* above, and run the build with `-force-gfx-jobs legacy` to confirm.
+2. In a Client build with Debug Mode on, press **F8** during the flicker.
+3. In the CSV, check whether `skyHorizonG` and `gpuAmbientG` alternate between two values. Check `sunIntensity`, `moonEnabled` and `moonIntensity` to see whether both lights were lit.
+4. Press **F9**. If clouds off makes the glitch stronger, it's the sky's atmosphere again.
+5. Press **F11** to Forced Off. If the flicker stops, a path that lights both lights has bypassed `UpdateSkyLights`. Look for code that changes a light's intensity, `enabled` or `interactsWithSky` after `UpdateSkyLights` runs.
 
 ### Sky Capture
 

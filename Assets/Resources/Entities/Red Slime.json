@@ -1,0 +1,243 @@
+/*
+Slime: A kind of entity (a monster, the dropped item, the player): its body, senses, brain, stats and model. One file per kind in Resources/Entities, listed in ENTITY_LIST.txt
+*/
+{
+    "name": "Red Slime",                            // Must match the file's name and its line in ENTITY_LIST.txt
+    "entityType": "MOB",                            // EntityType it's stored, saved and sent to clients as
+    "hitbox": {"x": 0.75, "y": 0.6, "z": 0.75},     // Size of the body in blocks. The position is the middle of its feet
+    "skinWidth": 0.1,                               // Tolerance around the hitbox for collisions
+    "eyeOffset": {"x": 0, "y": 0.5, "z": 0},        // Where it sees from, relative to its position
+    "lifespanSeconds": 0,                           // Despawns after this long. 0: never despawns by age
+    "pathing": {                                    // How the pathfinder plans its paths. Left out: it never asks for paths
+        "agentWidth": 1,                            // Voxels its body takes sideways. 0 uses the hitbox, rounded up
+        "agentHeight": 1,                           // Voxels its body takes upwards. 0 uses the hitbox, rounded up
+        "avoidBlocks": ["BASE_Water", "BASE_Lava", "BASE_Torch"],  // Voxels it never walks into. Walking next to them costs more
+        "enterLiquids": false,                      // Paths may wade into liquids and swim at their surface
+        "liquidCost": 10,                           // Extra cost of each step in a liquid, on top of its slowdown
+        "searchRadiusHorizontal": 24,               // Blocks around it the pathfinder sees sideways
+        "searchRadiusVertical": 8,                  // Blocks around it the pathfinder sees up and down
+        "maxSearchNodes": 4096,                     // Most voxels one search may expand before it gives up with the closest path
+        "repathSeconds": 0.5                        // Least time between two searches of the same entity
+    },
+    "model": {                                      // How clients draw and animate it. Left out: clients don't draw it from a model
+        "modelPath": "MonsterModels/Slime",         // FBX under Resources
+        "scale": 0.315,                             // Transform scale of the model
+        "material": "MonsterModels/MonsterMask",    // Template material under Resources. Every entity of the kind shares one copy of it
+        "maskTexture": "MonsterModels/Textures/Slime",  // 128x128 RGB mask under Resources: R skin, G primary, B secondary
+        "skinColor": "#D41C1C",                     // Color of the mask's red channel (skin), as #RRGGBB
+        "primaryColor": "#C71F1F",                  // Color of the mask's green channel (clothes), as #RRGGBB
+        "secondaryColor": "#F76E6E",                // Color of the mask's blue channel (belts, details), as #RRGGBB
+        "eyeColor": "#FFFFFF",                      // Color of the face's blue pixels (eyes), as #RRGGBB
+        "hairColor": "#FFFFFF",                     // Color of the face's red = blue pixels (eyebrows), as #RRGGBB
+        "faceTexture": "",                          // Strip of 32x32 face frames under Resources, side by side. Empty: no face
+        "faceRect": {                               // Square of the mask the face is UV'd into, in pixels from its top left
+            "x": 0,                                 // Left of the square, in pixels
+            "y": 0,                                 // Top of the square, in pixels
+            "size": 0                               // Side of the square, in pixels
+        },
+        "expressions": [],                          // Named faces: frame of the strip, and the frame shown while blinking
+        "defaultExpression": "",                    // Face of states without an expression
+        "blinkSeconds": 0,                          // Least time between blinks
+        "blinkRandomSeconds": 0,                    // Up to this much more, at random, so entities don't blink together
+        "blinkDurationSeconds": 0,                  // How long the eyes stay shut
+        "animatorController": "BASE_Slime",         // Animation set of Resources/Animations (Build Controllers). Empty: not animated
+        "stances": [                                // Animator states played while idle, moving and in the air
+            {
+                "name": "Slime",                    // Name states use to show this stance
+                "idle": "Idle",                     // Animator state played while standing still
+                "move": "Walk",                     // Animator state played while moving
+                "air": "",                          // Animator state played in the air. Empty: keeps the grounded one
+                "moveAnimationSpeed": 1             // Blocks/s the move clip shows at 1x, so it's played faster or slower to match the speed
+            }
+        ],
+        "defaultStance": "Slime",                   // Stance of states without an animation
+        "deathAnimation": "Death",                  // Animator state played once when it dies. Left out: it keeps its last pose
+        "fallenAnimation": "Fallen",                // Animator state held while it lies dead, after the death animation. Left out: it keeps its last pose
+        "fadeSeconds": 0.2                          // Crossfade time between animator states
+    },
+    "stats": {                                      // The stats every MOB of the kind starts with (MonsterSheet). MOBs only, and they need them
+        "strength": 1,                              // Base Strength attribute
+        "precision": 2,                             // Base Precision attribute
+        "vitality": 4,                              // Base Vitality attribute. Health (20 x vitality + 20) and poise come from it unless they're given
+        "evasion": 0,                               // Base Evasion attribute
+        "magic": 0,                                 // Base Magic attribute
+        "charisma": 0,                              // Base Charisma attribute
+        "fireResistance": 0,                        // Base fire resistance
+        "coldResistance": 0,                        // Base cold resistance
+        "lightningResistance": 0,                   // Base lightning resistance
+        "poisonResistance": 100,                    // Base poison resistance
+        "curseResistance": 0,                       // Base curse resistance
+        "speed": -5,                                // Speed attribute: walks at 2 + speed/5 blocks/s, runs at that x runMultiplier of Walk
+        "poise": 20,                                // Maximum poise. Left out: derived from vitality like a player's
+        "mana": 0,                                  // Maximum mana. Monsters have no skills, so it's given here (0 when absent)
+        "power": 0,                                 // Maximum power (0 when absent)
+        "sanity": 0,                                // Maximum sanity (0 when absent)
+        "protection": 0,                            // Maximum protection (0 when absent)
+        "physicalDefense": 0,                       // Defense against physical damage
+        "magicalDefense": 0,                        // Defense against magical damage
+        "hasBlood": false,                          // Bleeds when hit. Left out: true
+        "isImmortal": false                         // Never dies when true
+    },
+    "death": {                                      // MOBs only: how it dies (death animation, lying, sinking into the ground). Values left out use COMBAT.json
+        "fallSeconds": 2                            // Seconds its death animation lasts, before it lies in its fallen pose. Left out: COMBAT.json deathFallSeconds
+    },
+    "onUnload": "DESPAWN",                          // SAVE (default) or DESPAWN: what happens to it when its chunk leaves every player's render distance
+    "spawnCategory": "HOSTILE",                     // MOBs only: the category it spawns naturally in. Left out: only spawned by commands
+    "activationRadius": 64,                         // Stops (dormant, costs nothing) while no player is this close. 0: always simulated
+    "separationRadius": 0,                          // MOBs with a WalkerBody closer than this push each other apart. 0: off
+    "faction": "SLIMES",                            // Faction of FACTIONS.json: decides who it attacks and who can hit it. Left out: NEUTRAL to everything
+    "attackOverrides": [                            // Changes the damage type and element of attacks this entity uses, without touching the attack files. MOBs only
+        {
+            "attack": "BASE_DamageOnTouch",         // Attack of Resources/Combat/Attacks this entity uses (Attack actions, TargetInRange attackReady)
+            "attackType": "MAGIC",                  // Replaces the attackType of its Damage effects: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none. Left out: the attack's own
+            "element": "FIRE"                       // Replaces the element of its Damage effects: decides the resistance that reduces them. NONE is never resisted. Left out: the attack's own
+        }
+    ],
+    "body": {                                       // How it moves through the world. Left out: an ExternalBody (moved by someone else)
+        "type": "WalkerBody",                       // Walks on the ground with the movement capabilities of its definition, colliding like players do
+        "gravity": 15.6,                            // Downward acceleration in blocks/s²
+        "maxFallSpeed": 15.6,                       // Fastest it can fall, in blocks/s
+        "buoyancy": 20,                             // Upward acceleration while its middle is in a liquid, in blocks/s²
+        "maxRiseSpeed": 2,                          // Fastest it rises in a liquid, in blocks/s
+        "acceleration": 1.4,                        // Momentum gained per second while walking (1 = full speed). Ice and leaves multiply it
+        "drag": 4,                                  // Momentum lost per second with no intent or turning back
+        "stopMomentum": 0.6,                        // With no intent it stops dead at or below this share of full speed (0 to 1)
+        "knockbackDrag": 20                         // How fast the knockback of hits slows down, in blocks/s². Left out: 10
+    },
+    "terrainVision": {                              // The voxels around it that it knows about. Left out: it knows none
+        "type": "Box",                              // Knows the voxels in a box around it. Walking bodies decide jumps and edges with it
+        "radiusHorizontal": 2,                      // Blocks to each side. Must reach past the hitbox
+        "radiusVertical": 11                        // Blocks up and down. Must cover the height plus the Jump height, and the Fall maxHeight
+    },
+    "perception": [                                 // How it sees other entities. States turn them on by name
+        {
+            "name": "Sight",                        // Name states use to turn this perception on
+            "range": 16,                            // Distance in blocks from the eyes it sees entities at
+            "fovHorizontal": 140,                   // View angle in degrees, around where it faces. 0 sees all around
+            "fovVertical": 120,                     // Vertical view angle in degrees. 0 sees all around
+            "lineOfSight": "RAY",                   // NONE sees through every block. RAY needs a voxel ray from its eyes to the target
+            "targets": ["PLAYER"],                  // EntityTypes it looks for
+            "scanIntervalSeconds": 0.5,             // Time between scans. 0 scans every tick
+            "blockedBy": "COLLIDERS",               // Voxels that block the ray: COLLIDERS (what players collide with), OPAQUE or ANY
+            "seeThrough": [],                       // Voxels taken out of blockedBy (like glass)
+            "alsoBlockedBy": [],                    // Voxels added to blockedBy
+            "liquidsBlock": false,                  // Whether liquids block the ray too
+            "nearestOnly": true,                    // Only reports the nearest entity it sees
+            "tracksTarget": true,                   // Keeps track of the brain's target while it sees it, and reports TargetLost when it's gone
+            "memorySeconds": 1,                     // Forgets the target after not seeing it for this long (TargetLost)
+            "filters": [                            // Extra tests an entity must pass to be reported
+                {
+                    "type": "Relation",
+                    "relations": ["HOSTILE"]        // Relations accepted. Left out: HOSTILE
+                }
+            ]
+        }
+    ],
+    "brain": {                                      // Decides what it does from what happens to it
+        "type": "StateMachine",                     // Hierarchical state machine driven by trigger rules: each state runs one durative action and has rules (when trigger, do an action and/or go to a state)
+        "initialState": "Wander",                   // State entered when spawned or loaded
+        "states": [                                 // The states. A state with a parent inherits its rules
+            {
+                "name": "Wander",                   // Name of the state, used by gotos
+                "perception": ["Sight"],            // Perceptions that scan while in this state
+                "animation": "Slime",               // Stance shown by clients (model.stances). Empty: the parent's
+                "action": {                         // Durative action run while in this state
+                    "type": "Wander",               // Durative: walks around at random, forever. Each stride is a path to a random point
+                    "strideDistance": 6,            // A stride never takes it farther than this from where it started
+                    "speed": "WALK",                // WALK or RUN (Walk speed or its runMultiplier)
+                    "pauseSeconds": 1,              // Shortest pause after each stride
+                    "pauseSecondsMax": 5            // Longest pause after each stride
+                },
+                "rules": [                          // When trigger, do an instant action and/or go to a state
+                    {
+                        "goto": "Chase",            // State to go to. Left out: stays in the current state
+                        "trigger": {                // What makes the rule fire
+                            "type": "SeesEntity",   // A perception reported an entity (that passed its filters)
+                            "perception": "Sight"   // Perception that must have seen it
+                        },
+                        "action": {"type": "SetTarget"}  // Instant action done when it fires
+                    }
+                ]
+            },
+            {
+                "name": "Chase",                    // Name of the state, used by gotos
+                "perception": ["Sight"],            // Perceptions that scan while in this state
+                "animation": "Slime",               // Stance shown by clients (model.stances). Empty: the parent's
+                "action": {                         // Durative action run while in this state
+                    "type": "GoToEntity",           // Durative: follows the brain's target and holds at stopDistance, facing it. Fails when it's gone or unreachable
+                    "speed": "WALK",                // WALK or RUN (Walk speed or its runMultiplier)
+                    "stopDistance": 0.5,            // Holds this far from the target, facing it
+                    "giveUpSeconds": 4              // Gives up when it didn't get closer for this long (unreachable)
+                },
+                "rules": [                          // When trigger, do an instant action and/or go to a state
+                    {
+                        "goto": "Wander",           // State to go to. Left out: stays in the current state
+                        "trigger": {"type": "TargetLost"},  // What makes the rule fire
+                        "action": {"type": "ClearTarget"}  // Instant action done when it fires
+                    },
+                    {
+                        "goto": "Wander",           // State to go to. Left out: stays in the current state
+                        "trigger": {                // What makes the rule fire
+                            "type": "ActionFinished",  // The durative action of the current state ended
+                            "result": "FAIL"        // Result it fires on: ANY, SUCCESS or FAIL
+                        },
+                        "action": {"type": "ClearTarget"}  // Instant action done when it fires
+                    },
+                    {
+                        "goto": "Attack",           // State to go to. Left out: stays in the current state
+                        "trigger": {                // What makes the rule fire
+                            "type": "TargetInRange",  // A perception sees the brain's target between minDistance and distance (from its middle to the target's hitbox, like melee reach), optionally only when an attack is ready
+                            "distance": 0.7,        // Blocks from its middle to the closest point of the target's hitbox
+                            "perception": "Sight"   // Perception that must have seen it. Empty: any
+                        }
+                    }
+                ]
+            },
+            {
+                "name": "Attack",                   // Name of the state, used by gotos
+                "perception": ["Sight"],            // Perceptions that scan while in this state
+                "animation": "Slime",               // Stance shown by clients (model.stances). Empty: the parent's
+                "action": {                         // Durative action run while in this state
+                    "type": "Attack",               // Durative: attacks the brain's target once (waits for the cooldown, swings, recovers). Fails when the target is gone or out of range
+                    "attack": "BASE_DamageOnTouch", // Attack of Resources/Combat/Attacks
+                    "windupSeconds": 0,             // Seconds from the start of the swing to the moment it lands (the hit frame of the animation)
+                    "recoverySeconds": 0            // Seconds it stays still after the attack landed, before it's done
+                },
+                "rules": [                          // When trigger, do an instant action and/or go to a state
+                    {
+                        "goto": "Chase",            // State to go to. Left out: stays in the current state
+                        "trigger": {"type": "Staggered"}  // What makes the rule fire
+                    },
+                    {
+                        "goto": "Chase",            // State to go to. Left out: stays in the current state
+                        "trigger": {                // What makes the rule fire
+                            "type": "ActionFinished",  // The durative action of the current state ended
+                            "result": "ANY"         // Result it fires on: ANY, SUCCESS or FAIL
+                        }
+                    },
+                    {
+                        "goto": "Wander",           // State to go to. Left out: stays in the current state
+                        "trigger": {"type": "TargetLost"},  // What makes the rule fire
+                        "action": {"type": "ClearTarget"}  // Instant action done when it fires
+                    }
+                ]
+            }
+        ]
+    },
+    "movement": [                                   // The ways its body can move. The pathfinder and the body both follow them
+        {
+            "type": "Walk",                         // Walks on flat ground, never cutting corners. Walking speed comes from the stats' speed
+            "runMultiplier": 1,                     // Running speed = walking speed x this
+            "turnSpeedDegrees": 360                 // How fast it turns, in degrees/s
+        },
+        {
+            "type": "Jump",                         // Jumps up ledges when the path climbs or a low wall is in the way
+            "height": 1,                            // Tallest ledge it climbs, in blocks
+            "jumpSpeed": 0                          // Upward speed of the jump in blocks/s. 0 calculates the speed that clears the height
+        },
+        {
+            "type": "Fall",                         // Drops down into holes. It never walks off deeper edges
+            "maxHeight": 10                         // Deepest drop it accepts, in blocks
+        }
+    ]
+}

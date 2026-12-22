@@ -277,6 +277,36 @@ function checkEntity(d, schema, info, report){
 				report("error", "EntityDefinition.death." + field, field + " can't be negative");
 		}
 	}
+	// Attack overrides (AttackOverride.PostDeserialize, EntityDefinition.PostDeserialize)
+	const overrides = Array.isArray(d.attackOverrides) ? d.attackOverrides : [];
+	if(!isMob && overrides.length > 0)
+		report("error", "EntityDefinition.attackOverrides", "Only MOBs attack through Attack actions, so only they have attackOverrides");
+	if(overrides.length > 0){
+		const usedAttacks = new Set();
+		for(const [a] of collect(d.brain, "EntityDefinition.brain", v => v.type === "Attack"))
+			usedAttacks.add(a.attack);
+		for(const [t] of collect(d.brain, "EntityDefinition.brain", v => v.type === "TargetInRange"))
+			if(t.attackReady)
+				usedAttacks.add(t.attackReady);
+
+		const seenOverrides = new Set();
+		overrides.forEach((o, i) => {
+			const at = `EntityDefinition.attackOverrides[${elementName(o, i)}]`;
+			if(!isObject(o))
+				return;
+			if(!o.attack){
+				report("error", at + ".attack", `Override ${i} has no attack`);
+				return;
+			}
+			if(seenOverrides.has(o.attack))
+				report("error", at + ".attack", `${o.attack} is overridden twice`);
+			seenOverrides.add(o.attack);
+			if(!o.attackType && !o.element)
+				report("error", at, `It changes nothing: give it an attackType, an element or both`);
+			if(!usedAttacks.has(o.attack))
+				report("warning", at + ".attack", `No Attack action or TargetInRange attackReady of the brain uses ${o.attack}`);
+		});
+	}
 	if(isMob && isObject(d.model) && d.model.animatorController && (!d.model.deathAnimation || !d.model.fallenAnimation))
 		report("warning", "EntityDefinition.model", "No deathAnimation or fallenAnimation: its MOBs keep their last pose when they die");
 	if(!isMob && has(d, "spawnCategory") && d.spawnCategory)

@@ -142,6 +142,23 @@ Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, 
 
 Every monster's basic melee attack is `Attribute STRENGTH × 2`. New formula pieces only need a new `DT_*` class plus `Add<T>` in `AITypeRegistry.DAMAGE_TERMS`.
 
+### Per-monster overrides
+
+A MOB can change the damage type and element of an attack it uses, without touching the attack file. That way one attack (like `BASE_DamageOnTouch`) serves monsters that hit differently. The entity's optional `attackOverrides` holds one entry per attack:
+```
+"attackOverrides": [
+    {
+        "attack": "BASE_DamageOnTouch",            // Attack the entity uses
+        "attackType": "MAGIC",                     // Replaces the attackType of its Damage effects. Left out: the attack's own
+        "element": "POISON"                        // Replaces their element. Left out: the attack's own
+    }
+]
+```
+- **How it works:** at load, `AttackOverride.PostDeserialize` makes a variant of the attack for that entity (`AttackDefinition.CreateVariant`). The variant is a copy whose `AE_Damage` effects (all of them) take the given values. The delivery, terms and other effects are shared. The entity's `Attack` actions and `TargetInRange` triggers get it from `EntityDefinition.GetAttack` in their `PostDeserialize`.
+- **What stays the same:** the variant keeps the attack's code and name, so cooldowns, `attackReady`, `MOBANIM`, projectile visuals and hit-area displays see one attack. A projectile carries its variant, so it lands with the override even after its thrower died.
+- **Checks:** MOBs only. The attack must have a Damage effect, an entry needs `attackType`, `element` or both, and an attack can't be overridden twice. An override that no `Attack` action or `attackReady` uses is a warning.
+- **Cost:** none per hit. The variant is made once per entry when entities load.
+
 ### Types and elements
 
 - `AttackType`:
@@ -284,6 +301,8 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 2. checks its cooldown, allowing 75% of it for network jitter;
 3. resolves the delivery from the player's camera at its Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
 
+**The Normal Attack tooltip (client).** Hovering the Equipment Attack action in the inventory's action hotbar shows its damage. `EA_EquipmentBehaviour.OnTooltip` resolves the battle style from the client's own equipment (`BattleStyleDeterminator.ResolveLocal`, the same rules as the Server's), takes the attack of the style's first swing (`BattleStyleData.GetFirstAttackCode`) and sums its Damage effects with `AttackDefinition.EstimateDamage`. That is the same formula as stage 1 (`DamageResolver.EstimateOffense`), evaluated over the player's `CharacterSheet` and main-hand weapon through `DamageTerm.Estimate`, so it shows weapon damage plus the Strength bonus, before the target's defenses.
+
 ## Health bars
 
 **Where the values come from.** The Server owns every bar. `CombatSystem` marks each entity whose health or poise changed (hits, heals, poise regen) and calls its `SendBars` at the end of `Resolve`, even when the entity is asleep:
@@ -365,7 +384,7 @@ See [Networking.md](Networking.md).
 
 - **A new attack:** [add_new_attack.md](../SOPs/add_new_attack.md).
 - **A new delivery, effect or term:**
-  1. Subclass `AttackDelivery`, `AttackEffect` or `DamageTerm`.
+  1. Subclass `AttackDelivery`, `AttackEffect` or `DamageTerm`. A `DamageTerm` must also give `Estimate`, the same amount for the local player's client (their sheet and main-hand weapon), which action tooltips show. An `AttackEffect` that deals damage overrides `EstimateDamage`.
   2. `Add<T>` it to the matching table of `AITypeRegistry`.
   3. Give it `[AIDoc]` on the class and its JSON fields, so the AI Editor shows it.
   4. Copy any new loader checks into `DevScripts/AIEditor/web/validate.js`.

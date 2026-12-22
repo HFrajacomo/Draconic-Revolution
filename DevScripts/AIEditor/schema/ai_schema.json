@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "1201709442c1929c49db9db8ee74eab1b2bb8380",
-    "newestTicks": 639335201460260196,
-    "count": 161
+    "hash": "f357c809f18af74b6eeb10243c1469f031c57ff3",
+    "newestTicks": 639335698439298495,
+    "count": 162
   },
   "version": 1,
-  "generated": "2026-12-22T07:10:11Z",
+  "generated": "2026-12-22T21:04:47Z",
   "documents": [
     {
       "title": "Entities",
@@ -511,6 +511,14 @@
           "array": false,
           "type": "bool",
           "default": false
+        },
+        {
+          "key": "attackOverrides",
+          "doc": "Changes the damage type and element of attacks this entity uses, without touching the attack files. MOBs only",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "AttackOverride"
         },
         {
           "key": "body",
@@ -2528,6 +2536,53 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "AttackOverride": {
+      "doc": "Changes the damage type and element of an attack when this entity uses it, without touching the attack file. Applies to every Damage effect of the attack",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "attack",
+          "doc": "Attack of Resources/Combat/Attacks this entity uses (Attack actions, TargetInRange attackReady)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ATTACK",
+          "default": ""
+        },
+        {
+          "key": "attackType",
+          "doc": "Replaces the attackType of its Damage effects: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none. Left out: the attack's own",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "SLASH",
+            "PIERCE",
+            "BLUNT",
+            "MAGIC",
+            "TRUE"
+          ],
+          "default": ""
+        },
+        {
+          "key": "element",
+          "doc": "Replaces the element of its Damage effects: decides the resistance that reduces them. NONE is never resisted. Left out: the attack's own",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "NONE",
+            "FIRE",
+            "COLD",
+            "LIGHTNING",
+            "POISON",
+            "CURSE",
+            "VOXEL_BREAK"
+          ],
+          "default": ""
         }
       ]
     },

@@ -11,6 +11,7 @@ public static class EnvironmentVariablesCentral
     public static string serverDir;
     public static string compiledServerDir;
     public static string saveDir;
+    // Fallback launcher only: LocalServerLauncher starts the Server with no window, and this bat (cmd + PowerShell windows) runs only if that fails in a build
     // The local server runs headless, so it doesn't create a second graphics device competing with the client for the GPU
     private static string invisScript = "start powershell start-process $env:APPDATA\\DraconicRevolution\\Server\\Server.exe -WindowStyle hidden -ArgumentList '-batchmode', '-nographics', '-Local'";
 

@@ -1,0 +1,43 @@
+/*
+AI Editor preset: Slime Preset (class:ModelDescriptor). Inserted as a copy into entities and spawn tables
+*/
+{
+    "slot": "class:ModelDescriptor",                // What it can be inserted as (a kind of the AITypeRegistry, or a class)
+    "description": "Preset for the basic slime",    // Shown in the preset library
+    "value": {
+        "modelPath": "MonsterModels/Slime",         // FBX under Resources
+        "scale": 0.315,                             // Transform scale of the model
+        "material": "MonsterModels/MonsterMask",    // Template material under Resources. Every entity of the kind shares one copy of it
+        "maskTexture": "MonsterModels/Textures/Slime",  // 128x128 RGB mask under Resources: R skin, G primary, B secondary
+        "skinColor": "#50D41C",                     // Color of the mask's red channel (skin), as #RRGGBB
+        "primaryColor": "#2AC71F",                  // Color of the mask's green channel (clothes), as #RRGGBB
+        "secondaryColor": "#A0F76E",                // Color of the mask's blue channel (belts, details), as #RRGGBB
+        "eyeColor": "#FFFFFF",                      // Color of the face's blue pixels (eyes), as #RRGGBB
+        "hairColor": "#FFFFFF",                     // Color of the face's red = blue pixels (eyebrows), as #RRGGBB
+        "faceTexture": "",                          // Strip of 32x32 face frames under Resources, side by side. Empty: no face
+        "faceRect": {                               // Square of the mask the face is UV'd into, in pixels from its top left
+            "x": 0,                                 // Left of the square, in pixels
+            "y": 0,                                 // Top of the square, in pixels
+            "size": 0                               // Side of the square, in pixels
+        },
+        "expressions": [],                          // Named faces: frame of the strip, and the frame shown while blinking
+        "defaultExpression": "",                    // Face of states without an expression
+        "blinkSeconds": 0,                          // Least time between blinks
+        "blinkRandomSeconds": 0,                    // Up to this much more, at random, so entities don't blink together
+        "blinkDurationSeconds": 0,                  // How long the eyes stay shut
+        "animatorController": "BASE_Slime",         // Animation set of Resources/Animations (Build Controllers). Empty: not animated
+        "stances": [                                // Animator states played while idle, moving and in the air
+            {
+                "name": "Slime",                    // Name states use to show this stance
+                "idle": "Idle",                     // Animator state played while standing still
+                "move": "Walk",                     // Animator state played while moving
+                "air": "",                          // Animator state played in the air. Empty: keeps the grounded one
+                "moveAnimationSpeed": 1             // Blocks/s the move clip shows at 1x, so it's played faster or slower to match the speed
+            }
+        ],
+        "defaultStance": "Slime",                   // Stance of states without an animation
+        "deathAnimation": "Death",                  // Animator state played once when it dies. Left out: it keeps its last pose
+        "fallenAnimation": "Fallen",                // Animator state held while it lies dead, after the death animation. Left out: it keeps its last pose
+        "fadeSeconds": 0.2                          // Crossfade time between animator states
+    }
+}

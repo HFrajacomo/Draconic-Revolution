@@ -47,7 +47,7 @@ They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality
 |---|---|
 | Shadows | the sun's and moon's `HDAdditionalLightData` resolution level (`HDRPAsset` tiers: 1024, 2048, 3072, 4096), and `HDShadowSettings.cascadeShadowSplitCount` (2, 3, 4, 4) |
 | Ambient Occlusion | `ScreenSpaceAmbientOcclusion.quality` (HDRP tiers 0–2: 4, 6 and 16 steps, High at full resolution). Off sets its `intensity` to 0 |
-| Reflections | `ScreenSpaceReflection.enabled`, and its `quality` (tiers 0–2: 16, 32 and 64 ray steps). Off also sets `enabledTransparent` to false: HDRP switches reflections on transparent surfaces separately, and water and ice are transparent. The sky's reflection stays at every level: it's HDRP's fallback and costs nothing |
+| Reflections | `ScreenSpaceReflection.enabled`, and its `quality` (tiers 0–2: 16, 32 and 64 ray steps). Off also sets `enabledTransparent` to false: HDRP switches reflections on transparent surfaces separately, and water and ice are transparent. The sky's reflection stays at every level: it's HDRP's fallback and costs nothing. The first-person arms and attachments are drawn where SSR can't see them, so they're never reflected (see [First_Person_Overlay.md](First_Person_Overlay.md)) |
 | Fog Quality | `Fog.quality` (volumetric budget tiers 0.166, 0.33, 0.666) |
 | Anti-Aliasing | the player camera's `HDAdditionalCameraData.antialiasing` (SMAA at High quality) |
 | Post-processing | `Bloom.quality` (tier 0 or 2) |
@@ -64,23 +64,13 @@ They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality
 
 The tab is a `GridLayoutGroup` of label and control pairs, inside the Options scroll view. `OptionsMenu.ToggleDiv` points that scroll view at the tab it opens (its `content` used to stay on the Game tab), so a tab taller than the view can be scrolled.
 
-The Display rows are built by **Editor Tools/Options/Build Video Tab** ([VideoTabSetup.cs](../Assets/Scripts/EditorTools/VideoTabSetup.cs)), which can be run again safely:
-- labels are copies of `FOV_label`, bound to their `options.video.*` keys;
-- dropdowns are made and styled like the Language tab's (`LocalizationSetup.CreateDropdown`/`StyleDropdown`);
-- the VSync toggle is a copy of `particles_toggle`, and the Brightness slider a copy of `FOV_slider` (-100 to 100).
+The Video tab holds the Display rows: labels bound to their `options.video.*` keys, dropdowns styled like the Language tab's, the VSync toggle and the Brightness slider (-100 to 100). They have no scene events: `OptionsMenu.Awake` wires them in code. The dropdown texts are rebuilt when the language changes (`Localization.LanguageChanged`).
 
-Copies come with their source's scene events (`ToggleParticles`, `UpdateFOV`). The tool removes them, and `OptionsMenu.Awake` wires the Display rows in code. The dropdown texts are rebuilt when the language changes (`Localization.LanguageChanged`).
-
-The Graphics tab is built by **Editor Tools/Options/Build Graphics Tab** (same file), which can also be run again safely:
-- the tab is a copy of the Admin tab, emptied, placed after the Video tab; its button is a copy of the Admin tab's button, after the Video one, retargeted to open it (`LocalizationSetup.RetargetToggleDiv`, `AddToButtonGroup` and `FitTabButtons`, which shrinks the six buttons to fit);
-- it holds the seven quality dropdowns, then Foliage Distance, Particles and Grass Shadows, moved from the Video tab with their scene events;
-- it wires `OptionsMenu.graphicsTab`, `graphicsButton` and the dropdowns.
-
-Run **Editor Tools/Localization/Bind Scene Texts** afterwards: the paths of the three moved labels changed (they're updated in `LocalizationSetup.SCENE_TEXTS`).
+The Graphics tab comes after the Video tab and holds the seven quality dropdowns, then Foliage Distance, Particles and Grass Shadows (with their scene events). `OptionsMenu.graphicsTab`, `graphicsButton` and the dropdowns are wired in the scene.
 
 ## Adding an option
 
 1. Add its field to [Configurations.cs](../Assets/Scripts/Configs/Configurations.cs): `Start` (default), `SaveConfigFile`, `HandleConfigDefaults` and `HandleConfigField`.
 2. Apply it in `GraphicsSettingsApplier`, or where the system it changes reads it.
-3. Add its row to `ROWS` (Video tab) or `QUALITY_ROWS` (Graphics tab) in `VideoTabSetup`, run the tool, then add its field and listener to `OptionsMenu`. A quality option also goes in `GraphicsQuality.PRESETS`.
+3. Add its row (label and control) to the Video or Graphics tab in the Menu scene, then add its field and listener to `OptionsMenu`, and bind the label with a `LocalizedText`. A quality option also goes in `GraphicsQuality.PRESETS`.
 4. Add its texts to every language (`SOPs/add_new_language.md`) and run `DevScripts/Localization/localization_check.py`.

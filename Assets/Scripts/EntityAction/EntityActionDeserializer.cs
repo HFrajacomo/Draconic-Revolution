@@ -9,6 +9,7 @@ Deserializes Draconic Revolution Item Notation files
 public static class EntityActionDeserializer {
 	private static List<EntityActionBehaviour> onIconDrawEvent = new List<EntityActionBehaviour>();
 	private static List<EntityActionBehaviour> onStackDrawEvent = new List<EntityActionBehaviour>();
+	private static List<EntityActionBehaviour> onTooltipEvent = new List<EntityActionBehaviour>();
 	private static List<EntityActionBehaviour> onHoldPlayerEvent = new List<EntityActionBehaviour>();
 	private static List<EntityActionBehaviour> onHoldClientEvent = new List<EntityActionBehaviour>();
 	private static List<EntityActionBehaviour> onHoldServerEvent = new List<EntityActionBehaviour>();
@@ -73,6 +74,7 @@ public static class EntityActionDeserializer {
 	private static void Reset(){
 		onIconDrawEvent = new List<EntityActionBehaviour>();
 		onStackDrawEvent = new List<EntityActionBehaviour>();
+		onTooltipEvent = new List<EntityActionBehaviour>();
 		onHoldPlayerEvent = new List<EntityActionBehaviour>();
 		onHoldClientEvent = new List<EntityActionBehaviour>();
 		onHoldServerEvent = new List<EntityActionBehaviour>();
@@ -109,6 +111,9 @@ public static class EntityActionDeserializer {
 					break;
 				case "onStackDraw":
 					action.SetOnStackDraw(onStackDrawEvent);
+					break;
+				case "onTooltip":
+					action.SetOnTooltip(onTooltipEvent);
 					break;
 				case "onHoldPlayer":
 					action.SetOnHoldPlayer(onHoldPlayerEvent);
@@ -280,6 +285,9 @@ public static class EntityActionDeserializer {
 				break;
 			case "onStackDraw":
 				onStackDrawEvent.Add(eab);
+				break;
+			case "onTooltip":
+				onTooltipEvent.Add(eab);
 				break;
 			case "onHoldPlayer":
 				onHoldPlayerEvent.Add(eab);

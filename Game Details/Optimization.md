@@ -116,7 +116,12 @@ The local Server runs headless (`-batchmode -nographics`, see *Networking.md*), 
 - With `-force-gfx-direct`: no crashes and no driver errors.
 - With DRED fully on (`--force-on-all`): no crashes either. Its extra synchronization hides the problem, so never test with DRED on to decide whether a hang is fixed.
 
-The full dump showed every job worker recording draws in `GfxDeviceWorker::RunCommand` when the device was lost. The project was then upgraded to Unity 6000.6.11f1, which has many DX12 Graphics Jobs fixes, but Unity's open bug UUM-153790 (a D3D12 device hang with split or native Graphics Jobs, gone with `-force-gfx-direct`) still reproduces on 6000.6. Re-test after every Unity upgrade without `-force-gfx-direct` and with DRED off. If the hang is still there, disable Graphics Jobs for the Windows build (Player Settings, `WindowsStandaloneSupport: m_GraphicsJobs`) and for the Editor (Preferences > Job Settings). Rendering then still runs on its own render thread (`m_MTRendering`).
+The full dump showed every job worker recording draws in `GfxDeviceWorker::RunCommand` when the device was lost. The project was then upgraded to Unity 6000.6.11f1, which has many DX12 Graphics Jobs fixes, but Unity's open bug UUM-153790 (a D3D12 device hang with split or native Graphics Jobs, gone with `-force-gfx-direct`) still reproduces on 6000.6. **The Windows build uses Graphics Jobs in Legacy mode** (Player Settings > Windows > Other Settings > Rendering > Graphics Jobs on, Graphics Jobs Mode: Legacy).
+ - Split also made HDRP's Physically Based Sky build its lighting from wrong data on some frames. The water and sky-lit areas blinked in Client builds only.
+ - Turning Graphics Jobs off fixed that but left the menus blank.
+ - Legacy avoids both, and UUM-153790 isn't reported for it. See "Root Cause: Graphics Jobs" in [Common_Development_Problems.md](Common_Development_Problems.md).
+ - Draws are still recorded in parallel on job workers. Native may record them slightly faster, so if the render thread ever limits the frame rate, check UUM-153790's status before trying Native.
+ - After every Unity upgrade, re-test Split and Native in a Client build, without `-force-gfx-direct` and with DRED off.
 
 # Congratulations
 

@@ -128,8 +128,8 @@ public static class LocalizationSetup{
 			{"MultiplayerMenu/Content/VerticalGroup/VerticalGroup/HorizontalButtonLayout/LocalButton/Text (Legacy)", "menu.multiplayer.local"},
 			{"MultiplayerMenu/Content/VerticalGroup/VerticalGroup/HorizontalButtonLayout/ConnectWorldButton/Text (Legacy)", "menu.multiplayer.connect"},
 
-			// Options menu: title and tabs (the Language tab's texts are bound by Build Language Tab, the Graphics tab's new rows and the Video
-			// tab's Display rows by Editor Tools/Options. Foliage Distance, Particles and Grass Shadows were moved to the Graphics tab by Build Graphics Tab)
+			// Options menu: title and tabs (the Language tab's texts are bound by Build Language Tab. Foliage Distance, Particles and Grass Shadows
+			// are in the Graphics tab)
 			{"OptionsMenu/Content/MainLayout/OptionsLabel", "options.title"},
 			{OPTIONS_TABS + "GameTabButton/Text (Legacy)", "options.tab.game"},
 			{OPTIONS_TABS + "VideoTabButton/Text (Legacy)", "options.tab.video"},

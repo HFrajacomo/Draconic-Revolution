@@ -259,7 +259,7 @@ Scans never change other entities; side effects belong to actions.
 
 A monster is a `MOB` definition, run by a generic `MobAI` (see `Goblin.json`). Besides the usual fields, a MOB definition has `stats` (required, see [Monster sheet](#monster-sheet)), `movement`, `pathing`, `model`, `activationRadius` (blocks, 0 = always simulated) and `separationRadius` (blocks, 0 = off).
 
-Every definition can also have `faction` (a faction of `Resources/Combat/FACTIONS.json`; without one it's NEUTRAL to everything) and `invulnerable` (never takes damage). Entities also have a runtime `invulnerable` flag (the `God` and `Invulnerable` commands). See [Combat.md](Combat.md).
+Every definition can also have `faction` (a faction of `Resources/Combat/FACTIONS.json`; without one it's NEUTRAL to everything) `invulnerable` (never takes damage) and, for MOBs, `attackOverrides` (the damage type and element of attacks it uses, see [Combat.md](Combat.md#per-monster-overrides)). Entities also have a runtime `invulnerable` flag (the `God` and `Invulnerable` commands). See [Combat.md](Combat.md).
 
 **Movement actions** (durative, need a `WalkerBody`, `Walk` and `pathing`):
 

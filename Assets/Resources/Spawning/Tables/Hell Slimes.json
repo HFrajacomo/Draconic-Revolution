@@ -1,0 +1,31 @@
+/*
+Hell Slimes: What spawns naturally in the regions that take this table. One file per table in Resources/Spawning/Tables, listed in SPAWN_TABLE_LIST.txt
+*/
+{
+    "name": "Hell Slimes",                          // Must match the file's name and its line in SPAWN_TABLE_LIST.txt
+    "category": "HOSTILE",                          // Category of the table. Every entity in the rules must have this spawnCategory
+    "layer": "HELL",                                // The layer whose regions can take this table
+    "noise": [                                      // Boxes in the category's two noises (0 to 1). Neighbouring boxes make neighbouring regions
+        {
+            "danger": [0, 1],                       // [min, max] of the danger noise (1 is included)
+            "wildness": [0, 1],                     // [min, max] of the wildness noise
+            "priority": 0                           // When several boxes hold a region's values, the highest priority wins
+        }
+    ],
+    "rules": [                                      // What can spawn, picked by weight on each attempt
+        {
+            "entity": "Red Slime",                  // Name of a MOB in ENTITY_LIST.txt
+            "weight": 1,                            // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "GROUND",                  // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 4,                        // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // Passes when the chunk of the spot has one of the biomes
+                    "biomes": ["BASE_Bone_Valley", "BASE_Deep_Cliff", "BASE_Volcanic_Highlands", "BASE_Hell_Highlands", "BASE_Hell_Plains"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
+        }
+    ]
+}

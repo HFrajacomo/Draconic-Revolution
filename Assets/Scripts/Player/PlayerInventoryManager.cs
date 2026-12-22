@@ -1342,6 +1342,16 @@ public class PlayerInventoryManager : MonoBehaviour {
 		return its == null ? null : its.GetItem();
 	}
 
+	// Action shown by the tooltip of a slot of an action inventory (the action hotbar): null for empty slots and item slots
+	public EntityAction GetTooltipAction(byte inventoryCode, ushort slot){
+		if(inventoryCode == Constants.CONTAINER_INVENTORY_CODE || inventoryCode >= this.inventory.Count || this.inventory[inventoryCode].itemInventory)
+			return null;
+		if(slot >= this.inventory[inventoryCode].GetLimit())
+			return null;
+
+		return this.inventory[inventoryCode].GetPos(slot);
+	}
+
 	public int GetInventoryLimit(byte inventoryCode){
 		if(inventoryCode >= this.inventory.Count)
 			return 0;

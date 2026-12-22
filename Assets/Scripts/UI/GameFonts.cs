@@ -7,13 +7,13 @@ Client only. The one place that says which fonts the game uses
 	Body: Jersey 15, a pixel font for everything else (menus, HUD, inventory, tooltips, console)
 	Both are SIL Open Font License fonts in Resources/Fonts/<Font>/, each next to its OFL.txt, whose text must ship with the game
 
-	Texts in the scenes get these fonts from Editor Tools/Fonts/Apply Game Fonts (GameFontsSetup), texts built in code ask for them here
+	Texts in the scenes have these fonts set in the scenes themselves, texts built in code ask for them here
 	Both fonts are drawn smaller than Poppins and LiberationSans, the fonts they replaced, at the same font size. So a font size keeps
 	meaning the same visual size, the TMP font assets are scaled up by the SIZE_SCALE values (Face Info > Scale), and the legacy Text sizes
-	in the scenes were multiplied by them once, when the tool swapped their font
+	in the scenes were multiplied by them once, when their font was swapped
 */
 public static class GameFonts{
-	// Resources paths of the TMP font assets (made by GameFontsSetup) and of the font files (used by legacy UI Text)
+	// Resources paths of the TMP font assets and of the font files (used by legacy UI Text)
 	public static readonly string TITLE_FONT_PATH = "Fonts/Jacquard24/Jacquard24 SDF";
 	public static readonly string BODY_FONT_PATH = "Fonts/Jersey15/Jersey15 SDF";
 	public static readonly string TITLE_FONT_FILE_PATH = "Fonts/Jacquard24/Jacquard24-Regular";
@@ -48,7 +48,7 @@ public static class GameFonts{
 		TMP_FontAsset font = Resources.Load<TMP_FontAsset>(path);
 
 		if(font == null){
-			Debug.LogError($"[GameFonts] Resources/{path} was not found. Run Editor Tools/Fonts/Apply Game Fonts in the Editor");
+			Debug.LogError($"[GameFonts] Resources/{path} was not found. Check that the font asset exists in Resources/Fonts");
 			font = TMP_Settings.defaultFontAsset;
 		}
 

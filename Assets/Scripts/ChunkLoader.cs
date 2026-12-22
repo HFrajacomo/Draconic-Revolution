@@ -104,6 +104,9 @@ public class ChunkLoader : MonoBehaviour
     // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
     [System.NonSerialized]
     public SlashTrailRenderer slashTrails;
+    // Draws the first-person arms and attachments where Screen Space Reflections can't see them (see FirstPersonOverlay)
+    [System.NonSerialized]
+    public FirstPersonOverlay firstPersonOverlay;
 
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
@@ -184,6 +187,7 @@ public class ChunkLoader : MonoBehaviour
         this.enemyBars = new EnemyHealthBars();
         this.projectileVisuals = new ProjectileVisuals(this);
         this.slashTrails = new SlashTrailRenderer(this);
+        this.firstPersonOverlay = new FirstPersonOverlay(this);
         if(this.hotbarHandler != null)
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
@@ -271,6 +275,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
         WorldOrigin.Reset();
@@ -289,6 +294,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
 
@@ -357,6 +363,14 @@ public class ChunkLoader : MonoBehaviour
 
         this.slashTrails.Dispose();
         this.slashTrails = null;
+    }
+
+    private void DisposeFirstPersonOverlay(){
+        if(this.firstPersonOverlay == null)
+            return;
+
+        this.firstPersonOverlay.Dispose();
+        this.firstPersonOverlay = null;
     }
 
     // Chunks remove their Foliage when destroyed, so they must be destroyed first

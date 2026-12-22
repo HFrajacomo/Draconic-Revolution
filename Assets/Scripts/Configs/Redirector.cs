@@ -1,6 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.ComponentModel;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -9,19 +7,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-using Debug = UnityEngine.Debug;
-
 public class Redirector : MonoBehaviour
 {
     private InfoClient socket;
     private static bool SERVER_STARTED = false;
 
-    // Windows External Process
-    [System.NonSerialized]
-    public Process lanServerProcess;
-
     // Const Strings
     private string serverFile = "Server.exe";
+    // The old launcher, only a fallback in builds. A const, so the Editor (where it is unused) gives no warning
+    private const string INVIS_LAUNCHER = "invisLaunchHelper.bat";
 
 
     void Start()
@@ -62,43 +56,36 @@ public class Redirector : MonoBehaviour
 
         // If game world is in client
         if(World.isClient){
-            // Unity edition only
-            #if UNITY_EDITOR
-                bool started = false;
+            string serverPath = EnvironmentVariablesCentral.serverDir + serverFile;
 
-                // Startup local server. Headless, so it doesn't create a second graphics device competing with the client for the GPU
-                this.lanServerProcess = new Process();
-                this.lanServerProcess.StartInfo.Arguments = $"-batchmode -nographics -Local -World {World.worldName}";
-                this.lanServerProcess.StartInfo.WindowStyle = ProcessWindowStyle.Minimized;
+            if(!File.Exists(serverPath)){
+                DebugTool.Log("Server does not exist");
+                Panic();
+                return;
+            }
 
-                if(File.Exists(EnvironmentVariablesCentral.serverDir + serverFile))
-                    this.lanServerProcess.StartInfo.FileName = EnvironmentVariablesCentral.serverDir + serverFile;
-                else{
-                    Panic();
-                }
+            // Headless, so it doesn't create a second graphics device competing with the client for the GPU
+            string arguments = "-batchmode -nographics -Local";
+            if(!string.IsNullOrEmpty(World.worldName))
+                arguments += " -World " + LocalServerLauncher.QuoteArg(World.worldName);
 
-                try{
-                    started = this.lanServerProcess.Start();
-                }
-                catch{
-                    if(started && !this.lanServerProcess.HasExited)
-                        this.lanServerProcess.Kill();
-                    Panic();
-                }
+            // No window, so the game keeps its focus (see LocalServerLauncher)
+            bool started = LocalServerLauncher.Launch(serverPath, arguments, EnvironmentVariablesCentral.serverDir);
 
-            #else
-                string invisLauncher = "invisLaunchHelper.bat";
-                EnvironmentVariablesCentral.WriteInvisLaunchScript(World.worldName);
-
-                if(File.Exists(EnvironmentVariablesCentral.serverDir + serverFile)){
-                    Application.OpenURL($"{EnvironmentVariablesCentral.serverDir}{invisLauncher}");
-                }
-                else{
-                    Panic();
-                    DebugTool.Log("Server does not exist");
+            #if !UNITY_EDITOR
+                // Safety net until the silent launch is confirmed in IL2CPP builds: the old launcher, which opens cmd and PowerShell windows
+                if(!started){
+                    Debug.LogWarning("Redirector: silent Server launch failed, falling back to " + INVIS_LAUNCHER);
+                    EnvironmentVariablesCentral.WriteInvisLaunchScript(World.worldName);
+                    Application.OpenURL(EnvironmentVariablesCentral.serverDir + INVIS_LAUNCHER);
+                    started = true;
                 }
             #endif
 
+            if(!started){
+                Panic();
+                return;
+            }
 
             World.SetConnectionIP(new IPAddress(new byte[4]{127, 0, 0, 1}));
             SERVER_STARTED = true;

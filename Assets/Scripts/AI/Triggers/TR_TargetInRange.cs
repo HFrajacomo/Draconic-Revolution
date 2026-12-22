@@ -32,7 +32,7 @@ public class TR_TargetInRange : AITrigger{
 		if(this.minDistance < 0f || this.minDistance > this.distance)
 			throw new DeserializationErrorException($"[TR_TargetInRange] Entity {definition.name}: minDistance must be between 0 and distance");
 
-		this.readyAttack = string.IsNullOrEmpty(this.attackReady) ? null : AttackLoader.Find(this.attackReady, $"Entity {definition.name}.TargetInRange");
+		this.readyAttack = string.IsNullOrEmpty(this.attackReady) ? null : definition.GetAttack(this.attackReady, $"Entity {definition.name}.TargetInRange");
 		this.perceptionIndex = string.IsNullOrEmpty(this.perception) ? -1 : definition.GetPerceptionIndex(this.perception);
 	}
 

@@ -18,10 +18,13 @@ public class DT_WeaponDamage : DamageTerm{
 			return 0f;
 
 		weapon = BattleStyleDeterminator.GetMainWeapon(attacker.GetChunkLoader(), attacker.entityCode);
+		return Estimate(sheet, weapon);
+	}
 
-		if(weapon == null)
+	public override float Estimate(CreatureSheet sheet, BaseWeapon mainWeapon){
+		if(mainWeapon == null)
 			return 0f;
 
-		return weapon.damage * this.multiplier;
+		return mainWeapon.damage * this.multiplier;
 	}
 }

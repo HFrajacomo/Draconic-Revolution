@@ -10,4 +10,8 @@ public class DT_Fixed : DamageTerm{
 	public override float Evaluate(AbstractAI attacker, CreatureSheet sheet){
 		return this.amount;
 	}
+
+	public override float Estimate(CreatureSheet sheet, BaseWeapon mainWeapon){
+		return this.amount;
+	}
 }

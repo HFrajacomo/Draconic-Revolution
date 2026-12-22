@@ -16,6 +16,8 @@ public struct BattleStyleData{
 	private int code;
 	// Codes of the attacks its swings land (AN_AttackHitBehaviour events). The Server only accepts PLAYERATTACK for these
 	private HashSet<int> attackCodes;
+	// Code of the attack of its first swing (the first AN_AttackHitBehaviour of its overrides, in Attack 1). -1 when it has none. Shown by action tooltips
+	private int firstAttackCode;
 
 	public void PostDeserializationSetup(string styleName, int styleCode, bool isClient){
 		this.name = styleName;
@@ -41,8 +43,10 @@ public struct BattleStyleData{
 	// Reads the attacks of the swings' events. Runs on clients and Server: the AttackLoader already loaded the attacks
 	private void CollectAttacks(){
 		AN_AttackHitBehaviour hit;
+		int attackCode;
 
 		this.attackCodes = new HashSet<int>();
+		this.firstAttackCode = -1;
 
 		for(int i=0; i < this.clipPairs.Length; i++){
 			if(this.clipPairs[i].events == null)
@@ -53,12 +57,17 @@ public struct BattleStyleData{
 					continue;
 
 				hit = JsonUtility.FromJson<AN_AttackHitBehaviour>(JsonFormatter.RemoveComments(data.json));
-				this.attackCodes.Add(AttackLoader.Find(hit.attack, $"Battle style {this.name}, state {this.clipPairs[i].state}").code);
+				attackCode = AttackLoader.Find(hit.attack, $"Battle style {this.name}, state {this.clipPairs[i].state}").code;
+				this.attackCodes.Add(attackCode);
+
+				if(this.firstAttackCode < 0)
+					this.firstAttackCode = attackCode;
 			}
 		}
 	}
 
 	public bool HasAttack(int attackCode){return this.attackCodes != null && this.attackCodes.Contains(attackCode);}
+	public int GetFirstAttackCode(){return this.firstAttackCode;}
 
 	public string GetName(){return this.name;}
 	public int GetCode(){return this.code;}

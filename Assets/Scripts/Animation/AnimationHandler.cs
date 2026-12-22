@@ -36,6 +36,8 @@ public class AnimationHandler : MonoBehaviour {
 	private static Dictionary<string, Dictionary<int, string>> hashToName;
 
 	private static readonly int EMPTY_STATE_HASH = Animator.StringToHash("Empty");
+	// The local player's third-person body (see CharacterBuilder), hidden from its own camera
+	private static readonly int THIRD_PERSON_LAYER = 9;
 
 	/*
 	Last state requested per Third Person layer and the frame it was requested in
@@ -286,8 +288,13 @@ public class AnimationHandler : MonoBehaviour {
 			skin = source.ResolveSkin(items);
 			AttachmentInstantiator.ApplySkin(attachmentGO, attachments[i].fbxName, skin);
 
-			if(this.isPlayer)
-				attachmentGO.layer = firstPerson ? 12 : 9;
+			// First-person attachments are drawn by the FirstPersonOverlay, out of reach of Screen Space Reflections
+			if(this.isPlayer){
+				if(firstPerson)
+					FirstPersonOverlay.SetViewmodelLayer(attachmentGO);
+				else
+					attachmentGO.layer = THIRD_PERSON_LAYER;
+			}
 
 			GetAttachmentSources(firstPerson)[attachments[i].GetAnchorType()] = source;
 			AddAttachment(firstPerson, attachments[i].GetAnchorType(), attachmentGO, skin);

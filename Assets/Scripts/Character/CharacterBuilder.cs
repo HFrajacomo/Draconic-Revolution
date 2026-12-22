@@ -114,9 +114,10 @@ public class CharacterBuilder{
 			this.fpArmature = ModelHandler.GetArmature(rotated:true);
 			this.fpArmature.transform.SetParent(this.fpAnimGO.transform);
 
-			this.firstPersonRig.layer = 12;
-			this.fpModelRoot.layer = 12;
-			this.fpArmature.layer = 12;
+			// The arms' mesh is drawn by the FirstPersonOverlay, out of reach of Screen Space Reflections
+			this.firstPersonRig.layer = FirstPersonOverlay.FIRST_PERSON_LAYER;
+			this.fpModelRoot.layer = FirstPersonOverlay.VIEWMODEL_LAYER;
+			this.fpArmature.layer = FirstPersonOverlay.FIRST_PERSON_LAYER;
 
 			this.fpAnimator = this.fpAnimGO.AddComponent<Animator>();
 			this.fpAnimator.runtimeAnimatorController = fpAnimations;

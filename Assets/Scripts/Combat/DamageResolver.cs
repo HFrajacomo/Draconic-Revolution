@@ -29,6 +29,16 @@ public static class DamageResolver{
 		return total > 0f ? total : 0f;
 	}
 
+	// Stage 1 for the local player's client (action tooltips): the same sum over their sheet and the weapon in their main hand. Never negative
+	public static float EstimateOffense(DamageTerm[] terms, CreatureSheet sheet, BaseWeapon mainWeapon){
+		float total = 0f;
+
+		for(int i=0; i < terms.Length; i++)
+			total += terms[i].Estimate(sheet, mainWeapon);
+
+		return total > 0f ? total : 0f;
+	}
+
 	// Stage 2: modifiers of the attacker (buffs, critical hits). Changes the packet before it's queued. Empty for now
 	public static void ApplyDealingModifiers(ref DamagePacket packet, AbstractAI attacker){}
 

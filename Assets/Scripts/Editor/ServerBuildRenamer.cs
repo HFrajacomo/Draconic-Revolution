@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 /*
 Editor only. Replaces the old Build/fix_server.bat.
 A Server build (scenes Loader and Server, in that order) comes out named after the product: "Draconic Revolution.exe", "Draconic Revolution_Data", ...
-The client only starts Server\Server.exe (Redirector and EnvironmentVariablesCentral), so after such a build every top-level file and folder
+The client only starts Server\Server.exe (Redirector and LocalServerLauncher), so after such a build every top-level file and folder
 of the output whose name holds the exe name gets it replaced by "Server". Client builds are never touched.
 The scenes are recorded while they are processed, so the check sees what was really built, whatever started the build.
 Build And Run will not find the old exe to start after the rename: the build itself is fine, and the client starts the server anyway

@@ -139,4 +139,38 @@ public class AttackDefinition{
 
 		return snapshot;
 	}
+
+	/*
+	A copy of this attack for one kind of entity, whose Damage effects take the override's attackType and element (AttackOverride)
+		It keeps the code, name, delivery and the other effects (shared, they hold no state), so cooldowns and clients see the same attack
+	*/
+	public AttackDefinition CreateVariant(AttackOverride attackOverride, string context){
+		AttackDefinition variant = (AttackDefinition)MemberwiseClone();
+		bool changed = false;
+
+		variant.effects = new AttackEffect[this.effects.Length];
+
+		for(int i=0; i < this.effects.Length; i++){
+			variant.effects[i] = this.effects[i].CreateVariant(attackOverride);
+			changed |= variant.effects[i] != this.effects[i];
+		}
+
+		if(!changed)
+			throw new DeserializationErrorException($"[AttackDefinition] {context}: {this.name} has no Damage effect, so attackType and element can't be overridden");
+
+		return variant;
+	}
+
+	/*
+	Damage of the attack before the target's defenses, for the local player (client): the sum of its Damage effects, rounded like a hit
+		sheet: the player's sheet (null before it's received). mainWeapon: the weapon in their main hand (null when unarmed). Used by action tooltips
+	*/
+	public int EstimateDamage(CreatureSheet sheet, BaseWeapon mainWeapon){
+		float total = 0f;
+
+		for(int i=0; i < this.effects.Length; i++)
+			total += this.effects[i].EstimateDamage(sheet, mainWeapon);
+
+		return UnityEngine.Mathf.RoundToInt(total);
+	}
 }

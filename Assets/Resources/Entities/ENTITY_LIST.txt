@@ -2,3 +2,7 @@ DroppedItem
 Player
 Goblin
 Slime
+Pink Slime
+Yellow Slime
+Blue Slime
+Red Slime

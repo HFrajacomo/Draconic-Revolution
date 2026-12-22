@@ -15,6 +15,8 @@ public abstract class EntityActionBehaviour {
 	// UI
 	public virtual void OnIconDraw(ChunkLoader cl, EntityAction ea, ItemStack its, ref Texture2D symbol, ref Texture2D itemIcon){Debug.Log("Running generic"); return; }
 	public virtual string OnStackDraw(ChunkLoader cl, EntityAction ea, ItemStack its){ return ""; }
+	// Fills the tooltip of the action's slot (client only, every frame while hovered). Returns false to show no tooltip
+	public virtual bool OnTooltip(ChunkLoader cl, EntityAction ea, ItemStack its, ref ActionTooltip tooltip){ return false; }
 
 	// Hold
 	public virtual void OnHoldPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){ return; }

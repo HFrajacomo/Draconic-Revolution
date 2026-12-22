@@ -81,6 +81,17 @@ public static class BattleStyleDeterminator {
 		return ItemLoader.GetItem(items.rightHand) as BaseWeapon;
 	}
 
+	/*
+	The local player's style and hands from the equipment in their own inventory (client), resolved like the Server does it
+		Doesn't wait for the Server's answer, so action tooltips follow equipment changes at once. Never logs: it runs every frame while a tooltip is shown
+	*/
+	public static void ResolveLocal(PlayerInventoryManager pim, out string style, out AttachmentItems items){
+		BaseWeapon first = GetWeapon(pim.GetItemStack((byte)EQUIPMENT_INVENTORY_CODE, FIRST_SLOT));
+		BaseWeapon second = GetWeapon(pim.GetItemStack((byte)EQUIPMENT_INVENTORY_CODE, SECOND_SLOT));
+
+		ResolveWeapons(first, second, out style, out items);
+	}
+
 	// Checks if two items can be equipped together. Used by clients before changing equipment
 	public static bool IsValidCombination(Item first, Item second){
 		if(!IsEquippable(first) || !IsEquippable(second))
@@ -112,15 +123,23 @@ public static class BattleStyleDeterminator {
 	private static void ResolveEquipment(ChunkLoader_Server cl, ulong playerCode, out string style, out AttachmentItems items){
 		BaseWeapon first = null;
 		BaseWeapon second = null;
-		BaseWeapon main, offhand;
 
 		if(cl.playerServerInventory.HasInventory(playerCode)){
 			first = GetWeapon(cl.playerServerInventory.GetSlot(playerCode, EQUIPMENT_INVENTORY_CODE, FIRST_SLOT));
 			second = GetWeapon(cl.playerServerInventory.GetSlot(playerCode, EQUIPMENT_INVENTORY_CODE, SECOND_SLOT));
 		}
 
-		if(!TryResolve(first, second, out style, out main, out offhand)){
+		if(!ResolveWeapons(first, second, out style, out items))
 			Debug.LogWarning($"[BattleStyleDeterminator] Player {playerCode} has an invalid equipment combination ({Describe(first)}, {Describe(second)}). Only one of them will be used");
+	}
+
+	// Style and hands of two equipped weapons (null for an empty slot). Returns false when they can't be used together: then only one of them is used
+	private static bool ResolveWeapons(BaseWeapon first, BaseWeapon second, out string style, out AttachmentItems items){
+		BaseWeapon main, offhand;
+		bool valid = true;
+
+		if(!TryResolve(first, second, out style, out main, out offhand)){
+			valid = false;
 
 			if(TryResolve(first, null, out style, out main, out offhand)){}
 			else if(TryResolve(null, second, out style, out main, out offhand)){}
@@ -132,6 +151,7 @@ public static class BattleStyleDeterminator {
 		}
 
 		items = new AttachmentItems(GetID(main), GetID(offhand));
+		return valid;
 	}
 
 	private static bool TryResolve(BaseWeapon first, BaseWeapon second, out string style, out BaseWeapon main, out BaseWeapon offhand){
@@ -215,6 +235,13 @@ public static class BattleStyleDeterminator {
 			return null;
 
 		return ItemLoader.GetItem((ushort)slot.GetItemID()) as BaseWeapon;
+	}
+
+	private static BaseWeapon GetWeapon(ItemStack its){
+		if(its == null)
+			return null;
+
+		return its.GetItem() as BaseWeapon;
 	}
 
 	private static bool IsEquippable(Item item){return item == null || item is BaseWeapon;}

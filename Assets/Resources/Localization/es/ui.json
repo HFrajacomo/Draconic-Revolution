@@ -158,6 +158,13 @@
 	"tooltip.damage": "Daño",
 	"tooltip.impact": "Impacto",
 
+	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
+	// The action's type, shown under its name
+	"tooltip.action.place": "Colocar",
+	"tooltip.action.normal_attack": "Ataque normal",
+	// Name of the Normal Attack when no weapon is equipped
+	"tooltip.action.unarmed": "Desarmado",
+
 	// Inventory: details of the selected weapon. {0} = the value
 	"item.stats.damage": "Daño: {0}",
 	"item.stats.durability": "Durabilidad: {0}",

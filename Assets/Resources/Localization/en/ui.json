@@ -158,6 +158,13 @@
 	"tooltip.damage": "Damage",
 	"tooltip.impact": "Impact",
 
+	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
+	// The action's type, shown under its name
+	"tooltip.action.place": "Place",
+	"tooltip.action.normal_attack": "Normal Attack",
+	// Name of the Normal Attack when no weapon is equipped
+	"tooltip.action.unarmed": "Unarmed",
+
 	// Inventory: details of the selected weapon. {0} = the value
 	"item.stats.damage": "Damage: {0}",
 	"item.stats.durability": "Durability: {0}",

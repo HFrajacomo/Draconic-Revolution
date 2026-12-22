@@ -41,6 +41,7 @@ Create *Goblin.json* in the same folder. The file can have `//` and `/* */` comm
 
     "stats": { ... },                       // MOBs only (required): its stats
     "death": { ... },                       // MOBs only (optional): how it dies, see Death
+    "attackOverrides": [ ... ],             // MOBs only (optional): {attack, attackType, element} per attack whose damage type or element it changes, see Combat.md
     "body": {"type": "..."},
     "terrainVision": {"type": "..."},
     "movement": [ ... ],                    // Walking bodies only

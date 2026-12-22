@@ -14,7 +14,6 @@ public class OptionsMenu : Menu
 	public GameObject audioTab;
 	public GameObject adminTab;
 	public GameObject languageTab;
-	[Tooltip("Made by Editor Tools/Options/Build Graphics Tab")]
 	public GameObject graphicsTab;
 
 	// Tab Buttons
@@ -44,7 +43,6 @@ public class OptionsMenu : Menu
 	public Toggle grassShadows_toggle;
 
 	[Header("Video Tab: Display")]
-	[Tooltip("Made by Editor Tools/Options/Build Video Tab, like the other Display rows")]
 	public Dropdown windowMode_dropdown;
 	public Dropdown resolution_dropdown;
 	public Toggle vsync_toggle;
@@ -52,7 +50,7 @@ public class OptionsMenu : Menu
 	public Slider brightness_slider;
 
 	[Header("Graphics Tab")]
-	[Tooltip("Made by Editor Tools/Options/Build Graphics Tab. Options and presets are in GraphicsQuality")]
+	[Tooltip("Options and presets are in GraphicsQuality")]
 	public Dropdown preset_dropdown;
 	public Dropdown shadows_dropdown;
 	public Dropdown ambientOcclusion_dropdown;
@@ -165,7 +163,7 @@ public class OptionsMenu : Menu
 		if(this.language_dropdown != null)
 			this.language_dropdown.onValueChanged.AddListener(SelectLanguage);
 
-		// The Display rows are wired here, not in the scene: Build Video Tab clears the events they were copied with
+		// The Display rows are wired here, not in the scene
 		if(this.windowMode_dropdown != null)
 			this.windowMode_dropdown.onValueChanged.AddListener(SelectWindowMode);
 		if(this.resolution_dropdown != null)

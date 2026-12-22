@@ -6,6 +6,7 @@
 {
     "onIconDraw": "EA_ItemUIBehaviour",
     "onStackDraw": "EA_ItemUIBehaviour",
+    "onTooltip": "EA_PlaceBlockBehaviour",
     "onPrimaryPlayer": "EA_PlaceBlockBehaviour",
     "onSecondaryPlayer": "EA_PlaceBlockBehaviour"
 }
