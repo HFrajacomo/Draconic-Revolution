@@ -8,7 +8,9 @@ A slash in front of the attacker (type "Melee"), from its eyes along where it ai
 a monster's aim at its target)
 	The slash is a thin slice of a sphere: within reach of the eyes, inside angle (degrees) around the aim, and at most height away
 	from the plane of the slash (the plane through the aim that is level with the attacker's sides). So looking up or down tilts it
-	A target is hit when its hitbox enters that slice. The point of its hitbox tested is the one closest to the eyes inside the slab
+	A target is hit when any part of its hitbox is inside that slice. The slice cut out of the hitbox (box, slab and wedge are all
+	half-spaces, so it's convex) and its point closest to the eyes are found exactly (ConvexClosestPoint). That point must be within reach,
+	and it's where the target is hit. Wider than 180 degrees, the wedge is the union of its two sides, tested one at a time
 	requireSight: a voxel ray from the eyes must reach that point (or the target's middle), so swings don't hit through walls
 	The nearest maxTargets are hit (0: every one). Each hit pushes away from the attacker
 	Voxels: when it hits no entity, it damages a voxel within reach (attacks with voxelDamage FALLBACK). Players: the voxel of their
@@ -29,11 +31,21 @@ public class AD_Melee : AttackDelivery{
 	[AIDoc("A voxel ray must reach the target, so swings don't hit through walls"), AIOptional]
 	public bool requireSight = true;
 
-	[NonSerialized] private float cosHalfAngle;
+	// Which half-spaces make the wedge (WEDGE_*), and the normals of its two sides in the aim's frame (x right, y up, z along the aim)
+	[NonSerialized] private int wedge;
+	[NonSerialized] private Vector3 sideA;
+	[NonSerialized] private Vector3 sideB;
 
 	private static readonly int WORLD_TOP = Chunk.chunkDepth * (Chunk.chunkMaxY + 1) - 1;
-	// Targets closer than this sideways are inside the attacker: always in the angle
-	private static readonly float INSIDE_DISTANCE = 0.05f;
+	// Wedge: none (360 degrees), one half-space (180), both sides (narrower: convex), either side (wider: a union)
+	private static readonly int WEDGE_NONE = 0;
+	private static readonly int WEDGE_HALF = 1;
+	private static readonly int WEDGE_CONVEX = 2;
+	private static readonly int WEDGE_UNION = 3;
+	// Blocks added to height, so a slash with height 0 is still a thin slab and not a flat plane
+	private static readonly float SLAB_TOLERANCE = 0.05f;
+	// Blocks. Targets are found by the chunk of their feet, but their hitbox reaches past them: chunks this much beyond reach are searched too
+	private static readonly float TARGET_MARGIN = 2f;
 	// Blocks a player's crosshair voxel may be beyond reach (the client and the Server see the player at slightly different places)
 	private static readonly float VOXEL_REACH_SLACK = 0.1f;
 
@@ -47,8 +59,6 @@ public class AD_Melee : AttackDelivery{
 	private static List<Vector3> hitPoints = new List<Vector3>();
 	// Debug mesh (BuildHitAreaMesh): most degrees between two edges of its curved surfaces
 	private static readonly float HIT_AREA_DEGREES_PER_SEGMENT = 10f;
-	// Alternating projections between the hitbox and the slab of the slash (ClosestPointInSlab)
-	private static readonly int SLAB_ITERATIONS = 4;
 	private static readonly Comparison<Candidate> BY_DISTANCE = (a, b) => a.sqrDistance.CompareTo(b.sqrDistance);
 
 
@@ -62,7 +72,20 @@ public class AD_Melee : AttackDelivery{
 		if(this.maxTargets < 0)
 			throw new DeserializationErrorException($"[AD_Melee] {context}: maxTargets can't be negative");
 
-		this.cosHalfAngle = this.angle >= 360f ? -2f : Mathf.Cos(this.angle * 0.5f * Mathf.Deg2Rad);
+		// A side keeps the points whose angle from the aim is at most half the angle on its side (sideA right, sideB left)
+		float halfAngle = this.angle * 0.5f * Mathf.Deg2Rad;
+
+		this.sideA = new Vector3(Mathf.Cos(halfAngle), 0f, -Mathf.Sin(halfAngle));
+		this.sideB = new Vector3(-Mathf.Cos(halfAngle), 0f, -Mathf.Sin(halfAngle));
+
+		if(this.angle >= 360f)
+			this.wedge = WEDGE_NONE;
+		else if(this.angle == 180f)
+			this.wedge = WEDGE_HALF;
+		else if(this.angle < 180f)
+			this.wedge = WEDGE_CONVEX;
+		else
+			this.wedge = WEDGE_UNION;
 	}
 
 	public override float GetRange(){return this.reach;}
@@ -75,21 +98,21 @@ public class AD_Melee : AttackDelivery{
 		Vector3 origin = attacker.GetEyePosition();
 		Vector3 forward = new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 		Quaternion rotation = GetAim(yaw, pitch);
-		Quaternion toAim = Quaternion.Inverse(rotation);
 		Vector3 normal = rotation * Vector3.up;
-		Vector3 local;
-		float vertical = Mathf.Max(this.reach, this.height);
-		int minX = ChunkOf(origin.x - this.reach);
-		int maxX = ChunkOf(origin.x + this.reach);
-		int minZ = ChunkOf(origin.z - this.reach);
-		int maxZ = ChunkOf(origin.z + this.reach);
+		Vector3 worldSideA = rotation * this.sideA;
+		Vector3 worldSideB = rotation * this.sideB;
+		float horizontal = this.reach + TARGET_MARGIN;
+		float vertical = Mathf.Max(this.reach, this.height) + TARGET_MARGIN;
+		int minX = ChunkOf(origin.x - horizontal);
+		int maxX = ChunkOf(origin.x + horizontal);
+		int minZ = ChunkOf(origin.z - horizontal);
+		int maxZ = ChunkOf(origin.z + horizontal);
 		int minY = LayerOf(origin.y - vertical);
 		int maxY = LayerOf(origin.y + vertical);
 		float reachSqr = this.reach * this.reach;
 		List<int> slots;
 		AbstractAI other;
 		Vector3 point, delta, push;
-		float across;
 		int count;
 		bool voxelHit = false;
 		CastCoord voxel = new CastCoord(false);
@@ -114,18 +137,16 @@ public class AD_Melee : AttackDelivery{
 							if(other == attacker && !attack.hitSelf)
 								continue;
 
-							point = ClosestPointInSlab(other, origin, normal, this.height);
+							// No part of the hitbox within reach: the slice can't reach it either
+							if((ClosestPoint(other, origin) - origin).sqrMagnitude > reachSqr)
+								continue;
+							// The part of the hitbox inside the slice, nearest the eyes
+							if(!ClosestPointInSlice(other, origin, normal, worldSideA, worldSideB, out point))
+								continue;
+
 							delta = point - origin;
-							local = toAim * delta;
 
-							if(local.y > this.height + INSIDE_DISTANCE || local.y < -this.height - INSIDE_DISTANCE)
-								continue;
 							if(delta.sqrMagnitude > reachSqr)
-								continue;
-
-							across = Mathf.Sqrt(local.x*local.x + local.z*local.z);
-
-							if(across > INSIDE_DISTANCE && local.z / across < this.cosHalfAngle)
 								continue;
 							if(!TargetResolver.CanHit(attack, attacker, other))
 								continue;
@@ -273,25 +294,49 @@ public class AD_Melee : AttackDelivery{
 	}
 
 	/*
-	The point of the entity's hitbox closest to origin, moved into the slab of the slash when the hitbox crosses it
-		Alternating projections onto the hitbox and onto the slab (both convex) end inside both when they meet. When they don't,
-		the point stays outside the slab and Execute drops it
+	The point of the part of the entity's hitbox inside the slice (slab and wedge) closest to origin, the eyes. False when no part
+	of the hitbox is inside it. Reach is checked by the caller
+		normal is the slab's (the aim's up), sideA and sideB the wedge's sides turned to the aim
+		A union wedge (wider than 180 degrees) is tested once per side, and the nearer point is kept
 	*/
-	private static Vector3 ClosestPointInSlab(AbstractAI entity, Vector3 origin, Vector3 normal, float halfThickness){
-		Vector3 point = ClosestPoint(entity, origin);
-		float distance;
+	private bool ClosestPointInSlice(AbstractAI entity, Vector3 origin, Vector3 normal, Vector3 sideA, Vector3 sideB, out Vector3 point){
+		float halfThickness = this.height + SLAB_TOLERANCE;
+		Vector3 otherPoint;
+		int slabPlanes;
+		bool found;
 
-		for(int i=0; i < SLAB_ITERATIONS; i++){
-			distance = Vector3.Dot(point - origin, normal);
+		ConvexClosestPoint.Begin(origin);
+		ConvexClosestPoint.SetHitbox(entity);
+		ConvexClosestPoint.AddHalfSpace(normal, origin + normal * halfThickness);
+		ConvexClosestPoint.AddHalfSpace(-normal, origin - normal * halfThickness);
 
-			if(distance <= halfThickness && distance >= -halfThickness)
-				break;
+		if(this.wedge == WEDGE_NONE)
+			return ConvexClosestPoint.TryFind(out point);
 
-			point -= normal * (distance - Mathf.Sign(distance) * halfThickness);
-			point = ClosestPoint(entity, point);
+		if(this.wedge == WEDGE_HALF){
+			ConvexClosestPoint.AddHalfSpace(sideA, origin);
+			return ConvexClosestPoint.TryFind(out point);
 		}
 
-		return point;
+		if(this.wedge == WEDGE_CONVEX){
+			ConvexClosestPoint.AddHalfSpace(sideA, origin);
+			ConvexClosestPoint.AddHalfSpace(sideB, origin);
+			return ConvexClosestPoint.TryFind(out point);
+		}
+
+		slabPlanes = ConvexClosestPoint.GetPlaneCount();
+		ConvexClosestPoint.AddHalfSpace(sideA, origin);
+		found = ConvexClosestPoint.TryFind(out point);
+
+		ConvexClosestPoint.SetPlaneCount(slabPlanes);
+		ConvexClosestPoint.AddHalfSpace(sideB, origin);
+
+		if(!ConvexClosestPoint.TryFind(out otherPoint))
+			return found;
+		if(!found || (otherPoint - origin).sqrMagnitude < (point - origin).sqrMagnitude)
+			point = otherPoint;
+
+		return true;
 	}
 
 	// A side of the wedge, at angle theta: a fan from the origin over its outline (bottom cap, arc of the sphere, top cap)

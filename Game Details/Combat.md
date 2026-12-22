@@ -78,12 +78,15 @@ Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with
 
 ### Deliveries
 
+Every delivery hits a target when **any part of its hitbox** is inside the delivery's volume, never by testing a single point of it. Convex volumes (Melee, and Area or Direct when they're made) cut the hitbox with their half-spaces through `ConvexClosestPoint` (`Begin`, `SetHitbox`, `AddHalfSpace`, `TryFind`), which also gives the hit point: the part inside nearest the attacker. Projectiles test their path against the hitbox.
+
 **Melee** (`AD_Melee`) is a thin slash from the attacker's eyes, along its aim (yaw and pitch):
 - **Shape:** a thin slice of a sphere around the eyes:
   - within `reach` of the eyes;
   - inside `angle` (degrees) around the aim;
   - at most `height` from the plane of the slash. That plane goes through the aim and is level with the attacker's sides, so looking up or down tilts it.
-- **Hitting:** a target is hit when its hitbox enters that slice. The point tested is the closest point of its hitbox to the eyes that lies inside the slab, found by projecting alternately onto the hitbox and the slab.
+- **Hitting:** a target is hit when any part of its hitbox is inside the slice. The hitbox, the slab and the wedge are all half-spaces, so the part of the hitbox inside the slice is convex: `ConvexClosestPoint` finds its point closest to the eyes exactly. There's a hit when that point exists and is within `reach`, and the target is hit there (the white cube of `SeeHitArea`). A wedge wider than 180° is the union of its two sides, tested one at a time. The slab is `height` + 0.05 thick on each side, so `height` 0 still makes a thin slab.
+- **Finding targets:** targets are looked up by the chunk of their feet, so the chunks within `reach` + 2 blocks are searched, which covers a hitbox that crosses a chunk border.
 - **`requireSight`:** a voxel ray (`CombatSight`) from the eyes must reach that point, or the target's center.
 - **Choosing targets:** candidates are sorted by distance, and only the first `maxTargets` are kept (0 means no limit).
 - **Push:** the push direction is horizontal, from the attacker to the target.
