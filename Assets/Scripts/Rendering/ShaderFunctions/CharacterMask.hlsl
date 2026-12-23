@@ -75,6 +75,8 @@ Colour of a monster model texel, used by MonsterMask.shadergraph (see ModelDescr
 	faceRect (UV min x, min y, width, height) is a square of the mask its face is UV'd into. There the face strip is drawn instead:
 	faceFrames square frames side by side, and the one at expressionIndex is shown, coloured with the Face code (FaceMask)
 	faceFrames 0 turns the face off. The strip is sampled at mip 0 with its own sampler (point filter), so frames never bleed
+	Alpha is the mask's A: a cut-out (clipped below 0.5) on the opaque template, the opacity of each texel on the transparent one (model isTransparent).
+	The face's painted texels are always solid, so eyes stay solid on a see-through body. Its transparent texels keep the mask's A
 */
 void MonsterMask_float(float4 mask, float4 skin, float4 primary, float4 secondary, float2 uv, UnityTexture2D faceTexture, float4 faceRect, float faceFrames, float expressionIndex, float4 eyes, float4 hair, out float3 color, out float alpha){
 	CharacterMask_float(mask, skin, primary, secondary, color, alpha);
@@ -89,6 +91,7 @@ void MonsterMask_float(float4 mask, float4 skin, float4 primary, float4 secondar
 
 		FaceMask_float(texel, skin, eyes, secondary, hair, float4(1.0, 1.0, 1.0, 1.0), c);
 		color = c;
+		alpha = lerp(mask.a, 1.0, texel.a);
 	}
 }
 

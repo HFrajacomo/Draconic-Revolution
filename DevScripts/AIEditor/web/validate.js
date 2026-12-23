@@ -557,6 +557,8 @@ function checkModel(m, brain, report){
 	const at = "EntityDefinition.model";
 	if(!m.modelPath)
 		report("error", at + ".modelPath", "A model needs a modelPath");
+	if(m.isTransparent === true && !m.material)
+		report("error", at + ".material", "isTransparent needs a material, whose transparent variant is its path + Transparent");
 
 	for(const key of keys(m)){
 		if(key.endsWith("Color") && typeof m[key] === "string" && m[key] !== "" && !COLOR.test(m[key]))

@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "f357c809f18af74b6eeb10243c1469f031c57ff3",
-    "newestTicks": 639335698439298495,
+    "hash": "0e9fd5758d90ebab641de58cb028644df241ad01",
+    "newestTicks": 639335942464443391,
     "count": 162
   },
   "version": 1,
-  "generated": "2026-12-22T21:04:47Z",
+  "generated": "2026-12-23T03:45:02Z",
   "documents": [
     {
       "title": "Entities",
@@ -2104,8 +2104,16 @@
           "default": ""
         },
         {
+          "key": "isTransparent",
+          "doc": "Drawn see-through with the material's transparent variant (its path + Transparent), as solid as the mask's alpha. Left out: opaque",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
           "key": "maskTexture",
-          "doc": "128x128 RGB mask under Resources: R skin, G primary, B secondary",
+          "doc": "128x128 RGBA mask under Resources: R skin, G primary, B secondary, A cut-out (opacity when transparent)",
           "optional": false,
           "array": false,
           "type": "string",

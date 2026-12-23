@@ -6,7 +6,12 @@ using UnityEngine;
 How clients build and animate the entity's model (the "model" of an EntityDefinition). Read by the client's MobModelCache and MobVisual
 	modelPath: the FBX under Resources. scale: its transform scale
 	material: the template material under Resources (MonsterModels/MonsterMask). Every MOB of the definition shares one copy of it
-	maskTexture: the 128² RGB mask under Resources (R skin, G primary, B secondary), colored by skinColor, primaryColor and secondaryColor (hex, like #6E8B3D)
+	maskTexture: the 128² RGBA mask under Resources (R skin, G primary, B secondary), colored by skinColor, primaryColor and secondaryColor (hex, like #6E8B3D)
+		Its A is a cut-out (clipped below 0.5), or the opacity of each texel when isTransparent
+
+	Transparency: isTransparent draws it see-through (slimes, ghosts) with the transparent variant of material, the template whose path ends
+	in "Transparent" (MonsterModels/MonsterMaskTransparent), whose surface settings are kept in that asset. How solid each texel is comes
+	from the mask's alpha. Painted face texels stay solid
 
 	Face: faceTexture is a strip of square frames. faceRect is the square of the mask (in pixels, from its top left) the face is UV'd into,
 	where the shader draws the frame of the current expression. Frames use the Face colour code: blue takes eyeColor, red = blue takes hairColor
@@ -33,7 +38,9 @@ public class ModelDescriptor{
 	public float scale;
 	[AIDoc("Template material under Resources. Every entity of the kind shares one copy of it"), AIRef("RESOURCE")]
 	public string material;
-	[AIDoc("128x128 RGB mask under Resources: R skin, G primary, B secondary"), AIRef("RESOURCE")]
+	[AIDoc("Drawn see-through with the material's transparent variant (its path + Transparent), as solid as the mask's alpha. Left out: opaque"), AIOptional]
+	public bool isTransparent;
+	[AIDoc("128x128 RGBA mask under Resources: R skin, G primary, B secondary, A cut-out (opacity when transparent)"), AIRef("RESOURCE")]
 	public string maskTexture;
 	[AIDoc("Color of the mask's red channel (skin), as #RRGGBB"), AIColor]
 	public string skinColor;
@@ -86,6 +93,8 @@ public class ModelDescriptor{
 
 	// Blocks between the top of the hitbox and the health bar when healthBarHeight is left out
 	public static readonly float DEFAULT_BAR_CLEARANCE = 0.35f;
+	// Added to the material's path to find its transparent variant
+	public static readonly string TRANSPARENT_SUFFIX = "Transparent";
 
 	[NonSerialized] public Color skin;
 	[NonSerialized] public Color primary;
@@ -115,6 +124,9 @@ public class ModelDescriptor{
 			throw new DeserializationErrorException($"[ModelDescriptor] {context} has no modelPath");
 		if(this.scale <= 0f)
 			this.scale = 1f;
+
+		if(this.isTransparent && string.IsNullOrEmpty(this.material))
+			throw new DeserializationErrorException($"[ModelDescriptor] {context}: isTransparent needs a material, whose transparent variant is its path + {TRANSPARENT_SUFFIX}");
 
 		this.skin = ParseColor(this.skinColor, context);
 		this.primary = ParseColor(this.primaryColor, context);

@@ -6,6 +6,7 @@ Client only. Builds the GameObjects of MOBs from the model of their EntityDefini
 	Each definition is a MobKind, built the first time one of its MOBs appears: its FBX, one material shared by every MOB of the kind,
 	its AnimatorController and the hashes of its stances' animator states
 	Material: a copy of the model's template material (MonsterModels/MonsterMask) with the definition's mask, face strip and colors
+		A transparent model (isTransparent) copies the template's transparent variant (MonsterMaskTransparent) instead, as solid as its mask's alpha
 	The model is a child of an empty root that carries the position and yaw, so the FBX keeps its own import rotation. Its scale is the descriptor's
 	Each MOB gets a MobVisual that animates it and shows its face
 */
@@ -116,6 +117,15 @@ public class MobModelCache{
 			if(template == null){
 				Debug.LogError("[MobModelCache] Entity " + definition.name + ": material " + model.material + " wasn't found in Resources");
 				return null;
+			}
+
+			if(model.isTransparent){
+				Material transparentTemplate = Resources.Load<Material>(model.material + ModelDescriptor.TRANSPARENT_SUFFIX);
+
+				if(transparentTemplate == null)
+					Debug.LogError("[MobModelCache] Entity " + definition.name + " is transparent, but material " + model.material + ModelDescriptor.TRANSPARENT_SUFFIX + " wasn't found in Resources. It's drawn opaque");
+				else
+					template = transparentTemplate;
 			}
 		}
 

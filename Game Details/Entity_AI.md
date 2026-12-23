@@ -323,7 +323,8 @@ Client only. Everything comes from the definition's `model` ([ModelDescriptor](.
 |---|---|
 | `modelPath`, `scale` | The FBX in Resources, and Blender units → blocks |
 | `material` | Template material in Resources, normally `MonsterModels/MonsterMask` |
-| `maskTexture` | 128² RGB mask (R skin, G primary, B secondary), as for Character 2.0 models |
+| `isTransparent` | Optional. Draws it see-through with the template's transparent variant (`material` + `Transparent`, so `MonsterModels/MonsterMaskTransparent`), each texel as solid as the mask's alpha. Painted face texels stay solid. A missing variant logs an error and draws it opaque |
+| `maskTexture` | 128² RGBA mask (R skin, G primary, B secondary), as for Character 2.0 models. A is the cut-out (clipped below 0.5), or the opacity of each texel when `isTransparent` |
 | `skinColor`, `primaryColor`, `secondaryColor`, `eyeColor`, `hairColor` | `#RRGGBB`. Eyes and hair only colour the face |
 | `faceTexture` | Strip of square frames, side by side. Uses the player Face colour code (transparent skin, grey as is, R skin × R, B eyes, G secondary, R = B hair) |
 | `faceRect` | `{x, y, size}`: the mask square (pixels, from the top left) where the face is drawn |
@@ -339,6 +340,9 @@ Client only. Everything comes from the definition's `model` ([ModelDescriptor](.
 Names are checked when loading, on the client and the Server: a missing stance or expression stops loading with the file name. The stance and expression of every brain state are resolved then (`stateStance`, `stateExpression`), and a brain with a model has at most 256 states, sent in one byte.
 
 **MonsterMask shader** (`Shader/Clothing Shaders/MonsterMask.shadergraph`, function `MonsterMask` in [CharacterMask.hlsl](../Assets/Scripts/Rendering/ShaderFunctions/CharacterMask.hlsl)). The CharacterMask graph, with the same voxel lighting, plus a face: inside `_FaceRect` it samples frame `_ExpressionIndex` of `_FaceTexture` (`_FaceFrames` frames) with point filtering and colours it with the Face code. The face texture must be imported with point filter, no mipmaps, clamp, no compression and Non-Power-of-2 *None*. The template material is in Resources so the shader ships in builds.
+
+**Transparent monsters.** One graph serves both surfaces: HDRP lets each material of a Shader Graph pick its Surface Type, so `MonsterMaskTransparent.mat` is the same shader set to Transparent (Alpha blending, no alpha clipping, single sided, fog on, no depth prepass, no motion vectors). Being in Resources also keeps its transparent shader variants in builds, which a material switched to transparent only at runtime would lose. Its surface options are tuned in its Inspector, not in code. Alpha is the mask's A: the opaque template clips it at 0.5, the transparent one blends with it, so how see-through each part is gets painted in the mask (the slime's body is about 60–75%). Inside `_FaceRect` the painted face texels are solid, so eyes stay solid on a jelly body.
+- **Trade-offs.** Without a depth prepass a MOB's own overlapping front faces blend in triangle order, which is fine for convex bodies (slimes). Turn on *Transparent Depth Prepass* in the material for a transparent monster with limbs in front of its body, at the price of hiding other transparent surfaces (water, particles) seen through it. It still casts a full shadow, and with TAA a fast one can ghost a little: *Transparent Writes Motion Vectors* fixes that, but drags the background seen through it along with it.
 
 **MobModelCache** builds once per definition: the model, one material (the template with the mask, face, colours, `_FaceRect` and `_FaceFrames`) and the controller. Every MOB of a definition shares them, so each is one draw call.
 

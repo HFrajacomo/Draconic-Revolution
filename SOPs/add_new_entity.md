@@ -215,7 +215,8 @@ Set `fallSeconds` to the length of the death clip (frames / fps), so it lies rig
     "modelPath": "MonsterModels/Goblin",                // FBX under Resources, without extension
     "scale": 0.315,                                     // Blender units -> blocks
     "material": "MonsterModels/MonsterMask",            // Template material (MonsterMask shader)
-    "maskTexture": "MonsterModels/Textures/Goblin",     // RGB mask: R skin, G primary, B secondary
+    "isTransparent": false,                             // Optional: see-through, with MonsterModels/MonsterMaskTransparent (material + Transparent)
+    "maskTexture": "MonsterModels/Textures/Goblin",     // RGBA mask: R skin, G primary, B secondary, A cut-out (opacity when transparent)
     "skinColor": "#7C8A54",                             // Hex colours of the mask channels
     "primaryColor": "#6E543C",
     "secondaryColor": "#AC9C74",
@@ -245,6 +246,7 @@ Set `fallSeconds` to the length of the death clip (frames / fps), so it lies rig
 ```
 
 - **Mask texture:** import it like the character masks (no mipmaps, not sRGB, point filter, clamp, no compression).
+- **Transparency:** `isTransparent` draws the monster see-through (slimes, ghosts), each texel as solid as the mask's alpha: paint it in the mask (0 = invisible, 255 = solid), keeping alpha 0 where nothing is UV'd. Painted face texels stay solid. Its look (blending, depth prepass, motion vectors) is set in the Inspector of `MonsterMaskTransparent.mat`, shared by every transparent monster; see [Entity_AI.md](../Game%20Details/Entity_AI.md#monster-visuals).
 - **Face texture:** frames of `faceRect.size` side by side, drawn with the player Face colour code (transparent skin, grey as is, only red skin × R, only blue eyes, only green secondary, red = blue hair). Import it with point filter, no mipmaps, clamp, no compression, Non-Power-of-2 *None*, sRGB on. Reserve the `faceRect` square of the mask for it.
 - **Expressions:** a `blinkFrame` outside the strip is ignored, so blink frames can be painted later.
 - **Stances:** `idle`, `move` and `air` (optional) are states of the animation set, played by name. `moveAnimationSpeed` is the blocks/s the move clip covers at 1×: clients play it faster or slower (0.5× to 2.5×) to match the shown speed. Measure it as the planted foot's ground speed in Blender (BU/s × `scale`).
