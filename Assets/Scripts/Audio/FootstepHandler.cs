@@ -40,6 +40,8 @@ public class FootstepHandler{
 		// Part of the stride already covered (1: makes a step)
 		public float stride;
 		public float airTime;
+		// Its last step that was heard, so it never makes the same one twice in a row
+		public Sound lastSound;
 	}
 
 
@@ -142,6 +144,7 @@ public class FootstepHandler{
 	private void Step(Walker walker, Vector3 feet, ushort ground, float now){
 		ushort body = this.cl.GetBlock(WorldOrigin.ToCastCoord(feet + Vector3.up * BODY_OFFSET), errorZero:true);
 		VoxelSoundProfile profile;
+		Sound played;
 
 		walker.stride = 0f;
 		walker.lastStep = now;
@@ -150,13 +153,14 @@ public class FootstepHandler{
 		if(body != 0 && VoxelLoader.IsBlock(body) && !VoxelLoader.CheckCollidable(body)){
 			profile = VoxelLoader.GetSoundProfile(body);
 
-			if(profile != null && profile.HasSound(VoxelSoundAction.WALK)){
-				this.cl.voxelSounds.Play(body, VoxelSoundAction.WALK, feet);
-				return;
-			}
+			if(profile != null && profile.HasSound(VoxelSoundAction.WALK))
+				ground = body;
 		}
 
-		this.cl.voxelSounds.Play(ground, VoxelSoundAction.WALK, feet);
+		played = this.cl.voxelSounds.Play(ground, VoxelSoundAction.WALK, feet, walker.lastSound);
+
+		if(played != null)
+			walker.lastSound = played;
 	}
 
 	// Voxel an entity stands on: the one below the middle of its feet or, when it stands on an edge, below one of its sides

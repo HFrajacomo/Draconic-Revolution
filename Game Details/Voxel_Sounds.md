@@ -9,7 +9,7 @@ Voxels make sounds when entities walk on them and when they are hit, broken or p
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_3D`. Its `serializedVolume` is how far it's heard: `LOW` (10 blocks) for steps, `MIDLOW` (16) for hits and placements, `MID` (32) for breaks.
 - **Files**: `StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/`.
 
-A profile without `hitSounds` uses its `breakSounds` and `breakVolume` for hits. Any other empty list is silent. When a list has several sounds, one is picked at random, never the same twice in a row.
+A profile without `hitSounds` uses its `breakSounds` and `breakVolume` for hits. Any other empty list is silent. When a list has several sounds, one is picked at random, never the same twice in a row. For steps, each entity remembers its own last sound, so the steps of others never make it repeat one.
 
 Volumes go from 0 to 5 because 3D SFX play at 0.2 of an AudioSource's volume (`AudioTrackSFX3D`), so 5 is as loud as a source gets with the 3D SFX slider at 100. A clip that is still too quiet at 5 must be exported louder.
 

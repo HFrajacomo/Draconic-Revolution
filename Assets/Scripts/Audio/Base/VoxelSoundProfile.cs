@@ -29,7 +29,7 @@ public class VoxelSoundProfile{
 	// Indexed by VoxelSoundAction
 	private Sound[][] sounds;
 	private float[] volumes;
-	private int[] lastPlayed;
+	private Sound[] lastPlayed;
 
 	// 3D SFX play at up to 0.2 volume (AudioTrackSFX3D), so an AudioSource can't get louder than 5 times that
 	public static readonly float MAX_VOLUME = 5f;
@@ -43,32 +43,34 @@ public class VoxelSoundProfile{
 
 		this.sounds = new Sound[][]{FindSounds(this.walkSounds), hasHit ? hitting : breaking, breaking, FindSounds(this.placeSounds)};
 		this.volumes = new float[]{ClampVolume(this.walkVolume), ClampVolume(hasHit ? this.hitVolume : this.breakVolume), ClampVolume(this.breakVolume), ClampVolume(this.placeVolume)};
-		this.lastPlayed = new int[]{-1, -1, -1, -1};
+		this.lastPlayed = new Sound[this.sounds.Length];
 	}
 
 	public bool HasSound(VoxelSoundAction action){return this.sounds[(int)action].Length > 0;}
 	public float GetVolume(VoxelSoundAction action){return this.volumes[(int)action];}
 	public Sound[] GetSounds(VoxelSoundAction action){return this.sounds[(int)action];}
 
-	// Picks a sound at random, never the same twice in a row if there are others. Null if the action is silent
-	public Sound Pick(VoxelSoundAction action){
+	// The last sound of an action that was actually heard, whoever caused it
+	public Sound GetLastPlayed(VoxelSoundAction action){return this.lastPlayed[(int)action];}
+	public void SetLastPlayed(VoxelSoundAction action, Sound sound){this.lastPlayed[(int)action] = sound;}
+
+	// Picks a sound at random, never the previous one if there are others. Null if the action is silent
+	public Sound Pick(VoxelSoundAction action, Sound previous){
 		Sound[] options = this.sounds[(int)action];
-		int last = this.lastPlayed[(int)action];
-		int index;
+		int last;
 
 		if(options.Length == 0)
 			return null;
 		if(options.Length == 1)
 			return options[0];
 
-		if(last < 0)
-			index = UnityEngine.Random.Range(0, options.Length);
-		// Any of the others: the options after the last one, wrapping around
-		else
-			index = (last + UnityEngine.Random.Range(1, options.Length)) % options.Length;
+		last = Array.IndexOf(options, previous);
 
-		this.lastPlayed[(int)action] = index;
-		return options[index];
+		if(last < 0)
+			return options[UnityEngine.Random.Range(0, options.Length)];
+
+		// Any of the others: the options after the last one, wrapping around
+		return options[(last + UnityEngine.Random.Range(1, options.Length)) % options.Length];
 	}
 
 	private Sound[] FindSounds(string[] names){

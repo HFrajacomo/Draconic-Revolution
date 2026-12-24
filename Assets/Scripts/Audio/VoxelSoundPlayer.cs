@@ -40,8 +40,12 @@ public class VoxelSoundPlayer{
 		}
 	}
 
-	// Plays the sound of an action on a voxel, in a Unity position. Silent voxels and sounds too far to be heard do nothing
-	public void Play(ushort voxel, VoxelSoundAction action, Vector3 position){
+	/*
+	Plays the sound of an action on a voxel, in a Unity position. Silent voxels and sounds too far to be heard do nothing
+		previous: sound that must not be repeated. If null, it's the last one heard of that action and profile
+		Returns the sound that was played, or null if none was
+	*/
+	public Sound Play(ushort voxel, VoxelSoundAction action, Vector3 position, Sound previous=null){
 		VoxelSoundProfile profile = VoxelLoader.GetSoundProfile(voxel);
 		Sound sound;
 		AudioClip clip;
@@ -49,24 +53,24 @@ public class VoxelSoundPlayer{
 		float range;
 
 		if(profile == null)
-			return;
+			return null;
 
-		sound = profile.Pick(action);
+		sound = profile.Pick(action, previous != null ? previous : profile.GetLastPlayed(action));
 
 		if(sound == null)
-			return;
+			return null;
 
 		range = (float)sound.GetVolume();
 
 		if((position - this.cl.audioListenerObject.transform.position).sqrMagnitude >= range*range)
-			return;
+			return null;
 		if(!this.cl.audioManager.TryGetClip(sound.name, out clip))
-			return;
+			return null;
 
 		voice = GetVoice();
 
 		if(voice == null)
-			return;
+			return null;
 
 		if(voice.range != sound.GetVolume()){
 			voice.range = sound.GetVolume();
@@ -81,6 +85,9 @@ public class VoxelSoundPlayer{
 		voice.source.pitch = UnityEngine.Random.Range(this.settings.minPitch, this.settings.maxPitch);
 		voice.source.clip = clip;
 		voice.source.Play();
+		profile.SetLastPlayed(action, sound);
+
+		return sound;
 	}
 
 	public void Dispose(){
