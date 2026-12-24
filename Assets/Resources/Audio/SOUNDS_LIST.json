@@ -145,6 +145,470 @@
             "filename": "grass_mountains_heavy.ogg",
             "author": "C1002",
             "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Grass_Walk_1",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Walk_2",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Walk_3",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Walk_4",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Hit",
+            "description": "Hit that doesn't break a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Break",
+            "description": "Breaking a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Grass_Place",
+            "description": "Placing a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_1",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_2",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_3",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_4",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Grass_Blade_Break",
+            "description": "Breaking a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Walk_1",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Leaves_Walk_2",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Leaves_Walk_3",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Leaves_Walk_4",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Leaves_Hit",
+            "description": "Hit that doesn't break a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Leaves_Break",
+            "description": "Breaking a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Place",
+            "description": "Placing a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Walk_1",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Sand_Walk_2",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Sand_Walk_3",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Sand_Walk_4",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Sand_Hit",
+            "description": "Hit that doesn't break a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Break",
+            "description": "Breaking a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Sand_Place",
+            "description": "Placing a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Walk_1",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Snow_Walk_2",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Snow_Walk_3",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Snow_Walk_4",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Snow_Hit",
+            "description": "Hit that doesn't break a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Break",
+            "description": "Breaking a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Snow_Place",
+            "description": "Placing a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Walk_1",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Ice_Walk_2",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Ice_Walk_3",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Ice_Walk_4",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Ice_Hit",
+            "description": "Hit that doesn't break a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Break",
+            "description": "Breaking a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Ice_Place",
+            "description": "Placing a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Walk_1",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Wood_Walk_2",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Wood_Walk_3",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Wood_Walk_4",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Wood_Hit",
+            "description": "Hit that doesn't break a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Break",
+            "description": "Breaking a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Wood_Place",
+            "description": "Placing a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Water_Walk_1",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Water_Walk_2",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Water_Walk_3",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Water_Walk_4",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Stone_Walk_1",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Stone_Walk_2",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Stone_Walk_3",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Stone_Walk_4",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "LOW"
+        },
+        {
+            "name": "Stone_Hit",
+            "description": "Hit that doesn't break a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Break",
+            "description": "Breaking a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Stone_Place",
+            "description": "Placing a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
         }
     ]
 }

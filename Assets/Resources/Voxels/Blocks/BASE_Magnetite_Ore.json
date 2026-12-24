@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  450,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Magnetite_Ore",
     "tileSide":  "BASE_Magnetite_Ore",
     "tileBottom":  "BASE_Magnetite_Ore"

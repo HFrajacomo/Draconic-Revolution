@@ -104,6 +104,10 @@ public class ChunkLoader : MonoBehaviour
     // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
     [System.NonSerialized]
     public SlashTrailRenderer slashTrails;
+    // Sounds of voxels being walked on, hit, broken and placed, and the steps of entities (see Game Details/Voxel_Sounds.md)
+    [System.NonSerialized]
+    public VoxelSoundPlayer voxelSounds;
+    private FootstepHandler footsteps;
     // Draws the first-person arms and attachments where Screen Space Reflections can't see them (see FirstPersonOverlay)
     [System.NonSerialized]
     public FirstPersonOverlay firstPersonOverlay;
@@ -215,6 +219,8 @@ public class ChunkLoader : MonoBehaviour
         this.vfx.SetRealtimeLightHandler(this.realtimeLightHandler);
         SetAudioManager();
         this.sfx.SetAudioManager(this.audioManager);
+        this.voxelSounds = new VoxelSoundPlayer(this);
+        this.footsteps = new FootstepHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
         World.SetGameSceneFlag(true);
         VoxelData.SetChunkLoader(this);
@@ -275,6 +281,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeVoxelSounds();
         DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
@@ -294,6 +301,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeVoxelSounds();
         DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
@@ -355,6 +363,16 @@ public class ChunkLoader : MonoBehaviour
 
         this.projectileVisuals.Dispose();
         this.projectileVisuals = null;
+    }
+
+    private void DisposeVoxelSounds(){
+        this.footsteps = null;
+
+        if(this.voxelSounds == null)
+            return;
+
+        this.voxelSounds.Dispose();
+        this.voxelSounds = null;
     }
 
     private void DisposeSlashTrails(){
@@ -495,6 +513,9 @@ public class ChunkLoader : MonoBehaviour
             // After the floating origin, so projectiles are placed at this frame's positions
             if(this.projectileVisuals != null)
                 this.projectileVisuals.Update(Time.deltaTime);
+            // After MoveEntities, so steps are heard at this frame's positions
+            if(this.footsteps != null)
+                this.footsteps.Update(Time.deltaTime);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions

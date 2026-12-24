@@ -16,6 +16,7 @@
     "customPlace": false,
     "maxHP":  300,
     "indestructible": false,
+    "soundProfile": "Wood",
     "maximumRotationScaleState" : 8,
     "scaling" : {
         "x" : 1.0,

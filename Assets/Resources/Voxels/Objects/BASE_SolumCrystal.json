@@ -16,6 +16,7 @@
     "customPlace": true,
     "maxHP":  100,
     "indestructible": false,
+    "soundProfile": "Ice",
     "maximumRotationScaleState" : 6,
     "scaling" : {
         "x" : 12,

@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP": 1,
     "indestructible": false,
+    "soundProfile": "Grass Blades",
     "tileTop": "BASE_Grass_Blade",
     "tileSide": "BASE_Grass_Blade",
     "tileBottom": "BASE_Grass_Blade",

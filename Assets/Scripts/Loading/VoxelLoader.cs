@@ -61,6 +61,10 @@ public class VoxelLoader : BaseLoader {
 	private static bool[] blockGenerateEvent;
 	private static bool[] objectGenerateEvent;
 
+	// Sound profile of each voxel, indexed like the books. Null entries are silent (client only)
+	private static VoxelSoundProfile[] blockSoundProfiles;
+	private static VoxelSoundProfile[] objectSoundProfiles;
+
 	private static bool isClient;
 
 	// Counters
@@ -98,6 +102,17 @@ public class VoxelLoader : BaseLoader {
 	public static Blocks GetBlock(ushort code){return blockBook[code];}
 	public static BlocklikeObject GetObject(ushort code){return objectBook[ushort.MaxValue - code];}
 	public static bool IsBlock(ushort code){return code <= (ushort.MaxValue/2);}
+
+	// Sound profile of a voxel. Null if it's silent, unknown (chunk not loaded) or in the Server
+	public static VoxelSoundProfile GetSoundProfile(ushort code){
+		VoxelSoundProfile[] profiles = IsBlock(code) ? blockSoundProfiles : objectSoundProfiles;
+		int index = IsBlock(code) ? code : ushort.MaxValue - code;
+
+		if(profiles == null || index >= profiles.Length)
+			return null;
+
+		return profiles[index];
+	}
 
 	public static string GetName(ushort code){
 		if(code <= ushort.MaxValue/2)
@@ -503,6 +518,34 @@ public class VoxelLoader : BaseLoader {
 			
 			b.SetupAfterSerialize(isClient);
 		}
+
+		if(isClient)
+			LoadSoundProfiles();
+	}
+
+	// Finds the sound profile each voxel names. Runs after AudioLoader has loaded them
+	private static void LoadSoundProfiles(){
+		blockSoundProfiles = new VoxelSoundProfile[blockBook.Length];
+		objectSoundProfiles = new VoxelSoundProfile[objectBook.Length];
+
+		for(int i=0; i < blockBook.Length; i++)
+			blockSoundProfiles[i] = FindSoundProfile(blockBook[i].soundProfile, blockBook[i].codename);
+		for(int i=0; i < objectBook.Length; i++)
+			objectSoundProfiles[i] = FindSoundProfile(objectBook[i].soundProfile, objectBook[i].codename);
+	}
+
+	private static VoxelSoundProfile FindSoundProfile(string profile, string codename){
+		VoxelSoundProfile found;
+
+		if(string.IsNullOrEmpty(profile))
+			return null;
+
+		found = AudioLoader.GetVoxelSoundProfile(profile);
+
+		if(found == null)
+			Debug.LogError($"[VoxelLoader] {codename} uses the sound profile \"{profile}\", which isn't in VOXEL_SOUND_PROFILES. It will be silent");
+
+		return found;
 	}
 
 	private void LoadTextureNormalIntensity(){

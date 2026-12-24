@@ -147,6 +147,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     public bool IsFrozen(){return this.frozen;}
+    public bool IsFreecam(){return this.movementOrchestrator is FreecamMovePreset;}
     public bool IsInJump(){return this.inJump;}
 
     // Whether the player's hitbox is inside a voxel (absolute world coordinates). While jumping, the voxel at their feet is free to be placed in

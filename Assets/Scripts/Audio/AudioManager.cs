@@ -17,6 +17,9 @@ public class AudioManager : MonoBehaviour
     private Dictionary<string, LoadedVoiceSegment> cachedVoiceClips = new Dictionary<string, LoadedVoiceSegment>();
     private Dictionary<string, List<LoadedSFX>> cachedSFXClips = new Dictionary<string, List<LoadedSFX>>();
 
+    // Clips being loaded by PreloadSFX
+    private HashSet<string> preloadingClips = new HashSet<string>();
+
     // Tracks
     public AudioTrackMusic2D audioTrackMusic2D;
     public AudioTrackMusic3D audioTrackMusic3D;
@@ -294,6 +297,42 @@ public class AudioManager : MonoBehaviour
                 }
 
                 cachedSFXClips.Remove(name);
+            }
+        }
+    }
+
+    /*
+    Loads the clip of an SFX without playing it, so TryGetClip finds it later. Loaded clips are kept between sessions
+    */
+    public void PreloadSFX(string name){
+        if(loadedClips.ContainsKey(name) || !this.preloadingClips.Add(name))
+            return;
+
+        StartCoroutine(PreloadClip(name));
+    }
+
+    // Returns false while the clip isn't loaded
+    public bool TryGetClip(string name, out AudioClip clip){
+        return loadedClips.TryGetValue(name, out clip);
+    }
+
+    private IEnumerator PreloadClip(string name){
+        using (UnityWebRequest www = UnityWebRequestMultimedia.GetAudioClip(AudioLoader.GetSound(name).GetFilePath(), AudioType.OGGVORBIS))
+        {
+            yield return www.SendWebRequest();
+
+            this.preloadingClips.Remove(name);
+
+            if(www.result != UnityWebRequest.Result.Success){
+                Debug.LogError($"[AudioManager] Couldn't load the sound {name} from {AudioLoader.GetSound(name).GetFilePath()}: {www.error}");
+                yield break;
+            }
+
+            // It may have been loaded by Play meanwhile
+            if(!loadedClips.ContainsKey(name)){
+                AudioClip clip = DownloadHandlerAudioClip.GetContent(www);
+                clip.name = name;
+                loadedClips.Add(name, clip);
             }
         }
     }

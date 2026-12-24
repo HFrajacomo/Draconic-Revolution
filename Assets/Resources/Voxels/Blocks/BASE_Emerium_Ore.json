@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  400,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Emerium_Ore",
     "tileSide":  "BASE_Emerium_Ore",
     "tileBottom":  "BASE_Emerium_Ore"

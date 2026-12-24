@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  500,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Cobalt_Ore",
     "tileSide":  "BASE_Cobalt_Ore",
     "tileBottom":  "BASE_Cobalt_Ore"

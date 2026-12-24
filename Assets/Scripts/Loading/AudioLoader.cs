@@ -9,6 +9,7 @@ public class AudioLoader : BaseLoader {
 	private static readonly string DYN_GROUP_RESPATH = "Audio/DYNAMIC_GROUPS_LIST";
 	private static readonly string BIOME_RESPATH = "Audio/BIOME_MUSIC_LIST";
 	private static readonly string REVERB_RESPATH = "Audio/DYNAMIC_REVERB";
+	private static readonly string VOXEL_PROFILES_RESPATH = "Audio/VOXEL_SOUND_PROFILES";
 
 	private static bool isClient;
 
@@ -18,6 +19,8 @@ public class AudioLoader : BaseLoader {
 	private static Dictionary<string, DynamicMusic> dynamicMusic = new Dictionary<string, DynamicMusic>();
 	private static Dictionary<string, string> biomeMusic = new Dictionary<string, string>();
 	private static DynamicReverbSettings reverbSettings;
+	private static VoxelSoundSettings voxelSoundSettings = new VoxelSoundSettings();
+	private static Dictionary<string, VoxelSoundProfile> voxelSoundProfiles = new Dictionary<string, VoxelSoundProfile>();
 
 
 	public AudioLoader(bool client){
@@ -33,11 +36,24 @@ public class AudioLoader : BaseLoader {
 		ParseDynamicGroupsList();
 		ParseBiomeMusic();
 		ParseReverbSettings();
+		// Profiles name sounds of the SOUNDS_LIST
+		ParseVoxelSoundProfiles();
 
 		return true;
 	}
 
 	public static DynamicReverbSettings GetReverbSettings(){return reverbSettings;}
+
+	public static VoxelSoundSettings GetVoxelSoundSettings(){return voxelSoundSettings;}
+	public static ICollection<VoxelSoundProfile> GetVoxelSoundProfiles(){return voxelSoundProfiles.Values;}
+
+	// Returns null if there's no profile with that name
+	public static VoxelSoundProfile GetVoxelSoundProfile(string name){
+		VoxelSoundProfile profile;
+
+		voxelSoundProfiles.TryGetValue(name, out profile);
+		return profile;
+	}
 
 	public static Sound GetSound(string codename){return sounds[codename];}
 	public static Voice GetVoice(string codename){return voices[codename];}
@@ -119,6 +135,31 @@ public class AudioLoader : BaseLoader {
 
 		for(int i=0; i < wrapper.data.Length; i++){
 			AudioLoader.biomeMusic.Add(wrapper.data[i].key, wrapper.data[i].value);
+		}
+	}
+
+	private static void ParseVoxelSoundProfiles(){
+		TextAsset profilesJson = Resources.Load<TextAsset>(VOXEL_PROFILES_RESPATH);
+
+		if(profilesJson == null){
+			Debug.LogError("Couldn't Locate the VOXEL_SOUND_PROFILES while loading the AudioLoader");
+			Application.Quit();
+			return;
+		}
+
+		VoxelSoundProfileList list = JsonUtility.FromJson<VoxelSoundProfileList>(JsonFormatter.RemoveComments(profilesJson.text));
+
+		AudioLoader.voxelSoundSettings = list.settings;
+		AudioLoader.voxelSoundSettings.Validate();
+
+		foreach(VoxelSoundProfile profile in list.profiles){
+			if(string.IsNullOrEmpty(profile.name) || AudioLoader.voxelSoundProfiles.ContainsKey(profile.name)){
+				Debug.LogError($"[AudioLoader] VOXEL_SOUND_PROFILES has a profile without a name or with a repeated one: \"{profile.name}\". It was ignored");
+				continue;
+			}
+
+			profile.PostDeserializationSetup();
+			AudioLoader.voxelSoundProfiles.Add(profile.name, profile);
 		}
 	}
 

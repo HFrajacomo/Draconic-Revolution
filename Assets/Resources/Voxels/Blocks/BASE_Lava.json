@@ -16,7 +16,8 @@
     "customPlace":  true,
     "drawLiquid":  true,
     "maxHP":  1,
-    "indestructible": false
+    "indestructible": false,
+    "soundProfile": ""
 }
 --->Behaviours
 {

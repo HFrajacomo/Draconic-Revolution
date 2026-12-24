@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  540,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Ardite_Ore",
     "tileSide":  "BASE_Ardite_Ore",
     "tileBottom":  "BASE_Ardite_Ore"

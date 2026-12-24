@@ -30,6 +30,7 @@ public class BlocklikeObject
 	public ushort maximumRotationScaleState;
 	public ushort maxHP;
 	public bool indestructible;
+	public string soundProfile; // Sounds of walking on, hitting, breaking and placing it (Resources/Audio/VOXEL_SOUND_PROFILES.json). None means silent
 	// Combat (optional, 0 by default): defense and resistances against attacks (VoxelDefense, DamageResolver.ResolveVoxel)
 	public float physicalDefense;
 	public float magicalDefense;

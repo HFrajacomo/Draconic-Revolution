@@ -471,6 +471,34 @@ public class EntityHandler
 			visual.Tick(deltaTime, this.cl.slashTrails);
 	}
 
+	// Gives every shown remote player and living MOB to the FootstepHandler. Once per frame, after SmoothMovement placed them
+	public void UpdateFootsteps(FootstepHandler footsteps){
+		CharacterSheet sheet;
+		MobVisual visual;
+		Vector3 hitbox, scale;
+		Race race;
+
+		foreach(KeyValuePair<ulong, GameObject> pair in this.playerObject){
+			if(pair.Value == null || !pair.Value.activeSelf)
+				continue;
+
+			race = this.playerSheet.TryGetValue(pair.Key, out sheet) && sheet != null ? sheet.GetRace() : Race.HUMAN;
+			scale = PlayerHitbox.GetScale(race);
+			footsteps.TickPlayer(pair.Key, pair.Value.transform.position, PlayerHitbox.GetHeight(scale), PlayerHitbox.GetRadius(scale));
+		}
+
+		foreach(KeyValuePair<ulong, GameObject> pair in this.mobObject){
+			if(pair.Value == null || !pair.Value.activeSelf)
+				continue;
+			if(!this.mobVisuals.TryGetValue(pair.Key, out visual) || visual.IsDying())
+				continue;
+			if(!this.mobHitbox.TryGetValue(pair.Key, out hitbox))
+				continue;
+
+			footsteps.TickMob(pair.Key, pair.Value.transform.position, hitbox.y, hitbox.x * 0.5f, visual.IsGrounded());
+		}
+	}
+
 	// States are identified by their short name hash (Animator.StringToHash)
 	public void AnimateBone(ulong code, int stateHash, int layer){
 		if(!this.playerAnimations.ContainsKey(code))

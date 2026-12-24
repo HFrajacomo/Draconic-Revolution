@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  120,
     "indestructible": false,
+    "soundProfile": "Wood",
     "tileTop":  "BASE_Bone",
     "tileSide":  "BASE_Bone",
     "tileBottom":  "BASE_Bone"

@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  240,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Sunstone",
     "tileSide":  "BASE_Sunstone",
     "tileBottom":  "BASE_Sunstone"

@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  65535,
     "indestructible": true,
+    "soundProfile": "Stone",
     "tileTop": "BASE_Acaster",
     "tileSide": "BASE_Acaster",
     "tileBottom": "BASE_Acaster"

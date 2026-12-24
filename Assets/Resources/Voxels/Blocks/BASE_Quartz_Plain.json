@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  700,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Quartz_Plain",
     "tileSide":  "BASE_Quartz_Plain",
     "tileBottom":  "BASE_Quartz_Plain"

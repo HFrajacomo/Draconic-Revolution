@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  200,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Cobblestone",
     "tileSide":  "BASE_Cobblestone",
     "tileBottom":  "BASE_Cobblestone"

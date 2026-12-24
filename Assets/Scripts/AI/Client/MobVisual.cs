@@ -177,6 +177,7 @@ public class MobVisual{
 	// The root is destroyed with the MOB
 	public bool IsRemoved(){return this.root == null;}
 	public bool IsDead(){return this.dead;}
+	public bool IsGrounded(){return (this.flags & MobAI.FLAG_GROUNDED) != 0;}
 	// Dead, or its health already reached 0: the Server killed it, and its death flag (FLAG_DEAD) is on its way
 	public bool IsDying(){return this.dead || (this.hasHealth && this.health == 0);}
 

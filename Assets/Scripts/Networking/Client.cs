@@ -431,6 +431,7 @@ public class Client
 		ushort blockCode = NetDecoder.ReadUshort(data, 13);
 		ushort state = NetDecoder.ReadUshort(data, 15);
 		ushort hp = NetDecoder.ReadUshort(data, 17);
+		ushort previousBlock;
 		Chunk c;
 
 		NetDecoder.ReadLocalPos(data, 10, out x, out y, out z);
@@ -439,9 +440,14 @@ public class Client
 			return;
 
 		c = this.cl.Get(pos);
+		previousBlock = c.data.GetCell(x, y, z);
 
 		switch(type){
 			case BUDCode.PLACE:
+				// Some voxels are sent twice when placed (like crystals), but only sound once
+				if(previousBlock != blockCode)
+					PlayVoxelSound(blockCode, VoxelSoundAction.PLACE, pos, x, y, z);
+
 				c.data.SetCell(x, y, z, blockCode);
 				c.metadata.SetState(x, y, z, state);
 				c.metadata.SetHP(x, y, z, hp);
@@ -453,6 +459,9 @@ public class Client
 				ReloadNeighbors(pos, GetReloadMask(pos, x, y, z));
 				break;
 			case BUDCode.BREAK:
+				if(previousBlock != 0)
+					PlayVoxelSound(previousBlock, VoxelSoundAction.BREAK, pos, x, y, z);
+
 				c.data.SetCell(x, y, z, 0);
 				c.metadata.Reset(x,y,z);
 				c.data.CalculateHeightMap(x, z);
@@ -474,6 +483,15 @@ public class Client
 			default:
 				break;
 		}
+	}
+
+	// Plays the sound of something that happened to a voxel (see VoxelSoundPlayer)
+	private void PlayVoxelSound(ushort blockCode, VoxelSoundAction action, ChunkPos pos, int x, int y, int z){
+		if(this.cl.voxelSounds == null)
+			return;
+
+		CastCoord coord = new CastCoord(pos, x, y, z);
+		this.cl.voxelSounds.Play(blockCode, action, WorldOrigin.ToUnity(coord.GetWorldX(), coord.GetWorldY(), coord.GetWorldZ()));
 	}
 
 	// Receives the new data of many voxels of a chunk. The chunk and its affected neighbors are only redrawn once
@@ -1010,6 +1028,7 @@ public class Client
 			return;
 
 		this.cl.Get(pos).metadata.SetHP(x, y, z, newHP);
+		PlayVoxelSound(this.cl.Get(pos).data.GetCell(x, y, z), VoxelSoundAction.HIT, pos, x, y, z);
 
 		if(shouldRedraw){
 			this.cl.AddToUpdate(pos);

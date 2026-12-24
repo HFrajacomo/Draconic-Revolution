@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  400,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Moonstone",
     "tileSide":  "BASE_Moonstone",
     "tileBottom":  "BASE_Moonstone"

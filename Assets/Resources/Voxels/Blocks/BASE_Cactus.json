@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  100,
     "indestructible": false,
+    "soundProfile": "Wood",
     "tileTop":  "BASE_Cactus_Top",
     "tileSide":  "BASE_Cactus_Side",
     "tileBottom":  "BASE_Cactus_Top"

@@ -18,7 +18,7 @@ Now, let's cover each step independently.
 Getting new files into the project isn't a mindless effort. In order to maintain quality and functionality, a few steps must be followed and a few rules must be kept in mind.
 
 ### Rules
-1. Files must be .ogg
+1. Files must be .ogg. To convert .flac files, put them in the StreamingAssets folder and run `python DevScripts/Audio/flac_to_ogg.py` (needs ffmpeg)
 2. The sound/music must be reviewed and approved by the Audio Director person
 3. Music must be unique or properly licensed
 4. Sounds must be unique, properly licensed or an altered enough version of another sound
@@ -57,6 +57,18 @@ DynamicMusic have a slightly different way of being registered. First, register 
 
 ### Register a Voice
 Voices have the same idea to be registered, but should be added to the **Resources/Audio/VOICES_LIST.json** file. 3D Voices have the **AudioVolume** property to be set.
+
+
+### Register a Voxel Sound Profile
+A profile holds the sounds of voxels of a material: walking on them, hitting, breaking and placing them.
+
+1. Put the files in **StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/**
+2. Register each one in **SOUNDS_LIST.json** as `SFX_3D`, with the folder in its filename (`Material-Based/Stone/stone_hit.ogg`). Use the **AudioVolume** of the other profiles: `LOW` for walking, `MIDLOW` for hitting and placing, `MID` for breaking
+3. Add the profile to **Resources/Audio/VOXEL_SOUND_PROFILES.json**, naming those sounds. Without hit sounds, hits use the break sounds. Any other empty list is silent
+4. Set `"soundProfile"` in the JSON of the voxels that use it
+5. Run `python DevScripts/Audio/check_voxel_sounds.py`, then tune the volumes of the profile in-game
+
+See **Game Details/Voxel_Sounds.md** for how they are played.
 
 
 # Conclusion

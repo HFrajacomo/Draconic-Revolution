@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  800,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Grandium_Ore",
     "tileSide":  "BASE_Grandium_Ore",
     "tileBottom":  "BASE_Grandium_Ore"

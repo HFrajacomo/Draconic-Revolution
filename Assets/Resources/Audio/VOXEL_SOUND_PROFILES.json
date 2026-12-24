@@ -1,0 +1,118 @@
+/*
+VOXEL_SOUND_PROFILES: the sounds voxels make when entities walk on them and when they are hit, broken or placed (see Game Details/Voxel_Sounds.md).
+A voxel picks its profile by name, with "soundProfile" in its JSON. The sounds are names of SOUNDS_LIST.json, and one of the list is picked at random.
+How far each sound is heard is its serializedVolume in SOUNDS_LIST.json. Client only.
+*/
+{
+    "settings": {
+        "strideBase": 1.0,           // Blocks a human-sized entity moves between two steps when almost still. Higher: fewer steps. Other sizes scale it by the square root of their height
+        "stridePerSpeed": 0.25,      // Blocks added to the stride per block/s of speed, so running takes longer strides. Higher: running sounds calmer
+        "minStepSeconds": 0.22,      // Least time between two steps of the same entity, however fast it moves
+        "minSpeed": 0.4,             // Blocks/s an entity must move at to make steps. Higher ignores small nudges
+        "minAirSeconds": 0.2,        // An entity that was in the air for at least this long makes a step when it lands
+        "minPitch": 0.92,            // Lowest random pitch of a sound (1 is the original)
+        "maxPitch": 1.08,            // Highest random pitch of a sound (1 is the original)
+        "maxVoices": 24              // Most voxel sounds playing at the same time. When all are in use, the oldest is replaced
+    },
+    "profiles": [
+        {
+            "name": "Grass",                                                                         // Name voxels use in their "soundProfile"
+            "walkSounds": ["Grass_Walk_1", "Grass_Walk_2", "Grass_Walk_3", "Grass_Walk_4"],          // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Grass_Hit"],                                                              // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Grass_Break"],                                                          // The voxel breaks. Empty: silent
+            "placeSounds": ["Grass_Place"],                                                          // The voxel is placed. Empty: silent
+            "walkVolume": 5,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 2.8,                                                                        // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 4.5,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 4                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Grass Blades",                                                                  // Name voxels use in their "soundProfile"
+            "walkSounds": ["Grass_Blade_Walk_1", "Grass_Blade_Walk_2", "Grass_Blade_Walk_3", "Grass_Blade_Walk_4"], // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": [],                                                                         // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Grass_Blade_Break"],                                                    // The voxel breaks. Empty: silent
+            "placeSounds": [],                                                                       // The voxel is placed. Empty: silent
+            "walkVolume": 3.2,                                                                       // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 2.7,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 1                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Leaves",                                                                        // Name voxels use in their "soundProfile"
+            "walkSounds": ["Leaves_Walk_1", "Leaves_Walk_2", "Leaves_Walk_3", "Leaves_Walk_4"],      // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Leaves_Hit"],                                                             // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Leaves_Break"],                                                         // The voxel breaks. Empty: silent
+            "placeSounds": ["Leaves_Place"],                                                         // The voxel is placed. Empty: silent
+            "walkVolume": 3.2,                                                                       // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 5,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 3.3,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 5                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Sand",                                                                          // Name voxels use in their "soundProfile"
+            "walkSounds": ["Sand_Walk_1", "Sand_Walk_2", "Sand_Walk_3", "Sand_Walk_4"],              // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Sand_Hit"],                                                               // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Sand_Break"],                                                           // The voxel breaks. Empty: silent
+            "placeSounds": ["Sand_Place"],                                                           // The voxel is placed. Empty: silent
+            "walkVolume": 5,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 5,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1,                                                                        // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 3.7                                                                       // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Snow",                                                                          // Name voxels use in their "soundProfile"
+            "walkSounds": ["Snow_Walk_1", "Snow_Walk_2", "Snow_Walk_3", "Snow_Walk_4"],              // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Snow_Hit"],                                                               // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Snow_Break"],                                                           // The voxel breaks. Empty: silent
+            "placeSounds": ["Snow_Place"],                                                           // The voxel is placed. Empty: silent
+            "walkVolume": 5,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 5,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1.3,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 1.8                                                                       // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Ice",                                                                           // Name voxels use in their "soundProfile"
+            "walkSounds": ["Ice_Walk_1", "Ice_Walk_2", "Ice_Walk_3", "Ice_Walk_4"],                  // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Ice_Hit"],                                                                // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Ice_Break"],                                                            // The voxel breaks. Empty: silent
+            "placeSounds": ["Ice_Place"],                                                            // The voxel is placed. Empty: silent
+            "walkVolume": 1.4,                                                                       // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 3.9,                                                                        // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1.2,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 1.7                                                                       // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Wood",                                                                          // Name voxels use in their "soundProfile"
+            "walkSounds": ["Wood_Walk_1", "Wood_Walk_2", "Wood_Walk_3", "Wood_Walk_4"],              // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Wood_Hit"],                                                               // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Wood_Break"],                                                           // The voxel breaks. Empty: silent
+            "placeSounds": ["Wood_Place"],                                                           // The voxel is placed. Empty: silent
+            "walkVolume": 1.5,                                                                       // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.1,                                                                        // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1.8,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 1                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Water",                                                                         // Name voxels use in their "soundProfile"
+            "walkSounds": ["Water_Walk_1", "Water_Walk_2", "Water_Walk_3", "Water_Walk_4"],          // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": [],                                                                         // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": [],                                                                       // The voxel breaks. Empty: silent
+            "placeSounds": [],                                                                       // The voxel is placed. Empty: silent
+            "walkVolume": 2.2,                                                                       // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1,                                                                        // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 1                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "name": "Stone",                                                                         // Name voxels use in their "soundProfile"
+            "walkSounds": ["Stone_Walk_1", "Stone_Walk_2", "Stone_Walk_3", "Stone_Walk_4"],          // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "hitSounds": ["Stone_Hit"],                                                              // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
+            "breakSounds": ["Stone_Break"],                                                          // The voxel breaks. Empty: silent
+            "placeSounds": ["Stone_Place"],                                                          // The voxel is placed. Empty: silent
+            "walkVolume": 3,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "breakVolume": 1,                                                                        // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "placeVolume": 0.7                                                                       // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        }
+    ]
+}

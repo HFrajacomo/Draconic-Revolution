@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  380,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Ruby_Ore",
     "tileSide":  "BASE_Ruby_Ore",
     "tileBottom":  "BASE_Ruby_Ore"

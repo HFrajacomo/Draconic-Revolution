@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  200,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Sandstone",
     "tileSide":  "BASE_Sandstone",
     "tileBottom":  "BASE_Sandstone"
