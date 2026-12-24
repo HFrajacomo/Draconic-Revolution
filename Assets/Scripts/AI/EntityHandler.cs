@@ -167,6 +167,48 @@ public class EntityHandler
 		return false;
 	}
 
+	/*
+	Debug (SeeHitboxes): the hitbox of every entity of a type this client shows, in Unity coordinates. feet is the middle of the
+	bottom of each box and sizes its size (its definition's hitbox). Entities out of render distance are left out
+		PLAYER: the other players (the local player isn't one of them). MOB and DROP: every one shown. Other types add nothing
+	*/
+	public void GetHitboxes(EntityType type, List<Vector3> feet, List<Vector3> sizes){
+		Vector3 size;
+		GameObject mob;
+
+		if(type == EntityType.PLAYER){
+			size = EntityLoader.GetDefinition(PlayerAI.DEFINITION_NAME).hitbox;
+
+			foreach(GameObject player in this.playerObject.Values){
+				if(player == null || !player.activeSelf)
+					continue;
+
+				feet.Add(player.transform.position);
+				sizes.Add(size);
+			}
+		}
+		else if(type == EntityType.MOB){
+			foreach(KeyValuePair<ulong, Vector3> pair in this.mobHitbox){
+				if(!this.mobObject.TryGetValue(pair.Key, out mob) || mob == null || !mob.activeSelf)
+					continue;
+
+				feet.Add(mob.transform.position);
+				sizes.Add(pair.Value);
+			}
+		}
+		else if(type == EntityType.DROP){
+			size = EntityLoader.GetDefinition(DroppedItemAI.DEFINITION_NAME).hitbox;
+
+			foreach(ItemEntity drop in this.dropObject.Values){
+				if(drop == null || !drop.IsVisible())
+					continue;
+
+				feet.Add(drop.transform.position);
+				sizes.Add(size);
+			}
+		}
+	}
+
 	public void AddPlayer(ulong code, float3 pos, float3 dir){
 		GameObject go = GameObject.Instantiate(GameObject.Find("----- PrefabModels -----/PlayerModel"), new Vector3(pos.x, pos.y, pos.z), Quaternion.Euler(0, dir.y, 0));
 
@@ -371,7 +413,10 @@ public class EntityHandler
 
 		if(visual.SetHealth(health, maxHealth, poise, maxPoise)){
 			visual.ShowHurt();
-			AddBar(visual);
+
+			// A killing blow shows no bar (MobVisual.IsDying)
+			if(!visual.IsDying())
+				AddBar(visual);
 		}
 	}
 
@@ -423,7 +468,7 @@ public class EntityHandler
 	// Animates every MOB and its face. Once per frame, after SmoothMovement placed them
 	public void UpdateMobVisuals(float deltaTime){
 		foreach(MobVisual visual in this.mobVisuals.Values)
-			visual.Tick(deltaTime);
+			visual.Tick(deltaTime, this.cl.slashTrails);
 	}
 
 	// States are identified by their short name hash (Animator.StringToHash)

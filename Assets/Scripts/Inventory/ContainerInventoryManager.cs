@@ -131,9 +131,9 @@ public class ContainerInventoryManager : MonoBehaviour{
 		fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
 		// Buttons
-		this.takeAllTransform = CreateButton(panel, "TakeAll", "Take All", bottom, 0, (int)TAKE_ALL_MIN_Y, TakeAll).GetComponent<RectTransform>();
-		CreateButton(this.gameObject, "StoreAll", "Store All", bottom, PLAYER_BUTTONS_X, PANEL_Y + 420, StoreAll);
-		CreateButton(this.gameObject, "QuickStack", "Quick Stack", bottom, PLAYER_BUTTONS_X, PANEL_Y + 350, QuickStack);
+		this.takeAllTransform = CreateButton(panel, "TakeAll", Localization.Get("container.take_all"), bottom, 0, (int)TAKE_ALL_MIN_Y, TakeAll).GetComponent<RectTransform>();
+		CreateButton(this.gameObject, "StoreAll", Localization.Get("container.store_all"), bottom, PLAYER_BUTTONS_X, PANEL_Y + 420, StoreAll);
+		CreateButton(this.gameObject, "QuickStack", Localization.Get("container.quick_stack"), bottom, PLAYER_BUTTONS_X, PANEL_Y + 350, QuickStack);
 	}
 
 	// Closes the container when its voxel is gone or the player walked away from it
@@ -157,6 +157,17 @@ public class ContainerInventoryManager : MonoBehaviour{
 	}
 
 	public bool IsOpen(){return this.isOpen;}
+
+	// Item in a slot of the open container, for the hover tooltip. Null when closed, out of range or empty
+	public Item GetItemAt(ushort slot){
+		ItemStack its;
+
+		if(!this.isOpen || this.container == null || slot >= this.container.GetLimit())
+			return null;
+
+		its = this.container.GetSlot(slot);
+		return its == null ? null : its.GetItem();
+	}
 
 	// Closes the container UI. The Server is told unless it was the one that closed it
 	public void Close(bool notifyServer){
@@ -770,10 +781,23 @@ public class ContainerInventoryManager : MonoBehaviour{
 		this.counterText.text = $"{used}/{this.container.GetLimit()}";
 	}
 
+	/*
+	The opened block's name in the player's language. A block shares its item's translation (item.<codename>.name), since
+	blocks and their items have the same codename; block.<codename>.name translates a block whose name differs from its item's
+	*/
 	private string GetVoxelName(ushort block){
-		if(block <= ushort.MaxValue/2)
-			return VoxelLoader.GetBlock(block).name;
-		return VoxelLoader.GetObject(block).name;
+		string codename, name;
+
+		if(block <= ushort.MaxValue/2){
+			codename = VoxelLoader.GetBlock(block).codename;
+			name = VoxelLoader.GetBlock(block).name;
+		}
+		else{
+			codename = VoxelLoader.GetObject(block).codename;
+			name = VoxelLoader.GetObject(block).name;
+		}
+
+		return Localization.GetOr("block." + codename + ".name", Localization.GetOr("item." + codename + ".name", name));
 	}
 
 	/*

@@ -6,9 +6,13 @@ Space taken by a player, relative to its root (the position sent to the Server),
 Mirrors the player's CharacterController in Game.unity (Height 3.8, Center (0, 2.1, -0.3), Radius 0.4), scaled the way Unity scales
 a CharacterController by the player's transform scale (see PlayerModelHandler.Rescale). Must follow that CharacterController if it changes.
 Its bounding box is tested, so a capsule sliding off a ledge still occupies the voxel its rounded bottom dips into
+Also gives the height of the player's camera (GetEyeHeight), where the Server starts the player's attacks (PlayerAI.GetAttackOrigin).
+It mirrors the local y of Character/Camera in Game.unity (3.8) and must follow that camera if it moves
 */
 public static class PlayerHitbox{
 	private static readonly float HEIGHT = 3.8f;
+	// Local y of the first-person camera under the player's root, before the race scale
+	private static readonly float CAMERA_Y = 3.8f;
 	private static readonly float CENTER_Y = 2.1f;
 	// Local z of the capsule's center, which turns with the player's yaw
 	private static readonly float CENTER_Z = -0.3f;
@@ -30,6 +34,11 @@ public static class PlayerHitbox{
 			default:
 				return RaceManager.GetSettings(Race.HUMAN).scaling * Constants.PLAYER_MODEL_SCALING_FACTOR;
 		}
+	}
+
+	// Height of the camera above the root (the position sent to the Server) for a transform scale: 1.71 for humans, 1.28 for dwarves and halflings
+	public static float GetEyeHeight(Vector3 scale){
+		return CAMERA_Y * scale.y;
 	}
 
 	// Distance from the root to the bottom of the hitbox

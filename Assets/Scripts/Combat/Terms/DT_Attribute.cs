@@ -26,6 +26,10 @@ public class DT_Attribute : DamageTerm{
 		return GetAttribute(sheet, this.attributeName) * this.multiplier + this.flat;
 	}
 
+	public override float Estimate(CreatureSheet sheet, BaseWeapon mainWeapon){
+		return Evaluate(null, sheet);
+	}
+
 	// Final value of an attribute of a sheet
 	public static int GetAttribute(CreatureSheet sheet, AttributeName name){
 		switch(name){

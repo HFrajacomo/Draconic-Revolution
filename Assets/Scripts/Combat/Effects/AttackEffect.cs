@@ -31,6 +31,10 @@ public abstract class AttackEffect{
 
 	// The amount the effect deals, taken from the attacker now (0 for effects that have no amount)
 	public virtual float Snapshot(AbstractAI attacker){return 0f;}
+	// This effect as used by an entity with an AttackOverride (AttackDefinition.CreateVariant). Effects the override doesn't change return themselves
+	public virtual AttackEffect CreateVariant(AttackOverride attackOverride){return this;}
+	// Damage this effect deals before the target's defenses, for the local player (client, action tooltips). 0 for effects that don't damage
+	public virtual float EstimateDamage(CreatureSheet sheet, BaseWeapon mainWeapon){return 0f;}
 
 	// The amount of a hit: its snapshot when it has one, otherwise from the attacker's sheet now
 	protected float GetAmount(float[] snapshot, DamageTerm[] terms, AbstractAI attacker){

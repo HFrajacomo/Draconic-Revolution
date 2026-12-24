@@ -35,17 +35,14 @@ public abstract class BaseWeapon : Item {
 	public virtual void SetRequirements(Dictionary<SkillType, byte> requirements){this.requiredLevels = requirements;}
 	public virtual void SetWeaponType(WeaponType type){this.type = type;}
 	public virtual WeaponType GetWeaponType(){return this.type;}
-	public override string[] GetDetails(){return new string[2]{this.name, this.GetStats()};}
+	public override string[] GetDetails(){return new string[2]{GetDisplayName(), this.GetStats()};}
 
 	public string GetStats(){
 		StringBuilder sb = new StringBuilder();
 
-		sb.Append("Damage: ");
-		sb.Append(this.damage.ToString());
-		sb.Append("\nDurability: ");
-		sb.Append(this.currentDurability.ToString());
-		sb.Append("\nImpact: ");
-		sb.Append(this.impact.ToString());
+		sb.Append(Localization.Format("item.stats.damage", this.damage));
+		sb.Append('\n').Append(Localization.Format("item.stats.durability", this.currentDurability));
+		sb.Append('\n').Append(Localization.Format("item.stats.impact", this.impact));
 		AppendStats(sb);
 
 		return sb.ToString();
@@ -84,6 +81,8 @@ public abstract class BaseWeapon : Item {
 		copy.memoryStorageType = this.memoryStorageType;
 		copy.stacksize = this.stacksize;
 		copy.hasDurability = this.hasDurability;
+		copy.tooltipType = this.tooltipType;
+		copy.tooltipTypeValue = this.tooltipTypeValue;
 		copy.attachmentMaterials = this.attachmentMaterials;
 		copy.onHoldPlayerBehaviour = this.onHoldPlayerBehaviour != null ? new List<ItemBehaviour>(this.onHoldPlayerBehaviour) : null;
 		copy.onHoldClientBehaviour = this.onHoldClientBehaviour != null ? new List<ItemBehaviour>(this.onHoldClientBehaviour) : null;

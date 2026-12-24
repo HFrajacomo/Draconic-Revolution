@@ -15,6 +15,7 @@ public class Item {
 	public string name;
 	public string description;
 	public List<string> tags;
+	public string tooltipType; // ItemTooltipType name, required: what the item is shown as in its tooltip
 
 	protected ushort id;
 
@@ -23,6 +24,8 @@ public class Item {
 	public byte memoryType;
 	protected MemoryStorageType memoryStorageType;
 	protected HashSet<string> itemTags;
+	[NonSerialized]
+	protected ItemTooltipType tooltipTypeValue;
 
 	// Inventory
 	public byte stacksize;
@@ -48,6 +51,9 @@ public class Item {
 	// Attachment Rendering (client only)
 	protected AttachmentMaterialData attachmentMaterials;
 	public virtual void PostDeserializationSetup(){
+		if(string.IsNullOrEmpty(this.tooltipType) || !Enum.TryParse<ItemTooltipType>(this.tooltipType, false, out this.tooltipTypeValue) || !Enum.IsDefined(typeof(ItemTooltipType), this.tooltipTypeValue))
+			throw new DeserializationErrorException($"[Item] {this.codename} has an invalid tooltipType \"{this.tooltipType}\". It must be one of: {string.Join(", ", Enum.GetNames(typeof(ItemTooltipType)))}");
+
 		this.itemTags = new HashSet<string>(this.tags);
 		this.tags.Clear();
 		this.tags = null;
@@ -64,6 +70,8 @@ public class Item {
 			stacksize = this.stacksize,
 			hasDurability = this.hasDurability,
 			itemTags = this.itemTags,
+			tooltipType = this.tooltipType,
+			tooltipTypeValue = this.tooltipTypeValue,
 			attachmentMaterials = this.attachmentMaterials,
 
 			// Deep copy lists (new lists with same elements)
@@ -107,6 +115,7 @@ public class Item {
 	}
 
 	public HashSet<string> GetTags(){return ItemLoader.GetItem(this.id).itemTags;}
+	public ItemTooltipType GetTooltipType(){return this.tooltipTypeValue;}
 
 	public override string ToString(){
 		return $"{this.codename}:{this.id}";
@@ -114,7 +123,20 @@ public class Item {
 
 	// Returns a string array with name and description to use in Details UI
 	public virtual string[] GetDetails(){
-		return new string[2]{this.name, this.description};
+		return new string[2]{GetDisplayName(), GetDisplayDescription()};
+	}
+
+	/*
+	The name and description shown to the player, in their language. Translations are keyed by codename in
+	Resources/Localization/<code>/items.json ("item.BASE_Stone.name"). The JSON's name and description are the English
+	text, and are shown whenever a language has no translation
+	*/
+	public string GetDisplayName(){
+		return Localization.GetOr("item." + this.codename + ".name", this.name);
+	}
+
+	public string GetDisplayDescription(){
+		return Localization.GetOr("item." + this.codename + ".description", this.description);
 	}
 
 	// Generate the force vector for new Item Entities

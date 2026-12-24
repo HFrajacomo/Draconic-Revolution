@@ -1,0 +1,14 @@
+/*
+Slash trail profile Steel: Pale steel slash of swords: white edge glint over cold grey
+Used by: Sword swings (BASE_Sword)
+How it looks while a blade swings (see Game Details/Slash_Trails.md and SOPs/add_new_slash_trail.md). Listed in TRAIL_LIST.txt
+*/
+{
+	"texture": "VFX/Trails/Textures/Steel",	// Pixel-art strip under Resources: X from the blade to the tail end, Y from the base to the tip. Its alpha is the fade
+	"tint": "#FFFFFF",						// Color multiplied over the strip (#RRGGBB). White keeps the strip's own colors
+	"brightness": 1.0,						// Multiplies the tint. Above 1 brightens the strip
+	"lifetime": 0.18,						// Seconds each sample of the blade lives: how long the tail is
+	"maxSeconds": 1.0,						// The trail stops by itself after this long, if its stop event never comes (an interrupted swing)
+	"emissive": false,						// true: lit as if next to a light block, so it glows in the dark. false: lit like the blocks around it
+	"widthScale": 1.0						// Part of the blade the ribbon covers, from the tip (1 = from the base to the tip)
+}

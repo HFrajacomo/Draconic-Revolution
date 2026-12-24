@@ -15,11 +15,17 @@ Slime and Goblin: What spawns naturally in the regions that take this table. One
     "rules": [                                      // What can spawn, picked by weight on each attempt
         {
             "entity": "Slime",                      // Name of a MOB in ENTITY_LIST.txt
-            "weight": 3,                            // Chance of this rule against the other rules of the table
+            "weight": 2,                            // Chance of this rule against the other rules of the table
             "groupMin": 1,                          // Fewest MOBs spawned together
             "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
             "placement": "SURFACE",                 // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
-            "capPerCell": 6                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "capPerCell": 2,                        // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // Passes when the chunk of the spot has one of the biomes
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest", "BASE_Taiga"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
         },
         {
             "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
@@ -36,6 +42,48 @@ Slime and Goblin: What spawns naturally in the regions that take this table. One
             "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
             "placement": "GROUND",                  // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
             "capPerCell": 6                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+        },
+        {
+            "entity": "Pink Slime",                 // Name of a MOB in ENTITY_LIST.txt
+            "weight": 2,                            // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "SURFACE",                 // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 2,                        // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // Passes when the chunk of the spot has one of the biomes
+                    "biomes": ["BASE_Plains", "BASE_Grassy_Highlands", "BASE_Forest"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
+        },
+        {
+            "entity": "Yellow Slime",               // Name of a MOB in ENTITY_LIST.txt
+            "weight": 2,                            // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "SURFACE",                 // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 2,                        // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // Passes when the chunk of the spot has one of the biomes
+                    "biomes": ["BASE_Desert", "BASE_Savannah", "BASE_Badlands"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
+        },
+        {
+            "entity": "Blue Slime",                 // Name of a MOB in ENTITY_LIST.txt
+            "weight": 2,                            // Chance of this rule against the other rules of the table
+            "groupMin": 1,                          // Fewest MOBs spawned together
+            "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "placement": "SURFACE",                 // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
+            "capPerCell": 2,                        // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "conditions": [                         // All of them must pass. Tested cheapest first
+                {
+                    "type": "Biome",                // Passes when the chunk of the spot has one of the biomes
+                    "biomes": ["BASE_Snowy_Plains", "BASE_Snowy_Highlands", "BASE_Snowy_Forest", "BASE_Taiga"]  // Codenames of BIOME_LIST.txt
+                }
+            ]
         }
     ]
 }

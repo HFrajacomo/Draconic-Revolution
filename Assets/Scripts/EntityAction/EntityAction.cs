@@ -27,6 +27,7 @@ public class EntityAction : ClickableSlot {
 	// UI
 	protected List<EntityActionBehaviour> onIconDrawBehaviour;
 	protected List<EntityActionBehaviour> onStackDrawBehaviour;
+	protected List<EntityActionBehaviour> onTooltipBehaviour;
 
 	// Hold
 	protected List<EntityActionBehaviour> onHoldPlayerBehaviour;
@@ -119,6 +120,7 @@ public class EntityAction : ClickableSlot {
 			// Deep copy lists (new lists with same elements)
 			onIconDrawBehaviour = CopyList(this.onIconDrawBehaviour),
 			onStackDrawBehaviour = CopyList(this.onStackDrawBehaviour),
+			onTooltipBehaviour = CopyList(this.onTooltipBehaviour),
 			onHoldPlayerBehaviour = CopyList(this.onHoldPlayerBehaviour),
 			onHoldClientBehaviour = CopyList(this.onHoldClientBehaviour),
 			onHoldServerBehaviour = CopyList(this.onHoldServerBehaviour),
@@ -185,6 +187,9 @@ public class EntityAction : ClickableSlot {
 
 	public List<EntityActionBehaviour> GetStackDraw() { return onStackDrawBehaviour; }
 	public void SetOnStackDraw(List<EntityActionBehaviour> val) { onStackDrawBehaviour = val; }
+
+	public List<EntityActionBehaviour> GetOnTooltip() { return onTooltipBehaviour; }
+	public void SetOnTooltip(List<EntityActionBehaviour> val) { onTooltipBehaviour = val; }
 
 	// Hold
 	public List<EntityActionBehaviour> GetOnHoldPlayer() { return onHoldPlayerBehaviour; }
@@ -269,6 +274,7 @@ public class EntityAction : ClickableSlot {
 		// UI
 		if (this.onIconDrawBehaviour != null) all.AddRange(this.onIconDrawBehaviour);
 		if (this.onStackDrawBehaviour != null) all.AddRange(this.onStackDrawBehaviour);
+		if (this.onTooltipBehaviour != null) all.AddRange(this.onTooltipBehaviour);
 
 		// Hold
 		if (this.onHoldPlayerBehaviour != null) all.AddRange(this.onHoldPlayerBehaviour);
@@ -331,6 +337,16 @@ public class EntityAction : ClickableSlot {
 		}
 
 		return this.onStackDrawBehaviour[0].OnStackDraw(cl, this, its);
+	}
+
+	// What the tooltip of this action's slot shows (ItemTooltip). False when it has no onTooltip behaviour, or it shows nothing now
+	public virtual bool OnTooltip(ChunkLoader cl, ItemStack its, out ActionTooltip tooltip){
+		tooltip = new ActionTooltip();
+
+		if(this.onTooltipBehaviour == null || this.onTooltipBehaviour.Count == 0)
+			return false;
+
+		return this.onTooltipBehaviour[0].OnTooltip(cl, this, its, ref tooltip);
 	}
 
 	// Hold

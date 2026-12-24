@@ -57,7 +57,7 @@ The current attacks:
 | `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, reach 1.8, 1 target | Strength × 2, BLUNT, FIRE | 0.5 s |
 | `BASE_GoblinRockThrow` | Goblin's `Throw` state (5–14 blocks) | Projectile, speed 18, gravity 20, lobbed, texture `Projectiles/Stone` | Strength × 1.5, BLUNT, poise 5 | 4 s |
 
-Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`.
+Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`. The slash trails of swings are client visuals driven by the same animations, not part of combat: see [Slash_Trails.md](Slash_Trails.md).
 
 ```
 {
@@ -78,17 +78,20 @@ Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with
 
 ### Deliveries
 
+Every delivery hits a target when **any part of its hitbox** is inside the delivery's volume, never by testing a single point of it. Convex volumes (Melee, and Area or Direct when they're made) cut the hitbox with their half-spaces through `ConvexClosestPoint` (`Begin`, `SetHitbox`, `AddHalfSpace`, `TryFind`), which also gives the hit point: the part inside nearest the attacker. Projectiles test their path against the hitbox.
+
 **Melee** (`AD_Melee`) is a thin slash from the attacker's eyes, along its aim (yaw and pitch):
 - **Shape:** a thin slice of a sphere around the eyes:
   - within `reach` of the eyes;
   - inside `angle` (degrees) around the aim;
   - at most `height` from the plane of the slash. That plane goes through the aim and is level with the attacker's sides, so looking up or down tilts it.
-- **Hitting:** a target is hit when its hitbox enters that slice. The point tested is the closest point of its hitbox to the eyes that lies inside the slab, found by projecting alternately onto the hitbox and the slab.
+- **Hitting:** a target is hit when any part of its hitbox is inside the slice. The hitbox, the slab and the wedge are all half-spaces, so the part of the hitbox inside the slice is convex: `ConvexClosestPoint` finds its point closest to the eyes exactly. There's a hit when that point exists and is within `reach`, and the target is hit there (the white cube of `SeeHitArea`). A wedge wider than 180° is the union of its two sides, tested one at a time. The slab is `height` + 0.05 thick on each side, so `height` 0 still makes a thin slab.
+- **Finding targets:** targets are looked up by the chunk of their feet, so the chunks within `reach` + 2 blocks are searched, which covers a hitbox that crosses a chunk border.
 - **`requireSight`:** a voxel ray (`CombatSight`) from the eyes must reach that point, or the target's center.
 - **Choosing targets:** candidates are sorted by distance, and only the first `maxTargets` are kept (0 means no limit).
 - **Push:** the push direction is horizontal, from the attacker to the target.
 
-Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTACK`), from their eyes at their Server position. Monsters slash along their facing, pitched at the middle of their target (`AA_Attack`).
+Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTACK`), from their camera at their Server position: `PlayerAI.GetAttackOrigin`, 3.8 × the race's scale above the feet (1.71 for humans, 1.28 for dwarves and halflings, `PlayerHitbox.GetEyeHeight`), where their crosshair aims from. Every delivery starts at `GetAttackOrigin`, which is the eyes for everything else; perceptions keep using the eyes (`eyeOffset`). Monsters slash along their facing, pitched at the middle of their target (`AA_Attack`).
 
 When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#voxel-damage)).
 
@@ -108,7 +111,7 @@ When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#vox
 
 Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, the default). A swing at a goblin standing in front of a wall only hurts the goblin.
 - **Which voxel:**
-  - **Players:** the client sends the voxel under its crosshair in `PLAYERATTACK`. The Server only uses it if it's loaded, isn't air or liquid, lies within the delivery's reach (+0.1) of the eyes and nothing solid is in between (`CombatSight.CanReachVoxel`).
+  - **Players:** the client sends the voxel under its crosshair in `PLAYERATTACK`. The Server only uses it if it's loaded, isn't air or liquid, and either the ray from the camera along the aim reaches it first (`CombatSight.FindVoxel`), or some visible part of it is within the delivery's reach (+0.1): `CombatSight.CanReachVoxel` tests the centre and 4 inset points of every face that faces the camera, so a block at the back of a hole counts even when the ray to its nearest corner grazes the hole's side.
   - **Monster melee:** a voxel walk from the eyes along the aim, within reach, finds the first voxel (`CombatSight.FindVoxel`). Blocks use their `VoxelShape` boxes; objects count as their whole cell, because the Server has no object meshes.
   - **Projectiles:** the voxel they stopped on.
 - **Packets:** only `Damage` effects reach voxels (`BuildVoxel`). They become VOXEL packets, resolved after every entity packet of the tick, so the order stays deterministic.
@@ -138,6 +141,23 @@ Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, 
 | `WeaponDamage` | `multiplier` | damage of the player's main-hand weapon × multiplier (0 for monsters) |
 
 Every monster's basic melee attack is `Attribute STRENGTH × 2`. New formula pieces only need a new `DT_*` class plus `Add<T>` in `AITypeRegistry.DAMAGE_TERMS`.
+
+### Per-monster overrides
+
+A MOB can change the damage type and element of an attack it uses, without touching the attack file. That way one attack (like `BASE_DamageOnTouch`) serves monsters that hit differently. The entity's optional `attackOverrides` holds one entry per attack:
+```
+"attackOverrides": [
+    {
+        "attack": "BASE_DamageOnTouch",            // Attack the entity uses
+        "attackType": "MAGIC",                     // Replaces the attackType of its Damage effects. Left out: the attack's own
+        "element": "POISON"                        // Replaces their element. Left out: the attack's own
+    }
+]
+```
+- **How it works:** at load, `AttackOverride.PostDeserialize` makes a variant of the attack for that entity (`AttackDefinition.CreateVariant`). The variant is a copy whose `AE_Damage` effects (all of them) take the given values. The delivery, terms and other effects are shared. The entity's `Attack` actions and `TargetInRange` triggers get it from `EntityDefinition.GetAttack` in their `PostDeserialize`.
+- **What stays the same:** the variant keeps the attack's code and name, so cooldowns, `attackReady`, `MOBANIM`, projectile visuals and hit-area displays see one attack. A projectile carries its variant, so it lands with the override even after its thrower died.
+- **Checks:** MOBs only. The attack must have a Damage effect, an entry needs `attackType`, `element` or both, and an attack can't be overridden twice. An override that no `Attack` action or `attackReady` uses is a warning.
+- **Cost:** none per hit. The variant is made once per entry when entities load.
 
 ### Types and elements
 
@@ -279,7 +299,9 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 **Players.** `AN_AttackHitBehaviour` is an event on the Attack states of a third-person battle style (copies in `-FP` styles are ignored, so it's never sent twice). On the local player it sends `PLAYERATTACK`: attack code, combo hit, aim pitch and yaw, timestamp, and the voxel under the crosshair (if any). `Server.PlayerAttack` then:
 1. checks that the attack belongs to the player's current battle style (`BattleStyleData.HasAttack`);
 2. checks its cooldown, allowing 75% of it for network jitter;
-3. resolves the delivery from the player's Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
+3. resolves the delivery from the player's camera at its Server position along the sent aim. The crosshair voxel is only used when the swing hit no entity, after the Server's own reach and sight checks.
+
+**The Normal Attack tooltip (client).** Hovering the Equipment Attack action in the inventory's action hotbar shows its damage. `EA_EquipmentBehaviour.OnTooltip` resolves the battle style from the client's own equipment (`BattleStyleDeterminator.ResolveLocal`, the same rules as the Server's), takes the attack of the style's first swing (`BattleStyleData.GetFirstAttackCode`) and sums its Damage effects with `AttackDefinition.EstimateDamage`. That is the same formula as stage 1 (`DamageResolver.EstimateOffense`), evaluated over the player's `CharacterSheet` and main-hand weapon through `DamageTerm.Estimate`, so it shows weapon damage plus the Strength bonus, before the target's defenses.
 
 ## Health bars
 
@@ -297,7 +319,7 @@ The goblin goes Chase → (`TargetInRange 1.6`) → Attack → (ActionFinished) 
 - Sizes and colors are constants at the top of `PlayerBarsHUD.cs`, to be replaced by painted art later.
 
 **Bars above monsters (`EnemyHealthBars`).**
-- **When:** while the monster targets you, or for `enemyBarHurtSeconds` after it was hurt, within `enemyBarDistance` blocks of the camera. Bars fade over `enemyBarFadeSeconds`.
+- **When:** while the monster targets you, or for `enemyBarHurtSeconds` after it was hurt, within `enemyBarDistance` blocks of the camera. Bars fade over `enemyBarFadeSeconds`. A monster whose health reached 0 never shows it: a monster killed in one blow shows no bar, and a visible bar fades out at the killing blow, before the death flag arrives (`MobVisual.IsDying`).
 - **What:** border, health (with the same damage trail as the HUD) and a thin poise bar, facing the camera at `model.healthBarHeight` (left out: hitbox height + 0.35). Past 12 blocks they grow with distance so they stay readable.
 - **Which monsters are looked at:** only those in the client `EntityHandler`'s bar list. A monster joins it when it's hurt or targets you, and leaves once its bar has faded out.
 - **Drawing:** every bar goes into one dynamic mesh drawn with a single `Graphics.RenderMesh`; nothing is drawn without bars. HDRP Unlit has no vertex colors, so each quad's UV picks its color and opacity from an 8×8 point-filtered palette texture made at load.
@@ -326,6 +348,8 @@ These commands run on the Server and need admin rights:
 | `God` | Toggles your `invulnerable` flag |
 | `Invulnerable` | Toggles the nearest MOB's `invulnerable` flag |
 | `SeeHitArea <true\|false>` | Shows the volume of every attack executed within 128 blocks of you, for 1.5 s: red when it hit something, yellow when it didn't, with the hitbox points it hit as white cubes |
+| `SeeTrailPoints <true\|false>` | Shows the blade points slash trails follow and freezes finished trails. See [Slash_Trails.md](Slash_Trails.md) |
+| `SeeHitboxes <client\|both\|off>` | Shows the hitbox of every MOB, other player and dropped item as a wireframe box. See [Admin_Console.md](Admin_Console.md#seehitboxes) |
 
 `SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
 
@@ -360,7 +384,7 @@ See [Networking.md](Networking.md).
 
 - **A new attack:** [add_new_attack.md](../SOPs/add_new_attack.md).
 - **A new delivery, effect or term:**
-  1. Subclass `AttackDelivery`, `AttackEffect` or `DamageTerm`.
+  1. Subclass `AttackDelivery`, `AttackEffect` or `DamageTerm`. A `DamageTerm` must also give `Estimate`, the same amount for the local player's client (their sheet and main-hand weapon), which action tooltips show. An `AttackEffect` that deals damage overrides `EstimateDamage`.
   2. `Add<T>` it to the matching table of `AITypeRegistry`.
   3. Give it `[AIDoc]` on the class and its JSON fields, so the AI Editor shows it.
   4. Copy any new loader checks into `DevScripts/AIEditor/web/validate.js`.

@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "af0e5c470769ec8b94953a95d00aba10b61bee47",
-    "newestTicks": 639334055357881386,
-    "count": 157
+    "hash": "0e9fd5758d90ebab641de58cb028644df241ad01",
+    "newestTicks": 639335942464443391,
+    "count": 162
   },
   "version": 1,
-  "generated": "2026-12-21T04:41:03Z",
+  "generated": "2026-12-23T03:45:02Z",
   "documents": [
     {
       "title": "Entities",
@@ -511,6 +511,14 @@
           "array": false,
           "type": "bool",
           "default": false
+        },
+        {
+          "key": "attackOverrides",
+          "doc": "Changes the damage type and element of attacks this entity uses, without touching the attack files. MOBs only",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "AttackOverride"
         },
         {
           "key": "body",
@@ -2096,8 +2104,16 @@
           "default": ""
         },
         {
+          "key": "isTransparent",
+          "doc": "Drawn see-through with the material's transparent variant (its path + Transparent), as solid as the mask's alpha. Left out: opaque",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
+        },
+        {
           "key": "maskTexture",
-          "doc": "128x128 RGB mask under Resources: R skin, G primary, B secondary",
+          "doc": "128x128 RGBA mask under Resources: R skin, G primary, B secondary, A cut-out (opacity when transparent)",
           "optional": false,
           "array": false,
           "type": "string",
@@ -2292,6 +2308,14 @@
           "array": false,
           "type": "float",
           "default": 0
+        },
+        {
+          "key": "trails",
+          "doc": "Slash trails drawn while actions (attacks) play an animator state",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "SlashTrailDef"
         }
       ]
     },
@@ -2520,6 +2544,53 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "AttackOverride": {
+      "doc": "Changes the damage type and element of an attack when this entity uses it, without touching the attack file. Applies to every Damage effect of the attack",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "attack",
+          "doc": "Attack of Resources/Combat/Attacks this entity uses (Attack actions, TargetInRange attackReady)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ATTACK",
+          "default": ""
+        },
+        {
+          "key": "attackType",
+          "doc": "Replaces the attackType of its Damage effects: SLASH, PIERCE and BLUNT use physical defense, MAGIC magical defense, TRUE none. Left out: the attack's own",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "SLASH",
+            "PIERCE",
+            "BLUNT",
+            "MAGIC",
+            "TRUE"
+          ],
+          "default": ""
+        },
+        {
+          "key": "element",
+          "doc": "Replaces the element of its Damage effects: decides the resistance that reduces them. NONE is never resisted. Left out: the attack's own",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "NONE",
+            "FIRE",
+            "COLD",
+            "LIGHTNING",
+            "POISON",
+            "CURSE",
+            "VOXEL_BREAK"
+          ],
+          "default": ""
         }
       ]
     },
@@ -3089,6 +3160,90 @@
           "array": false,
           "type": "float",
           "default": 0
+        }
+      ]
+    },
+    "SlashTrailDef": {
+      "doc": "A slash trail drawn while an action (attack) plays an animator state, following a bone of the animation set's anchors",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "state",
+          "doc": "Animator state of the action (MOBANIM) it's drawn in",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "start",
+          "doc": "When it starts, as a fraction of the state's clip (0 to 1)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "end",
+          "doc": "When it stops and fades out, as a fraction of the state's clip (0 to 1, after start)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "anchor",
+          "doc": "Anchor of the animation set whose bone it follows (anchors.json)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "values": [
+            "BASE_CHARACTER_BELT_CURVED_RIGHT",
+            "BASE_CHARACTER_BELT_CURVED_LEFT",
+            "BASE_CHARACTER_BELT_STRAIGHT_RIGHT",
+            "BASE_CHARACTER_BELT_STRAIGHT_LEFT",
+            "BASE_CHARACTER_BACK_CURVED_RIGHT",
+            "BASE_CHARACTER_BACK_CURVED_LEFT",
+            "BASE_CHARACTER_BACK_STRAIGHT",
+            "BASE_CHARACTER_BACK_SHIELD",
+            "BASE_CHARACTER_HAND_RIGHT",
+            "BASE_CHARACTER_HAND_LEFT"
+          ],
+          "default": ""
+        },
+        {
+          "key": "baseOffset",
+          "doc": "Base of the blade (or claw), in blocks along the bone's axes",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "tipOffset",
+          "doc": "Tip of the blade (or claw), in blocks along the bone's axes",
+          "optional": false,
+          "array": false,
+          "type": "vector3",
+          "default": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "key": "profile",
+          "doc": "How it looks: a trail of Resources/VFX/Trails/TRAIL_LIST.txt",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "TRAIL",
+          "default": ""
         }
       ]
     }

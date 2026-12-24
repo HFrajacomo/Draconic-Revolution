@@ -197,6 +197,7 @@ function checkRef(value, kind, path, info, report){
 		case "ATTACK":
 		case "FACTION":
 		case "ITEM":
+		case "TRAIL":
 			if(refs[kind] && !refs[kind].includes(value))
 				report("error", path, `${value} isn't a ${refLabel(kind)}`);
 			return;
@@ -220,7 +221,7 @@ function checkRef(value, kind, path, info, report){
 function refLabel(kind){
 	return {STATE: "state", PERCEPTION: "perception", STANCE: "stance", EXPRESSION: "expression", VOXEL: "voxel of BLOCK_LIST or OBJECT_LIST",
 		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST", ATTACK: "attack of ATTACK_LIST",
-		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST"}[kind] || kind.toLowerCase();
+		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST", TRAIL: "slash trail of VFX/Trails/TRAIL_LIST"}[kind] || kind.toLowerCase();
 }
 
 function elementName(value, i){
@@ -275,6 +276,36 @@ function checkEntity(d, schema, info, report){
 			if(has(d.death, field) && number(d.death[field]) < 0)
 				report("error", "EntityDefinition.death." + field, field + " can't be negative");
 		}
+	}
+	// Attack overrides (AttackOverride.PostDeserialize, EntityDefinition.PostDeserialize)
+	const overrides = Array.isArray(d.attackOverrides) ? d.attackOverrides : [];
+	if(!isMob && overrides.length > 0)
+		report("error", "EntityDefinition.attackOverrides", "Only MOBs attack through Attack actions, so only they have attackOverrides");
+	if(overrides.length > 0){
+		const usedAttacks = new Set();
+		for(const [a] of collect(d.brain, "EntityDefinition.brain", v => v.type === "Attack"))
+			usedAttacks.add(a.attack);
+		for(const [t] of collect(d.brain, "EntityDefinition.brain", v => v.type === "TargetInRange"))
+			if(t.attackReady)
+				usedAttacks.add(t.attackReady);
+
+		const seenOverrides = new Set();
+		overrides.forEach((o, i) => {
+			const at = `EntityDefinition.attackOverrides[${elementName(o, i)}]`;
+			if(!isObject(o))
+				return;
+			if(!o.attack){
+				report("error", at + ".attack", `Override ${i} has no attack`);
+				return;
+			}
+			if(seenOverrides.has(o.attack))
+				report("error", at + ".attack", `${o.attack} is overridden twice`);
+			seenOverrides.add(o.attack);
+			if(!o.attackType && !o.element)
+				report("error", at, `It changes nothing: give it an attackType, an element or both`);
+			if(!usedAttacks.has(o.attack))
+				report("warning", at + ".attack", `No Attack action or TargetInRange attackReady of the brain uses ${o.attack}`);
+		});
 	}
 	if(isMob && isObject(d.model) && d.model.animatorController && (!d.model.deathAnimation || !d.model.fallenAnimation))
 		report("warning", "EntityDefinition.model", "No deathAnimation or fallenAnimation: its MOBs keep their last pose when they die");
@@ -526,6 +557,8 @@ function checkModel(m, brain, report){
 	const at = "EntityDefinition.model";
 	if(!m.modelPath)
 		report("error", at + ".modelPath", "A model needs a modelPath");
+	if(m.isTransparent === true && !m.material)
+		report("error", at + ".material", "isTransparent needs a material, whose transparent variant is its path + Transparent");
 
 	for(const key of keys(m)){
 		if(key.endsWith("Color") && typeof m[key] === "string" && m[key] !== "" && !COLOR.test(m[key]))
@@ -567,6 +600,26 @@ function checkModel(m, brain, report){
 	});
 	if(m.animatorController && stances.length === 0)
 		report("error", at + ".stances", "An animatorController needs at least one stance");
+
+	const trails = Array.isArray(m.trails) ? m.trails : [];
+	trails.forEach((t, i) => {
+		const tp = `${at}.trails[${i}]`;
+		if(!isObject(t)){
+			report("error", tp, `Trail ${i} is empty`);
+			return;
+		}
+		if(!t.state)
+			report("error", tp + ".state", `Trail ${i} needs the animator state it's drawn in`);
+		if(number(t.start) < 0 || number(t.end) > 1 || number(t.start) >= number(t.end))
+			report("error", tp, `Trail ${i} needs 0 <= start < end <= 1`);
+		if(!t.anchor)
+			report("error", tp + ".anchor", `Trail ${i} needs the anchor whose bone it follows`);
+		const tip = isObject(t.tipOffset) ? t.tipOffset : {};
+		if(number(tip.x) === 0 && number(tip.y) === 0 && number(tip.z) === 0)
+			report("error", tp + ".tipOffset", `Trail ${i} needs a tipOffset`);
+		if(!t.profile)
+			report("error", tp + ".profile", `Trail ${i} needs a profile (Resources/VFX/Trails)`);
+	});
 
 	const states = isObject(brain) && Array.isArray(brain.states) ? brain.states : [];
 	if(states.length > MAX_STATES)

@@ -1,0 +1,179 @@
+/*
+	Español (es). Texts of the menus, the Options, the HUD and the inventory
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- {0} {1}... are values the game fills in (a number, a name). Keep every one of them; their place in the sentence may change.
+	  {0:0.00} is the value written with 2 decimals
+	- \n is a line break and \" is a quote mark. <b> <i> <color=...> are text styles: keep them around the same words
+	- A key missing here is shown in English, so a new text can be translated later
+	- Every language has the same keys in the same order, so the files can be read side by side
+	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
+*/
+{
+	// Buttons used by many screens
+	"common.back": "Volver",
+	"common.next": "Siguiente",
+	"common.cancel": "Cancelar",
+	"common.yes": "Sí",
+	"common.no": "No",
+
+	// Main menu
+	"menu.main.singleplayer": "Un Jugador",
+	"menu.main.multiplayer": "Multijugador",
+	"menu.main.options": "Opciones",
+	"menu.main.exit": "Salir",
+
+	// Select World menu
+	"menu.select_world.title": "Selecciona un Mundo",
+	// Buttons that page through the worlds; the arrows are part of the text
+	"menu.select_world.previous": "◁ Anterior",
+	"menu.select_world.next": "Siguiente ▷",
+	"menu.select_world.create_world": "Crear Nuevo Mundo",
+	"menu.select_world.play": "Jugar",
+	// Shown under a world's name, until worlds have descriptions
+	"menu.select_world.description": "Descripción...",
+	// The options of a world's "more" dropdown
+	"menu.select_world.rename": "Renombrar",
+	"menu.select_world.reset": "Reiniciar",
+	"menu.select_world.defragment": "Desfragmentar",
+	"menu.select_world.delete": "Eliminar",
+
+	// Create World menu
+	"menu.create_world.title": "Crear Nuevo Mundo",
+	// Shown inside the empty name and seed fields
+	"menu.create_world.world_name": "Nombre del Mundo",
+	"menu.create_world.seed": "Semilla",
+	"menu.create_world.create": "Crear",
+
+	// Rename World menu
+	"menu.rename_world.title": "Renombrar Mundo",
+	"menu.rename_world.rename": "Renombrar",
+
+	// Reset World menu
+	"menu.reset_world.title": "Reiniciar Mundo",
+	// {0} = the world's name, coloured
+	"menu.reset_world.confirm": "¿Seguro que quieres reiniciar el mundo {0}?",
+
+	// Delete World menu
+	"menu.delete_world.title": "Eliminar Mundo",
+	// {0} = the world's name, coloured
+	"menu.delete_world.confirm": "¿Seguro que quieres eliminar el mundo {0}?",
+
+	// Defragment World menu
+	"menu.defragment_world.title": "Desfragmentar Mundo",
+	"menu.defragment_world.defragment": "Desfragmentar",
+	// {0} = the region file being defragmented
+	"menu.defragment_world.current_region": "Desfragmentando: {0}",
+	// {0:0} = the progress from 0 to 100, without decimals
+	"menu.defragment_world.progress": "{0:0}%",
+	// {0:0.00} = the size with 2 decimals, {1} = its unit (B, KB, MB...)
+	"menu.defragment_world.world_size": "Tamaño del Mundo: {0:0.00} {1}",
+	"menu.defragment_world.new_world_size": "Nuevo Tamaño del Mundo: {0:0.00} {1}",
+
+	// Multiplayer menu
+	"menu.multiplayer.title": "Partida Multijugador",
+	// Shown inside the empty address field
+	"menu.multiplayer.ip_address": "Dirección IP",
+	"menu.multiplayer.local": "Local",
+	"menu.multiplayer.connect": "Conectar",
+
+	// Options menu: title and tabs
+	"options.title": "Opciones",
+	"options.tab.game": "Juego",
+	"options.tab.video": "Vídeo",
+	"options.tab.audio": "Audio",
+	"options.tab.admin": "Admin",
+	"options.tab.language": "Idioma",
+	"options.save_and_exit": "Guardar y Salir",
+
+	// Options menu: Game tab
+	"options.game.account_id": "ID de Cuenta",
+	"options.game.subtitles": "Subtítulos",
+
+	// Options menu: Video tab
+	"options.video.render_distance": "Distancia de Renderizado",
+	"options.video.field_of_view": "Campo de Visión",
+	"options.video.foliage_fade_distance": "Distancia del Follaje",
+	"options.video.particles": "Activar Partículas",
+	"options.video.grass_shadows": "Sombras de la Hierba",
+	"options.video.window_mode": "Modo de Ventana",
+	"options.video.window_mode.fullscreen": "Pantalla Completa",
+	"options.video.window_mode.borderless": "Ventana sin Bordes",
+	"options.video.window_mode.windowed": "Ventana",
+	"options.video.resolution": "Resolución",
+	"options.video.resolution.entry": "{0} × {1} ({2} Hz)",
+	"options.video.vsync": "VSync",
+	"options.video.fps_cap": "Límite de FPS",
+	"options.video.fps_cap.unlimited": "Ilimitado",
+	"options.video.brightness": "Brillo",
+	"options.tab.graphics": "Gráficos",
+	"options.graphics.preset": "Preajuste",
+	"options.graphics.preset.custom": "Personalizado",
+	"options.graphics.shadows": "Sombras",
+	"options.graphics.ambient_occlusion": "Oclusión Ambiental",
+	"options.graphics.reflections": "Reflejos",
+	"options.graphics.fog_quality": "Calidad de la Niebla",
+	"options.graphics.anti_aliasing": "Antialiasing",
+	"options.graphics.anti_aliasing.fxaa": "FXAA",
+	"options.graphics.anti_aliasing.smaa": "SMAA",
+	"options.graphics.anti_aliasing.taa": "TAA",
+	"options.graphics.post_processing": "Posprocesado",
+	"options.graphics.level.off": "Desactivado",
+	"options.graphics.level.low": "Bajo",
+	"options.graphics.level.medium": "Medio",
+	"options.graphics.level.high": "Alto",
+	"options.graphics.level.ultra": "Ultra",
+
+	// Options menu: Audio tab
+	"options.audio.music_2d": "Volumen de la Música (2D)",
+	"options.audio.music_3d": "Volumen de la Música (3D)",
+	"options.audio.sfx_2d": "Volumen de Efectos (2D)",
+	"options.audio.sfx_3d": "Volumen de Efectos (3D)",
+	"options.audio.voice_2d": "Volumen de Voces (2D)",
+	"options.audio.voice_3d": "Volumen de Voces (3D)",
+
+	// Options menu: Admin tab
+	"options.admin.fullbright": "Iluminación Total",
+	"options.admin.debug_mode": "Modo de Depuración",
+
+	// Options menu: Language tab (the dropdown shows each language's own name, from its LANGUAGE.json)
+	"options.language.language": "Idioma",
+
+	// Death screen (in game)
+	"death.title": "Has muerto",
+	"death.quick_respawn": "Reaparecer Rápido",
+	"death.respawning": "Reapareciendo...",
+	// {0} = seconds left
+	"death.respawn_in": "Reapareciendo en {0}",
+
+	// Inventory: item tooltip (shown when hovering an item)
+	// The item's type, shown under its name
+	"tooltip.type.block": "Bloque",
+	"tooltip.type.material": "Material",
+	"tooltip.type.ore": "Mineral",
+	"tooltip.type.weapon": "Arma",
+	"tooltip.type.carry": "Transportable",
+	"tooltip.type.container": "Contenedor",
+	// A weapon's stats; the value is written after them
+	"tooltip.damage": "Daño",
+	"tooltip.impact": "Impacto",
+
+	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
+	// The action's type, shown under its name
+	"tooltip.action.place": "Colocar",
+	"tooltip.action.normal_attack": "Ataque normal",
+	// Name of the Normal Attack when no weapon is equipped
+	"tooltip.action.unarmed": "Desarmado",
+
+	// Inventory: details of the selected weapon. {0} = the value
+	"item.stats.damage": "Daño: {0}",
+	"item.stats.durability": "Durabilidad: {0}",
+	"item.stats.impact": "Impacto: {0}",
+	"item.stats.refinement": "Refinamiento: {0}",
+	"item.stats.extra": "Extra: {0}",
+
+	// Inventory: buttons of an open container (chest)
+	"container.take_all": "Tomar Todo",
+	"container.store_all": "Guardar Todo",
+	"container.quick_stack": "Apilar Rápido"
+}

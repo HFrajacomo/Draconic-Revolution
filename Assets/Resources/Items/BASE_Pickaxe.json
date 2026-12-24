@@ -2,6 +2,7 @@
     // Item
     "codename": "BASE_Pickaxe",
     "name": "Pickaxe (Test)",
+    "tooltipType": "WEAPON",                    // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
     "memoryType": 2,
     "stacksize": 1,
     "hasDurability": true,

@@ -24,6 +24,10 @@ public static class AnimationBehaviourDeserializer {
 				return SetAnimatorType(JsonUtility.FromJson<AN_PointLightBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 			case "AN_AttackHitBehaviour":
 				return SetAnimatorType(JsonUtility.FromJson<AN_AttackHitBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
+			case AN_SlashTrailStartBehaviour.TYPE:
+				return SetAnimatorType(JsonUtility.FromJson<AN_SlashTrailStartBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
+			case AN_SlashTrailStopBehaviour.TYPE:
+				return SetAnimatorType(JsonUtility.FromJson<AN_SlashTrailStopBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 			default:
 				return SetAnimatorType(JsonUtility.FromJson<AN_TestPrintBehaviour>(JsonFormatter.RemoveComments(data.json)), firstPerson);
 		}

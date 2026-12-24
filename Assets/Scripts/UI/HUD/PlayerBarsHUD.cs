@@ -65,7 +65,7 @@ public class PlayerBarsHUD : MonoBehaviour{
 		RectTransform rootRect = (RectTransform)root.transform;
 		float poiseOuter = POISE_HEIGHT + 2f * BORDER;
 		float healthOuter = HEALTH_HEIGHT + 2f * BORDER;
-		TMP_FontAsset font = (hotbar.hotbarText != null && hotbar.hotbarText.Length > 0) ? hotbar.hotbarText[0].font : null;
+		TMP_FontAsset font = GameFonts.Body();
 		PlayerBarsHUD hud;
 
 		rootRect.SetParent(container, false);

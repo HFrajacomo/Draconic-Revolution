@@ -38,7 +38,8 @@ public class AA_Attack : AIAction{
 
 
 	public override void PostDeserialize(EntityDefinition entity){
-		this.definition = AttackLoader.Find(this.attack, $"Entity {entity.name}.Attack");
+		// The entity's variant when its attackOverrides change this attack's damage type or element
+		this.definition = entity.GetAttack(this.attack, $"Entity {entity.name}.Attack");
 		this.animationHash = string.IsNullOrEmpty(this.animation) ? 0 : Animator.StringToHash(this.animation);
 		this.windupTicks = EntityDefinition.SecondsToTicks(this.windupSeconds);
 		this.recoveryTicks = EntityDefinition.SecondsToTicks(this.recoverySeconds);

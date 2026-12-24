@@ -70,6 +70,26 @@ public class AE_Damage : AttackEffect{
 		return DamageResolver.Offense(this.terms, attacker);
 	}
 
+	// A copy with the override's attackType and element (each one only when given). The terms are shared: they hold no state
+	public override AttackEffect CreateVariant(AttackOverride attackOverride){
+		AE_Damage variant = (AE_Damage)MemberwiseClone();
+
+		if(attackOverride.hasAttackType){
+			variant.attackType = attackOverride.attackType;
+			variant.parsedType = attackOverride.parsedType;
+		}
+		if(attackOverride.hasElement){
+			variant.element = attackOverride.element;
+			variant.parsedElement = attackOverride.parsedElement;
+		}
+
+		return variant;
+	}
+
+	public override float EstimateDamage(CreatureSheet sheet, BaseWeapon mainWeapon){
+		return DamageResolver.EstimateOffense(this.terms, sheet, mainWeapon);
+	}
+
 	// The terms of a Damage or Heal effect
 	public static DamageTerm[] ParseTerms(string json, string context){
 		List<string> elements = PolymorphicJson.SplitArray(PolymorphicJson.GetValue(json, "terms"));

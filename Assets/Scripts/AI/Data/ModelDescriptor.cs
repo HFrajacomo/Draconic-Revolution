@@ -6,7 +6,12 @@ using UnityEngine;
 How clients build and animate the entity's model (the "model" of an EntityDefinition). Read by the client's MobModelCache and MobVisual
 	modelPath: the FBX under Resources. scale: its transform scale
 	material: the template material under Resources (MonsterModels/MonsterMask). Every MOB of the definition shares one copy of it
-	maskTexture: the 128² RGB mask under Resources (R skin, G primary, B secondary), colored by skinColor, primaryColor and secondaryColor (hex, like #6E8B3D)
+	maskTexture: the 128² RGBA mask under Resources (R skin, G primary, B secondary), colored by skinColor, primaryColor and secondaryColor (hex, like #6E8B3D)
+		Its A is a cut-out (clipped below 0.5), or the opacity of each texel when isTransparent
+
+	Transparency: isTransparent draws it see-through (slimes, ghosts) with the transparent variant of material, the template whose path ends
+	in "Transparent" (MonsterModels/MonsterMaskTransparent), whose surface settings are kept in that asset. How solid each texel is comes
+	from the mask's alpha. Painted face texels stay solid
 
 	Face: faceTexture is a strip of square frames. faceRect is the square of the mask (in pixels, from its top left) the face is UV'd into,
 	where the shader draws the frame of the current expression. Frames use the Face colour code: blue takes eyeColor, red = blue takes hairColor
@@ -20,6 +25,9 @@ How clients build and animate the entity's model (the "model" of an EntityDefini
 	Without them it keeps its last pose. deathExpression is its face from then on (left out: hurtExpression)
 
 	Health bar: healthBarHeight is how many blocks above the feet the bar over the monster is drawn (EnemyHealthBars). Left out: hitbox height + 0.35
+
+	Slash trails: while an action (MOBANIM) plays an animator state, each of its trails runs from start to end of the state's clip (normalized),
+	following a bone of the anchors of the animation set, between baseOffset and tipOffset (blocks along the bone's axes). See Game Details/Slash_Trails.md
 */
 [AIDoc("How clients draw and animate the entity: its model, mask colors, face strip and animation stances")]
 [Serializable]
@@ -30,7 +38,9 @@ public class ModelDescriptor{
 	public float scale;
 	[AIDoc("Template material under Resources. Every entity of the kind shares one copy of it"), AIRef("RESOURCE")]
 	public string material;
-	[AIDoc("128x128 RGB mask under Resources: R skin, G primary, B secondary"), AIRef("RESOURCE")]
+	[AIDoc("Drawn see-through with the material's transparent variant (its path + Transparent), as solid as the mask's alpha. Left out: opaque"), AIOptional]
+	public bool isTransparent;
+	[AIDoc("128x128 RGBA mask under Resources: R skin, G primary, B secondary, A cut-out (opacity when transparent)"), AIRef("RESOURCE")]
 	public string maskTexture;
 	[AIDoc("Color of the mask's red channel (skin), as #RRGGBB"), AIColor]
 	public string skinColor;
@@ -78,9 +88,13 @@ public class ModelDescriptor{
 	public string deathExpression;
 	[AIDoc("Crossfade time between animator states")]
 	public float fadeSeconds;
+	[AIDoc("Slash trails drawn while actions (attacks) play an animator state"), AIOptional]
+	public SlashTrailDef[] trails;
 
 	// Blocks between the top of the hitbox and the health bar when healthBarHeight is left out
 	public static readonly float DEFAULT_BAR_CLEARANCE = 0.35f;
+	// Added to the material's path to find its transparent variant
+	public static readonly string TRANSPARENT_SUFFIX = "Transparent";
 
 	[NonSerialized] public Color skin;
 	[NonSerialized] public Color primary;
@@ -110,6 +124,9 @@ public class ModelDescriptor{
 			throw new DeserializationErrorException($"[ModelDescriptor] {context} has no modelPath");
 		if(this.scale <= 0f)
 			this.scale = 1f;
+
+		if(this.isTransparent && string.IsNullOrEmpty(this.material))
+			throw new DeserializationErrorException($"[ModelDescriptor] {context}: isTransparent needs a material, whose transparent variant is its path + {TRANSPARENT_SUFFIX}");
 
 		this.skin = ParseColor(this.skinColor, context);
 		this.primary = ParseColor(this.primaryColor, context);
@@ -142,6 +159,7 @@ public class ModelDescriptor{
 
 		CheckExpressions(context);
 		CheckStances(context);
+		CheckTrails(context);
 
 		this.defaultExpressionIndex = string.IsNullOrEmpty(this.defaultExpression) ? 0 : FindExpression(this.defaultExpression, context);
 		this.hurtExpressionIndex = string.IsNullOrEmpty(this.hurtExpression) ? -1 : FindExpression(this.hurtExpression, context);
@@ -236,6 +254,31 @@ public class ModelDescriptor{
 			throw new DeserializationErrorException($"[ModelDescriptor] {context}: an animatorController needs at least one stance");
 	}
 
+	private void CheckTrails(string context){
+		if(this.trails == null){
+			this.trails = new SlashTrailDef[0];
+			return;
+		}
+
+		for(int i=0; i < this.trails.Length; i++){
+			SlashTrailDef trail = this.trails[i];
+			string at = $"{context}: trail {i}";
+
+			if(trail == null)
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} is empty");
+			if(string.IsNullOrEmpty(trail.state))
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs the animator state it's drawn in");
+			if(trail.start < 0f || trail.end > 1f || trail.start >= trail.end)
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs 0 <= start < end <= 1");
+			if(!Enum.TryParse<BoneAnchorType>(trail.anchor, false, out trail.anchorType))
+				throw new DeserializationErrorException($"[ModelDescriptor] {at}: anchor {trail.anchor} isn't a BoneAnchorType");
+			if(trail.tipOffset == Vector3.zero)
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs a tipOffset");
+			if(string.IsNullOrEmpty(trail.profile))
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs a profile (Resources/VFX/Trails)");
+		}
+	}
+
 	private int FindExpression(string name, string context){
 		for(int i=0; i < this.expressions.Length; i++){
 			if(this.expressions[i].name == name)
@@ -304,4 +347,26 @@ public class StanceDef{
 	public string air;
 	[AIDoc("Blocks/s the move clip shows at 1x, so it's played faster or slower to match the speed")]
 	public float moveAnimationSpeed;
+}
+
+// A slash trail of a MOB's action: drawn while the action plays state, from start to end of its clip, along a bone
+[AIDoc("A slash trail drawn while an action (attack) plays an animator state, following a bone of the animation set's anchors")]
+[Serializable]
+public class SlashTrailDef{
+	[AIDoc("Animator state of the action (MOBANIM) it's drawn in"), AIRef("ANIMATOR_STATE")]
+	public string state;
+	[AIDoc("When it starts, as a fraction of the state's clip (0 to 1)")]
+	public float start;
+	[AIDoc("When it stops and fades out, as a fraction of the state's clip (0 to 1, after start)")]
+	public float end;
+	[AIDoc("Anchor of the animation set whose bone it follows (anchors.json)"), AIEnum(typeof(BoneAnchorType))]
+	public string anchor;
+	[AIDoc("Base of the blade (or claw), in blocks along the bone's axes")]
+	public Vector3 baseOffset;
+	[AIDoc("Tip of the blade (or claw), in blocks along the bone's axes")]
+	public Vector3 tipOffset;
+	[AIDoc("How it looks: a trail of Resources/VFX/Trails/TRAIL_LIST.txt"), AIRef("TRAIL")]
+	public string profile;
+
+	[NonSerialized] public BoneAnchorType anchorType;
 }

@@ -1,0 +1,8 @@
+# Languages of the game, one folder code per line, in the order of the Options > Language dropdown
+# Each code is a folder next to this file, with a LANGUAGE.json and its text tables (see SOPs/add_new_language.md)
+# en is required: every text missing in another language is shown in English
+en
+pt-BR
+es
+de
+pl

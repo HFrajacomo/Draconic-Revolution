@@ -26,6 +26,7 @@ public class GameLoader : MonoBehaviour {
 	private EntityLoader entityLoader;
 	private SpawnLoader spawnLoader;
 	private AttackLoader attackLoader;
+	private LocalizationLoader localizationLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -55,7 +56,10 @@ public class GameLoader : MonoBehaviour {
 		this.entityLoader = new EntityLoader(this.isClient);
 		this.spawnLoader = new SpawnLoader(this.isClient);
 		this.attackLoader = new AttackLoader(this.isClient);
+		this.localizationLoader = new LocalizationLoader(this.isClient);
 		
+		// Texts in every language (client only): menus show them as soon as they open
+		this.localizationLoader.Load();
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
 		this.voxelLoader.Load();

@@ -2,3 +2,4 @@
 # Order doesn't matter: regions pick tables by their noise boxes, not by position. Lines starting with # or a space are ignored.
 Quiet
 Slime and Goblin
+Hell Slimes

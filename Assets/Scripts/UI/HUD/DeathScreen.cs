@@ -46,7 +46,7 @@ public class DeathScreen : MonoBehaviour{
 	public static DeathScreen Create(PlayerHotbarHandler hotbar, Action onQuickRespawn){
 		Canvas[] canvases = hotbar.hotbarImage.GetComponentsInParent<Canvas>(true);
 		RectTransform container = (RectTransform)canvases[canvases.Length - 1].transform;
-		TMP_FontAsset font = (hotbar.hotbarText != null && hotbar.hotbarText.Length > 0) ? hotbar.hotbarText[0].font : null;
+		TMP_FontAsset font = GameFonts.Body();
 		GameObject root = new GameObject("DeathScreen", typeof(RectTransform));
 		RectTransform rootRect = (RectTransform)root.transform;
 		Canvas canvas;
@@ -68,7 +68,7 @@ public class DeathScreen : MonoBehaviour{
 		screen.onQuickRespawn = onQuickRespawn;
 		screen.group = root.AddComponent<CanvasGroup>();
 
-		CreateText("Title", rootRect, font, "You died", TITLE_SIZE, TITLE_COLOR, new Vector2(0f, 120f), new Vector2(1200f, 140f));
+		CreateText("Title", rootRect, GameFonts.Title(), Localization.Get("death.title"), TITLE_SIZE, TITLE_COLOR, new Vector2(0f, 120f), new Vector2(1200f, 140f));
 		screen.countdownText = CreateText("Countdown", rootRect, font, "", COUNTDOWN_SIZE, TEXT_COLOR, new Vector2(0f, 30f), new Vector2(800f, 50f));
 		screen.CreateButton(rootRect, font);
 
@@ -85,7 +85,7 @@ public class DeathScreen : MonoBehaviour{
 		this.group.interactable = true;
 		this.group.blocksRaycasts = true;
 		this.button.interactable = true;
-		this.buttonText.text = "Quick Respawn";
+		this.buttonText.text = Localization.Get("death.quick_respawn");
 		this.gameObject.SetActive(true);
 		UpdateCountdown();
 	}
@@ -94,9 +94,9 @@ public class DeathScreen : MonoBehaviour{
 	public void ShowRespawning(){
 		this.respawnTime = float.PositiveInfinity;
 		this.shownSeconds = int.MaxValue;
-		this.countdownText.text = "Respawning...";
+		this.countdownText.text = Localization.Get("death.respawning");
 		this.button.interactable = false;
-		this.buttonText.text = "Respawning...";
+		this.buttonText.text = Localization.Get("death.respawning");
 	}
 
 	public void Hide(){
@@ -118,13 +118,13 @@ public class DeathScreen : MonoBehaviour{
 			return;
 
 		this.shownSeconds = seconds;
-		this.countdownText.text = "Respawning in " + seconds;
+		this.countdownText.text = Localization.Format("death.respawn_in", seconds);
 	}
 
 	// Clicked once: it can't be clicked again until the Server answers (the screen hides on respawn)
 	private void OnClick(){
 		this.button.interactable = false;
-		this.buttonText.text = "Respawning...";
+		this.buttonText.text = Localization.Get("death.respawning");
 
 		if(this.onQuickRespawn != null)
 			this.onQuickRespawn();
@@ -169,7 +169,7 @@ public class DeathScreen : MonoBehaviour{
 		this.button.colors = colors;
 		this.button.onClick.AddListener(OnClick);
 
-		this.buttonText = CreateText("Label", faceRect, font, "Quick Respawn", BUTTON_TEXT_SIZE, TEXT_COLOR, Vector2.zero, Vector2.zero);
+		this.buttonText = CreateText("Label", faceRect, font, Localization.Get("death.quick_respawn"), BUTTON_TEXT_SIZE, TEXT_COLOR, Vector2.zero, Vector2.zero);
 		this.buttonText.rectTransform.anchorMin = Vector2.zero;
 		this.buttonText.rectTransform.anchorMax = Vector2.one;
 		this.buttonText.rectTransform.sizeDelta = Vector2.zero;

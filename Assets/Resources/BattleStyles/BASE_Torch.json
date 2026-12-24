@@ -102,6 +102,14 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_TorchSwing\"}"
+					},
+					{
+						"type": "AN_SlashTrailStartBehaviour",
+						"json": "{\"normalizedTime\": 0.1, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Ember\"}"
+					},
+					{
+						"type": "AN_SlashTrailStopBehaviour",
+						"json": "{\"normalizedTime\": 0.3, \"trailName\": \"Weapon\"}"
 					}
 				]
 			},

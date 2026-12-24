@@ -116,6 +116,17 @@ public class PlayerAI : AbstractAI
 	// Players are never despawned by the simulation: they leave when they disconnect
 	public override void Despawn(){}
 
+	/*
+	Attacks start at the player's camera, where its crosshair aims from, so it hits what the crosshair is on. The camera's height
+	depends on the race's scale (PlayerHitbox.GetEyeHeight). The definition's eyeOffset stays for perceptions (pickups, being seen)
+	*/
+	public override Vector3 GetAttackOrigin(){
+		CharacterSheet sheet = this.entityHandler.FindSheet(this.entityCode);
+		Race race = sheet != null ? sheet.GetRace() : Race.HUMAN;
+
+		return this.position + Vector3.up * PlayerHitbox.GetEyeHeight(PlayerHitbox.GetScale(race));
+	}
+
 	// Death ------------------------------------------------
 
 	public override void Die(){
@@ -269,9 +280,11 @@ public class PlayerAI : AbstractAI
 	/*
 	The hold events of what's in hand end before it drops. True when the hand empties: what's held comes from the hotbar or the
 	main inventory. An attack action of an equipped weapon keeps it in hand, since equipment never drops
+		An action's connection is read from its slot: GetAction() is the shared ActionLoader template, which holds none
 	*/
 	private bool UnholdHeld(CharacterSheet sheet){
-		PlayerServerInventorySlot slot;
+		PlayerServerInventorySlot slot, target;
+		ActionInventorySlot actionSlot;
 		ItemStack held;
 		EntityAction action;
 		byte inventory;
@@ -289,20 +302,27 @@ public class PlayerAI : AbstractAI
 
 		slot = this.psi.GetSlot(this.entityCode, sheet.GetAttackHotbarSlot());
 
-		if(!(slot is ActionInventorySlot))
+		actionSlot = slot as ActionInventorySlot;
+
+		if(actionSlot == null || !actionSlot.IsConnectedToItem())
 			return false;
 
-		action = slot.GetAction();
+		action = actionSlot.GetAction();
 
-		if(action == null || action.GetID() == 0 || !action.connectedToStack)
+		if(action == null || action.GetID() == 0)
 			return false;
 
-		inventory = action.GetConnectedStackInventory();
+		target = this.psi.FindSlot(this.entityCode, actionSlot.GetStackInventory(), actionSlot.GetStackSlot());
+
+		if(target == null || target is EmptyPlayerInventorySlot)
+			return false;
+
+		inventory = target.GetInventoryType();
 
 		if(inventory != InventoryLoader.GetInventoryID("HOTBAR") && inventory != InventoryLoader.GetInventoryID("PLAYER"))
 			return false;
 
-		action.OnUnholdServer(this.cl, action.GetItemStack(null), this.entityCode);
+		action.OnUnholdServer(this.cl, target.GetItemStack(), this.entityCode);
 		return true;
 	}
 

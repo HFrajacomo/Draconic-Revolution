@@ -1,0 +1,12 @@
+/*
+	The language of this folder. The folder's name is its code, the value saved in config.cfg (language:es)
+	A language is only loaded if its code is in ../LANGUAGE_LIST.txt
+*/
+{
+	// The language's name written in itself, shown in Options > Language. Never translated
+	"name": "Español",
+	// The language asked first when a text is missing here. English is always asked last
+	"fallback": "en",
+	// How numbers are written (decimal point or comma): a .NET culture name
+	"culture": "es-ES"
+}

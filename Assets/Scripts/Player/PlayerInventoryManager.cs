@@ -20,14 +20,17 @@ public class PlayerInventoryManager : MonoBehaviour {
     public Material itemIconMaterial;
     public Material backgroundMaterial;
     public Material actionSlotMaterial;
-    public TMP_FontAsset liberationSans;
 
     private bool INIT = false;
     private bool bulkMoveAbove = true; // If inventory shift-move should be done upwards or downwards
+    private List<int> bulkMoveTargets = new List<int>(); // Reused by shift-moves: the inventories to try, in order
 
     // Container UI
     [HideInInspector]
     public ContainerInventoryManager containerManager;
+
+    // Tooltip of the hovered item slot, built in Init
+    private ItemTooltip itemTooltip;
     private bool containerMode = false;
     private GameObject actionHotbarObject;
     private GameObject equipmentObject;
@@ -67,6 +70,10 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private readonly Item NULL_ITEM = ItemLoader.GetItem(0);
 
 	void OnDisable(){
+		// The inventory closed: the cursor may have left without an exit event
+		if(this.itemTooltip != null)
+			this.itemTooltip.Hide();
+
 		if(this.draggedStack != null){
 			RemoveConnection(this.draggedStackOriginInventory, (byte)this.draggedStackOriginSlot);
 
@@ -106,6 +113,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		CreateEquipmentInventory(this.gameObject);
 		CreateContainerPanel(this.gameObject);
 		CreateDragSlot(this.gameObject);
+		this.itemTooltip = ItemTooltip.Create(this);
 
 		this.detailsImage.material = Instantiate(this.itemIconMaterial);
 		this.background.material = Instantiate(this.backgroundMaterial);
@@ -613,40 +621,59 @@ public class PlayerInventoryManager : MonoBehaviour {
 
     		// If is Item
     		if(this.inventory[inventoryCode].itemInventory){
-	    		byte receivedItems;
-	    		byte amount;
+	    		ItemStack its = this.inventory[inventoryCode].GetSlot(slot);
 	    		List<InventoryTransaction> changes;
-	    		ItemStack its;
-	    		int targetInventory;
+	    		int target;
+	    		int lastTarget = -1;
+	    		ushort lastSlot = 0;
+	    		byte amount;
+	    		byte receivedItems;
+	    		bool fullyMoved = false;
 
-	    		its = this.inventory[inventoryCode].GetSlot(slot);
-	    		amount = its.GetAmount();
-	    		targetInventory = GetBulkMoveTarget(inventoryCode, its);
+	    		// Fills the first target inventory with room, then passes what's left on to the next one
+	    		GetBulkMoveTargets(inventoryCode, its, this.bulkMoveTargets);
 
-	    		if(targetInventory == -1)
+	    		for(int i=0; i < this.bulkMoveTargets.Count && !fullyMoved; i++){
+	    			target = this.bulkMoveTargets[i];
+	    			changes = this.inventory[target].CanFit(its);
+
+	    			if(changes.Count == 0)
+	    				continue;
+
+	    			amount = its.GetAmount();
+	    			receivedItems = this.inventory[target].AddStack(its, changes);
+
+	    			if(receivedItems < amount)
+	    				its.SetAmount((byte)(amount - receivedItems));
+	    			else
+	    				fullyMoved = true;
+
+	    			// Where the last part of the stack landed, which is the slot its action connection follows
+	    			lastTarget = target;
+	    			lastSlot = changes[changes.Count-1].slotNumber;
+
+	    			foreach(InventoryTransaction it in changes){
+	    				DrawSlot((byte)target, it.slotNumber);
+	    			}
+	    		}
+
+	    		// No inventory had room for any of it
+	    		if(lastTarget == -1)
 	    			return;
 
-	    		changes = this.inventory[targetInventory].CanFit(its);
-	    		receivedItems = this.inventory[targetInventory].AddStack(its, changes);
+	    		// A stack that only partly moved stays in its slot: it keeps its connection and stays equipped
+	    		if(fullyMoved){
+	    			this.inventory[inventoryCode].SetNull(slot);
 
-				if(receivedItems < amount)
-					its.SetAmount((byte)(amount - receivedItems));
-				else{
-					this.inventory[inventoryCode].SetNull(slot);
-					if(slot < this.inventory[inventoryCode].GetLastEmptySlot())
-						this.inventory[inventoryCode].SetLastEmptySlot((short)slot);
-				}
+	    			if(ContainsValueConnection((byte)inventoryCode, (byte)slot)){
+	    				UpdateConnection(inventoryCode, (byte)slot, (byte)lastTarget, (byte)lastSlot);
+	    			}
+	    		}
 
-				if(ContainsValueConnection((byte)inventoryCode, (byte)slot)){
-					UpdateConnection(inventoryCode, (byte)slot, (byte)targetInventory, (byte)changes[0].slotNumber);
-				}
+	    		SendInventoryDataToServer();
 
-				foreach(InventoryTransaction it in changes){
-					DrawSlot((byte)targetInventory, it.slotNumber);
-				}
-
-				SendInventoryDataToServer();
-				SendEquipDataToServer(inventoryCode, (ClickableSlot)its, null);
+	    		if(fullyMoved)
+	    			SendEquipDataToServer(inventoryCode, (ClickableSlot)its, null);
 			}
 			// If is Action
 			else{
@@ -1131,31 +1158,30 @@ public class PlayerInventoryManager : MonoBehaviour {
     	return false;
     }
 
-    // Returns the index of the inventory that will be the target of the bulk move
-    private int GetBulkMoveTarget(int index, ItemStack its){
+    /*
+    Lists, in shift-move order, the inventories a stack can be shift-moved to from inventory index: the next ones up (or down,
+    when bulkMoveAbove is false) that take bulk moves and accept the item. Clears targets first. Empty when shift-moving is off
+    */
+    private void GetBulkMoveTargets(int index, ItemStack its, List<int> targets){
+    	int count = this.inventory.Count;
+    	int target;
+
+    	targets.Clear();
+
     	if(!CanShiftMove())
-    		return -1;
+    		return;
 
-    	if(this.bulkMoveAbove){
-    		for(int i = 1; i < this.inventory.Count; i++){
-    			if(!this.inventory[(index + i) % this.inventory.Count].IsInGlobalWhitelist(its))
-    				continue;
+    	for(int i=1; i < count; i++){
+    		if(this.bulkMoveAbove)
+    			target = (index + i) % count;
+    		else
+    			target = (index - i + count) % count;
 
-    			if(this.inventory[(index + i) % this.inventory.Count].GetBulkMovedTo())
-    				return (index + i) % this.inventory.Count;
-    		}
+    		if(!this.inventory[target].GetBulkMovedTo() || !this.inventory[target].IsInGlobalWhitelist(its))
+    			continue;
+
+    		targets.Add(target);
     	}
-    	else{
-    		for(int i = 1; i < this.inventory.Count; i++){
-    			if(!this.inventory[Mathf.Abs(index - i) % this.inventory.Count].IsInGlobalWhitelist(its))
-    				continue;
-
-    			if(this.inventory[Mathf.Abs(index - i) % this.inventory.Count].GetBulkMovedTo())
-    				return Mathf.Abs(index - i) % this.inventory.Count;
-    		}
-    	}
-
-    	return -1;
     }
 
     // To be used with the draggedItem ItemStack
@@ -1289,6 +1315,41 @@ public class PlayerInventoryManager : MonoBehaviour {
 			return null;
 
 		return this.inventory[inventoryCode].GetSlot(slot);
+	}
+
+	// ------------------------- Item Tooltip --------------------------------
+
+	// An InventoryButton was entered: shows the tooltip of its item
+	public void SetHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.itemTooltip != null)
+			this.itemTooltip.SetHoveredSlot(inventoryCode, slot);
+	}
+
+	// An InventoryButton was left
+	public void ClearHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.itemTooltip != null)
+			this.itemTooltip.ClearHoveredSlot(inventoryCode, slot);
+	}
+
+	// Item shown by the tooltip of a slot: null for empty slots, action slots and closed containers
+	public Item GetTooltipItem(byte inventoryCode, ushort slot){
+		ItemStack its;
+
+		if(inventoryCode == Constants.CONTAINER_INVENTORY_CODE)
+			return this.containerManager == null ? null : this.containerManager.GetItemAt(slot);
+
+		its = GetItemStack(inventoryCode, slot);
+		return its == null ? null : its.GetItem();
+	}
+
+	// Action shown by the tooltip of a slot of an action inventory (the action hotbar): null for empty slots and item slots
+	public EntityAction GetTooltipAction(byte inventoryCode, ushort slot){
+		if(inventoryCode == Constants.CONTAINER_INVENTORY_CODE || inventoryCode >= this.inventory.Count || this.inventory[inventoryCode].itemInventory)
+			return null;
+		if(slot >= this.inventory[inventoryCode].GetLimit())
+			return null;
+
+		return this.inventory[inventoryCode].GetPos(slot);
 	}
 
 	public int GetInventoryLimit(byte inventoryCode){
@@ -2102,7 +2163,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 		TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
 
-		tmp.font = this.liberationSans;
+		tmp.font = GameFonts.Body();
 		tmp.fontSize = 24;
 		tmp.raycastTarget = false;
 		tmp.alignment = TextAlignmentOptions.BottomRight;

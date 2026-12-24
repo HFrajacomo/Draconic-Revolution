@@ -16,6 +16,8 @@ public class ColorPickerPreview : MonoBehaviour {
 	public ColorPickerLerpGroup pickerGroup;
 
 	public string pickerText;
+	[Tooltip("Text key shown as the picker's title (e.g. character.appearance.primary_color). When empty, Picker Text is shown as written")]
+	public string pickerKey;
 
 	private Color selectedColor;
 
@@ -28,7 +30,7 @@ public class ColorPickerPreview : MonoBehaviour {
 		this.viewScrollbar.enabled = current;
 
 		this.pickerGroup.SetTarget(this);
-		this.pickerGroup.SetText(this.pickerText);
+		this.pickerGroup.SetText(string.IsNullOrEmpty(this.pickerKey) ? this.pickerText : Localization.Get(this.pickerKey));
 		this.pickerGroup.SetHSV(this.selectedColor);
 	}
 

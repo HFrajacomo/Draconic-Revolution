@@ -1,0 +1,6 @@
+# Slash trail profiles (Resources/VFX/Trails/<Name>.json). Only listed profiles are loaded. Lines starting with # are ignored
+Steel
+Iron
+Ember
+Wind
+Claw

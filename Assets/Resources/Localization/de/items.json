@@ -1,0 +1,102 @@
+/*
+	Deutsch (de). Item names, shown in the inventory, its tooltips and an opened chest's title. Keys are item.<codename>.name
+	The English names are not in a table: they are the "name" of each item's JSON in Resources/Items, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Blocks
+	"item.BASE_Basalt.name": "Basalt",
+	"item.BASE_Bone_Block.name": "Knochenblock",
+	"item.BASE_Clay_Block.name": "Tonblock",
+	"item.BASE_Dirt.name": "Erde",
+	"item.BASE_Grass_Block.name": "Grasblock",
+	"item.BASE_Ice.name": "Eis",
+	"item.BASE_Leaves.name": "Laub",
+	"item.BASE_Pine_Leaves.name": "Kiefernnadeln",
+	"item.BASE_Pine_Log.name": "Kiefernholz",
+	"item.BASE_Pine_Planks.name": "Kiefernbretter",
+	"item.BASE_Sand.name": "Sand",
+	"item.BASE_Sandstone.name": "Sandstein",
+	"item.BASE_Sandstone_Bricks.name": "Sandsteinziegel",
+	"item.BASE_Snow.name": "Schnee",
+	"item.BASE_Stone.name": "Stein",
+	"item.BASE_Stone_Bricks.name": "Steinziegel",
+	"item.BASE_Water.name": "Wasserblock",
+	"item.BASE_Wood_Log.name": "Holz",
+	"item.BASE_Wood_Planks.name": "Holzbretter",
+	"item.BASE_Acaster.name": "Acaster",
+	"item.BASE_Basalt_Bricks.name": "Basaltziegel",
+	"item.BASE_Black_Marble.name": "Schwarzer Marmor",
+	"item.BASE_Black_Marble_Bricks.name": "Schwarze Marmorziegel",
+	"item.BASE_Bricks.name": "Ziegel",
+	"item.BASE_Cobblestone.name": "Bruchstein",
+	"item.BASE_Gabbro.name": "Gabbro",
+	"item.BASE_Gabbro_Bricks.name": "Gabbroziegel",
+	"item.BASE_Gravel.name": "Kies",
+	"item.BASE_Gravel_Fine.name": "Feinkies",
+	"item.BASE_Hell_Marble.name": "Höllenmarmor",
+	"item.BASE_Hell_Marble_Bricks.name": "Höllenmarmorziegel",
+	"item.BASE_Lava.name": "Lava",
+	"item.BASE_Limestone.name": "Kalkstein",
+	"item.BASE_Limestone_Bricks.name": "Kalksteinziegel",
+	"item.BASE_Metal_Tile.name": "Metallfliese",
+	"item.BASE_Metal_Wall.name": "Metallwand",
+	"item.BASE_Moonstone.name": "Mondstein",
+	"item.BASE_Obsidian.name": "Obsidian",
+	"item.BASE_Quartz_Plain.name": "Glatter Quarz",
+	"item.BASE_Sandstone_Bricks_Tiled.name": "Sandsteinfliesen",
+	"item.BASE_Silverwood_Leaves.name": "Silberholzlaub",
+	"item.BASE_Silverwood_Log.name": "Silberholz",
+	"item.BASE_Silverwood_Planks.name": "Silberholzbretter",
+	"item.BASE_Sunstone.name": "Sonnenstein",
+	"item.BASE_White_Marble.name": "Weißer Marmor",
+	"item.BASE_White_Marble_Bricks.name": "Weiße Marmorziegel",
+	"item.BASE_Cold_Grass_Block.name": "Kaltes Gras",
+	"item.BASE_Dry_Grass_Block.name": "Trockenes Gras",
+	"item.BASE_Beach_Log.name": "Strandholz",
+	"item.BASE_Beach_Leaves.name": "Strandlaub",
+	"item.BASE_Beach_Planks.name": "Strandholzbretter",
+	"item.BASE_Desert_Log.name": "Wüstenholz",
+	"item.BASE_Desert_Leaves.name": "Wüstenlaub",
+	"item.BASE_Desert_Planks.name": "Wüstenholzbretter",
+	"item.BASE_Cactus.name": "Kaktus",
+
+	// Ores
+	"item.BASE_Iron_Ore_Block.name": "Eisenerzblock",
+	"item.BASE_Aluminium_Ore.name": "Aluminiumerz",
+	"item.BASE_Ardite_Ore.name": "Arditerz",
+	"item.BASE_Coal_Ore.name": "Kohleerz",
+	"item.BASE_Cobalt_Ore.name": "Kobalterz",
+	"item.BASE_Copper_Ore.name": "Kupfererz",
+	"item.BASE_Emerald_Ore.name": "Smaragderz",
+	"item.BASE_Emerium_Ore.name": "Emeriumerz",
+	"item.BASE_Gold_Ore.name": "Golderz",
+	"item.BASE_Grandium_Ore.name": "Grandiumerz",
+	"item.BASE_Magnetite_Ore.name": "Magnetiterz",
+	"item.BASE_Quartz_Ore.name": "Quarzerz",
+	"item.BASE_Ruby_Ore.name": "Rubinerz",
+	"item.BASE_Steonyx_Ore.name": "Steonyxerz",
+	"item.BASE_Tin_Ore.name": "Zinnerz",
+	"item.BASE_Uranium_Ore.name": "Uranerz",
+	"item.BASE_Vinteum_Ore.name": "Vinteumerz",
+
+	// Materials
+	"item.BASE_AquaCrystal.name": "Aquakristall",
+	"item.BASE_CastusCrystal.name": "Castuskristall",
+	"item.BASE_IgnisCrystal.name": "Igniskristall",
+	"item.BASE_MagiaCrystal.name": "Magiakristall",
+	"item.BASE_RuinaCrystal.name": "Ruinakristall",
+	"item.BASE_SolumCrystal.name": "Solumkristall",
+	"item.BASE_VentusCrystal.name": "Ventuskristall",
+
+	// Weapons and tools
+	"item.BASE_Torch.name": "Fackel",
+	"item.BASE_Bastard_Sword.name": "Bastardschwert (Test)",
+	"item.BASE_Pickaxe.name": "Spitzhacke (Test)",
+
+	// Containers
+	"item.BASE_Chest.name": "Truhe"
+}

@@ -6,6 +6,7 @@ Client only. Builds the GameObjects of MOBs from the model of their EntityDefini
 	Each definition is a MobKind, built the first time one of its MOBs appears: its FBX, one material shared by every MOB of the kind,
 	its AnimatorController and the hashes of its stances' animator states
 	Material: a copy of the model's template material (MonsterModels/MonsterMask) with the definition's mask, face strip and colors
+		A transparent model (isTransparent) copies the template's transparent variant (MonsterMaskTransparent) instead, as solid as its mask's alpha
 	The model is a child of an empty root that carries the position and yaw, so the FBX keeps its own import rotation. Its scale is the descriptor's
 	Each MOB gets a MobVisual that animates it and shows its face
 */
@@ -69,7 +70,7 @@ public class MobModelCache{
 		if(animator != null && !kind.HasAnimation())
 			animator.runtimeAnimatorController = null;
 
-		return new MobVisual(root, kind, animator, this.cachedRenderers.ToArray());
+		return new MobVisual(root, code, kind, animator, this.cachedRenderers.ToArray());
 	}
 
 	private MobKind GetKind(EntityDefinition definition){
@@ -116,6 +117,15 @@ public class MobModelCache{
 			if(template == null){
 				Debug.LogError("[MobModelCache] Entity " + definition.name + ": material " + model.material + " wasn't found in Resources");
 				return null;
+			}
+
+			if(model.isTransparent){
+				Material transparentTemplate = Resources.Load<Material>(model.material + ModelDescriptor.TRANSPARENT_SUFFIX);
+
+				if(transparentTemplate == null)
+					Debug.LogError("[MobModelCache] Entity " + definition.name + " is transparent, but material " + model.material + ModelDescriptor.TRANSPARENT_SUFFIX + " wasn't found in Resources. It's drawn opaque");
+				else
+					template = transparentTemplate;
 			}
 		}
 
@@ -182,6 +192,31 @@ public class MobModelCache{
 
 		kind.deathHash = string.IsNullOrEmpty(model.deathAnimation) ? 0 : Animator.StringToHash(model.deathAnimation);
 		kind.fallenHash = string.IsNullOrEmpty(model.fallenAnimation) ? 0 : Animator.StringToHash(model.fallenAnimation);
+
+		LoadTrails(definition, kind);
+	}
+
+	// Animator state and bone path of each slash trail. A trail whose anchor the animation set doesn't have is never drawn (path null)
+	private void LoadTrails(EntityDefinition definition, MobKind kind){
+		SlashTrailDef[] trails = definition.model.trails;
+		BoneAnchorPoint[] anchors = AnimationLoader.ContainsAnchor(definition.model.animatorController) ? AnimationLoader.GetAnchorMapping(definition.model.animatorController) : null;
+
+		kind.trailHash = new int[trails.Length];
+		kind.trailBonePath = new string[trails.Length];
+
+		for(int i=0; i < trails.Length; i++){
+			kind.trailHash[i] = Animator.StringToHash(trails[i].state);
+
+			if(anchors != null){
+				foreach(BoneAnchorPoint anchor in anchors){
+					if(anchor.GetAnchorType() == trails[i].anchorType)
+						kind.trailBonePath[i] = anchor.bonePath;
+				}
+			}
+
+			if(kind.trailBonePath[i] == null)
+				Debug.LogError("[MobModelCache] Entity " + definition.name + ": trail " + i + " follows anchor " + trails[i].anchor + ", which " + definition.model.animatorController + "/anchors.json doesn't have. It isn't drawn");
+		}
 	}
 
 	// What every MOB of a definition shares
@@ -199,6 +234,9 @@ public class MobModelCache{
 		public int fallenHash;
 		// Frames of the face strip. 0 = no face
 		public int faceFrames;
+		// Animator state hash and bone (path under the animator) of each of the model's slash trails. Path null: not drawn
+		public int[] trailHash = new int[0];
+		public string[] trailBonePath = new string[0];
 
 		private bool statesChecked;
 		private bool statesValid;

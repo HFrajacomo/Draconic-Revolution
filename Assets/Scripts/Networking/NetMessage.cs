@@ -570,6 +570,31 @@ public struct NetMessage
 		this.size = 20 + count*12;
 	}
 
+	// Server tells the admin Client that ran SeeHitboxes what to show (HitboxViewMode)
+	// {CODE}[Mode 1]
+	public void HitboxView(HitboxViewMode mode){
+		Reset();
+		NetDecoder.WriteByte((byte)mode, NetMessage.buffer, 1);
+		this.size = 2;
+	}
+
+	// Server sends an admin Client with SeeHitboxes both the hitboxes near it. Positions are absolute, at the middle of the feet,
+	// and each definition gives its hitbox size. At most maxBoxes
+	// {CODE}[Count 2][Count x (Definition 2, Position 12)]
+	public void Hitboxes(List<ushort> definitions, List<Vector3> positions, int maxBoxes){
+		int count = Mathf.Min(positions.Count, maxBoxes, ushort.MaxValue);
+
+		Reset();
+		NetDecoder.WriteUshort((ushort)count, NetMessage.buffer, 1);
+
+		for(int i=0; i < count; i++){
+			NetDecoder.WriteUshort(definitions[i], NetMessage.buffer, 3 + i*14);
+			NetDecoder.WriteFloat3(positions[i], NetMessage.buffer, 5 + i*14);
+		}
+
+		this.size = 3 + count*14;
+	}
+
 	// Server tells a Client that hits pushed its player. Velocity in blocks/s (PlayerMovement.AddKnockback)
 	// {CODE}[Velocity 12]
 	public void PlayerKnockback(Vector3 velocity){
@@ -1043,7 +1068,9 @@ public enum NetCode : byte{
 	PROJEND, // A projectile stopped (Server to the same clients)
 	PLAYERDEATH, // The player died (Server to its client): the death screen shows until PLAYERRESPAWN
 	RESPAWNREQUEST, // Quick Respawn was clicked (client to Server)
-	PLAYERRESPAWN // The dead player respawned at the world spawn (Server to its client): it teleports there
+	PLAYERRESPAWN, // The dead player respawned at the world spawn (Server to its client): it teleports there
+	HITBOXVIEW, // Debug: what SeeHitboxes shows (Server to the admin that ran it)
+	HITBOXES // Debug: the hitboxes near an admin with SeeHitboxes both, as the Server has them (Server to that admin)
 }
 
 public enum NetBroadcast{

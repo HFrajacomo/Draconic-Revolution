@@ -8,7 +8,8 @@ using Unity.Mathematics;
 public class EA_PlaceBlockBehaviour : EntityActionBehaviour {
 	public string blockName;
 
-	public override EntityActionBehaviour Copy(){return new EA_PlaceBlockBehaviour();}
+	// Keeps blockName: every action slot gets a copy made after the item's actionArguments were injected (IT_GetItemActionBehaviour)
+	public override EntityActionBehaviour Copy(){return new EA_PlaceBlockBehaviour(){blockName = this.blockName};}
 
 	public override void SetArguments(DualString[] arguments){
 		for(int i=0; i < arguments.Length; i++){
@@ -52,6 +53,34 @@ public class EA_PlaceBlockBehaviour : EntityActionBehaviour {
 			cl.hotbarHandler.DrawActionHotbar();
 			cl.hotbarHandler.playerInventoryManager.SendInventoryDataToServer();
 		}
+	}
+
+	// Place: named after the block it places (blockName, or the block of the connected item). No tooltip while no stack is connected
+	public override bool OnTooltip(ChunkLoader cl, EntityAction ea, ItemStack its, ref ActionTooltip tooltip){
+		string block;
+
+		if(this.blockName != null && this.blockName != "")
+			block = this.blockName;
+		else if(its != null)
+			block = its.GetItem().codename;
+		else
+			return false;
+
+		tooltip.type = ActionTooltipType.PLACE;
+		tooltip.name = GetBlockDisplayName(block);
+		return true;
+	}
+
+	/*
+	Blocks have no translated names of their own: the item of the same codename (the one that places it) gives it, like the item tooltip shows it
+		Falls back to the voxel's name for blocks no item places
+	*/
+	private static string GetBlockDisplayName(string block){
+		if(ItemLoader.Contains(block))
+			return ItemLoader.GetItem(block).GetDisplayName();
+		if(VoxelLoader.HasVoxel(block))
+			return VoxelLoader.GetName(VoxelLoader.GetBlockID(block));
+		return block;
 	}
 
 	public override void OnSecondaryPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){OnPrimaryPlayer(cl, ea, its, code);}

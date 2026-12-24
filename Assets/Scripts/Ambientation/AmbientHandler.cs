@@ -204,7 +204,8 @@ public class AmbientHandler : MonoBehaviour
         this.volume.TryGet<Exposure>(out this.exposure);
         this.volume.TryGet<IndirectLightingController>(out this.indirectLighting);
 
-        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION;
+        // The Brightness option (hundredths of an EV) shifts the whole look; a positive compensation brightens
+        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION + Configurations.brightness * 0.01f;
         this.sunVolumetricDimmer = this.hdLight.volumetricDimmer;
         this.moonVolumetricDimmer = this.hdLightMoon.volumetricDimmer;
         this.defaultMoonLook = CelestialBodyLook.FromLight(this.hdLightMoon);

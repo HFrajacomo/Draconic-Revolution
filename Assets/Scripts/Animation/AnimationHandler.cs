@@ -27,12 +27,17 @@ public class AnimationHandler : MonoBehaviour {
 	private Dictionary<BoneAnchorType, AttachmentSource> attachmentSourceFP = new Dictionary<BoneAnchorType, AttachmentSource>();
 	private Dictionary<BoneAnchorType, AttachmentMaterialData> attachmentSkinFP = new Dictionary<BoneAnchorType, AttachmentMaterialData>();
 	private List<BoneAnchorType> cachedAnchors = new List<BoneAnchorType>();
+	// Anchor bones found by GetAnchorBone
+	private Dictionary<BoneAnchorType, Transform> anchorBonesTP = new Dictionary<BoneAnchorType, Transform>();
+	private Dictionary<BoneAnchorType, Transform> anchorBonesFP = new Dictionary<BoneAnchorType, Transform>();
 
 	private static Dictionary<string, Dictionary<string, AnimationStateMapping>> stateMappings;
 	private static Dictionary<string, Dictionary<BoneAnchorType, string>> anchorMappings;
 	private static Dictionary<string, Dictionary<int, string>> hashToName;
 
 	private static readonly int EMPTY_STATE_HASH = Animator.StringToHash("Empty");
+	// The local player's third-person body (see CharacterBuilder), hidden from its own camera
+	private static readonly int THIRD_PERSON_LAYER = 9;
 
 	/*
 	Last state requested per Third Person layer and the frame it was requested in
@@ -283,8 +288,13 @@ public class AnimationHandler : MonoBehaviour {
 			skin = source.ResolveSkin(items);
 			AttachmentInstantiator.ApplySkin(attachmentGO, attachments[i].fbxName, skin);
 
-			if(this.isPlayer)
-				attachmentGO.layer = firstPerson ? 12 : 9;
+			// First-person attachments are drawn by the FirstPersonOverlay, out of reach of Screen Space Reflections
+			if(this.isPlayer){
+				if(firstPerson)
+					FirstPersonOverlay.SetViewmodelLayer(attachmentGO);
+				else
+					attachmentGO.layer = THIRD_PERSON_LAYER;
+			}
 
 			GetAttachmentSources(firstPerson)[attachments[i].GetAnchorType()] = source;
 			AddAttachment(firstPerson, attachments[i].GetAnchorType(), attachmentGO, skin);
@@ -465,6 +475,29 @@ public class AnimationHandler : MonoBehaviour {
 	}
 
 	public static string GetStateName(string controllerName, AnimatorStateInfo stateInfo){return AnimationHandler.hashToName[controllerName][stateInfo.shortNameHash];}
+
+	// True for the local player's own character, which also has a First Person model
+	public bool IsUserCharacter(){return this.isPlayer;}
+
+	// Bone of an anchor in the Third or First Person model (the bone attachments hang from), or null if the model has none
+	public Transform GetAnchorBone(BoneAnchorType anchor, bool firstPerson){
+		Dictionary<BoneAnchorType, Transform> bones = firstPerson ? this.anchorBonesFP : this.anchorBonesTP;
+		Animator animator = firstPerson ? this.fpAnimator : this.tpAnimator;
+		Dictionary<BoneAnchorType, string> paths;
+		Transform bone;
+		string path;
+
+		// A rebuilt model destroys its old bones
+		if(bones.TryGetValue(anchor, out bone) && bone != null)
+			return bone;
+
+		if(animator == null || AnimationHandler.anchorMappings == null || !AnimationHandler.anchorMappings.TryGetValue(this.controllerName, out paths) || !paths.TryGetValue(anchor, out path))
+			return null;
+
+		bone = animator.transform.Find(path);
+		bones[anchor] = bone;
+		return bone;
+	}
 
 	public Animator GetThirdPersonAnimator(){return this.tpAnimator;}
 	public Animator GetFirstPersonAnimator(){return this.fpAnimator;}

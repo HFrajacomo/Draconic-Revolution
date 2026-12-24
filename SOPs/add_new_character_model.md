@@ -103,3 +103,9 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 `essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts: the human, elven and orcish ears and the dragonling horns.
 
 A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, or `-` on a drawn model throws an error when loading. The error names the file and line.
+
+## Translating the name (Optional)
+
+A model's **Name** is its English name and also its ID, so it must never change once characters have used it. Character creation shows it translated when `Assets/Resources/Localization/<code>/models.json` has the key `model.<type>.<name>.name`, where `<type>` is `clothes`, `legs`, `footgear`, `headgear`, `hair` or `face`, and `<name>` is the Name in lowercase with words joined by `_` and other characters dropped. For example, `<No Top>` in `clothes_db.txt` is `model.clothes.no_top.name`, and `Short Side Part` in `hair_db.txt` is `model.hair.short_side_part.name`. One key serves both sexes.
+
+Without a translation the English Name is shown. `python DevScripts/Localization/localization_check.py` lists the missing ones with the exact keys. See `SOPs/add_new_language.md`.

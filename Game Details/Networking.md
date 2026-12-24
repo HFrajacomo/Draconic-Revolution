@@ -3,7 +3,7 @@
 Draconic Revolution uses its own TCP protocol (`System.Net.Sockets`). Even singleplayer runs a local Server process that the Client connects to.
 Client and Server are always built together from the same project, so message layouts and `NetCode` values can change freely between versions.
 
-The local Server (`Redirector` in the Editor, `invisLaunchHelper.bat` written by `EnvironmentVariablesCentral` in builds) is started headless with `-batchmode -nographics -Local -World <name>`, so it never creates a graphics device of its own that competes with the Client for the GPU. Server code must not need a GPU: rendering, textures and graphics buffers stay behind `isClient`. Headless, `FPSLimiter` turns vSync off so its `targetFrameRate` caps the Server's ticks.
+The local Server is started by `Redirector` through `LocalServerLauncher`, in the Editor and in builds alike. It calls kernel32's `CreateProcessW` with `CREATE_NO_WINDOW`, so `Server.exe` (a console-subsystem Dedicated Server build) gets a console with no window, and the game never loses focus. `System.Diagnostics.Process` is not used because IL2CPP did not support it, but a `DllImport` is compiled into a direct native call. In builds only, if that call fails, `Redirector` logs a warning and falls back to the old launcher: `invisLaunchHelper.bat`, written by `EnvironmentVariablesCentral`, which opens cmd and PowerShell windows. The world name is passed quoted, so names with spaces work. The Server is started headless with `-batchmode -nographics -Local -World <name>`, so it never creates a graphics device of its own that competes with the Client for the GPU. Server code must not need a GPU: rendering, textures and graphics buffers stay behind `isClient`. Headless, `FPSLimiter` turns vSync off so its `targetFrameRate` caps the Server's ticks.
 
 ## Classes
 
@@ -171,6 +171,8 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | RESPAWNREQUEST | C→S | (empty: Quick Respawn) |
 | PLAYERRESPAWN | S→owner | Pos 12 (absolute spawn), Yaw 4 (float, degrees) |
 | HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
+| HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |
+| HITBOXES | S→admin | Count 2, Count × (DefinitionID 2 (line in `ENTITY_LIST`, gives the hitbox size), Pos 12 (absolute, middle of the feet)), at most 1024. Every 2 ticks to admins with `SeeHitboxes both`: the MOBs, other players and dropped items within 48 blocks. Sent even when empty |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |
 | ENTITYDELETE | S→C | EntityType 1, ID 4 |
 | ENTITYDELETEBATCH | S→C | PlayerCount 2, NetIDs, DropCount 2, IDs, MobCount 2, IDs |

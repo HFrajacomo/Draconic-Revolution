@@ -53,9 +53,6 @@ public class CharacterCreationStatusMenu : Menu{
 	private static readonly float BORDER_SIZE_DESC_ATT = 0.002f;
 	private static readonly float BORDER_SIZE_TOP = 0.016f;
 
-	private Dictionary<string, string> skill_to_description = new Dictionary<string, string>();
-
-	private static readonly string DESCRIPTION_DIR = "Text/CharacterCreationDescriptions/";
 	private static readonly Dictionary<string, SkillType> NAME_TO_SKILLTYPE = new Dictionary<string, SkillType>(){
 		{"Alchemy", SkillType.ALCHEMY},
 		{"Artificing", SkillType.ARTIFICING},
@@ -88,8 +85,9 @@ public class CharacterCreationStatusMenu : Menu{
 		{"Charisma", AttributeName.CHARISMA},
 		{"Speed", AttributeName.SPEED},
 	};
+	// Names of the resistance rows. They all share the text key attribute.resistance.description
 	private static readonly HashSet<string> RESISTANCES = new HashSet<string>(){
-		"Fire Res.", "Ice Res.", "Lightning Res.", "Poison Res.", "Curse Res."
+		"Fire Resistance", "Ice Resistance", "Lightning Resistance", "Poison Resistance", "Curse Resistance"
 	};
 
 
@@ -207,12 +205,25 @@ public class CharacterCreationStatusMenu : Menu{
 		CharacterCreationData.AddAttribute(attribute, 2, -1);
 	}
 
+	/*
+	Descriptions are found by the hovered row's GameObject name ("Alchemy", "Fire Resistance"),
+	never by its label, because the label changes with the language. "Alchemy" reads the text
+	key skill.alchemy.description from the character.json translation table
+	*/
 	public void HoverIn(GameObject go){
-		string key = go.GetComponentInChildren<Text>().text;
+		string name = go.name.Trim();
+		string key;
 
-		key = key.Replace("\n", "");
+		if(NAME_TO_SKILLTYPE.ContainsKey(name))
+			key = "skill." + Localization.KeyName(name) + ".description";
+		else if(NAME_TO_ATTRIBUTE.ContainsKey(name))
+			key = "attribute." + Localization.KeyName(name) + ".description";
+		else if(RESISTANCES.Contains(name))
+			key = "attribute.resistance.description";
+		else
+			return;
 
-		this.descriptionText.text = this.skill_to_description[key];
+		this.descriptionText.text = Localization.Get(key);
 	}
 
 	public void HoverOut(){
@@ -322,7 +333,6 @@ public class CharacterCreationStatusMenu : Menu{
 				t.isOn = false;
 				t.GetComponent<ShaderBorderFillToggle>().RefreshToggle(false);
 			}		
-			LoadDescriptions();
 		}
 
 		Reset();
@@ -394,21 +404,5 @@ public class CharacterCreationStatusMenu : Menu{
 		this.curseResField.SetFieldValue(CharacterCreationData.GetAttribute(AttributeName.CURSE_RESISTANCE), CharacterCreationData.GetAttributeNoBonus(AttributeName.CURSE_RESISTANCE));
 	}
 
-	private void LoadDescriptions(){
-		if(this.skill_to_description.Count > 0)
-			return;
-
-		foreach(string key in NAME_TO_SKILLTYPE.Keys){
-			this.skill_to_description.Add(key, Resources.Load<TextAsset>(DESCRIPTION_DIR + key.ToLower()).ToString());
-		}
-
-		foreach(string key in NAME_TO_ATTRIBUTE.Keys){
-			this.skill_to_description.Add(key, Resources.Load<TextAsset>(DESCRIPTION_DIR + key.ToLower()).ToString());
-		}
-
-		foreach(string key in RESISTANCES){
-			this.skill_to_description.Add(key, Resources.Load<TextAsset>(DESCRIPTION_DIR + "resistance").ToString());			
-		}
-	}
 
 }

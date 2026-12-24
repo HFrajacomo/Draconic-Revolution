@@ -85,6 +85,8 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
 | `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
 | `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
+| `SeeTrailPoints <true\|false>` | Client | Shows (true) or hides (false) the base-to-tip segment of every sample of every slash trail (magenta), and keeps finished trails frozen for 3 s. See [Slash_Trails.md](Slash_Trails.md#tuning-seetrailpoints) |
+| `SeeHitboxes <client\|both\|off>` | Server | Shows the hitbox of every MOB (green), other player (cyan) and dropped item (yellow) as a wireframe box where your client shows them. `both` also shows where the Server has them (magenta), within 48 blocks. See [SeeHitboxes](#seehitboxes) |
 | `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
 | `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |
 
@@ -150,6 +152,16 @@ Read-only view of [natural spawning](Entity_Spawning.md), for tuning tables:
 - Near a region border (closer than `blendBlocks`), the region across it and the share of attempts that use its tables.
 - Per category: the region's table and its noise values (danger, wildness), the neighbour's table near a border, the MOBs of the category in the cell against `capPerCell`, the MOBs of each capped rule against its own cap, and the attempts and spawns of the last 60 seconds.
 - The light estimate at the player's feet (natural and extra) and the Server's time, as the `Light` and `TimeOfDay` conditions see them.
+
+### SeeHitboxes
+
+`SeeHitboxes <client|both|off>` draws each entity's `hitbox` (its definition's, a box from the middle of the feet up, which is what combat and `WalkerBody` test) as a wireframe box. Your own player isn't drawn.
+
+- **client**: [HitboxDisplay](../Assets/Scripts/AI/HitboxDisplay.cs) rebuilds the boxes every frame from the client's `EntityHandler.GetHitboxes`, at the positions the client shows: green MOBs, cyan players, yellow dropped items. They sit exactly on the models, which is what tuning a `hitbox` against a model needs. Entities out of render distance are left out. Nothing is sent after the command.
+- **both**: also the boxes where the Server has them, in magenta. [HitboxViewers](../Assets/Scripts/AI/HitboxViewers.cs) sends them in `HITBOXES` every 2 entity ticks (20 per second), at the end of the tick, so they're the positions combat tested. Only the MOBs and dropped items of the chunks within 48 blocks (in the player's layer and the two next to it) and the other players within 48 blocks are sent, at most 1024. The gap between a magenta box and its coloured one is the client's interpolation lag. The magenta boxes go away when no `HITBOXES` came for a second.
+- **off**: hides everything, and the Server stops sending.
+
+It's a Server command so dedicated Servers only allow admins. The Server keeps the `both` viewers and answers with `HITBOXVIEW`, which turns the client's display on or off. Viewers that leave the world stop watching, and the display is destroyed with the scene. Every box is drawn in one mesh of lines (one submesh per colour, one draw call) with `Resources/Materials/DebugHitArea`, the `SeeHitArea` material, so boxes show through terrain and models.
 
 ### Adding a command
 

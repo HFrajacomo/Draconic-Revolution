@@ -5,6 +5,7 @@ using Unity.Mathematics;
 [Serializable]
 public class EA_EquipmentBehaviour : EntityActionBehaviour {
 	private static string BASE_ITEM_SYMBOL = "Inventory/equipment_action";
+	private static readonly string UNARMED_KEY = "tooltip.action.unarmed";
 	private static Texture2D SYMBOL;
 
 	public override EntityActionBehaviour Copy(){
@@ -25,6 +26,41 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 		symbol = SYMBOL;
 	}
 	
+	/*
+	Normal Attack: named after the equipped weapons (main hand & off-hand, or "Unarmed"), with the damage of the first swing of their battle style
+		The style is resolved from the client's own equipment, like the Server does it, and the damage is the attack's terms over the player's
+		sheet (DamageTerm.Estimate): weapon damage plus the Strength bonus, before the target's defenses
+	*/
+	public override bool OnTooltip(ChunkLoader cl, EntityAction ea, ItemStack its, ref ActionTooltip tooltip){
+		string style;
+		AttachmentItems items;
+		BaseWeapon mainWeapon;
+		int attackCode;
+
+		BattleStyleDeterminator.ResolveLocal(cl.playerInventoryManager, out style, out items);
+		mainWeapon = items.rightHand == 0 ? null : ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+
+		tooltip.type = ActionTooltipType.NORMAL_ATTACK;
+
+		if(items.rightHand != 0 && items.leftHand != 0){
+			tooltip.name = ItemLoader.GetItem(items.rightHand).GetDisplayName();
+			tooltip.secondName = ItemLoader.GetItem(items.leftHand).GetDisplayName();
+		}
+		else if(items.rightHand != 0 || items.leftHand != 0)
+			tooltip.name = ItemLoader.GetItem(items.rightHand != 0 ? items.rightHand : items.leftHand).GetDisplayName();
+		else
+			tooltip.name = Localization.Get(UNARMED_KEY);
+
+		attackCode = AnimationLoader.GetBattleStyle(style).GetFirstAttackCode();
+
+		if(AttackLoader.IsValidCode(attackCode)){
+			tooltip.hasDamage = true;
+			tooltip.damage = AttackLoader.Get(attackCode).EstimateDamage(cl.playerSheetController.GetSheet(), mainWeapon);
+		}
+
+		return true;
+	}
+
 	public override void OnPrimaryPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){}
 
 	public override void OnHoldPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){

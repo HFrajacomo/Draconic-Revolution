@@ -18,6 +18,13 @@ public abstract class Menu : MonoBehaviour{
 		this.mainObject.SetActive(true);
 	}
 
+	// Only hides the menu, without the clean-up of Disable(). MenuManager hides every menu when the scene starts, so a menu left
+	// visible in the scene (to edit it) can't show up without its Enable(), which fills its values
+	public void Hide(){
+		if(this.mainObject != null)
+			this.mainObject.SetActive(false);
+	}
+
 	public void RequestMenuChange(MenuID id){this.manager.ChangeMenu(id);}
 
 	protected void DeselectClickedButton(){

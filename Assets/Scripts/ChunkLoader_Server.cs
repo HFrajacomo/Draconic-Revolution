@@ -115,7 +115,13 @@ public class ChunkLoader_Server : MonoBehaviour
             this.characterFileHandler.Close();
     }
 
+    // The Server's frame rate. It has no screen to sync with, so VSync is off and its loop runs at most this many times a second
+    private static readonly int SERVER_FRAME_RATE = 60;
+
     void Start(){
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = SERVER_FRAME_RATE;
+
         this.server = new Server(this);
 
         if(this.server.IsLocal())

@@ -53,6 +53,9 @@ public class EntityDefinition{
 	// Takes no damage at all (quest characters). See TargetResolver
 	[AIDoc("Takes no damage at all. Immortal entities (stats.isImmortal) are hit but never die"), AIOptional]
 	public bool invulnerable;
+	// Changes the damage type and element of attacks this kind uses, without touching the attack files. See AttackOverride
+	[AIDoc("Changes the damage type and element of attacks this entity uses, without touching the attack files. MOBs only"), AIOptional]
+	public AttackOverride[] attackOverrides = new AttackOverride[0];
 
 	[NonSerialized] public ushort id;
 	[NonSerialized] public EntityType type;
@@ -125,6 +128,14 @@ public class EntityDefinition{
 			PolymorphicJson.WarnUnknownKeys(value, typeof(MonsterStats), fileName + ".stats");
 			definition.stats.ReadPresentKeys(value);
 		}
+
+		if(definition.attackOverrides == null)
+			definition.attackOverrides = new AttackOverride[0];
+
+		elements = PolymorphicJson.SplitArray(PolymorphicJson.GetValue(json, "attackOverrides"));
+
+		for(int i=0; i < elements.Count; i++)
+			PolymorphicJson.WarnUnknownKeys(elements[i], typeof(AttackOverride), $"{fileName}.attackOverrides[{i}]");
 
 		value = PolymorphicJson.GetValue(json, "death");
 		definition.hasDeath = value != null;
@@ -248,11 +259,29 @@ public class EntityDefinition{
 		if(this.hasModel)
 			this.model.PostDeserialize(this);
 
+		// Before the brain: its Attack actions and triggers take the overridden attacks (GetAttack)
+		if(this.attackOverrides.Length > 0 && this.type != EntityType.MOB)
+			throw new DeserializationErrorException($"[EntityDefinition] {this.name}: only MOBs attack through Attack actions, so only they have attackOverrides");
+
+		for(int i=0; i < this.attackOverrides.Length; i++){
+			this.attackOverrides[i].PostDeserialize(this, i);
+
+			for(int j=0; j < i; j++){
+				if(this.attackOverrides[j].attack == this.attackOverrides[i].attack)
+					throw new DeserializationErrorException($"[EntityDefinition] {this.name}: attack {this.attackOverrides[i].attack} is overridden twice");
+			}
+		}
+
 		// Triggers register their age timers here
 		this.ageTimerBuilder = new List<int>();
 		this.brain.PostDeserialize(this);
 		this.ageTimerTicks = this.ageTimerBuilder.ToArray();
 		this.ageTimerBuilder = null;
+
+		foreach(AttackOverride attackOverride in this.attackOverrides){
+			if(!attackOverride.used)
+				Debug.LogWarning($"[EntityDefinition] {this.name}: attackOverrides has {attackOverride.attack}, but no Attack action or TargetInRange trigger of its brain uses it");
+		}
 
 		// Stances and expressions of the brain states (needs the states' parents)
 		if(this.hasModel)
@@ -263,6 +292,21 @@ public class EntityDefinition{
 	public void Dispose(){
 		if(this.hasPathing)
 			this.pathing.Dispose();
+	}
+
+	/*
+	The attack this kind of entity uses for a name: its variant when attackOverrides has it (AttackOverride), else the attack itself
+		Actions and triggers that use attacks ask here in their PostDeserialize, so overrides reach them. Throws when the attack doesn't exist
+	*/
+	public AttackDefinition GetAttack(string attackName, string context){
+		for(int i=0; i < this.attackOverrides.Length; i++){
+			if(this.attackOverrides[i].attack == attackName){
+				this.attackOverrides[i].used = true;
+				return this.attackOverrides[i].variant;
+			}
+		}
+
+		return AttackLoader.Find(attackName, context);
 	}
 
 	public int GetPerceptionIndex(string perceptionName){

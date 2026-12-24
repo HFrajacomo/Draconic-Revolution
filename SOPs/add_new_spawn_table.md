@@ -75,4 +75,4 @@ Categories and their caps, rates and noise sizes are in `Assets/Resources/Spawni
 3. Check the conditions: `SetTime` for `TimeOfDay`, and the light estimate printed by `SpawnInfo` for `Light`.
 4. Watch populations in `SpawnInfo` stay under the caps.
 
-A **Server build** (then run `fix_server.bat`) and a **Client build** are needed for the new resources to be included.
+A **Server build** and a **Client build** are needed for the new resources to be included.

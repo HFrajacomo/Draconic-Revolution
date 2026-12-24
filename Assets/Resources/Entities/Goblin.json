@@ -255,6 +255,7 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "modelPath": "MonsterModels/Goblin",                // FBX under Resources, exported from Assets/BlenderFiles/Monsters/Goblin.blend
         "scale": 0.315,                                     // Transform scale: the player factor 0.45 × 0.7
         "material": "MonsterModels/MonsterMask",            // Template material under Resources. Every goblin shares one copy of it
+        "isTransparent": false,                             // Drawn see-through with the material's transparent variant (its path + Transparent), as solid as the mask's alpha. Left out: opaque
         "maskTexture": "MonsterModels/Textures/Goblin",     // 128² RGB mask under Resources: R skin, G primary, B secondary
         "skinColor": "#7C8A54",                             // Color of the mask's red channel (skin). Same as Goblin.blend's preview material
         "primaryColor": "#6E543C",                          // Color of the mask's green channel (clothes)
@@ -297,6 +298,17 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
         "defaultStance": "Calm",                            // Stance of states without an animation
         "deathAnimation": "Death",                          // Animator state played once when it dies (Goblin Death)
         "fallenAnimation": "Fallen",                        // Animator state held while it lies dead, after the death animation (Goblin Fallen)
-        "fadeSeconds": 0.2                                  // Crossfade time between animator states
+        "fadeSeconds": 0.2,                                 // Crossfade time between animator states
+        "trails": [                                         // Slash trails drawn while actions play an animator state (SlashTrailDef, see Game Details/Slash_Trails.md)
+            {
+                "state": "Attack 1",                        // The slash (BASE_GoblinSlash). The rock throw (Attack 2) has no trail
+                "start": 0.25,                              // Starts at this fraction of the Goblin Attack 1 clip
+                "end": 0.5,                                 // Stops and fades out at this fraction of the clip
+                "anchor": "BASE_CHARACTER_HAND_RIGHT",      // Follows the right hand bone (Item.R in BASE_Goblin/anchors.json)
+                "baseOffset": {"x": 0.02, "y": 0.0, "z": 0.01},     // Knuckles, in blocks along Item.R's axes (its +Y is a held weapon's blade, the claws run along -Z)
+                "tipOffset": {"x": 0.0, "y": 0.0, "z": -0.12},      // Claw tips (-0.09), a little longer so the swipe reads. Tune with SeeTrailPoints
+                "profile": "Claw"                           // Look of Resources/VFX/Trails (dirty green-brown swipe)
+            }
+        ]
     }
 }

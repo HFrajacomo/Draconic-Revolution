@@ -9,8 +9,9 @@ Client only. The local player's death and respawn. Added by ChunkLoader, driven 
 		The Admin Console still works: closing it gives the inputs back, so they're taken again every frame while dead
 		PlayerActionController.EnterDeath blocks actions, then Death plays and Fallen once Death's clip ends. Both reach
 		the other players through the usual animation relay. Gravity still moves the body, so a death in the air lands
-		Death camera: MouseLook stops, the first-person arms are hidden and the third-person body is shown, and the camera eases
-		back and up to look at the body. A ray against the terrain keeps it out of walls
+		Death camera: MouseLook stops, the first-person arms are hidden (their FP-Character VFX by the camera's culling mask, their
+		meshes by turning the FirstPersonOverlay off) and the third-person body is shown, and the camera eases back and up to look at
+		the body. A ray against the terrain keeps it out of walls
 		The DeathScreen (title, countdown, Quick Respawn) shows
 	Quick Respawn sends RESPAWNREQUEST. The Server answers with PLAYERRESPAWN, as it does when the countdown ends
 	Respawn (OnRespawn): the player is frozen and teleported to the spawn, and the floating origin moves there.
@@ -36,7 +37,8 @@ public class PlayerDeathHandler : MonoBehaviour{
 	private static readonly float DEATH_CLIP_END = 0.98f;
 	// Respawn height above the spawn the Server sent, like when joining
 	private static readonly float SPAWN_LIFT = 0.8f;
-	// The local third-person body and the first-person arms (see CharacterBuilder)
+	// The local third-person body and the first-person VFX and trails (see CharacterBuilder). The first-person meshes are drawn by the
+	// FirstPersonOverlay, never by the camera itself
 	private static readonly int THIRD_PERSON_LAYER = 9;
 	private static readonly int FIRST_PERSON_LAYER = 12;
 	private static readonly string DEATH_STATE = "Death";
@@ -226,6 +228,8 @@ public class PlayerDeathHandler : MonoBehaviour{
 			this.cameraCullingMask = this.playerCamera.cullingMask;
 			this.playerCamera.cullingMask = (this.cameraCullingMask | (1 << THIRD_PERSON_LAYER)) & ~(1 << FIRST_PERSON_LAYER);
 		}
+		if(this.cl.firstPersonOverlay != null)
+			this.cl.firstPersonOverlay.SetVisible(false);
 	}
 
 	private void StopDeathCamera(){
@@ -241,6 +245,8 @@ public class PlayerDeathHandler : MonoBehaviour{
 
 		if(this.playerCamera != null)
 			this.playerCamera.cullingMask = this.cameraCullingMask;
+		if(this.cl.firstPersonOverlay != null)
+			this.cl.firstPersonOverlay.SetVisible(true);
 		if(this.mouseLook != null)
 			this.mouseLook.enabled = true;
 	}

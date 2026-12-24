@@ -721,10 +721,12 @@ public class PlayerActionController : MonoBehaviour {
 
 	private bool IsAttacking(){return this.comboHit > 0;}
 
-	// The player can walk in any direction while attacking, but can't run nor jump until the combo ends
+	/*
+	The player can walk in any direction and jump while attacking, but can't run until the combo ends
+		Jumping keeps the swing: On Air yields the Base layer to the Attack and plays in the Bottom layer, as walking does
+	*/
 	private void AddAttackRestrictions(){
 		this.restrictions.Add(PlayerActionRestriction.RUN);
-		this.restrictions.Add(PlayerActionRestriction.JUMP);
 	}
 
 	// Single place where a combo is ended, so the restrictions applied by AddAttackRestrictions are always lifted
@@ -732,7 +734,6 @@ public class PlayerActionController : MonoBehaviour {
 		this.comboHit = 0;
 		this.registeredAction.Remove(PlayerActionType.PRIMARY_ACTION);
 		RemoveRestriction(PlayerActionRestriction.RUN);
-		RemoveRestriction(PlayerActionRestriction.JUMP);
 		this.animator.SetInteger("Attack_Combo", this.comboHit);
 	}
 

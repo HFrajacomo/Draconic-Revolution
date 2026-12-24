@@ -69,6 +69,8 @@ The Json structure is as follows:
 
 The First Person controller enters `Weapon Sheathe`/`Weapon Unsheathe` through transitions that need the `IsSheathing` parameter, so **First Person** styles must clear it with an `AN_AnimatorSetBehaviour` at the end of those clips (as in the example above). **Third Person** styles must not: their (Un)Sheathe is played directly by `PlayerActionController` and their controller has no `IsSheathing` parameter.
 
+**Slash trails.** A swing draws a trail through an `AN_SlashTrailStartBehaviour` and an `AN_SlashTrailStopBehaviour` event on its `Attack N` state, in **both** the Third Person and the First Person style (they run on every animator, and nothing is sent to the Server). See [add_new_slash_trail.md](add_new_slash_trail.md).
+
 **Hits.** A swing hits only through an `AN_AttackHitBehaviour` event (`normalizedTime`, `attack`: a name of `Resources/Combat/Attacks/ATTACK_LIST.txt`) on its `Attack N` state, in the **Third Person** style only (the Third Person animator also runs in first person; copies in First Person styles are ignored). At that frame the client sends `PLAYERATTACK`, and the Server resolves the hit. The Server refuses attacks that aren't in the player's current style. See [add_new_attack.md](add_new_attack.md).
 
 # Add Carry Styles
