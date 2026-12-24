@@ -515,6 +515,14 @@
             "serializedVolume": "MID"
         },
         {
+            "name": "Tree_Felling",
+            "description": "Breaking a log that makes the rest of its tree fall",
+            "filename": "tree_felling.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
             "name": "Wood_Place",
             "description": "Placing a voxel of the Wood sound profile",
             "filename": "Material-Based/Wood/wood_place.ogg",

@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 AUDIO = os.path.join(ROOT, "Assets", "Resources", "Audio")
 VOXELS = os.path.join(ROOT, "Assets", "Resources", "Voxels")
 SFX = os.path.join(ROOT, "Assets", "StreamingAssets", "Audio", "sfx_3d")
-SOUND_LISTS = ["walkSounds", "hitSounds", "breakSounds", "placeSounds"]
+SOUND_LISTS = ["walkSounds", "hitSounds", "breakSounds", "placeSounds", "fellSounds"]
 
 
 def read_json(path, section=None):

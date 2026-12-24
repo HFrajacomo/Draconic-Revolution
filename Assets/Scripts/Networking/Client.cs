@@ -459,8 +459,10 @@ public class Client
 				ReloadNeighbors(pos, GetReloadMask(pos, x, y, z));
 				break;
 			case BUDCode.BREAK:
+			case BUDCode.FELL:
+				// The log that fells a tree is sent as FELL and then as BREAK, but only sounds once
 				if(previousBlock != 0)
-					PlayVoxelSound(previousBlock, VoxelSoundAction.BREAK, pos, x, y, z);
+					PlayVoxelSound(previousBlock, type == BUDCode.FELL ? VoxelSoundAction.FELL : VoxelSoundAction.BREAK, pos, x, y, z);
 
 				c.data.SetCell(x, y, z, 0);
 				c.metadata.Reset(x,y,z);
