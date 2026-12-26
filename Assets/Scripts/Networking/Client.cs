@@ -267,6 +267,9 @@ public class Client
 			case NetCode.PLAYERHURT:
 				this.entityHandler.PlayerHurt(NetDecoder.ReadUlong(data, 1), NetDecoder.ReadBool(data, 9));
 				break;
+			case NetCode.ITEMPICKUP:
+				ItemPickup(data);
+				break;
 			case NetCode.HITBOXES:
 				Hitboxes(data);
 				break;
@@ -770,6 +773,12 @@ public class Client
 	private void AttackHit(byte[] data){
 		if(this.cl.combatSounds != null)
 			this.cl.combatSounds.PlayHit(NetDecoder.ReadUshort(data, 1), NetDecoder.ReadBool(data, 3), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 4)));
+	}
+
+	// An entity took a dropped item: plays its sound
+	private void ItemPickup(byte[] data){
+		if(this.cl.itemSounds != null)
+			this.cl.itemSounds.PlayPickup((EntityType)data[1], NetDecoder.ReadUlong(data, 2), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 10)));
 	}
 
 	// Debug (SeeHitArea): an attack the Server just executed. Positions stay absolute: HitAreaDisplay converts them every frame

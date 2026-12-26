@@ -1,0 +1,12 @@
+/*
+ITEM_SOUNDS: the sound of a dropped item being picked up by a player or any other entity (see Game Details/Item_Sounds.md).
+The sounds are names of SOUNDS_LIST.json. How far each one is heard is its serializedVolume there. Client only.
+*/
+{
+    "pickupSounds": ["Item Pickup"],        // Heard when an entity takes a dropped item, all of it or a part. With more than one, it's picked at random. Empty: silent
+    "pickupVolume": 1.0,                    // Loudness of pickupSounds, from 0 to 5. 1 is the volume of any other 3D sound
+    "minPitch": 0.95,                       // Lowest random pitch of the sound (1 is the original)
+    "maxPitch": 1.05,                       // Highest random pitch of the sound (1 is the original)
+    "minRepeatSeconds": 0.07,               // Least time between two pickup sounds of the same entity. Items it takes sooner are silent, so a pile isn't one loud burst
+    "maxVoices": 8                          // Most pickup sounds playing at the same time. When all are in use, the oldest is replaced
+}

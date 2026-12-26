@@ -1,8 +1,8 @@
 """
-Makes the swing, hit, unsheathe and sheathe sounds of the basic weapons, the sounds of monsters, of players being hurt and of dodging, from formulas and random numbers only. No recording is used, so they have no license to follow:
+Makes the swing, hit, unsheathe and sheathe sounds of the basic weapons, the sounds of monsters, of players being hurt, of dodging and of items being picked up, from formulas and random numbers only. No recording is used, so they have no license to follow:
     Assets/StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/<weapon>_<swing or hit>_<1 to 3>.ogg
     Assets/StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/<weapon>_<unsheathe or sheathe>.ogg
-    Assets/StreamingAssets/Audio/sfx_3d/Combat/<folder>/<name>.ogg, for each one of EXTRAS
+    Assets/StreamingAssets/Audio/sfx_3d/<folder>/<name>.ogg, for each one of EXTRAS
 
 Every sound has a function below, with its parameters in the SWINGS, HITS, SHEATHES and EXTRAS tables or at the top of the function.
 Random seeds are fixed, so the same script always makes the same clips. Change a SEED to get other variations.
@@ -26,7 +26,8 @@ import sys
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUTPUT = os.path.join(ROOT, "Assets", "StreamingAssets", "Audio", "sfx_3d", "Combat")
+SFX = os.path.join(ROOT, "Assets", "StreamingAssets", "Audio", "sfx_3d")
+OUTPUT = os.path.join(SFX, "Combat")
 PREVIEWS = os.path.join(ROOT, "DevScripts", "Audio", "previews")
 
 RATE = 44100
@@ -798,22 +799,52 @@ def dodge_3(rng):
     ]), 0.06)
 
 
-# File name: (folder, function, loudness in dB, seed)
+"""
+Items being picked up. They're heard often, so they're short, light and quiet, with nothing low in them: a low start is a thud
+"""
+"""
+A cute pop of the lips: round, with a tiny jump up in pitch that ends before it can be heard as a slide
+    frequency: where it starts, in Hz. jump: how much it goes up (0.3: 30%). seconds: how long it rings. snap: loudness of the lips opening
+    attack: seconds the lips take to open. Longer is softer
+    body: loudness of the 2nd, 3rd and 4th harmonics, which is how full it sounds. mouth: (Hz, loudness) of the hollow behind the lips, which stays still
+    air: loudness of the breath that comes out with it
+"""
+def lip_pop(rng, frequency, jump, seconds, snap, attack, body, mouth, air):
+    t = seconds_axis(seconds)
+    phase = 2 * np.pi * np.cumsum(frequency * (1 + jump * (1 - np.exp(-t / 0.010)))) / RATE
+    tone = np.sin(phase)
+    for i, level in enumerate(body):
+        # High harmonics are gone sooner, as in anything soft
+        tone += level * np.sin((i + 2) * phase) * np.exp(-(i + 1) * 3 * t / seconds)
+    tone = normalize(tone * np.exp(-6.5 * t / seconds))
+    hollow = np.sin(2 * np.pi * mouth[0] * t) * np.exp(-t / 0.009)
+    lips = normalize(band(noise(rng, len(t) + 4000), frequency, frequency * 3.5)[4000:] * np.exp(-t / 0.0022))
+    breath = normalize(band(noise(rng, len(t) + 4000), 500, 1800)[4000:] * np.exp(-((t - 0.022) / 0.016) ** 2))
+    return normalize((tone + mouth[1] * hollow + snap * lips) * np.sin(np.minimum(t / attack, 1) * np.pi / 2) + air * breath)
+
+
+# Pressed lips, very short and snappy: "pup"
+def pickup_lips_6(rng):
+    return space(rng, mix(0.09, [(lip_pop(rng, 600, 0.75, 0.052, 0.45, 0.0008, (0.25, 0.10), (1400, 0.20), 0.0), 1.0, 0.0)]), 0.03)
+
+
+# File name: (folder of sfx_3d, function, loudness in dB, seed)
 EXTRAS = {
-    "goblin_throw": ("Goblin", goblin_throw, -25.0, 55),
-    "slime_attack": ("Slime", slime_attack, -21.0, 66),
-    "slime_idle_1": ("Slime", slime_idle_1, -27.0, 67),
-    "slime_idle_2": ("Slime", slime_idle_2, -27.0, 68),
-    "slime_hurt_1": ("Slime", slime_hurt_1, -23.0, 69),
-    "slime_hurt_2": ("Slime", slime_hurt_2, -23.0, 70),
-    "slime_hurt_3": ("Slime", slime_hurt_3, -23.0, 71),
-    "slime_death": ("Slime", slime_death, -21.0, 72),
-    "player_hurt_1": ("Player", player_hurt_1, -22.0, 77),
-    "player_hurt_2": ("Player", player_hurt_2, -22.0, 78),
-    "player_hurt_3": ("Player", player_hurt_3, -22.0, 79),
-    "dodge_1": ("Dodge", dodge_1, -25.0, 81),
-    "dodge_2": ("Dodge", dodge_2, -25.0, 82),
-    "dodge_3": ("Dodge", dodge_3, -25.0, 83),
+    "goblin_throw": ("Combat/Goblin", goblin_throw, -25.0, 55),
+    "slime_attack": ("Combat/Slime", slime_attack, -21.0, 66),
+    "slime_idle_1": ("Combat/Slime", slime_idle_1, -27.0, 67),
+    "slime_idle_2": ("Combat/Slime", slime_idle_2, -27.0, 68),
+    "slime_hurt_1": ("Combat/Slime", slime_hurt_1, -23.0, 69),
+    "slime_hurt_2": ("Combat/Slime", slime_hurt_2, -23.0, 70),
+    "slime_hurt_3": ("Combat/Slime", slime_hurt_3, -23.0, 71),
+    "slime_death": ("Combat/Slime", slime_death, -21.0, 72),
+    "player_hurt_1": ("Combat/Player", player_hurt_1, -22.0, 77),
+    "player_hurt_2": ("Combat/Player", player_hurt_2, -22.0, 78),
+    "player_hurt_3": ("Combat/Player", player_hurt_3, -22.0, 79),
+    "dodge_1": ("Combat/Dodge", dodge_1, -25.0, 81),
+    "dodge_2": ("Combat/Dodge", dodge_2, -25.0, 82),
+    "dodge_3": ("Combat/Dodge", dodge_3, -25.0, 83),
+    "pickup_lips_6": ("Items", pickup_lips_6, -27.0, 116),
 }
 
 
@@ -920,14 +951,16 @@ def main():
     for name, (folder, *_) in EXTRAS.items():
         if args.only in (None, name):
             clip = make_extra(name)
-            write(os.path.join(OUTPUT, folder, f"{name}.ogg"), clip)
+            write(os.path.join(SFX, folder, f"{name}.ogg"), clip)
             print(f"{name:<18} {len(clip) / RATE:.2f} s  loudness {loudness(clip):6.1f} dB  peak {20 * np.log10(np.max(np.abs(clip))):6.1f} dBFS")
 
-    if args.previews and (args.only is None or args.only.startswith("dodge")):
+    for group in ("dodge",):
+        if not args.previews or not (args.only or group).startswith(group):
+            continue
         parts = [np.zeros(int(0.3 * RATE))]
-        for name in (name for name in EXTRAS if name.startswith("dodge")):
+        for name in (name for name in EXTRAS if name.startswith(group)):
             parts += [make_extra(name), np.zeros(int(0.45 * RATE))] * 3 + [np.zeros(int(0.8 * RATE))]
-        write(os.path.join(PREVIEWS, "dodge_preview.ogg"), np.concatenate(parts))
+        write(os.path.join(PREVIEWS, f"{group}_preview.ogg"), np.concatenate(parts))
     return 0
 
 

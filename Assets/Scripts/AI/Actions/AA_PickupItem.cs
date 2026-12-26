@@ -31,6 +31,8 @@ public class AA_PickupItem : AIAction{
 		if(taken == 0)
 			return ActionStatus.FAIL;
 
+		drop.SendPickup(ai);
+
 		if(taken == dropStack.GetAmount()){
 			drop.Claim();
 			drop.PostEvent(new EntityEvent(EntityEventType.PICKED_UP, -cause.vector));

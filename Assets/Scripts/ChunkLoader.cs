@@ -112,6 +112,9 @@ public class ChunkLoader : MonoBehaviour
     // Sounds MOBs make on their own
     [System.NonSerialized]
     public MobSoundPlayer mobSounds;
+    // Sounds of dropped items being picked up (see Game Details/Item_Sounds.md)
+    [System.NonSerialized]
+    public ItemSoundPlayer itemSounds;
     private FootstepHandler footsteps;
     // Ambient loops around the player, like wind, rain and water (see Game Details/Ambient_Sounds.md)
     private AmbientSoundHandler ambientSounds;
@@ -228,6 +231,7 @@ public class ChunkLoader : MonoBehaviour
         this.voxelSounds = new VoxelSoundPlayer(this);
         this.combatSounds = new CombatSoundPlayer(this);
         this.mobSounds = new MobSoundPlayer(this);
+        this.itemSounds = new ItemSoundPlayer(this);
         this.footsteps = new FootstepHandler(this);
         this.ambientSounds = new AmbientSoundHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
@@ -390,6 +394,11 @@ public class ChunkLoader : MonoBehaviour
         if(this.mobSounds != null){
             this.mobSounds.Dispose();
             this.mobSounds = null;
+        }
+
+        if(this.itemSounds != null){
+            this.itemSounds.Dispose();
+            this.itemSounds = null;
         }
 
         if(this.voxelSounds == null)

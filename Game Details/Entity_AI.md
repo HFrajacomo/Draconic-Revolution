@@ -248,7 +248,7 @@ Scans never change other entities; side effects belong to actions.
 
 `Player.json`: a single state with the PickupRadar on, whose `SeesEntity` fires `PickupItem`.
 
-- `PickupItem` claims an item that fits completely in the same tick, so two players can't take it. A partial take leaves the rest on the ground.
+- `PickupItem` claims an item that fits completely in the same tick, so two players can't take it. A partial take leaves the rest on the ground. Both send `ITEMPICKUP` (`DroppedItemAI.SendPickup`), so clients play its sound: [Item_Sounds.md](Item_Sounds.md).
 - The inventory is sent once at the end of the player's tick (`PlayerAI.OnTickEnd`), with the item-in-hand update when a held slot was filled.
 - Players tick before dropped items, so a picked item starts its flight in the same tick.
 - At 0 health a player dies (`PlayerAI.Die`): its items drop, it lies dead until it respawns at the world spawn (`PlayerAI.Respawn`). See [Combat.md](Combat.md#player-death).

@@ -80,6 +80,14 @@ See **Game Details/Voxel_Sounds.md** for how they are played.
 
 See **Game Details/Combat_Sounds.md** for how they are played.
 
+### Register an Item Pickup Sound
+1. Put the file in **StreamingAssets/Audio/sfx_3d/Items/**, mono
+2. Register it in **SOUNDS_LIST.json** as `SFX_3D` and `MIDLOW`, with the folder in its filename (`Items/pickup_lips_6.ogg`)
+3. Name it in `pickupSounds` of **Resources/Audio/ITEM_SOUNDS.json**
+4. Run `python DevScripts/Audio/check_item_sounds.py`
+
+See **Game Details/Item_Sounds.md** for how they are played.
+
 ### Register an Ambient Sound
 1. Put the loop in **StreamingAssets/Audio/ambience_clip/** (no direction) or **ambience_3d/** (comes from somewhere)
 2. Run `python DevScripts/Audio/balance_ambience.py`, so it's as loud as the others

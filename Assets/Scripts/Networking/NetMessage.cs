@@ -570,6 +570,16 @@ public struct NetMessage
 		this.size = 10;
 	}
 
+	// Server tells clients that an entity took a dropped item, all of it or a part, so they play its sound (ItemSoundPlayer). Position is that of the item, absolute
+	// {CODE}[TakerType 1][TakerCode 8][Position 12]
+	public void ItemPickup(EntityType takerType, ulong takerCode, Vector3 position){
+		Reset();
+		NetMessage.buffer[1] = (byte)takerType;
+		NetDecoder.WriteLong(takerCode, NetMessage.buffer, 2);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 10);
+		this.size = 22;
+	}
+
 	// Server tells an admin Client with SeeHitArea on that an attack was executed, so it can draw the volume it tested
 	// Origin and points are absolute. Points are the hitbox points that were hit, at most maxPoints
 	// {CODE}[Attack 2][Origin 12][Yaw 2][Pitch 2][Count 1][Count x Point 12]
@@ -1091,7 +1101,8 @@ public enum NetCode : byte{
 	HITBOXVIEW, // Debug: what SeeHitboxes shows (Server to the admin that ran it)
 	HITBOXES, // Debug: the hitboxes near an admin with SeeHitboxes both, as the Server has them (Server to that admin)
 	ATTACKHIT, // An attack damaged a creature or a voxel (Server to the clients that see it): they play its hit sound
-	PLAYERHURT // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
+	PLAYERHURT, // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
+	ITEMPICKUP // An entity took a dropped item (Server to the clients that see it): they play its sound
 }
 
 public enum NetBroadcast{
