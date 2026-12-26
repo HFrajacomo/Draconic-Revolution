@@ -149,6 +149,7 @@ public static class LocalizationSetup{
 			{OPTIONS_CONTENT + "Content (Audio Tab)/3DSFX_label", "options.audio.sfx_3d"},
 			{OPTIONS_CONTENT + "Content (Audio Tab)/2DVoice_label", "options.audio.voice_2d"},
 			{OPTIONS_CONTENT + "Content (Audio Tab)/3DVoice_label", "options.audio.voice_3d"},
+			{OPTIONS_CONTENT + "Content (Audio Tab)/Ambience_label", "options.audio.ambience"},
 			{OPTIONS_CONTENT + "Content (Admin Tab)/Fullbright_label", "options.admin.fullbright"},
 			{OPTIONS_CONTENT + "Content (Admin Tab)/debugMode_label", "options.admin.debug_mode"},
 

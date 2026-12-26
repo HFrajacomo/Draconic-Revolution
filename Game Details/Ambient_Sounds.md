@@ -66,7 +66,7 @@ The Anchors also run with the Particles option off, because of these sounds.
 
 A channel eases its level toward its target with `fadeInSeconds` and `fadeOutSeconds`, and stops its sources at 0. Near the end of the clip its second source starts it again, and both are mixed with an equal power crossfade of `loopOverlapSeconds`, so clips recorded with a fade at their ends loop without a hole.
 
-The final volume is `0.2 × Ambience slider × volume × level × gain`, with the same 0.2 cap as the other SFX. The slider is `ambience_volume` in `config.cfg`.
+The final volume is `0.2 × Ambience slider × volume × level × gain`, with the same 0.2 cap as the other SFX. The slider is in Options > Audio (Ambience Volume), saved as `ambience_volume` in `config.cfg`.
 
 Clips are kept compressed in memory (`AudioManager.PreloadSFX` with `compressed`), since decompressed they'd take about 150 MB.
 
