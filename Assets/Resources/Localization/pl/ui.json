@@ -131,6 +131,7 @@
 	"options.audio.sfx_3d": "Efekty (3D)",
 	"options.audio.voice_2d": "Dialog (2D)",
 	"options.audio.voice_3d": "Dialog (3D)",
+	"options.audio.ambience": "Otoczenie",
 
 	// Options menu: Admin tab
 	"options.admin.fullbright": "Pełne oświetlenie",

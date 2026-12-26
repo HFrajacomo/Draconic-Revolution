@@ -48,6 +48,10 @@ public class UIEventsHandler : MonoBehaviour
         Configurations.voice3DVolume = (int)this.gameObject.GetComponent<Slider>().value;
     }
 
+    public void UpdateAmbienceVolume(){
+        Configurations.ambienceVolume = (int)this.gameObject.GetComponent<Slider>().value;
+    }
+
     public void UpdateFOV(){
         Configurations.fieldOfView = (int)this.gameObject.GetComponent<Slider>().value;
     }

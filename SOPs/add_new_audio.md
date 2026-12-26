@@ -38,6 +38,8 @@ Usecase is defined as the spatial and sound type of an Audio. Every new Sound mu
 |SFX_3D_LOOP| Audios that are assigned to AudioSources around the world and are looped|
 |VOICE_CLIP| Voice lines that are triggered without spatialization. Voice-overs are good example of that|
 |VOICE_3D| Voice lines that are assigned to AudioSources in the world. NPC dialog is an example| 
+|AMBIENCE_CLIP| Long loops that surround the player without a direction, like rain. Played by the AmbientSoundHandler, never by AudioManager.Play|
+|AMBIENCE_3D| Long loops that surround the player but come from a direction, like wind. Played by the AmbientSoundHandler, never by AudioManager.Play|
 
 
 ## Appropriate folder
@@ -69,6 +71,15 @@ A profile holds the sounds of voxels of a material: walking on them, hitting, br
 5. Run `python DevScripts/Audio/check_voxel_sounds.py`, then tune the volumes of the profile in-game
 
 See **Game Details/Voxel_Sounds.md** for how they are played.
+
+### Register an Ambient Sound
+1. Put the loop in **StreamingAssets/Audio/ambience_clip/** (no direction) or **ambience_3d/** (comes from somewhere)
+2. Run `python DevScripts/Audio/balance_ambience.py`, so it's as loud as the others
+3. Register it in **SOUNDS_LIST.json** as `AMBIENCE_CLIP` or `AMBIENCE_3D`, without an AudioVolume
+4. To replace the clip of an existing ambience, name it in the `sound` of its section in **Resources/Audio/AMBIENT_SOUNDS.json**. A new kind of ambience also needs a section in `AmbientSoundSettings` and its condition in `AmbientSoundHandler`
+5. Run `python DevScripts/Audio/check_ambient_sounds.py`
+
+See **Game Details/Ambient_Sounds.md** for how they are played.
 
 
 # Conclusion

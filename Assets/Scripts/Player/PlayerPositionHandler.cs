@@ -120,6 +120,16 @@ public class PlayerPositionHandler : MonoBehaviour
         return this.currentBiomeCode;
     }
 
+    // Voxel the camera is in
+    public ushort GetHeadVoxel(){
+        return this.playerVoxelLocation.head;
+    }
+
+    // Probe of the space around the listener. Also tells the ambient sounds how enclosed it is
+    public DynamicReverb GetDynamicReverb(){
+        return this.dynamicReverb;
+    }
+
     // Where the player aims, in degrees: the yaw of its body and the pitch of its camera (the same angles sent in CLIENTPLAYERPOSITION)
     public float GetAimYaw(){
         return this.playerTransform.eulerAngles.y;

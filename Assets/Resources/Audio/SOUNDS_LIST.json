@@ -649,6 +649,62 @@
             "author": "",
             "serializedType": "SFX_3D",
             "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ambience_Cave",
+            "description": "Inside natural caves",
+            "filename": "cave_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Rain",
+            "description": "Rain near the surface",
+            "filename": "rain_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Underwater",
+            "description": "The camera is inside water",
+            "filename": "underwater_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Wind",
+            "description": "Wind outside, coming from upwind",
+            "filename": "wind_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Lava",
+            "description": "Large amounts of lava nearby",
+            "filename": "lava_anchor.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Leaves",
+            "description": "Large amounts of leaves nearby",
+            "filename": "leaves_anchor.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Seawater",
+            "description": "Large amounts of water nearby, in ocean biomes",
+            "filename": "seawater_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Water",
+            "description": "Large amounts of water nearby, outside of ocean biomes",
+            "filename": "water_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
         }
     ]
 }

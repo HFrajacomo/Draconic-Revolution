@@ -15,7 +15,9 @@ public class Sound
         {AudioUsecase.SFX_3D, "sfx_3d/"},
         {AudioUsecase.VOICE_CLIP, "voice_clip/"},
         {AudioUsecase.VOICE_3D, "voice_3d/"},
-        {AudioUsecase.SFX_3D_LOOP, "sfx_3d/"}
+        {AudioUsecase.SFX_3D_LOOP, "sfx_3d/"},
+        {AudioUsecase.AMBIENCE_CLIP, "ambience_clip/"},
+        {AudioUsecase.AMBIENCE_3D, "ambience_3d/"}
     };
 
     private static readonly Dictionary<string, AudioUsecase> textToUsecase = new Dictionary<string, AudioUsecase>(){
@@ -25,7 +27,9 @@ public class Sound
         {"SFX_3D", AudioUsecase.SFX_3D},
         {"VOICE_CLIP", AudioUsecase.VOICE_CLIP},
         {"VOICE_3D", AudioUsecase.VOICE_3D},
-        {"SFX_3D_LOOP", AudioUsecase.SFX_3D_LOOP}
+        {"SFX_3D_LOOP", AudioUsecase.SFX_3D_LOOP},
+        {"AMBIENCE_CLIP", AudioUsecase.AMBIENCE_CLIP},
+        {"AMBIENCE_3D", AudioUsecase.AMBIENCE_3D}
     };
 
     private static readonly Dictionary<string, AudioVolume> textToVolume = new Dictionary<string, AudioVolume>(){

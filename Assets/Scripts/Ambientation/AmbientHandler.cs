@@ -125,6 +125,10 @@ public class AmbientHandler : MonoBehaviour
 
     // Precipitation emitters: height above the player. Rain falls fast, so it starts high above any terrain
     private static readonly float PRECIPITATION_HEIGHT = 260f;
+    // Most degrees the wind tilts the rain away from a vertical fall, reached at the maximum wind power without rain and gusts
+    private static readonly float RAIN_MAX_TILT = 50f;
+    // Average seconds a raindrop takes to fall PRECIPITATION_HEIGHT, from RainPS's Start Speed and Velocity over Lifetime. Update it if they change
+    private static readonly float RAIN_FALL_SECONDS = 3.4f;
     // Snow is emitted from code (see EmitSnow) through the open air around the player, like the leaf emitters, and only at points in direct sunlight,
     // so it never starts under a roof, whatever the roof's height. It falls slowly (1.0 to 1.8 blocks per second, SnowPS's Velocity over Lifetime).
     // SnowPS's Start Lifetime is short, so the flakes are always renewed around the player as they walk: most fade out in the air before
@@ -302,6 +306,7 @@ public class AmbientHandler : MonoBehaviour
 
         UpdateCaveFactor();
         UpdatePrecipitationAnchor();
+        PlacePrecipitationEmitter();
         EmitSnow();
         UpdateLightVolumetricMultiplier();
         UpdateMoonLook();
@@ -382,28 +387,20 @@ public class AmbientHandler : MonoBehaviour
 
         // Fog Shape and Density & Rain
         else if(currentTick % 6 == 5){
-            Vector3 playerPos = playerPositionHandler.GetPlayerWorldPosition();
-
             if(!isSurface){
                 this.fog.meanFreePath.value = currentPreset.GetFogAttenuation(time);
                 this.fog.maximumHeight.value = currentPreset.GetFogMaxHeight(time);
                 this.fog.baseHeight.value = currentPreset.GetFogBaseHeight(time);
                 SetPrecipitationRate(0f);
-                this.currentParticleSystem.gameObject.transform.localPosition = new Vector3(playerPos.x, playerPos.y + PRECIPITATION_HEIGHT, playerPos.z);
-                this.currentParticleSystem.gameObject.transform.rotation = this.currentParticleSystem == this.snowParticleSystem ? Quaternion.identity : Quaternion.Euler(-90, 0, 0);
                 return;
             }
             
-            float mult = 3f;
-            Vector2 globalWind = this.windHandler.GetGlobalWind();
-
             if(isTransition){
                 this.fog.meanFreePath.value = MultiplyFog(Mathf.Lerp(lastPreset.GetFogAttenuation(time), currentPreset.GetFogAttenuation(time), currentStep), this.weatherCast.GetFogMultiplier());
                 this.fog.maximumHeight.value = AddFog(Mathf.Lerp(lastPreset.GetFogMaxHeight(time), currentPreset.GetFogMaxHeight(time), currentStep), this.weatherCast.GetMaximumHeight());
                 this.fog.baseHeight.value = Mathf.Lerp(lastPreset.GetFogBaseHeight(time), currentPreset.GetFogBaseHeight(time), currentStep);
                 SetParticleSystem();
                 SetPrecipitationRate(Mathf.Lerp(lastPreset.GetRainSpawnRate(this.weatherCast), currentPreset.GetRainSpawnRate(this.weatherCast), currentStep));
-                PlacePrecipitationEmitter(playerPos, globalWind, mult);
             }
             else{
                 this.fog.meanFreePath.value = MultiplyFog(currentPreset.GetFogAttenuation(time), this.weatherCast.GetFogMultiplier());
@@ -411,7 +408,6 @@ public class AmbientHandler : MonoBehaviour
                 this.fog.baseHeight.value = currentPreset.GetFogBaseHeight(time);
                 SetParticleSystem();
                 SetPrecipitationRate(currentPreset.GetRainSpawnRate(this.weatherCast));
-                PlacePrecipitationEmitter(playerPos, globalWind, mult);
             }
         }
 
@@ -805,13 +801,6 @@ public class AmbientHandler : MonoBehaviour
         return Vector2.Angle(Vector2.down, a);
     }
 
-    private float GetWindMax(Vector2 v){
-        float a = Mathf.Abs(v.x);
-        float b = Mathf.Abs(v.y);
-
-        return Mathf.Max(a, b) / this.windHandler.GetMaxWindPower();
-    }
-
     /*
     Creates the Custom simulation space of the Rain particle system. Snow falls slowly, so it's simulated in World space instead:
     its flakes stay where they are while the player walks through them
@@ -856,11 +845,14 @@ public class AmbientHandler : MonoBehaviour
     }
 
     /*
-    Rain is emitted upwind and tilted by the wind, since it falls fast. Snow is emitted from code (see EmitSnow) and the wind carries its flakes
-    through their velocity, like the leaf emitters (see ApplySnowMovement)
+    Runs every frame, so precipitation follows the player at any speed and frame rate.
+    Rain is tilted by the wind and emitted upwind by about as far as it drifts while it falls, so it lands around the player. The tilt stops growing
+    at RAIN_MAX_TILT, while rain and gusts take the wind over 3 times its maximum power: the distance must come from the tilt, never from the wind itself.
+    Snow is emitted from code (see EmitSnow) and the wind carries its flakes through their velocity, like the leaf emitters (see ApplySnowMovement)
     */
-    private void PlacePrecipitationEmitter(Vector3 playerPos, Vector2 globalWind, float rainUpwind){
+    private void PlacePrecipitationEmitter(){
         Transform emitter = this.currentParticleSystem.gameObject.transform;
+        Vector3 playerPos = this.playerPositionHandler.GetPlayerWorldPosition();
 
         if(this.currentParticleSystem == this.snowParticleSystem){
             this.snowWind = ApplySnowMovement();
@@ -869,8 +861,15 @@ public class AmbientHandler : MonoBehaviour
             return;
         }
 
-        emitter.position = new Vector3(playerPos.x - globalWind.x * rainUpwind, playerPos.y + PRECIPITATION_HEIGHT, playerPos.z - globalWind.y * rainUpwind);
-        emitter.rotation = Quaternion.Euler(Mathf.Lerp(-90, -40, GetWindMax(globalWind)), GetAngle(globalWind.normalized), 0);
+        Vector2 wind = GetNormalizedWind();
+        Vector2 direction = wind.normalized;
+        float tilt = RAIN_MAX_TILT * wind.magnitude;
+        // The start speed is negative: drops leave through the back of the emitter
+        float driftSpeed = Mathf.Abs(this.rainParticleSystem.main.startSpeedMultiplier) * Mathf.Sin(tilt * Mathf.Deg2Rad);
+        float upwind = driftSpeed * RAIN_FALL_SECONDS;
+
+        emitter.position = new Vector3(playerPos.x - direction.x * upwind, playerPos.y + PRECIPITATION_HEIGHT, playerPos.z - direction.y * upwind);
+        emitter.rotation = Quaternion.Euler(tilt - 90f, GetAngle(direction), 0f);
     }
 
     /*
@@ -1004,6 +1003,16 @@ public class AmbientHandler : MonoBehaviour
             return 0f;
 
         return this.weatherCast.GetRainStrength();
+    }
+
+    // Whether the current ambience is under the open sky
+    public bool IsSurfaceAmbience(){
+        return this.currentPreset != null && this.currentPreset.IsSurface();
+    }
+
+    // Whether the precipitation of the current ambience is snow instead of rain
+    public bool IsSnowInstead(){
+        return this.currentPreset != null && this.currentPreset.IsSnowInstead();
     }
 
     // Weather fog only exists on surface presets (see AddFog), so caves keep the full volumetrics while it rains outside

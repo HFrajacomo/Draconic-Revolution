@@ -10,6 +10,7 @@ public class AudioLoader : BaseLoader {
 	private static readonly string BIOME_RESPATH = "Audio/BIOME_MUSIC_LIST";
 	private static readonly string REVERB_RESPATH = "Audio/DYNAMIC_REVERB";
 	private static readonly string VOXEL_PROFILES_RESPATH = "Audio/VOXEL_SOUND_PROFILES";
+	private static readonly string AMBIENT_RESPATH = "Audio/AMBIENT_SOUNDS";
 
 	private static bool isClient;
 
@@ -19,6 +20,7 @@ public class AudioLoader : BaseLoader {
 	private static Dictionary<string, DynamicMusic> dynamicMusic = new Dictionary<string, DynamicMusic>();
 	private static Dictionary<string, string> biomeMusic = new Dictionary<string, string>();
 	private static DynamicReverbSettings reverbSettings;
+	private static AmbientSoundSettings ambientSoundSettings = new AmbientSoundSettings();
 	private static VoxelSoundSettings voxelSoundSettings = new VoxelSoundSettings();
 	private static Dictionary<string, VoxelSoundProfile> voxelSoundProfiles = new Dictionary<string, VoxelSoundProfile>();
 
@@ -38,11 +40,14 @@ public class AudioLoader : BaseLoader {
 		ParseReverbSettings();
 		// Profiles name sounds of the SOUNDS_LIST
 		ParseVoxelSoundProfiles();
+		ParseAmbientSounds();
 
 		return true;
 	}
 
 	public static DynamicReverbSettings GetReverbSettings(){return reverbSettings;}
+
+	public static AmbientSoundSettings GetAmbientSoundSettings(){return ambientSoundSettings;}
 
 	public static VoxelSoundSettings GetVoxelSoundSettings(){return voxelSoundSettings;}
 	public static ICollection<VoxelSoundProfile> GetVoxelSoundProfiles(){return voxelSoundProfiles.Values;}
@@ -161,6 +166,19 @@ public class AudioLoader : BaseLoader {
 			profile.PostDeserializationSetup();
 			AudioLoader.voxelSoundProfiles.Add(profile.name, profile);
 		}
+	}
+
+	private static void ParseAmbientSounds(){
+		TextAsset ambientJson = Resources.Load<TextAsset>(AMBIENT_RESPATH);
+
+		if(ambientJson == null){
+			Debug.LogError("Couldn't Locate the AMBIENT_SOUNDS while loading the AudioLoader");
+			Application.Quit();
+			return;
+		}
+
+		AudioLoader.ambientSoundSettings = JsonUtility.FromJson<AmbientSoundSettings>(JsonFormatter.RemoveComments(ambientJson.text));
+		AudioLoader.ambientSoundSettings.Validate();
 	}
 
 	private static void ParseReverbSettings(){

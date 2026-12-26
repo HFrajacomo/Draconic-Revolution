@@ -1,0 +1,118 @@
+/*
+AMBIENT_SOUNDS: the loops that surround the player, like wind, rain, caves and water (see Game Details/Ambient_Sounds.md).
+The first sections are the sounds, with the same parameters in each one. The others say when and how they are heard.
+"sound" is a name of SOUNDS_LIST.json, of type AMBIENCE_CLIP (no direction) or AMBIENCE_3D (comes from somewhere).
+The clips are balanced to the same loudness (DevScripts/Audio/balance_ambience.py), so equal volumes sound equally loud. Client only.
+*/
+{
+    "cave": {
+        "sound": "Ambience_Cave",            // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.38,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 4.0,                // Seconds from silence to full volume. Higher: comes in more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 3.0            // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+    },
+    "rain": {
+        "sound": "Ambience_Rain",            // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.5,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 3.0,                // Seconds from silence to full volume. Higher: comes in more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 2.0            // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+    },
+    "underwater": {
+        "sound": "Ambience_Underwater",      // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.75,                      // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 0.25,               // Seconds from silence to full volume. Also how fast the other ambient sounds are muffled
+        "fadeOutSeconds": 0.4,               // Seconds from full volume to silence. Also how fast the other ambient sounds come back
+        "loopOverlapSeconds": 2.0            // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+    },
+    "wind": {
+        "sound": "Ambience_Wind",            // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.16,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 2.0,                // Seconds from silence to full volume when going outside. Gusts aren't slowed down by it
+        "fadeOutSeconds": 2.0,               // Seconds from full volume to silence when going inside
+        "loopOverlapSeconds": 3.0            // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+    },
+    "lava": {
+        "sound": "Ambience_Lava",            // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.5,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 2.0,                // Seconds from silence to full volume. Higher: follows the player more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 3.0,           // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+        "anchors": ["BASE_Lava"],            // Anchors of ANCHOR_LIST.txt whose voxels are heard, added together. Their range is the "radius" and "verticalRange" of each one
+        "minAmount": 60,                     // Lava surface voxels in range needed to start. Higher: small pools are silent
+        "fullAmount": 250                    // Amount at which it is at its loudest, where closer voxels count more (1 at the camera, 0 at the edge of the range). Higher: quieter, and only loud up close
+    },
+    "leaves": {
+        "sound": "Ambience_Leaves",          // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.2,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 2.0,                // Seconds from silence to full volume. Higher: follows the player more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 3.0,           // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+        "anchors": ["BASE_Leaves",           // Anchors of ANCHOR_LIST.txt whose voxels are heard, added together. Their range is the "radius" and "verticalRange" of each one
+                    "BASE_Silverwood_Leaves", "BASE_Pine_Leaves", "BASE_Beach_Leaves", "BASE_Desert_Leaves"],
+        "minAmount": 200,                    // Leaves with nothing under them in range needed to start. Higher: needs a denser forest
+        "fullAmount": 250                    // Amount at which it is at its loudest, where closer voxels count more (1 at the camera, 0 at the edge of the range). Higher: quieter, and only loud up close
+    },
+    "seawater": {
+        "sound": "Ambience_Seawater",        // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.25,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 3.0,                // Seconds from silence to full volume. Higher: follows the player more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 2.0,           // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+        "anchors": ["BASE_Water"],           // Anchors of ANCHOR_LIST.txt whose voxels are heard, added together. Their range is the "radius" and "verticalRange" of each one
+        "minAmount": 200,                    // Water surface voxels in range needed to start. Higher: needs more open sea
+        "fullAmount": 400                    // Amount at which it is at its loudest, where closer voxels count more (1 at the camera, 0 at the edge of the range). Higher: quieter, and only loud up close
+    },
+    "water": {
+        "sound": "Ambience_Water",           // Sound of SOUNDS_LIST.json. Empty: this ambience is silent
+        "volume": 0.25,                       // Loudness at its strongest, from 0 to 5. 1 is the volume of any other 3D sound
+        "fadeInSeconds": 3.0,                // Seconds from silence to full volume. Higher: follows the player more slowly
+        "fadeOutSeconds": 3.0,               // Seconds from full volume to silence. Higher: lingers longer
+        "loopOverlapSeconds": 2.0,           // Seconds the end of the clip is mixed with its next start. Must cover the fades recorded in the clip, or every loop has a hole
+        "anchors": ["BASE_Water"],           // Anchors of ANCHOR_LIST.txt whose voxels are heard, added together. Their range is the "radius" and "verticalRange" of each one
+        "minAmount": 200,                    // Water surface voxels in range needed to start. Higher: ponds and thin rivers are silent
+        "fullAmount": 400                    // Amount at which it is at its loudest, where closer voxels count more (1 at the camera, 0 at the edge of the range). Higher: quieter, and only loud up close
+    },
+
+    "caveDetection": {
+        "enclosedOpenness": 0.05,            // Share (0-1) of the rays pointing up that reach open air, at which the place counts as fully enclosed. Higher: caves with skylights still count
+        "openOpenness": 0.35,                // Share (0-1) at which it counts as fully outside. Between both, cave and wind blend. Higher: wind needs a more open place to be loud
+        "darkLight": 4,                      // Natural light (0-15) at or below which the cave sound is at its loudest
+        "brightLight": 12,                   // Natural light (0-15) at or above which there is no cave sound. Lower: it starts deeper inside the cave
+        "minNaturalShare": 0.6,              // Share (0-1) of the walls around the camera that must be natural blocks for the cave sound to start. Lower: half-built places count as caves
+        "fullNaturalShare": 0.85,            // Share (0-1) of natural walls at which it is at its loudest
+        "naturalBlocks": [                   // Codenames of the blocks caves are made of. Walls of any other block (bricks, planks) make a place not a cave
+            "BASE_Grass", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Dirt", "BASE_Clay", "BASE_Sand", "BASE_Gravel", "BASE_Gravel_Fine", "BASE_Snow", "BASE_Ice",
+            "BASE_Stone", "BASE_Basalt", "BASE_Sandstone", "BASE_Gabbro", "BASE_Limestone", "BASE_Obsidian", "BASE_Moonstone", "BASE_Sunstone",
+            "BASE_Hell_Marble", "BASE_White_Marble", "BASE_Black_Marble", "BASE_Acaster", "BASE_Bone",
+            "BASE_Iron_Ore", "BASE_Coal_Ore", "BASE_Magnetite_Ore", "BASE_Aluminium_Ore", "BASE_Copper_Ore", "BASE_Tin_Ore", "BASE_Gold_Ore", "BASE_Emerium_Ore",
+            "BASE_Uranium_Ore", "BASE_Emerald_Ore", "BASE_Ruby_Ore", "BASE_Cobalt_Ore", "BASE_Ardite_Ore", "BASE_Grandium_Ore", "BASE_Steonyx_Ore",
+            "BASE_Vinteum_Ore", "BASE_Quartz_Ore"
+        ]
+    },
+    "rainCover": {
+        "maxDistance": 24.0,                 // Blocks from the open sky at which rain can't be heard anymore. Higher: heard deeper underground
+        "muffleDistance": 4.0,               // Blocks from the open sky at which rain is fully muffled. Lower: a thin roof already muffles it completely
+        "muffledCutoff": 1200.0,             // Highest frequency (Hz) left when fully muffled. Lower: duller rain indoors
+        "searchRadius": 8                    // Blocks to each side where an opening to the sky is searched, so rain is heard near a cave mouth. Higher: heard from further inside
+    },
+    "windBehaviour": {
+        "calmVolume": 0.1,                   // Part (0-1) of the volume left when there's no wind. 0: silent
+        "calmPitch": 0.9,                    // Pitch with no wind (1 is the original)
+        "strongPitch": 1.1,                  // Pitch at the strongest wind (1 is the original)
+        "spread": 120.0                      // Width of the wind in degrees (0-180). Lower: clearly from one side. 180: from everywhere
+    },
+    "anchorBehaviour": {
+        "oceanBiomes": ["BASE_Ocean", "BASE_Ice_Ocean"], // Biomes of BIOME_LIST.txt where water plays "seawater". While the player is in any other one, it plays "water"
+        "keepShare": 0.8,                    // Part (0-1) of minAmount below which a sound that is playing stops. 1: may flicker on and off at the edge of a forest or lake
+        "narrowSpread": 40.0,                // Width in degrees (0-180) when the voxels are all on one side, like the sea from a beach. Lower: more clearly from one point
+        "wideSpread": 180.0,                 // Width in degrees (0-180) when the voxels are all around, like inside a forest. 180: from everywhere
+        "narrowOneSidedness": 0.6,           // How much on one side the voxels must be (0: all around, 1: all in the same direction) for narrowSpread. A straight coast is about 0.64. Higher: sounds stay wide
+        "leavesCalmVolume": 0.25             // Part (0-1) of the volume leaves keep with no wind. 0: only heard when it's windy
+    },
+    "underwaterMuffling": {
+        "volume": 0.15,                      // Part (0-1) of the volume the other ambient sounds keep while underwater
+        "cutoff": 500.0                      // Highest frequency (Hz) left of them while underwater. Lower: duller
+    }
+}

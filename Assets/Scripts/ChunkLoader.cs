@@ -108,6 +108,8 @@ public class ChunkLoader : MonoBehaviour
     [System.NonSerialized]
     public VoxelSoundPlayer voxelSounds;
     private FootstepHandler footsteps;
+    // Ambient loops around the player, like wind, rain and water (see Game Details/Ambient_Sounds.md)
+    private AmbientSoundHandler ambientSounds;
     // Draws the first-person arms and attachments where Screen Space Reflections can't see them (see FirstPersonOverlay)
     [System.NonSerialized]
     public FirstPersonOverlay firstPersonOverlay;
@@ -124,7 +126,7 @@ public class ChunkLoader : MonoBehaviour
     public FoliageRenderer foliage;
 
     // Anchor voxels of every chunk and their levels around the camera (see AnchorHandler)
-    // Only the Particle Emitters use them, so it's null while the Particles option is off
+    // Used by the ambient sounds and the Particle Emitters, so it exists even while the Particles option is off
     [System.NonSerialized]
     public AnchorHandler anchors;
 
@@ -196,11 +198,10 @@ public class ChunkLoader : MonoBehaviour
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
         this.foliage = new FoliageRenderer(this);
-        // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
-        if(Configurations.particlesOn){
-            this.anchors = new AnchorHandler(this);
+        // Ambient sounds listen to the Anchors too, so they don't depend on the Particles option
+        this.anchors = new AnchorHandler(this);
+        if(Configurations.particlesOn)
             this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
-        }
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -221,6 +222,7 @@ public class ChunkLoader : MonoBehaviour
         this.sfx.SetAudioManager(this.audioManager);
         this.voxelSounds = new VoxelSoundPlayer(this);
         this.footsteps = new FootstepHandler(this);
+        this.ambientSounds = new AmbientSoundHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
         World.SetGameSceneFlag(true);
         VoxelData.SetChunkLoader(this);
@@ -367,6 +369,11 @@ public class ChunkLoader : MonoBehaviour
 
     private void DisposeVoxelSounds(){
         this.footsteps = null;
+
+        if(this.ambientSounds != null){
+            this.ambientSounds.Dispose();
+            this.ambientSounds = null;
+        }
 
         if(this.voxelSounds == null)
             return;
@@ -516,13 +523,17 @@ public class ChunkLoader : MonoBehaviour
             // After MoveEntities, so steps are heard at this frame's positions
             if(this.footsteps != null)
                 this.footsteps.Update(Time.deltaTime);
+            // Before the ambient sounds and the particles, which read them
+            if(this.anchors != null)
+                this.anchors.Update();
+            // After the floating origin, so its sources are placed around this frame's listener
+            if(this.ambientSounds != null && this.WORLD_GENERATED)
+                this.ambientSounds.Update(Time.deltaTime);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions
-            if(this.particleEmission != null){
-                this.anchors.Update();
+            if(this.particleEmission != null)
                 this.particleEmission.Update();
-            }
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();

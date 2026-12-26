@@ -7,7 +7,7 @@ Ambient particles, such as leaves falling from trees, come from two kinds of com
 - An **Anchor** says what to detect: which blocks are watched, which of their faces must be open, how far around the camera to look, and at which counts the Anchor reaches each **level**. Anchors are in *Resources/Particles/Anchors* and are **only imported if registered** in *ANCHOR_LIST.txt*.
 - A **particle emitter** says what to show: which Anchor it listens to, in which biomes and levels it triggers, and every particle parameter. Emitters are in *Resources/Particles/Emitters* and are **only imported if registered** in *EMITTER_LIST.txt*.
 
-Both are loaded only by the client (`AnchorLoader` and `ParticleEmissionLoader`). Several emitters can listen to the same Anchor.
+Both are loaded only by the client (`AnchorLoader` and `ParticleEmissionLoader`). Several emitters can listen to the same Anchor. Ambient sounds, like water and leaves, listen to Anchors too (see [Ambient_Sounds.md](../Game%20Details/Ambient_Sounds.md)).
 
 ## How it works
 
@@ -19,12 +19,12 @@ Both are loaded only by the client (`AnchorLoader` and `ParticleEmissionLoader`)
   - For each particle, 8 random spawn points are compared and the best one is used: the one the player will see best when the particle reaches about eye level, taking into account where the camera will be by then (inside the horizontal view first, then at a distance of 4 to 14 blocks).
   - Particles fall, so each one starts just under the bottom of the column of Anchor voxels its spawn point is part of. A leaf sampled in the middle of a canopy falls from the canopy's underside, never from inside the leaves. `exposedFace` only decides which voxels *count*.
   - Particles only spawn from voxels in chunks of the emitter's biomes.
-- **Particles option.** The Video option **Particles** (`Configurations.particlesOn`, on by default) is read when a game session starts. When it's off, the `ChunkLoader` creates neither the `AnchorHandler` nor the `ParticleEmissionHandler`, so no chunk is scanned for Anchors and nothing is emitted. Code that uses `ChunkLoader.anchors` must handle it being null.
+- **Particles option.** The Video option **Particles** (`Configurations.particlesOn`, on by default) is read when a game session starts. When it's off, the `ChunkLoader` doesn't create the `ParticleEmissionHandler`, so nothing is emitted. The `AnchorHandler` always exists, since the ambient sounds use it. It's null before the session starts and after it ends.
 - **Cost.** Each level has its own rate and particle cap, so a huge forest costs no more than the top level allows. While an emitter has 60% or more of its cap alive, particles behind the camera and further than `radius` are faded out early, so the cap goes to particles in view.
 
 ## Step 1: Register and create the Anchor
 
-Add the Anchor's codename to *ANCHOR_LIST.txt*; there can be at most 32 Anchors. Then create *BASE_Water.json* in the same folder:
+Add the Anchor's codename to *ANCHOR_LIST.txt*; there can be at most 32 Anchors. Then create its JSON in the same folder. This example is a shorter-range *BASE_Water.json* (the real one has radius 48, used by the water sounds):
 
 ```jsonc
 {

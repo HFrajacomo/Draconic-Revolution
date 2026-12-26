@@ -131,6 +131,7 @@
 	"options.audio.sfx_3d": "Volume dos Efeitos (3D)",
 	"options.audio.voice_2d": "Volume das Vozes (2D)",
 	"options.audio.voice_3d": "Volume das Vozes (3D)",
+	"options.audio.ambience": "Volume do Ambiente",
 
 	// Options menu: Admin tab
 	"options.admin.fullbright": "Iluminação Total",

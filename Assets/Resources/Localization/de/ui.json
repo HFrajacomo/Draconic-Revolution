@@ -131,6 +131,7 @@
 	"options.audio.sfx_3d": "Effektlautstärke (3D)",
 	"options.audio.voice_2d": "Stimmlautstärke (2D)",
 	"options.audio.voice_3d": "Stimmlautstärke (3D)",
+	"options.audio.ambience": "Umgebungslautstärke",
 
 	// Options menu: Admin tab
 	"options.admin.fullbright": "Volle Helligkeit",

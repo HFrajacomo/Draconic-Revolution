@@ -303,12 +303,13 @@ public class AudioManager : MonoBehaviour
 
     /*
     Loads the clip of an SFX without playing it, so TryGetClip finds it later. Loaded clips are kept between sessions
+        compressed: keeps the clip compressed in memory and decodes it while it plays. For long clips, like the ambient sounds
     */
-    public void PreloadSFX(string name){
+    public void PreloadSFX(string name, bool compressed=false){
         if(loadedClips.ContainsKey(name) || !this.preloadingClips.Add(name))
             return;
 
-        StartCoroutine(PreloadClip(name));
+        StartCoroutine(PreloadClip(name, compressed));
     }
 
     // Returns false while the clip isn't loaded
@@ -316,9 +317,11 @@ public class AudioManager : MonoBehaviour
         return loadedClips.TryGetValue(name, out clip);
     }
 
-    private IEnumerator PreloadClip(string name){
+    private IEnumerator PreloadClip(string name, bool compressed){
         using (UnityWebRequest www = UnityWebRequestMultimedia.GetAudioClip(AudioLoader.GetSound(name).GetFilePath(), AudioType.OGGVORBIS))
         {
+            ((DownloadHandlerAudioClip)www.downloadHandler).compressed = compressed;
+
             yield return www.SendWebRequest();
 
             this.preloadingClips.Remove(name);
