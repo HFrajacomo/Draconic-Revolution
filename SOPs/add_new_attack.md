@@ -124,6 +124,15 @@ In the third-person battle style (`Resources/BattleStyles/<Style>.json`, not the
 
 `normalizedTime` is the share of the clip at which the swing lands. The Server only accepts attacks that appear in the player's current battle style.
 
+## Step 3c: Give it sounds (optional)
+
+Add an entry for the attack to `Resources/Audio/COMBAT_SOUNDS.json`: its `swingSounds`, `hitSounds` and their volumes. Without one it's silent. Hits are heard from then on; swings also need the moment they're heard:
+
+- **Weapon:** an `AN_SwingSoundBehaviour` event on each Attack state, in the battle style and its `-FP` copy.
+- **Monster:** an entry in `swingSounds` of the entity's `model` (`state`, `time`, `attack`).
+
+Then run `python DevScripts/Audio/check_combat_sounds.py`. See [Combat_Sounds.md](../Game%20Details/Combat_Sounds.md).
+
 ## Step 4: Test
 
 - Loading logs nothing from `AttackLoader`, `AITypeRegistry` or `AnimationLoader`.

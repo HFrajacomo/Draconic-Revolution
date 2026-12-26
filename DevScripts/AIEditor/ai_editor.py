@@ -302,6 +302,12 @@ def references():
     refs["ATTACK"] = read_list(os.path.join(RESOURCES, "Combat", "Attacks", "ATTACK_LIST.txt"))
     refs["ITEM"] = read_list(os.path.join(RESOURCES, "Items", "ITEM_LIST.txt"))
     refs["TRAIL"] = [name for name in read_list(os.path.join(RESOURCES, "VFX", "Trails", "TRAIL_LIST.txt")) if not name.startswith("#")]
+    refs["SOUND"] = []
+    try:
+        sounds = jsonc.strip(jsonc.parse(read_text(os.path.join(RESOURCES, "Audio", "SOUNDS_LIST.json")))).get("data", [])
+        refs["SOUND"] = sorted(s["name"] for s in sounds if s.get("serializedType") == "SFX_3D")
+    except (OSError, KeyError, jsonc.JsoncError):
+        pass
     refs["FACTION"] = []
     try:
         factions = jsonc.strip(jsonc.parse(read_text(os.path.join(RESOURCES, "Combat", "FACTIONS.json")))).get("factions", [])

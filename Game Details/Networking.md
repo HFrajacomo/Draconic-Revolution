@@ -88,6 +88,8 @@ Since attachment switches and weapon effects come from the events of the owner's
 - **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds), the aim and the voxel under the crosshair. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position. The voxel is only a claim: it's damaged only when the swing hit no entity, after the Server checked its reach and sight. This is also how players mine: clients never send block damage.
 - **`PROJSPAWN` / `PROJEND`:** sent to the clients that have the chunk a projectile was launched from. Clients fly it themselves from its launch point and velocity, so there are no per-tick updates.
 - **`BLOCKDAMAGE`:** Server → client only: a voxel's new HP after an attack damaged it (`VoxelDamageApplier`).
+- **`ATTACKHIT`:** Server → client only: an attack damaged a creature or a voxel (`CombatSystem.Hit`/`HitVoxel`), one per target. Clients that have the chunk play the attack's hit sound (`CombatSoundPlayer`). Heals send nothing. See [Combat_Sounds.md](Combat_Sounds.md).
+- **`PLAYERHURT`:** Server → client only: a player lost health to a hit (`CombatSystem.Finish`) or died (`CombatSystem.Kill`), at most one per player per tick. Clients that have the chunk play its hurt or death sound.
 - **`MOBANIM`:** sent to the clients that see the MOB's chunk when a monster's `Attack` action starts a swing. Clients play that animator state once, then go back to the stance.
 - **`PLAYERKNOCKBACK`:** sent only to the player that was hit. Its client calls `PlayerMovement.AddKnockback`.
 
@@ -171,6 +173,8 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | RESPAWNREQUEST | C→S | (empty: Quick Respawn) |
 | PLAYERRESPAWN | S→owner | Pos 12 (absolute spawn), Yaw 4 (float, degrees) |
 | HITAREA | S→admin | Attack 2, Origin 12 (absolute), Yaw 2, Pitch 2, Count 1, Count × Point 12 (absolute hitbox points hit, at most 32). Only sent to admins with `SeeHitArea` on, within 128 blocks |
+| ATTACKHIT | S→C | Attack 2, IsVoxel 1, Pos 12 (absolute point that was hit) |
+| PLAYERHURT | S→C | AccountID 8, Died 1 |
 | HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |
 | HITBOXES | S→admin | Count 2, Count × (DefinitionID 2 (line in `ENTITY_LIST`, gives the hitbox size), Pos 12 (absolute, middle of the feet)), at most 1024. Every 2 ticks to admins with `SeeHitboxes both`: the MOBs, other players and dropped items within 48 blocks. Sent even when empty |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |

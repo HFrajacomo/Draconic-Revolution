@@ -551,6 +551,25 @@ public struct NetMessage
 		this.size = 13;
 	}
 
+	// Server tells clients that an attack damaged a creature or a voxel, so they play its hit sound (CombatSoundPlayer). Position is absolute
+	// {CODE}[Attack 2][IsVoxel 1][Position 12]
+	public void AttackHit(ushort attack, bool isVoxel, Vector3 position){
+		Reset();
+		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
+		NetDecoder.WriteBool(isVoxel, NetMessage.buffer, 3);
+		NetDecoder.WriteFloat3(position, NetMessage.buffer, 4);
+		this.size = 16;
+	}
+
+	// Server tells clients that a player lost health, so they play its hurt sound, or its death sound if it died (CombatSoundPlayer)
+	// {CODE}[AccountID 8][Died 1]
+	public void PlayerHurt(ulong accountID, bool died){
+		Reset();
+		NetDecoder.WriteLong(accountID, NetMessage.buffer, 1);
+		NetDecoder.WriteBool(died, NetMessage.buffer, 9);
+		this.size = 10;
+	}
+
 	// Server tells an admin Client with SeeHitArea on that an attack was executed, so it can draw the volume it tested
 	// Origin and points are absolute. Points are the hitbox points that were hit, at most maxPoints
 	// {CODE}[Attack 2][Origin 12][Yaw 2][Pitch 2][Count 1][Count x Point 12]
@@ -1070,7 +1089,9 @@ public enum NetCode : byte{
 	RESPAWNREQUEST, // Quick Respawn was clicked (client to Server)
 	PLAYERRESPAWN, // The dead player respawned at the world spawn (Server to its client): it teleports there
 	HITBOXVIEW, // Debug: what SeeHitboxes shows (Server to the admin that ran it)
-	HITBOXES // Debug: the hitboxes near an admin with SeeHitboxes both, as the Server has them (Server to that admin)
+	HITBOXES, // Debug: the hitboxes near an admin with SeeHitboxes both, as the Server has them (Server to that admin)
+	ATTACKHIT, // An attack damaged a creature or a voxel (Server to the clients that see it): they play its hit sound
+	PLAYERHURT // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
 }
 
 public enum NetBroadcast{

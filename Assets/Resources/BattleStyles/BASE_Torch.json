@@ -56,6 +56,10 @@
 				"clip": "CharacterArmature_Sheathe - Torch",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.72, \"style\": \"BASE_Torch\", \"sheathe\": true}"
+					},
+					{
 						"type": "AN_DestroyVFXBehaviour",
 						"json": "{\"normalizedTime\": 0.78, \"vfxGameObjectName\": \"Torchfire\", \"ifPlayerBuildOnlyFirstPerson\": true}"
 					},
@@ -77,6 +81,10 @@
 				"state": "Weapon Unsheathe",
 				"clip": "CharacterArmature_Unsheathe - Torch",
 				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.2, \"style\": \"BASE_Torch\", \"sheathe\": false}"
+					},
 					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.2, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"flip\": false, \"heightOffset\": 0.0}"
@@ -102,6 +110,10 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_TorchSwing\"}"
+					},
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.1, \"attack\": \"BASE_TorchSwing\"}"
 					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",

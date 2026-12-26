@@ -71,7 +71,7 @@ public class AmbientSoundEntry{
 			}
 		}
 
-		this.volume = Mathf.Clamp(this.volume, 0f, VoxelSoundProfile.MAX_VOLUME);
+		this.volume = Mathf.Clamp(this.volume, 0f, SoundPicker.MAX_VOLUME);
 		this.fadeInSeconds = Mathf.Max(this.fadeInSeconds, 0.01f);
 		this.fadeOutSeconds = Mathf.Max(this.fadeOutSeconds, 0.01f);
 		this.loopOverlapSeconds = Mathf.Max(this.loopOverlapSeconds, 0.05f);

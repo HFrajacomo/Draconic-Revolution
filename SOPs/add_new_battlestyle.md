@@ -56,7 +56,7 @@ The Json structure is as follows:
 | attachments | list[obj] | List of attachments that this style have |
 | fbxName | str | The name of the fbx model in *Resources/ItemModels* |
 | attachments.type | str | The string representation of a AttachmentAnchorPoint |
-| firstPerson | bool | (Optional) Whether the current battlestyle is for an FP or TP Animator |
+| firstPerson | bool | Whether the current battlestyle is for an FP or TP Animator. Must be true in every `-FP` style, or the local player's swings are silent and its slash trails follow the wrong model. Optional in Third Person styles |
 | combo_hits | str | How many attacks are in a combo with this style |
 | allowsCarry | bool | (Optional) Whether a Carry Style can be layered on top of this style when a SubWeapon is equipped in the off-hand. Only set it on Third Person styles of single, one-handed weapons. First Person styles follow their Third Person counterpart |
 | overrides | obj | Defined the AnimationState overrides |
@@ -72,6 +72,10 @@ The First Person controller enters `Weapon Sheathe`/`Weapon Unsheathe` through t
 **Slash trails.** A swing draws a trail through an `AN_SlashTrailStartBehaviour` and an `AN_SlashTrailStopBehaviour` event on its `Attack N` state, in **both** the Third Person and the First Person style (they run on every animator, and nothing is sent to the Server). See [add_new_slash_trail.md](add_new_slash_trail.md).
 
 **Hits.** A swing hits only through an `AN_AttackHitBehaviour` event (`normalizedTime`, `attack`: a name of `Resources/Combat/Attacks/ATTACK_LIST.txt`) on its `Attack N` state, in the **Third Person** style only (the Third Person animator also runs in first person; copies in First Person styles are ignored). At that frame the client sends `PLAYERATTACK`, and the Server resolves the hit. The Server refuses attacks that aren't in the player's current style. See [add_new_attack.md](add_new_attack.md).
+
+**Swing sounds.** A swing is heard through an `AN_SwingSoundBehaviour` event (`normalizedTime`, `attack`: the same attack its hit event lands) on its `Attack N` state, in **both** the Third Person and the First Person style. Put it where the slash trail starts. The attack needs an entry in `Resources/Audio/COMBAT_SOUNDS.json`. Check it with `python DevScripts/Audio/check_combat_sounds.py`. See [Combat_Sounds.md](../Game%20Details/Combat_Sounds.md).
+
+**Unsheathe and sheathe sounds.** Drawing and putting away the weapon is heard through an `AN_SheatheSoundBehaviour` event (`normalizedTime`, `style`, `sheathe`: true when it's put away) on `Weapon Unsheathe` and `Weapon Sheathe`, in **both** the Third Person and the First Person style. The style needs an entry in `styles` of `Resources/Audio/COMBAT_SOUNDS.json`. Start a sheathe early enough for its final knock to land when the weapon reaches the belt. The same script checks it.
 
 # Add Carry Styles
 
@@ -135,6 +139,8 @@ They only animate the **Left Arm** layer through the following Animator states, 
 | firstPerson | bool | (Optional) Whether the current Carry Style is for an FP or TP Animator |
 | attachments | list[obj] | Same as BattleStyle attachments. They are always skinned by the off-hand item and must start in a non-hand (stowed) anchor |
 | overrides | obj | Same as BattleStyle overrides, but only `Carry Draw`, `Carry Hold`, `Carry Stow` and (FP only) `Carry Run` can be overridden |
+
+Carry Styles need an `AN_SheatheSoundBehaviour` event with `offHand: true` on `Carry Draw` and `Carry Stow`, in both files, to be heard. See **Unsheathe and sheathe sounds** above.
 
 Rules checked when loading:
 - Carry attachments must not start in a hand anchor

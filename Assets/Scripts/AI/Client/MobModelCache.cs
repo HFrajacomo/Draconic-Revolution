@@ -194,6 +194,11 @@ public class MobModelCache{
 		kind.fallenHash = string.IsNullOrEmpty(model.fallenAnimation) ? 0 : Animator.StringToHash(model.fallenAnimation);
 
 		LoadTrails(definition, kind);
+
+		kind.swingHash = new int[model.swingSounds.Length];
+
+		for(int i=0; i < model.swingSounds.Length; i++)
+			kind.swingHash[i] = Animator.StringToHash(model.swingSounds[i].state);
 	}
 
 	// Animator state and bone path of each slash trail. A trail whose anchor the animation set doesn't have is never drawn (path null)
@@ -237,6 +242,8 @@ public class MobModelCache{
 		// Animator state hash and bone (path under the animator) of each of the model's slash trails. Path null: not drawn
 		public int[] trailHash = new int[0];
 		public string[] trailBonePath = new string[0];
+		// Animator state hash of each of the model's swing sounds
+		public int[] swingHash = new int[0];
 
 		private bool statesChecked;
 		private bool statesValid;

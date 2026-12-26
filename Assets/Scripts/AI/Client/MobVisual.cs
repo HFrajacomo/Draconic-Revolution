@@ -21,6 +21,10 @@ Client only. Animates the model of one MOB: its animator state and its face (see
 	then the stance takes over again. States the controller doesn't have are ignored
 	Slash trails: the model's trails of the action's state start and stop as its clip passes their start and end (SlashTrailRenderer).
 	They also stop when the action ends early, is replaced, the MOB dies or leaves view
+	Swing sounds: the model's swing sounds of the action's state play once, as its clip passes their time (CombatSoundPlayer)
+
+	Idle sounds: while alive, it plays one of the model's idleSounds every minSeconds to maxSeconds (MobSoundPlayer). The first one comes
+	at any moment before maxSeconds, so MOBs that spawn together don't sound together
 
 	Death: when the Server's flags say it died (MobAI.FLAG_DEAD), it crossfades to the model's deathAnimation, then to fallenAnimation
 	once that clip ends, and shows deathExpression (no blinking nor hurt faces). From then on stances, brain states and MOBANIM are ignored
@@ -84,6 +88,14 @@ public class MobVisual{
 	private static readonly byte TRAIL_RUNNING = 1;
 	private static readonly byte TRAIL_DONE = 2;
 
+	// Which swing sounds of the model (MobKind.swingHash) were already heard in the current action
+	private readonly bool[] swingPlayed;
+	private CombatSoundPlayer combatSounds;
+
+	// Seconds until its next idle sound, and the last one heard
+	private float idleSoundTimer;
+	private Sound lastIdleSound;
+
 	// Death (MobAI.FLAG_DEAD). deathFallen: the death animation is over (or skipped), fallenAnimation is held
 	private bool dead;
 	private bool hasFlags;
@@ -129,11 +141,15 @@ public class MobVisual{
 
 		this.trailBones = new Transform[kind.trailHash.Length];
 		this.trailProgress = new byte[kind.trailHash.Length];
+		this.swingPlayed = new bool[kind.swingHash.Length];
 
 		for(int i=0; i < this.trailBones.Length; i++){
 			if(this.animator != null && kind.trailBonePath[i] != null)
 				this.trailBones[i] = this.animator.transform.Find(kind.trailBonePath[i]);
 		}
+
+		if(this.model.idleSounds != null)
+			this.idleSoundTimer = Random.Range(0f, this.model.idleSounds.maxSeconds);
 
 		ScheduleBlink();
 		ShowFrame(GetExpressionFrame());
@@ -236,10 +252,11 @@ public class MobVisual{
 		}
 	}
 
-	public void Tick(float deltaTime, SlashTrailRenderer trails){
+	public void Tick(float deltaTime, SlashTrailRenderer trails, CombatSoundPlayer combatSounds, MobSoundPlayer mobSounds){
 		bool active = this.root.activeInHierarchy;
 
 		this.trails = trails;
+		this.combatSounds = combatSounds;
 
 		if(!active){
 			this.wasActive = false;
@@ -255,7 +272,39 @@ public class MobVisual{
 		UpdateSpeed(deltaTime);
 		UpdateAnimation(deltaTime);
 		UpdateBlink(deltaTime);
+		UpdateIdleSounds(deltaTime, mobSounds);
 		this.wasActive = true;
+	}
+
+	private void UpdateIdleSounds(float deltaTime, MobSoundPlayer mobSounds){
+		IdleSoundsDef idle = this.model.idleSounds;
+
+		if(idle == null || mobSounds == null || IsDying())
+			return;
+
+		this.idleSoundTimer -= deltaTime;
+
+		if(this.idleSoundTimer > 0f)
+			return;
+
+		this.idleSoundTimer = Random.Range(idle.minSeconds, idle.maxSeconds);
+		this.lastIdleSound = mobSounds.PlayIdle(this.kind.definition.id, GetSoundPosition(), this.lastIdleSound);
+	}
+
+	// Its health went down: heard with the hit of the attack. The blow that kills it plays its death sound. Not while it's hidden
+	public void PlayHurtSound(MobSoundPlayer mobSounds){
+		if(mobSounds == null || !this.root.activeInHierarchy)
+			return;
+
+		if(IsDying())
+			mobSounds.PlayDeath(this.kind.definition.id, GetSoundPosition());
+		else
+			mobSounds.PlayHurt(this.kind.definition.id, GetSoundPosition());
+	}
+
+	// The middle of its body
+	private Vector3 GetSoundPosition(){
+		return this.root.transform.position + Vector3.up * (this.kind.definition.hitbox.y * 0.5f);
 	}
 
 	private void UpdateSpeed(float deltaTime){
@@ -334,6 +383,8 @@ public class MobVisual{
 
 			for(int i=0; i < this.trailProgress.Length; i++)
 				this.trailProgress[i] = TRAIL_WAITING;
+			for(int i=0; i < this.swingPlayed.Length; i++)
+				this.swingPlayed[i] = false;
 
 			this.animator.CrossFadeInFixedTime(this.actionHash, this.model.fadeSeconds, 0);
 			this.animator.speed = 1f;
@@ -345,6 +396,7 @@ public class MobVisual{
 		this.actionTimer -= deltaTime;
 		info = this.animator.GetCurrentAnimatorStateInfo(0);
 		UpdateTrails();
+		UpdateSwingSounds();
 
 		// Over when its clip ended (leaving the fade back to the stance inside it), or when it ran too long
 		if(this.actionTimer <= 0f || (!this.animator.IsInTransition(0) && info.shortNameHash == this.actionHash && info.normalizedTime >= GetActionEnd(info))){
@@ -422,24 +474,40 @@ public class MobVisual{
 		this.animator.speed = 1f;
 	}
 
-	/*
-	Starts and stops the action's trails as its clip passes their start and end
-		While crossfading in, the action is the animator's next state, so its time is read from there
-	*/
+	// How far the action's clip got (normalized). While crossfading in, the action is the animator's next state. False if it isn't playing
+	private bool TryGetActionTime(out float time){
+		AnimatorStateInfo info = this.animator.IsInTransition(0) ? this.animator.GetNextAnimatorStateInfo(0) : this.animator.GetCurrentAnimatorStateInfo(0);
+
+		time = info.normalizedTime;
+		return info.shortNameHash == this.actionHash;
+	}
+
+	// Plays the action's swing sounds as its clip passes their time
+	private void UpdateSwingSounds(){
+		SwingSoundDef swing;
+		float time;
+
+		if(this.combatSounds == null || this.swingPlayed.Length == 0 || !TryGetActionTime(out time))
+			return;
+
+		for(int i=0; i < this.swingPlayed.Length; i++){
+			swing = this.model.swingSounds[i];
+
+			if(this.swingPlayed[i] || this.kind.swingHash[i] != this.actionHash || time < swing.time)
+				continue;
+
+			this.combatSounds.PlaySwing(swing.attackCode, GetSoundPosition());
+			this.swingPlayed[i] = true;
+		}
+	}
+
+	// Starts and stops the action's trails as its clip passes their start and end
 	private void UpdateTrails(){
-		AnimatorStateInfo info;
 		SlashTrailDef trail;
 		float time;
 
-		if(this.trails == null || this.trailBones.Length == 0)
+		if(this.trails == null || this.trailBones.Length == 0 || !TryGetActionTime(out time))
 			return;
-
-		info = this.animator.IsInTransition(0) ? this.animator.GetNextAnimatorStateInfo(0) : this.animator.GetCurrentAnimatorStateInfo(0);
-
-		if(info.shortNameHash != this.actionHash)
-			return;
-
-		time = info.normalizedTime;
 
 		for(int i=0; i < this.trailBones.Length; i++){
 			if(this.kind.trailHash[i] != this.actionHash || this.trailBones[i] == null)

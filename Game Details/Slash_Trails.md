@@ -1,6 +1,6 @@
 # Slash Trails
 
-A slash trail is the short-lived ribbon a blade leaves behind while it swings. Players' weapons and fists and monsters' attacks draw one, so swings are easy to read, including other players' and monsters'. Trails are pixel-art strips drawn with the same lit material as the particles, so they look like the rest of the world.
+A slash trail is the short-lived ribbon a blade leaves behind while it swings. Players' weapons and monsters' attacks draw one (punches don't, on purpose), so swings are easy to read, including other players' and monsters'. Trails are pixel-art strips drawn with the same lit material as the particles, so they look like the rest of the world.
 
 Trails are **client visuals only**. Every client already plays every swing's animation: the local player's First Person and Third Person models, other players' Third Person models, and MOBs through `MOBANIM`. So each client builds its own trails from those animations. There are no network messages and no Server code.
 
@@ -66,7 +66,7 @@ Profile fields (`Resources/VFX/Trails/<Name>.json`):
 | `Steel` | Sword (`BASE_Sword`) |
 | `Iron` | Pickaxe (`BASE_Pickaxe`) |
 | `Ember` | Torch (`BASE_Torch`), emissive |
-| `Wind` | Punches (`BASE_Unarmed`) |
+| `Wind` | Nothing for now. It was made for punches, which have no trail on purpose |
 | `Claw` | Goblin slash |
 
 An unknown profile is logged once and draws nothing. The placeholder strips come from `DevScripts/VFX/make_trail_placeholders.py`, which never overwrites a repainted strip.
@@ -82,7 +82,7 @@ Two animation behaviours go on the `Attack N` states of a battle style, in both 
 | `normalizedTime` | When it starts in the clip |
 | `trailName` | Names the trail, so the stop event finds it. Two names can run at once, for two weapons |
 | `anchor` | The `BoneAnchorType` the weapon hangs from |
-| `useAttachment` | `true` follows the weapon attachment on the anchor. `false` follows the anchor's bone itself (punches) |
+| `useAttachment` | `true` follows the weapon attachment on the anchor. `false` follows the anchor's bone itself, for swings without a weapon |
 | `profile` | A profile of `TRAIL_LIST.txt` |
 | `baseX/Y/Z`, `tipX/Y/Z` | The blade's base and tip, in blocks along the axes of the weapon or bone. A bone always needs them |
 | `baseFraction` | Only for automatic points: where the base sits between the tip (0) and the grip (1). Default 0.35 |
@@ -91,7 +91,7 @@ Two animation behaviours go on the `Attack N` states of a battle style, in both 
 
 **`AN_SlashTrailStopBehaviour`** takes `normalizedTime` and `trailName`.
 
-The first events put every trail from 0.25 to 0.5 of its clip, around the hit at 0.4. Punches follow the hand that throws them: right for `Attack 1` and `Attack 3`, left for `Attack 2`.
+The first events put every trail from 0.25 to 0.5 of its clip, around the hit at 0.4.
 
 ## Monster swings
 

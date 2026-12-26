@@ -1,4 +1,5 @@
 {
+	"firstPerson": true,
 	"combo_hits": 3,
 	"overrides": {
 		"data": [
@@ -12,23 +13,31 @@
 			},
 			{
 				"state": "Weapon Sheathe",
-				"clip": "CharacterArmature_Sheathe - Unarmed -FP"
+				"clip": "CharacterArmature_Sheathe - Unarmed -FP",
+				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.35, \"style\": \"BASE_Unarmed\", \"sheathe\": true}"
+					}
+				]
 			},
 			{
 				"state": "Weapon Unsheathe",
-				"clip": "CharacterArmature_Unsheathe - Unarmed -FP"
+				"clip": "CharacterArmature_Unsheathe - Unarmed -FP",
+				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.285, \"style\": \"BASE_Unarmed\", \"sheathe\": false}"
+					}
+				]
 			},
 			{
 				"state": "Attack 1",
 				"clip": "CharacterArmature_Attack 1 - Unarmed -FP",
 				"events": [
 					{
-						"type": "AN_SlashTrailStartBehaviour",
-						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
-					},
-					{
-						"type": "AN_SlashTrailStopBehaviour",
-						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_Punch\"}"
 					}
 				]
 			},
@@ -37,12 +46,8 @@
 				"clip": "CharacterArmature_Attack 2 - Unarmed -FP",
 				"events": [
 					{
-						"type": "AN_SlashTrailStartBehaviour",
-						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_LEFT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
-					},
-					{
-						"type": "AN_SlashTrailStopBehaviour",
-						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_Punch\"}"
 					}
 				]
 			},
@@ -51,12 +56,8 @@
 				"clip": "CharacterArmature_Attack 3 - Unarmed -FP",
 				"events": [
 					{
-						"type": "AN_SlashTrailStartBehaviour",
-						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Fist\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": false, \"profile\": \"Wind\", \"baseX\": 0.0, \"baseY\": -0.05, \"baseZ\": 0.0, \"tipX\": 0.0, \"tipY\": 0.15, \"tipZ\": 0.0}"
-					},
-					{
-						"type": "AN_SlashTrailStopBehaviour",
-						"json": "{\"normalizedTime\": 0.5, \"trailName\": \"Fist\"}"
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_Punch\"}"
 					}
 				]
 			},

@@ -72,11 +72,17 @@ public class CombatSystem{
 	public void Hit(in AttackHit hit){
 		DamagePacket packet;
 		AttackEffect[] effects = hit.attack.effects;
+		bool damages = false;
 
 		for(int i=0; i < effects.Length; i++){
-			if(effects[i].Build(in hit, out packet))
+			if(effects[i].Build(in hit, out packet)){
 				this.queued.Add(packet);
+				damages |= packet.kind == DamagePacketKind.DAMAGE;
+			}
 		}
+
+		if(damages)
+			SendAttackHit(hit.attack, hit.target.chunkPos, hit.hitPoint, false);
 	}
 
 	// A voxel hit by an attack that hit no entity: every effect that reaches voxels makes its packet now
@@ -84,6 +90,7 @@ public class CombatSystem{
 		DamagePacket packet;
 		AttackEffect[] effects;
 		ChunkLoader_Server cl;
+		bool damages = false;
 
 		if(hit.attack == null || !hit.attack.damagesVoxels || !hit.voxel.active)
 			return;
@@ -98,9 +105,27 @@ public class CombatSystem{
 		effects = hit.attack.effects;
 
 		for(int i=0; i < effects.Length; i++){
-			if(effects[i].BuildVoxel(in hit, out packet))
+			if(effects[i].BuildVoxel(in hit, out packet)){
 				this.queued.Add(packet);
+				damages = true;
+			}
 		}
+
+		if(damages)
+			SendAttackHit(hit.attack, hit.voxel.GetChunkPos(), hit.hitPoint, true);
+	}
+
+	// Tells the clients that see the chunk that an attack did damage there, so they play its hit sound
+	private void SendAttackHit(AttackDefinition attack, ChunkPos pos, Vector3 hitPoint, bool isVoxel){
+		ChunkLoader_Server cl = this.handler.GetChunkLoader();
+		NetMessage message;
+
+		if(cl == null || cl.server == null)
+			return;
+
+		message = new NetMessage(NetCode.ATTACKHIT);
+		message.AttackHit((ushort)attack.code, isVoxel, hitPoint);
+		cl.server.SendToClients(pos, message);
 	}
 
 	// Queues a packet made outside of attacks (console commands)
@@ -366,6 +391,9 @@ public class CombatSystem{
 				return;
 			}
 
+			if(summary.damage > 0)
+				SendPlayerHurt(target, false);
+
 			if(summary.knockback != Vector3.zero)
 				SendPlayerKnockback(target, summary.knockback);
 			return;
@@ -401,7 +429,23 @@ public class CombatSystem{
 
 	// The entity dies: a MOB starts its death (AbstractAI.TickDeath), a player drops its inventory and waits to respawn (PlayerAI.Die), anything else is despawned. Loot will drop here
 	private void Kill(AbstractAI target){
+		if(target.type == EntityType.PLAYER)
+			SendPlayerHurt(target, true);
+
 		target.Die();
+	}
+
+	// Tells the clients that see a player that it lost health, or died, so they play its hurt or death sound. MOBs don't need it: clients get their health
+	private void SendPlayerHurt(AbstractAI player, bool died){
+		ChunkLoader_Server cl = this.handler.GetChunkLoader();
+		NetMessage message;
+
+		if(cl == null || cl.server == null)
+			return;
+
+		message = new NetMessage(NetCode.PLAYERHURT);
+		message.PlayerHurt(player.entityCode, died);
+		cl.server.SendToClients(player.chunkPos, message);
 	}
 
 	private void SendPlayerKnockback(AbstractAI player, Vector3 velocity){

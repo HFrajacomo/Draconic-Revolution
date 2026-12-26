@@ -72,6 +72,14 @@ A profile holds the sounds of voxels of a material: walking on them, hitting, br
 
 See **Game Details/Voxel_Sounds.md** for how they are played.
 
+### Register a Combat Sound
+1. Put the files in **StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/**, mono
+2. Register each one in **SOUNDS_LIST.json** as `SFX_3D`, with the folder in its filename (`Combat/Sword/sword_hit_1.ogg`). Use the **AudioVolume** of the others: `MIDLOW` for swings, unsheathes and sheathes, and `MID` for hits
+3. Name them in the entry of the attack in **Resources/Audio/COMBAT_SOUNDS.json**. An attack without an entry is silent. Unsheathe and sheathe sounds go in its `styles` instead
+4. Run `python DevScripts/Audio/check_combat_sounds.py`, then tune the volumes of the entry in-game
+
+See **Game Details/Combat_Sounds.md** for how they are played.
+
 ### Register an Ambient Sound
 1. Put the loop in **StreamingAssets/Audio/ambience_clip/** (no direction) or **ambience_3d/** (comes from somewhere)
 2. Run `python DevScripts/Audio/balance_ambience.py`, so it's as loud as the others

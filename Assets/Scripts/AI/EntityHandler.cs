@@ -10,6 +10,9 @@ public class EntityHandler
 	private PlayerModelHandler playerModelHandler;
 
 	private Dictionary<ulong, CharacterSheet> playerSheet;
+	// Blocks above the feet of a player its hurt sound comes from
+	private static readonly float PLAYER_SOUND_HEIGHT = 1.2f;
+
 	private Dictionary<ulong, GameObject> playerObject;
 	private Dictionary<ulong, Transform> playerHead;
 
@@ -404,7 +407,7 @@ public class EntityHandler
 			visual.SetState(state);
 	}
 
-	// Health and poise of a MOB, kept for health bars. Losing health shows its hurt face and its health bar
+	// Health and poise of a MOB, kept for health bars. Losing health shows its hurt face and its health bar, and plays its hurt sound, or its death sound at 0
 	public void SetMobHealth(ulong code, ushort health, ushort maxHealth, ushort poise, ushort maxPoise){
 		MobVisual visual;
 
@@ -413,11 +416,25 @@ public class EntityHandler
 
 		if(visual.SetHealth(health, maxHealth, poise, maxPoise)){
 			visual.ShowHurt();
+			visual.PlayHurtSound(this.cl.mobSounds);
 
 			// A killing blow shows no bar (MobVisual.IsDying)
 			if(!visual.IsDying())
 				AddBar(visual);
 		}
+	}
+
+	// A player lost health or died (PLAYERHURT): plays its hurt or death sound, without a direction for the local player
+	public void PlayerHurt(ulong code, bool died){
+		GameObject player;
+
+		if(this.cl.combatSounds == null)
+			return;
+
+		if(code == Configurations.accountID)
+			this.cl.combatSounds.PlayPlayerHurt(this.cl.playerCharacter.transform.position, died, false);
+		else if(this.playerObject.TryGetValue(code, out player) && player != null && player.activeInHierarchy)
+			this.cl.combatSounds.PlayPlayerHurt(player.transform.position + Vector3.up * PLAYER_SOUND_HEIGHT, died, true);
 	}
 
 	// The player a MOB targets (MOBTARGET, MOBSPAWN). A MOB that targets the local player shows its health bar
@@ -468,7 +485,7 @@ public class EntityHandler
 	// Animates every MOB and its face. Once per frame, after SmoothMovement placed them
 	public void UpdateMobVisuals(float deltaTime){
 		foreach(MobVisual visual in this.mobVisuals.Values)
-			visual.Tick(deltaTime, this.cl.slashTrails);
+			visual.Tick(deltaTime, this.cl.slashTrails, this.cl.combatSounds, this.cl.mobSounds);
 	}
 
 	// Gives every shown remote player and living MOB to the FootstepHandler. Once per frame, after SmoothMovement placed them

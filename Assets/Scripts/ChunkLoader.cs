@@ -107,6 +107,11 @@ public class ChunkLoader : MonoBehaviour
     // Sounds of voxels being walked on, hit, broken and placed, and the steps of entities (see Game Details/Voxel_Sounds.md)
     [System.NonSerialized]
     public VoxelSoundPlayer voxelSounds;
+    [System.NonSerialized]
+    public CombatSoundPlayer combatSounds;
+    // Sounds MOBs make on their own
+    [System.NonSerialized]
+    public MobSoundPlayer mobSounds;
     private FootstepHandler footsteps;
     // Ambient loops around the player, like wind, rain and water (see Game Details/Ambient_Sounds.md)
     private AmbientSoundHandler ambientSounds;
@@ -221,6 +226,8 @@ public class ChunkLoader : MonoBehaviour
         SetAudioManager();
         this.sfx.SetAudioManager(this.audioManager);
         this.voxelSounds = new VoxelSoundPlayer(this);
+        this.combatSounds = new CombatSoundPlayer(this);
+        this.mobSounds = new MobSoundPlayer(this);
         this.footsteps = new FootstepHandler(this);
         this.ambientSounds = new AmbientSoundHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
@@ -373,6 +380,16 @@ public class ChunkLoader : MonoBehaviour
         if(this.ambientSounds != null){
             this.ambientSounds.Dispose();
             this.ambientSounds = null;
+        }
+
+        if(this.combatSounds != null){
+            this.combatSounds.Dispose();
+            this.combatSounds = null;
+        }
+
+        if(this.mobSounds != null){
+            this.mobSounds.Dispose();
+            this.mobSounds = null;
         }
 
         if(this.voxelSounds == null)

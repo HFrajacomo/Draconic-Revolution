@@ -261,6 +261,12 @@ public class Client
 			case NetCode.HITBOXVIEW:
 				HitboxView(data);
 				break;
+			case NetCode.ATTACKHIT:
+				AttackHit(data);
+				break;
+			case NetCode.PLAYERHURT:
+				this.entityHandler.PlayerHurt(NetDecoder.ReadUlong(data, 1), NetDecoder.ReadBool(data, 9));
+				break;
 			case NetCode.HITBOXES:
 				Hitboxes(data);
 				break;
@@ -758,6 +764,12 @@ public class Client
 
 		if(this.cl.playerMovement != null && velocity.sqrMagnitude > 0f)
 			this.cl.playerMovement.AddKnockback(velocity, velocity.magnitude);
+	}
+
+	// An attack damaged a creature or a voxel: plays its hit sound
+	private void AttackHit(byte[] data){
+		if(this.cl.combatSounds != null)
+			this.cl.combatSounds.PlayHit(NetDecoder.ReadUshort(data, 1), NetDecoder.ReadBool(data, 3), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 4)));
 	}
 
 	// Debug (SeeHitArea): an attack the Server just executed. Positions stay absolute: HitAreaDisplay converts them every frame

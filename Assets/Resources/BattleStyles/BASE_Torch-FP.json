@@ -23,6 +23,10 @@
 				"clip": "CharacterArmature_Sheathe - Torch -FP",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.72, \"style\": \"BASE_Torch\", \"sheathe\": true}"
+					},
+					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.8, \"originAnchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\"}"
 					},
@@ -49,6 +53,10 @@
 				"clip": "CharacterArmature_Unsheathe - Torch -FP",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.2, \"style\": \"BASE_Torch\", \"sheathe\": false}"
+					},
+					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.2, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
 					},
@@ -74,6 +82,10 @@
 				"state": "Attack 1",
 				"clip": "CharacterArmature_Attack 1 - Torch -FP",
 				"events": [
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_TorchSwing\"}"
+					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",
 						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Ember\"}"

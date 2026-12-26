@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 // What happened to a voxel that makes a sound
@@ -38,9 +37,6 @@ public class VoxelSoundProfile{
 	private float[] volumes;
 	private Sound[] lastPlayed;
 
-	// 3D SFX play at up to 0.2 volume (AudioTrackSFX3D), so an AudioSource can't get louder than 5 times that
-	public static readonly float MAX_VOLUME = 5f;
-
 
 	// Must run after the SOUNDS_LIST is loaded
 	public void PostDeserializationSetup(){
@@ -68,46 +64,15 @@ public class VoxelSoundProfile{
 
 	// Picks a sound at random, never the previous one if there are others. Null if the action is silent
 	public Sound Pick(VoxelSoundAction action, Sound previous){
-		Sound[] options = this.sounds[(int)action];
-		int last;
-
-		if(options.Length == 0)
-			return null;
-		if(options.Length == 1)
-			return options[0];
-
-		last = Array.IndexOf(options, previous);
-
-		if(last < 0)
-			return options[UnityEngine.Random.Range(0, options.Length)];
-
-		// Any of the others: the options after the last one, wrapping around
-		return options[(last + UnityEngine.Random.Range(1, options.Length)) % options.Length];
+		return SoundPicker.Pick(this.sounds[(int)action], previous);
 	}
 
 	private Sound[] FindSounds(string[] names){
-		List<Sound> found = new List<Sound>();
-
-		if(names == null)
-			return new Sound[0];
-
-		foreach(string sound in names){
-			if(!AudioLoader.IsSound(sound) || AudioLoader.GetSound(sound).GetUsecaseType() != AudioUsecase.SFX_3D){
-				Debug.LogError($"[VoxelSoundProfile] {this.name}: \"{sound}\" isn't an SFX_3D sound of the SOUNDS_LIST. It was ignored");
-				continue;
-			}
-
-			found.Add(AudioLoader.GetSound(sound));
-		}
-
-		return found.ToArray();
+		return SoundPicker.Find(names, $"[VoxelSoundProfile] {this.name}");
 	}
 
 	private float ClampVolume(float volume){
-		if(volume < 0f || volume > MAX_VOLUME)
-			Debug.LogWarning($"[VoxelSoundProfile] {this.name}: the volume {volume} is outside of 0 to {MAX_VOLUME}, so it was clamped");
-
-		return Mathf.Clamp(volume, 0f, MAX_VOLUME);
+		return SoundPicker.ClampVolume(volume, $"[VoxelSoundProfile] {this.name}");
 	}
 }
 

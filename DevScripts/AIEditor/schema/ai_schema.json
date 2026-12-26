@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "7ac3ff3ab5b6a65ad8d2636aa2f876e3e71c60a5",
-    "newestTicks": 639337322220128933,
+    "hash": "b263f4aa1667f67a886ed0d8c3da1fb40ddd389a",
+    "newestTicks": 639338762325925426,
     "count": 162
   },
   "version": 1,
-  "generated": "2026-12-24T18:11:58Z",
+  "generated": "2026-12-26T10:04:49Z",
   "documents": [
     {
       "title": "Entities",
@@ -2316,6 +2316,56 @@
           "array": true,
           "type": "object",
           "of": "SlashTrailDef"
+        },
+        {
+          "key": "swingSounds",
+          "doc": "Swing sounds heard while actions (attacks) play an animator state",
+          "optional": true,
+          "array": true,
+          "type": "object",
+          "of": "SwingSoundDef"
+        },
+        {
+          "key": "idleSounds",
+          "doc": "Sounds it makes at random while alive. Left out: none",
+          "optional": true,
+          "array": false,
+          "type": "object",
+          "of": "IdleSoundsDef"
+        },
+        {
+          "key": "hurtSounds",
+          "doc": "SFX_3D sounds of SOUNDS_LIST.json heard when its health goes down, together with the attack's hit sound. One is picked at random. Left out: silent",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "ref": "SOUND",
+          "default": []
+        },
+        {
+          "key": "hurtVolume",
+          "doc": "Loudness of hurtSounds, from 0 to 5. 1 is the volume of any other 3D sound. Left out: 1",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 1
+        },
+        {
+          "key": "deathSounds",
+          "doc": "SFX_3D sounds of SOUNDS_LIST.json heard when it dies, instead of hurtSounds. One is picked at random. Left out: the killing blow plays hurtSounds",
+          "optional": true,
+          "array": true,
+          "type": "string",
+          "ref": "SOUND",
+          "default": []
+        },
+        {
+          "key": "deathVolume",
+          "doc": "Loudness of deathSounds, from 0 to 5. 1 is the volume of any other 3D sound. Left out: 1",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 1
         }
       ]
     },
@@ -3244,6 +3294,77 @@
           "type": "string",
           "ref": "TRAIL",
           "default": ""
+        }
+      ]
+    },
+    "SwingSoundDef": {
+      "doc": "The swing sound of an attack, heard once while an action (attack) plays an animator state",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "state",
+          "doc": "Animator state of the action (MOBANIM) it's heard in",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ANIMATOR_STATE",
+          "default": ""
+        },
+        {
+          "key": "time",
+          "doc": "When it's heard, as a fraction of the state's clip (0 to 1)",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "attack",
+          "doc": "Attack whose swingSounds are played (Resources/Audio/COMBAT_SOUNDS.json)",
+          "optional": false,
+          "array": false,
+          "type": "string",
+          "ref": "ATTACK",
+          "default": ""
+        }
+      ]
+    },
+    "IdleSoundsDef": {
+      "doc": "Sounds an entity makes at random while it's alive",
+      "polymorphic": false,
+      "fields": [
+        {
+          "key": "sounds",
+          "doc": "SFX_3D sounds of Resources/Audio/SOUNDS_LIST.json. One is picked at random, never the last one again",
+          "optional": false,
+          "array": true,
+          "type": "string",
+          "ref": "SOUND",
+          "default": []
+        },
+        {
+          "key": "volume",
+          "doc": "Loudness, from 0 to 5. 1 is the volume of any other 3D sound",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 1
+        },
+        {
+          "key": "minSeconds",
+          "doc": "Least time between two sounds",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "maxSeconds",
+          "doc": "Most time between two sounds",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
         }
       ]
     }

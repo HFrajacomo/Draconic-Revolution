@@ -361,6 +361,8 @@ These commands run on the Server and need admin rights:
 | `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4 (to clients with the launch chunk) |
 | `PROJEND` | S→C | ID 4, Position 12, Hit 1 |
 | `BLOCKDAMAGE` | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 (a voxel's new HP) |
+| `ATTACKHIT` | S→C | Attack 2, IsVoxel 1, Pos 12 (an attack did damage there, for its hit sound: [Combat_Sounds.md](Combat_Sounds.md)) |
+| `PLAYERHURT` | S→C | AccountID 8, Died 1 (a player lost health or died, for its hurt or death sound: [Combat_Sounds.md](Combat_Sounds.md)) |
 | `MOBANIM` | S→C | ID 4, StateHash 4, Timestamp 4 |
 | `PLAYERKNOCKBACK` | S→owner | Velocity 12 |
 | `HITAREA` | S→admin | Attack 2, Origin 12, Yaw 2, Pitch 2, Count 1, Count × Point 12 (debug, `SeeHitArea`) |

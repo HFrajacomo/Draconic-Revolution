@@ -240,6 +240,10 @@ Set `fallSeconds` to the length of the death clip (frames / fps), so it lies rig
     "defaultStance": "Calm",
     "deathAnimation": "Death",                          // Optional: animator state played once when it dies
     "fallenAnimation": "Fallen",                        // Optional: animator state held while it lies dead
+    "swingSounds": [{"state": "Attack 1", "time": 0.25, "attack": "BASE_GoblinSlash"}],  // Optional: swing sounds of its attacks, see Combat_Sounds.md
+    "idleSounds": {"sounds": ["Slime_Idle_1", "Slime_Idle_2"], "volume": 1, "minSeconds": 6, "maxSeconds": 15},  // Optional: sounds it makes at random while alive
+    "hurtSounds": ["Goblin_Hurt_1", "Goblin_Hurt_2"], "hurtVolume": 1,  // Optional: heard when its health goes down
+    "deathSounds": ["Goblin_Death"], "deathVolume": 1,  // Optional: heard when it dies, instead of hurtSounds
     "deathExpression": "Pain",                          // Optional: its face from its death on (hurtExpression)
     "fadeSeconds": 0.2                                  // Crossfade between animator states
 }

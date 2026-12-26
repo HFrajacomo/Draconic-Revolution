@@ -11,6 +11,7 @@ public class AudioLoader : BaseLoader {
 	private static readonly string REVERB_RESPATH = "Audio/DYNAMIC_REVERB";
 	private static readonly string VOXEL_PROFILES_RESPATH = "Audio/VOXEL_SOUND_PROFILES";
 	private static readonly string AMBIENT_RESPATH = "Audio/AMBIENT_SOUNDS";
+	private static readonly string COMBAT_RESPATH = "Audio/COMBAT_SOUNDS";
 
 	private static bool isClient;
 
@@ -21,6 +22,7 @@ public class AudioLoader : BaseLoader {
 	private static Dictionary<string, string> biomeMusic = new Dictionary<string, string>();
 	private static DynamicReverbSettings reverbSettings;
 	private static AmbientSoundSettings ambientSoundSettings = new AmbientSoundSettings();
+	private static CombatSoundSettings combatSoundSettings = new CombatSoundSettings();
 	private static VoxelSoundSettings voxelSoundSettings = new VoxelSoundSettings();
 	private static Dictionary<string, VoxelSoundProfile> voxelSoundProfiles = new Dictionary<string, VoxelSoundProfile>();
 
@@ -41,6 +43,7 @@ public class AudioLoader : BaseLoader {
 		// Profiles name sounds of the SOUNDS_LIST
 		ParseVoxelSoundProfiles();
 		ParseAmbientSounds();
+		ParseCombatSounds();
 
 		return true;
 	}
@@ -48,6 +51,8 @@ public class AudioLoader : BaseLoader {
 	public static DynamicReverbSettings GetReverbSettings(){return reverbSettings;}
 
 	public static AmbientSoundSettings GetAmbientSoundSettings(){return ambientSoundSettings;}
+
+	public static CombatSoundSettings GetCombatSoundSettings(){return combatSoundSettings;}
 
 	public static VoxelSoundSettings GetVoxelSoundSettings(){return voxelSoundSettings;}
 	public static ICollection<VoxelSoundProfile> GetVoxelSoundProfiles(){return voxelSoundProfiles.Values;}
@@ -179,6 +184,20 @@ public class AudioLoader : BaseLoader {
 
 		AudioLoader.ambientSoundSettings = JsonUtility.FromJson<AmbientSoundSettings>(JsonFormatter.RemoveComments(ambientJson.text));
 		AudioLoader.ambientSoundSettings.Validate();
+	}
+
+	// The attacks are loaded later (AttackLoader), so the CombatSoundPlayer finds them by name
+	private static void ParseCombatSounds(){
+		TextAsset combatJson = Resources.Load<TextAsset>(COMBAT_RESPATH);
+
+		if(combatJson == null){
+			Debug.LogError("Couldn't Locate the COMBAT_SOUNDS while loading the AudioLoader");
+			Application.Quit();
+			return;
+		}
+
+		AudioLoader.combatSoundSettings = JsonUtility.FromJson<CombatSoundSettings>(JsonFormatter.RemoveComments(combatJson.text));
+		AudioLoader.combatSoundSettings.PostDeserializationSetup();
 	}
 
 	private static void ParseReverbSettings(){
