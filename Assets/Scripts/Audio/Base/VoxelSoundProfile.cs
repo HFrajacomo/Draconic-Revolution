@@ -8,22 +8,26 @@ public enum VoxelSoundAction : byte{
 	HIT,
 	BREAK,
 	PLACE,
-	FELL
+	FELL,
+	WET_WALK
 }
 
 /*
 Sounds of the voxels that name this profile in their JSON ("soundProfile"), deserialized from Resources/Audio/VOXEL_SOUND_PROFILES.json
-	Every field is explained in the JSON file. A profile without hit or fell sounds uses its break sounds, and any other empty list is silent
+	Every field is explained in the JSON file. A profile without hit or fell sounds uses its break sounds,
+	one without wet walk sounds uses its walk sounds, and any other empty list is silent
 */
 [Serializable]
 public class VoxelSoundProfile{
 	public string name;
 	public string[] walkSounds;
+	public string[] wetWalkSounds;
 	public string[] hitSounds;
 	public string[] breakSounds;
 	public string[] placeSounds;
 	public string[] fellSounds;
 	public float walkVolume = 1f;
+	public float wetWalkVolume = 1f;
 	public float hitVolume = 1f;
 	public float breakVolume = 1f;
 	public float placeVolume = 1f;
@@ -40,14 +44,17 @@ public class VoxelSoundProfile{
 
 	// Must run after the SOUNDS_LIST is loaded
 	public void PostDeserializationSetup(){
+		Sound[] walking = FindSounds(this.walkSounds);
+		Sound[] wetWalking = FindSounds(this.wetWalkSounds);
 		Sound[] breaking = FindSounds(this.breakSounds);
 		Sound[] hitting = FindSounds(this.hitSounds);
 		Sound[] felling = FindSounds(this.fellSounds);
+		bool hasWetWalk = wetWalking.Length > 0;
 		bool hasHit = hitting.Length > 0;
 		bool hasFell = felling.Length > 0;
 
-		this.sounds = new Sound[][]{FindSounds(this.walkSounds), hasHit ? hitting : breaking, breaking, FindSounds(this.placeSounds), hasFell ? felling : breaking};
-		this.volumes = new float[]{ClampVolume(this.walkVolume), ClampVolume(hasHit ? this.hitVolume : this.breakVolume), ClampVolume(this.breakVolume), ClampVolume(this.placeVolume), ClampVolume(hasFell ? this.fellVolume : this.breakVolume)};
+		this.sounds = new Sound[][]{walking, hasHit ? hitting : breaking, breaking, FindSounds(this.placeSounds), hasFell ? felling : breaking, hasWetWalk ? wetWalking : walking};
+		this.volumes = new float[]{ClampVolume(this.walkVolume), ClampVolume(hasHit ? this.hitVolume : this.breakVolume), ClampVolume(this.breakVolume), ClampVolume(this.placeVolume), ClampVolume(hasFell ? this.fellVolume : this.breakVolume), ClampVolume(hasWetWalk ? this.wetWalkVolume : this.walkVolume)};
 		this.lastPlayed = new Sound[this.sounds.Length];
 	}
 

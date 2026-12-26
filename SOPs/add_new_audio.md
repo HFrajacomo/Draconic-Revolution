@@ -63,8 +63,8 @@ Voices have the same idea to be registered, but should be added to the **Resourc
 A profile holds the sounds of voxels of a material: walking on them, hitting, breaking and placing them.
 
 1. Put the files in **StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/**
-2. Register each one in **SOUNDS_LIST.json** as `SFX_3D`, with the folder in its filename (`Material-Based/Stone/stone_hit.ogg`). Use the **AudioVolume** of the other profiles: `LOW` for walking, `MIDLOW` for hitting and placing, `MID` for breaking
-3. Add the profile to **Resources/Audio/VOXEL_SOUND_PROFILES.json**, naming those sounds. Without hit sounds, hits use the break sounds. Any other empty list is silent
+2. Register each one in **SOUNDS_LIST.json** as `SFX_3D`, with the folder in its filename (`Material-Based/Stone/stone_hit.ogg`). Use the **AudioVolume** of the other profiles: `MIDLOW` for walking and placing, `MIDHIGH` for hitting and breaking
+3. Add the profile to **Resources/Audio/VOXEL_SOUND_PROFILES.json**, naming those sounds. Without hit sounds, hits use the break sounds. `wetWalkSounds` and `wetWalkVolume` are optional: steps on voxels wet from the rain, which use the walk sounds without them. Any other empty list is silent
 4. Set `"soundProfile"` in the JSON of the voxels that use it
 5. Run `python DevScripts/Audio/check_voxel_sounds.py`, then tune the volumes of the profile in-game
 

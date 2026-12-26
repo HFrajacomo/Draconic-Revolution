@@ -152,7 +152,7 @@
             "filename": "Material-Based/Grass/grass_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Walk_2",
@@ -160,7 +160,7 @@
             "filename": "Material-Based/Grass/grass_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Walk_3",
@@ -168,7 +168,7 @@
             "filename": "Material-Based/Grass/grass_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Walk_4",
@@ -176,7 +176,39 @@
             "filename": "Material-Based/Grass/grass_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_1",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_2",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_3",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_4",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Hit",
@@ -184,7 +216,7 @@
             "filename": "Material-Based/Grass/grass_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Grass_Break",
@@ -192,7 +224,7 @@
             "filename": "Material-Based/Grass/grass_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Grass_Place",
@@ -208,7 +240,7 @@
             "filename": "Material-Based/Grass Blades/grass_blade_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Blade_Walk_2",
@@ -216,7 +248,7 @@
             "filename": "Material-Based/Grass Blades/grass_blade_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Blade_Walk_3",
@@ -224,7 +256,7 @@
             "filename": "Material-Based/Grass Blades/grass_blade_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Blade_Walk_4",
@@ -232,7 +264,7 @@
             "filename": "Material-Based/Grass Blades/grass_blade_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Grass_Blade_Break",
@@ -240,7 +272,7 @@
             "filename": "Material-Based/Grass Blades/grass_blade_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Leaves_Walk_1",
@@ -248,7 +280,7 @@
             "filename": "Material-Based/Leaves/leaves_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MID"
         },
         {
             "name": "Leaves_Walk_2",
@@ -256,7 +288,7 @@
             "filename": "Material-Based/Leaves/leaves_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MID"
         },
         {
             "name": "Leaves_Walk_3",
@@ -264,7 +296,7 @@
             "filename": "Material-Based/Leaves/leaves_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MID"
         },
         {
             "name": "Leaves_Walk_4",
@@ -272,7 +304,7 @@
             "filename": "Material-Based/Leaves/leaves_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MID"
         },
         {
             "name": "Leaves_Hit",
@@ -280,7 +312,7 @@
             "filename": "Material-Based/Leaves/leaves_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Leaves_Break",
@@ -288,7 +320,7 @@
             "filename": "Material-Based/Leaves/leaves_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Leaves_Place",
@@ -304,7 +336,7 @@
             "filename": "Material-Based/Sand/sand_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Sand_Walk_2",
@@ -312,7 +344,7 @@
             "filename": "Material-Based/Sand/sand_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Sand_Walk_3",
@@ -320,7 +352,7 @@
             "filename": "Material-Based/Sand/sand_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Sand_Walk_4",
@@ -328,7 +360,7 @@
             "filename": "Material-Based/Sand/sand_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Sand_Hit",
@@ -336,7 +368,7 @@
             "filename": "Material-Based/Sand/sand_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Sand_Break",
@@ -344,7 +376,7 @@
             "filename": "Material-Based/Sand/sand_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Sand_Place",
@@ -360,7 +392,7 @@
             "filename": "Material-Based/Snow/snow_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Snow_Walk_2",
@@ -368,7 +400,7 @@
             "filename": "Material-Based/Snow/snow_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Snow_Walk_3",
@@ -376,7 +408,7 @@
             "filename": "Material-Based/Snow/snow_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Snow_Walk_4",
@@ -384,7 +416,7 @@
             "filename": "Material-Based/Snow/snow_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Snow_Hit",
@@ -392,7 +424,7 @@
             "filename": "Material-Based/Snow/snow_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Snow_Break",
@@ -400,7 +432,7 @@
             "filename": "Material-Based/Snow/snow_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Snow_Place",
@@ -416,7 +448,7 @@
             "filename": "Material-Based/Ice/ice_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Ice_Walk_2",
@@ -424,7 +456,7 @@
             "filename": "Material-Based/Ice/ice_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Ice_Walk_3",
@@ -432,7 +464,7 @@
             "filename": "Material-Based/Ice/ice_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Ice_Walk_4",
@@ -440,7 +472,7 @@
             "filename": "Material-Based/Ice/ice_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Ice_Hit",
@@ -448,7 +480,7 @@
             "filename": "Material-Based/Ice/ice_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Ice_Break",
@@ -456,7 +488,7 @@
             "filename": "Material-Based/Ice/ice_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Ice_Place",
@@ -472,7 +504,7 @@
             "filename": "Material-Based/Wood/wood_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Wood_Walk_2",
@@ -480,7 +512,7 @@
             "filename": "Material-Based/Wood/wood_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Wood_Walk_3",
@@ -488,7 +520,7 @@
             "filename": "Material-Based/Wood/wood_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Wood_Walk_4",
@@ -496,7 +528,7 @@
             "filename": "Material-Based/Wood/wood_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Wood_Hit",
@@ -504,7 +536,7 @@
             "filename": "Material-Based/Wood/wood_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Wood_Break",
@@ -512,7 +544,7 @@
             "filename": "Material-Based/Wood/wood_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Tree_Felling",
@@ -520,7 +552,7 @@
             "filename": "tree_felling.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "HIGH"
         },
         {
             "name": "Wood_Place",
@@ -536,7 +568,7 @@
             "filename": "Material-Based/Water/water_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Water_Walk_2",
@@ -544,7 +576,7 @@
             "filename": "Material-Based/Water/water_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Water_Walk_3",
@@ -552,7 +584,7 @@
             "filename": "Material-Based/Water/water_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Water_Walk_4",
@@ -560,7 +592,7 @@
             "filename": "Material-Based/Water/water_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Stone_Walk_1",
@@ -568,7 +600,7 @@
             "filename": "Material-Based/Stone/stone_walk_1.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Stone_Walk_2",
@@ -576,7 +608,7 @@
             "filename": "Material-Based/Stone/stone_walk_2.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Stone_Walk_3",
@@ -584,7 +616,7 @@
             "filename": "Material-Based/Stone/stone_walk_3.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Stone_Walk_4",
@@ -592,7 +624,7 @@
             "filename": "Material-Based/Stone/stone_walk_4.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "LOW"
+            "serializedVolume": "MIDLOW"
         },
         {
             "name": "Stone_Hit",
@@ -600,7 +632,7 @@
             "filename": "Material-Based/Stone/stone_hit.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Stone_Break",
@@ -608,7 +640,7 @@
             "filename": "Material-Based/Stone/stone_break.ogg",
             "author": "",
             "serializedType": "SFX_3D",
-            "serializedVolume": "MID"
+            "serializedVolume": "MIDHIGH"
         },
         {
             "name": "Stone_Place",

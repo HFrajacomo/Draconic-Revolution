@@ -80,7 +80,7 @@ public class VoxelSoundPlayer{
 
 		voice.startTime = Time.unscaledTime;
 		voice.source.transform.position = position;
-		voice.source.priority = action == VoxelSoundAction.WALK ? STEP_PRIORITY : VOXEL_PRIORITY;
+		voice.source.priority = action == VoxelSoundAction.WALK || action == VoxelSoundAction.WET_WALK ? STEP_PRIORITY : VOXEL_PRIORITY;
 		voice.source.volume = Mathf.Clamp01(AudioTrackSFX3D.GetMaxVolume() * profile.GetVolume(action));
 		voice.source.pitch = UnityEngine.Random.Range(this.settings.minPitch, this.settings.maxPitch);
 		voice.source.clip = clip;

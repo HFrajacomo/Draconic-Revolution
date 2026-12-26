@@ -18,10 +18,12 @@ How far each sound is heard is its serializedVolume in SOUNDS_LIST.json. Client 
         {
             "name": "Grass",                                                                         // Name voxels use in their "soundProfile"
             "walkSounds": ["Grass_Walk_1", "Grass_Walk_2", "Grass_Walk_3", "Grass_Walk_4"],          // An entity steps on the voxel, or walks through it (blocks that don't collide). Empty: silent
+            "wetWalkSounds": ["Grass_Wet_Walk_1", "Grass_Wet_Walk_2", "Grass_Wet_Walk_3", "Grass_Wet_Walk_4"], // Instead of walkSounds while the voxel is wet from rain or snow. Empty or left out: uses walkSounds and walkVolume
             "hitSounds": ["Grass_Hit"],                                                              // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
             "breakSounds": ["Grass_Break"],                                                          // The voxel breaks. Empty: silent
             "placeSounds": ["Grass_Place"],                                                          // The voxel is placed. Empty: silent
             "walkVolume": 5,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "wetWalkVolume": 2.0,                                                                    // Loudness of wetWalkSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "hitVolume": 2.8,                                                                        // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "breakVolume": 4.5,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "placeVolume": 4                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound
@@ -32,7 +34,7 @@ How far each sound is heard is its serializedVolume in SOUNDS_LIST.json. Client 
             "hitSounds": [],                                                                         // The voxel is damaged but doesn't break. Empty: uses breakSounds and breakVolume
             "breakSounds": ["Grass_Blade_Break"],                                                    // The voxel breaks. Empty: silent
             "placeSounds": [],                                                                       // The voxel is placed. Empty: silent
-            "walkVolume": 5,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "walkVolume": 3,                                                                         // Loudness of walkSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "hitVolume": 1,                                                                          // Loudness of hitSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "breakVolume": 2.7,                                                                      // Loudness of breakSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "placeVolume": 1                                                                         // Loudness of placeSounds, from 0 to 5. 1 is the volume of any other 3D sound

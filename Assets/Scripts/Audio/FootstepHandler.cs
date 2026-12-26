@@ -6,6 +6,7 @@ Client only. Plays the steps of the local player, the remote players and the MOB
 	An entity makes a step every time it covers a stride on the ground, and when it lands
 	What it walks on is read from the voxels at its feet, so the Server sends nothing for it. If its feet are inside a block it can walk through
 	that has walk sounds (grass blades, leaves, water), only that block is heard. Otherwise, the voxel below it is
+	Voxels wet from the rain use the wet walk sounds of their profile (see IsWet)
 	Entities the client stops showing are forgotten
 */
 public class FootstepHandler{
@@ -23,6 +24,8 @@ public class FootstepHandler{
 	// Offsets from the feet to the voxel stood on and to the voxel walked through
 	private static readonly float GROUND_OFFSET = -0.1f;
 	private static readonly float BODY_OFFSET = 0.2f;
+	// Wetness of the world (0 to 1) from which steps sound wet: when the ground looks half wet
+	private static readonly float WET_THRESHOLD = 0.5f;
 	// Movements longer than this in one frame are teleports or floating origin shifts, not walking
 	private static readonly float MAX_FRAME_DISTANCE = 4f;
 	// Seconds the speed takes to follow the real one
@@ -99,6 +102,7 @@ public class FootstepHandler{
 		float strideLength;
 		bool landed;
 		ushort ground = 0;
+		CastCoord groundCoord = default(CastCoord);
 
 		// First seen, back into view or teleported
 		if(!walker.active || now - walker.lastUpdate > FORGET_SECONDS || distance > MAX_FRAME_DISTANCE){
@@ -115,7 +119,7 @@ public class FootstepHandler{
 		walker.lastUpdate = now;
 		walker.speed += (distance / this.deltaTime - walker.speed) * (1f - Mathf.Exp(-this.deltaTime / SPEED_SMOOTHING_SECONDS));
 
-		if(!canBeGrounded || !FindGround(feet, radius, out ground)){
+		if(!canBeGrounded || !FindGround(feet, radius, out ground, out groundCoord)){
 			walker.airTime += this.deltaTime;
 			return;
 		}
@@ -124,7 +128,7 @@ public class FootstepHandler{
 		walker.airTime = 0f;
 
 		if(landed){
-			Step(walker, feet, ground, now);
+			Step(walker, feet, ground, groundCoord, now);
 			return;
 		}
 
@@ -138,11 +142,13 @@ public class FootstepHandler{
 		walker.stride += distance / strideLength;
 
 		if(walker.stride >= 1f && now - walker.lastStep >= this.settings.minStepSeconds)
-			Step(walker, feet, ground, now);
+			Step(walker, feet, ground, groundCoord, now);
 	}
 
-	private void Step(Walker walker, Vector3 feet, ushort ground, float now){
-		ushort body = this.cl.GetBlock(WorldOrigin.ToCastCoord(feet + Vector3.up * BODY_OFFSET), errorZero:true);
+	private void Step(Walker walker, Vector3 feet, ushort ground, CastCoord groundCoord, float now){
+		CastCoord bodyCoord = WorldOrigin.ToCastCoord(feet + Vector3.up * BODY_OFFSET);
+		ushort body = this.cl.GetBlock(bodyCoord, errorZero:true);
+		VoxelSoundAction action;
 		VoxelSoundProfile profile;
 		Sound played;
 
@@ -153,29 +159,55 @@ public class FootstepHandler{
 		if(body != 0 && VoxelLoader.IsBlock(body) && !VoxelLoader.CheckCollidable(body)){
 			profile = VoxelLoader.GetSoundProfile(body);
 
-			if(profile != null && profile.HasSound(VoxelSoundAction.WALK))
+			if(profile != null && profile.HasSound(VoxelSoundAction.WALK)){
 				ground = body;
+				groundCoord = bodyCoord;
+			}
 		}
 
-		played = this.cl.voxelSounds.Play(ground, VoxelSoundAction.WALK, feet, walker.lastSound);
+		action = IsWet(groundCoord) ? VoxelSoundAction.WET_WALK : VoxelSoundAction.WALK;
+		played = this.cl.voxelSounds.Play(ground, action, feet, walker.lastSound);
 
 		if(played != null)
 			walker.lastSound = played;
 	}
 
-	// Voxel an entity stands on: the one below the middle of its feet or, when it stands on an edge, below one of its sides
-	private bool FindGround(Vector3 feet, float radius, out ushort ground){
-		feet.y += GROUND_OFFSET;
+	/*
+	Whether a voxel is wet from the rain or snow, with the data the terrain is drawn wet with (see BuildChunkJob): the world is wet, the biome of
+	its chunk has natural dampness and no voxel above it in its column blocks light. Leaves don't, so the ground under a tree gets wet.
+	Unlike BuildChunkJob, the top light-blocking voxel of the column (dirt, stone...) counts as wet too, since the rain falls on it
+	*/
+	private bool IsWet(CastCoord coord){
+		ChunkPos pos = coord.GetChunkPos();
+		Chunk chunk;
 
-		return IsGround(feet, out ground) ||
-			IsGround(new Vector3(feet.x + radius, feet.y, feet.z), out ground) ||
-			IsGround(new Vector3(feet.x - radius, feet.y, feet.z), out ground) ||
-			IsGround(new Vector3(feet.x, feet.y, feet.z + radius), out ground) ||
-			IsGround(new Vector3(feet.x, feet.y, feet.z - radius), out ground);
+		if(this.cl.ambientHandler == null || this.cl.ambientHandler.GetWetness() < WET_THRESHOLD || !this.cl.Contains(pos))
+			return false;
+
+		chunk = this.cl.Get(pos);
+
+		if(!BiomeLoader.IsDamp(chunk.biome))
+			return false;
+
+		chunk.data.EnsureHeightMaps();
+
+		return coord.blockY >= chunk.data.GetHeight((byte)coord.blockX, (byte)coord.blockZ);
 	}
 
-	private bool IsGround(Vector3 position, out ushort voxel){
-		voxel = this.cl.GetBlock(WorldOrigin.ToCastCoord(position), errorZero:true);
+	// Voxel an entity stands on: the one below the middle of its feet or, when it stands on an edge, below one of its sides
+	private bool FindGround(Vector3 feet, float radius, out ushort ground, out CastCoord coord){
+		feet.y += GROUND_OFFSET;
+
+		return IsGround(feet, out ground, out coord) ||
+			IsGround(new Vector3(feet.x + radius, feet.y, feet.z), out ground, out coord) ||
+			IsGround(new Vector3(feet.x - radius, feet.y, feet.z), out ground, out coord) ||
+			IsGround(new Vector3(feet.x, feet.y, feet.z + radius), out ground, out coord) ||
+			IsGround(new Vector3(feet.x, feet.y, feet.z - radius), out ground, out coord);
+	}
+
+	private bool IsGround(Vector3 position, out ushort voxel, out CastCoord coord){
+		coord = WorldOrigin.ToCastCoord(position);
+		voxel = this.cl.GetBlock(coord, errorZero:true);
 		return voxel != 0 && VoxelLoader.CheckAddsToCollider(voxel);
 	}
 

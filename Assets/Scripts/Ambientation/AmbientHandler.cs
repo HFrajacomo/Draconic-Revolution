@@ -990,6 +990,14 @@ public class AmbientHandler : MonoBehaviour
         return Vector2.ClampMagnitude(this.windHandler.GetGlobalWind() / this.windHandler.GetMaxWindPower(), 1f);
     }
 
+    // How wet rain (or snow) left the world, from 0 to 1. Only voxels under the open sky of biomes with natural dampness get wet
+    public float GetWetness(){
+        if(this.windHandler == null)
+            return 0f;
+
+        return this.windHandler.GetWetness();
+    }
+
     // Rain strength from 0 to 1. Always 0 in ambiences without sky
     public float GetSurfaceRainStrength(){
         if(this.currentPreset == null || !this.currentPreset.IsSurface())

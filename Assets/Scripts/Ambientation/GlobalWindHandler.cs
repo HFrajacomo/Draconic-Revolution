@@ -104,6 +104,9 @@ public class GlobalWindHandler{
 		this.waterWind.SetMaterial(water);
 	}
 
+	// How wet the world is, from 0 to 1. The voxel shaders draw rain with the same value
+	public float GetWetness(){return this.currentTick / RAIN_TICKS;}
+
 	public float GetMaxWindPower(){return MAX_GLOBAL_WIND_POWER;}
 	public Vector2 GetGlobalWind(){return this.globalWind;}
 	public Vector2 GetGlobalWindResistant(){return this.globalResistantWind;}
