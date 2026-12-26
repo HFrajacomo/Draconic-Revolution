@@ -6817,6 +6817,7 @@ MonoBehaviour:
   sfx3D_slider: {fileID: 1176160968}
   voice2D_slider: {fileID: 626365770}
   voice3D_slider: {fileID: 1106533312}
+  ambience_slider: {fileID: 0}
   fullbright_toggle: {fileID: 1083041588}
   debugMode_toggle: {fileID: 1990000008}
   language_dropdown: {fileID: 2130501088}
@@ -45222,9 +45223,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: RenameWorldMenu, Assembly-CSharp
-        m_MethodName: OpenSelectWorldMenu
+      - m_Target: {fileID: 1046089195}
+        m_TargetAssemblyTypeName: DefragmentWorldMenu, Assembly-CSharp
+        m_MethodName: CancelDefragment
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

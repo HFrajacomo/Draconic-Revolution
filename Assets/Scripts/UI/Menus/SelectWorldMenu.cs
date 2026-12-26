@@ -134,6 +134,8 @@ public class SelectWorldMenu : Menu
     public void InitClickEvents(){
         this.carouselNextButton.onClick.AddListener(this.carousel.MoveOneAhead);
         this.carouselPrevButton.onClick.AddListener(this.carousel.MoveOneBack);
+        UIClickSound.AddTo(this.carouselNextButton.gameObject);
+        UIClickSound.AddTo(this.carouselPrevButton.gameObject);
     }
 
     private bool ListWorldFolders(){
@@ -164,6 +166,7 @@ public class SelectWorldMenu : Menu
             this.cacheButton = world.GetComponentInChildren<Button>();
 
             this.cacheButton.onClick.AddListener(() => StartGameSingleplayer(worldName));
+            UIClickSound.AddTo(this.cacheButton.gameObject);
         }
     }
     

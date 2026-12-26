@@ -1,0 +1,11 @@
+/*
+UI_SOUNDS: the sounds of clicking the buttons and toggles of the Menu scene (see Game Details/UI_Sounds.md).
+The sounds are names of SOUNDS_LIST.json, of type SFX_CLIP. They follow the SFX Volume (2D) slider. Client only.
+*/
+{
+    "confirmSound": "ui_confirm",           // Heard when clicking a button that confirms or is neutral (every one with a click event that isn't in backButtons), a toggle or an option of a dropdown. Empty: silent
+    "confirmVolume": 1.0,                   // Loudness of confirmSound, from 0 to 5. 1 is the volume of any other 2D sound
+    "backSound": "ui_back",                 // Heard when clicking one of the backButtons. Empty: silent
+    "backVolume": 1.0,                      // Loudness of backSound, from 0 to 5. 1 is the volume of any other 2D sound
+    "backButtons": ["BackButton", "CancelButton", "NoButton", "ExitButton"]     // Names of the objects in the Menu scene that go back, cancel or say no. It's the object's name, not the text on it
+}

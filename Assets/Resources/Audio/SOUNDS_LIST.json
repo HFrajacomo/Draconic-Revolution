@@ -1137,6 +1137,20 @@
             "author": "",
             "serializedType": "SFX_3D",
             "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "ui_confirm",
+            "description": "Menu button that confirms or is neutral: soft, warm chord",
+            "filename": "ui_confirm.ogg",
+            "author": "",
+            "serializedType": "SFX_CLIP"
+        },
+        {
+            "name": "ui_back",
+            "description": "Menu button that goes back, cancels or says no: hologram",
+            "filename": "ui_back.ogg",
+            "author": "",
+            "serializedType": "SFX_CLIP"
         }
     ]
 }

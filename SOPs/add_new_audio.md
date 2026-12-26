@@ -88,6 +88,14 @@ See **Game Details/Combat_Sounds.md** for how they are played.
 
 See **Game Details/Item_Sounds.md** for how they are played.
 
+### Register a UI Click Sound
+1. Put the file in **StreamingAssets/Audio/sfx_clip/**
+2. Register it in **SOUNDS_LIST.json** as `SFX_CLIP`
+3. Name it in `confirmSound` or `backSound` of **Resources/Audio/UI_SOUNDS.json**
+4. Run `python DevScripts/Audio/check_ui_sounds.py`
+
+See **Game Details/UI_Sounds.md** for which buttons use each one.
+
 ### Register an Ambient Sound
 1. Put the loop in **StreamingAssets/Audio/ambience_clip/** (no direction) or **ambience_3d/** (comes from somewhere)
 2. Run `python DevScripts/Audio/balance_ambience.py`, so it's as loud as the others

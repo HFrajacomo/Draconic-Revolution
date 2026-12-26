@@ -52,6 +52,9 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    // The one that lives between scenes. GameObject.Find could return the copy of the Menu scene that is about to be destroyed
+    public static AudioManager Get(){return self;}
+
     public void Update(){
         RerunLoadedClips();
     }

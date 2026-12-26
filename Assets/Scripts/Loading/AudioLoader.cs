@@ -13,6 +13,7 @@ public class AudioLoader : BaseLoader {
 	private static readonly string AMBIENT_RESPATH = "Audio/AMBIENT_SOUNDS";
 	private static readonly string COMBAT_RESPATH = "Audio/COMBAT_SOUNDS";
 	private static readonly string ITEM_RESPATH = "Audio/ITEM_SOUNDS";
+	private static readonly string UI_RESPATH = "Audio/UI_SOUNDS";
 
 	private static bool isClient;
 
@@ -25,6 +26,7 @@ public class AudioLoader : BaseLoader {
 	private static AmbientSoundSettings ambientSoundSettings = new AmbientSoundSettings();
 	private static CombatSoundSettings combatSoundSettings = new CombatSoundSettings();
 	private static ItemSoundSettings itemSoundSettings = new ItemSoundSettings();
+	private static UISoundSettings uiSoundSettings = new UISoundSettings();
 	private static VoxelSoundSettings voxelSoundSettings = new VoxelSoundSettings();
 	private static Dictionary<string, VoxelSoundProfile> voxelSoundProfiles = new Dictionary<string, VoxelSoundProfile>();
 
@@ -47,6 +49,7 @@ public class AudioLoader : BaseLoader {
 		ParseAmbientSounds();
 		ParseCombatSounds();
 		ParseItemSounds();
+		ParseUISounds();
 
 		return true;
 	}
@@ -58,6 +61,8 @@ public class AudioLoader : BaseLoader {
 	public static CombatSoundSettings GetCombatSoundSettings(){return combatSoundSettings;}
 
 	public static ItemSoundSettings GetItemSoundSettings(){return itemSoundSettings;}
+
+	public static UISoundSettings GetUISoundSettings(){return uiSoundSettings;}
 
 	public static VoxelSoundSettings GetVoxelSoundSettings(){return voxelSoundSettings;}
 	public static ICollection<VoxelSoundProfile> GetVoxelSoundProfiles(){return voxelSoundProfiles.Values;}
@@ -216,6 +221,19 @@ public class AudioLoader : BaseLoader {
 
 		AudioLoader.itemSoundSettings = JsonUtility.FromJson<ItemSoundSettings>(JsonFormatter.RemoveComments(itemJson.text));
 		AudioLoader.itemSoundSettings.PostDeserializationSetup();
+	}
+
+	private static void ParseUISounds(){
+		TextAsset uiJson = Resources.Load<TextAsset>(UI_RESPATH);
+
+		if(uiJson == null){
+			Debug.LogError("Couldn't Locate the UI_SOUNDS while loading the AudioLoader");
+			Application.Quit();
+			return;
+		}
+
+		AudioLoader.uiSoundSettings = JsonUtility.FromJson<UISoundSettings>(JsonFormatter.RemoveComments(uiJson.text));
+		AudioLoader.uiSoundSettings.PostDeserializationSetup();
 	}
 
 	private static void ParseReverbSettings(){

@@ -40,6 +40,7 @@ public class MenuManager : MonoBehaviour{
 		EnvironmentVariablesCentral.Start();
 
 		DisableMenus();
+		UIClickSound.AddToScene(this.gameObject.scene);
 
 		this.currentMenu = this.initialMenu;
 		this.currentMenu.Enable();
