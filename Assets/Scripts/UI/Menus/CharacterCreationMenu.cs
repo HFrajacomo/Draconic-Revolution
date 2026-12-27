@@ -170,12 +170,17 @@ public class CharacterCreationMenu : Menu{
 
     public override void Disable(){
         DeselectClickedButton();
+        this.playerObject.SetActive(false);
         this.mainObject.SetActive(false);
     }
 
     public override void Enable(){
         this.mainObject.SetActive(true);
         this.debugButton.gameObject.SetActive(Configurations.DEBUG_MODE);
+
+        // The character stands on the menu's stage. It must be active before its models are loaded, or its animation doesn't start
+        this.playerObject.transform.position = this.manager.GetStageHandler().GetActorPosition();
+        this.playerObject.SetActive(true);
 
         if(ENABLED){
             GameObject loadedModel;

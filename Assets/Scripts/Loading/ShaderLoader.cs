@@ -37,8 +37,7 @@ public class ShaderLoader : BaseLoader {
 
 	public override bool Load(){
 		if(isClient){
-			InitVoxelLightBuffer();
-			InitVoxelLightCurve();
+			ResetVoxelGlobals();
 			InitDamageDecals();
 		}
 		return true;
@@ -46,11 +45,20 @@ public class ShaderLoader : BaseLoader {
 
 	public static int GetVoxelLightBufferSize(){return VOXEL_LIGHT_BUFFER_SIZE;}
 
+	/*
+	Voxel light globals as they are outside of a game session: no moving lights, no caves and no fullbright. They outlive the Game scene, so stages
+	behind menus reset them, or they'd keep the light of wherever the player left the game (see MenuStageHandler)
+	*/
+	public static void ResetVoxelGlobals(){
+		InitVoxelLightBuffer();
+		InitVoxelLightCurve();
+	}
+
 	private void InstantiateBuffers(){
  		VOXEL_LIGHT_INITIAL_BUFFER = new Vector4[VOXEL_LIGHT_BUFFER_SIZE];
 	}
 
-	private void InitVoxelLightBuffer(){
+	private static void InitVoxelLightBuffer(){
 		VOXEL_LIGHT_INITIAL_BUFFER[0] = new Vector4(0,-1000,0,0);
 
 		for(int i=1; i < VOXEL_LIGHT_BUFFER_SIZE; i++){
@@ -60,7 +68,7 @@ public class ShaderLoader : BaseLoader {
 		Shader.SetGlobalVectorArray("_VOXEL_LIGHT_BUFFER", VOXEL_LIGHT_INITIAL_BUFFER);
 	}
 
-	private void InitVoxelLightCurve(){
+	private static void InitVoxelLightCurve(){
 		Shader.SetGlobalFloat("_VoxelLightFalloff", VOXEL_LIGHT_FALLOFF);
 		Shader.SetGlobalFloat("_VoxelLightFloor", VOXEL_LIGHT_FLOOR);
 		// Driven by AmbientHandler inside caves
@@ -68,6 +76,7 @@ public class ShaderLoader : BaseLoader {
 		Shader.SetGlobalVector("_DarkAdaptationCenter", Vector4.zero);
 		// Driven by AmbientHandler from the Ambience Preset
 		Shader.SetGlobalFloat("_VoxelLightAmbient", 0f);
+		Shader.SetGlobalFloat("_SkyLightMultiplier", 1f);
 		Shader.SetGlobalVector("_VoxelShaftLight", Vector4.zero);
 		Shader.SetGlobalVector("_VoxelShaftDirection", Vector3.up);
 		Shader.SetGlobalVector("_VoxelShaftAmbient", Vector4.zero);

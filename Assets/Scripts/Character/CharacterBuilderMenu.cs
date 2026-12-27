@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Animations.Rigging;
 
 /*
-Character preview of the Character Creation menu
+Character preview of the Character Creation menu, standing on the menu's stage with the size it has in game (see MenuStageHandler)
 	Every part is its own SkinnedMeshRenderer with its own material: the part's texture coloured by CharacterMask
 	(R = skin, G = primary, B = secondary), or the Face material for the face. The menu only hands colours to this class
 */
@@ -37,7 +37,6 @@ public class CharacterBuilderMenu{
 	private static readonly Vector3 POS_1 = Vector3.zero;
 	private static readonly Vector3 ROT_1 = new Vector3(270, 180, 20);
 	private static readonly Vector3 SCL_1 = new Vector3(100,100,100);
-	private static readonly int CHARACTER_CREATION_CHARACTER_SCALING = 100;
 	// Parts that are always there, in the order they are added
 	private static readonly string[] ESSENTIALS = new string[]{"Base_Head"}; // The hands are part of the torso (the CLOTHES slot)
 
@@ -60,7 +59,7 @@ public class CharacterBuilderMenu{
 
 		this.armature.name = ARMATURE_NAME;
 
-		this.parent.transform.localScale = this.raceSettings.scaling * CHARACTER_CREATION_CHARACTER_SCALING;
+		this.parent.transform.localScale = this.raceSettings.scaling * Constants.PLAYER_MODEL_SCALING_FACTOR;
 
 		FixArmature();
 		PutAddon(race, isMale);
@@ -463,7 +462,7 @@ public class CharacterBuilderMenu{
 	}
 
 	private void FixArmature(){
-		this.parent.transform.localScale = this.raceSettings.scaling * CHARACTER_CREATION_CHARACTER_SCALING;
+		this.parent.transform.localScale = this.raceSettings.scaling * Constants.PLAYER_MODEL_SCALING_FACTOR;
 		this.armature.transform.localScale = SCL_1;
 		this.armature.transform.eulerAngles = ROT_1;
 		this.armature.transform.localPosition = POS_1;

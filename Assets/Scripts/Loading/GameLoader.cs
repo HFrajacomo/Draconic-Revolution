@@ -27,6 +27,7 @@ public class GameLoader : MonoBehaviour {
 	private SpawnLoader spawnLoader;
 	private AttackLoader attackLoader;
 	private LocalizationLoader localizationLoader;
+	private MenuStageLoader menuStageLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -57,6 +58,7 @@ public class GameLoader : MonoBehaviour {
 		this.spawnLoader = new SpawnLoader(this.isClient);
 		this.attackLoader = new AttackLoader(this.isClient);
 		this.localizationLoader = new LocalizationLoader(this.isClient);
+		this.menuStageLoader = new MenuStageLoader(this.isClient);
 		
 		// Texts in every language (client only): menus show them as soon as they open
 		this.localizationLoader.Load();
@@ -69,6 +71,8 @@ public class GameLoader : MonoBehaviour {
 		this.structureLoader.Load();
 		// Biomes read voxels, structure groups and ambiences, so they load after them
 		this.ambientLoader.Load();
+		// Stages behind menus name voxels and ambiences
+		this.menuStageLoader.Load();
 		this.worldGenerationLoader.Load();
 		this.biomeLoader.Load();
 		// Particle emitters read Anchors and biome codenames

@@ -184,7 +184,7 @@ public class ChunkBuildSlot{
 	Takes a snapshot of the chunk and its neighbors and schedules the build jobs.
 	All 8 horizontal neighbors must be loaded. Vertical neighbors are used when they and their 8 neighbors are loaded
 	*/
-	public void Schedule(Chunk target, ChunkLoader loader, bool load, int requestedLoadVersion){
+	public void Schedule(Chunk target, IChunkProvider loader, bool load, int requestedLoadVersion){
 		ChunkPos pos = target.pos;
 		bool hasTop = HasVerticalLayer(loader, pos, 1);
 		bool hasBottom = HasVerticalLayer(loader, pos, -1);
@@ -536,14 +536,14 @@ public class ChunkBuildSlot{
 		this.slotState = SlotState.FREE;
 	}
 
-	private bool HasVerticalLayer(ChunkLoader loader, ChunkPos pos, int direction){
+	private bool HasVerticalLayer(IChunkProvider loader, ChunkPos pos, int direction){
 		ChunkPos vertical = new ChunkPos(pos.x, pos.z, pos.y+direction);
 
 		return loader.Contains(vertical) && loader.CanBeDrawn(vertical);
 	}
 
 	// Copies the chunk data and the borders of its neighbors into the snapshot buffers
-	private void GatherSnapshot(ChunkLoader loader, ChunkPos pos, bool hasTop, bool hasBottom){
+	private void GatherSnapshot(IChunkProvider loader, ChunkPos pos, bool hasTop, bool hasBottom){
 		this.chunk.metadata.CopyStateTo(this.state);
 		this.chunk.metadata.CopyHPTo(this.hp);
 		this.renderMap.CopyFrom(this.chunk.data.GetRenderMap());
