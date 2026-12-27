@@ -101,6 +101,16 @@ Attacks damage a voxel when they hit no entity, and players mine through their s
 
 Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.
 
+## Sounds
+
+`"soundProfile"` in the block's or object's JSON picks the sounds it makes when entities walk on it and when it's hit, broken or placed:
+
+```
+"soundProfile": "Stone"
+```
+
+Use the name of a profile of `Assets/Resources/Audio/VOXEL_SOUND_PROFILES.json` (Grass, Grass Blades, Leaves, Sand, Snow, Ice, Wood, Water or Stone). Without it, the voxel is silent. To make a new profile, see `SOPs/add_new_audio.md`.
+
 ## Translating the Name (Optional)
 
 Blocks only show their name in the title of an opened container (a chest). A block uses the translation of the item with the same codename (`item.<codename>.name` in `Assets/Resources/Localization/<code>/items.json`), so it usually needs nothing. Only a block whose name differs from its item's needs its own `block.<codename>.name` line in `items.json`. See `SOPs/add_new_item.md`.

@@ -261,6 +261,15 @@ public class Client
 			case NetCode.HITBOXVIEW:
 				HitboxView(data);
 				break;
+			case NetCode.ATTACKHIT:
+				AttackHit(data);
+				break;
+			case NetCode.PLAYERHURT:
+				this.entityHandler.PlayerHurt(NetDecoder.ReadUlong(data, 1), NetDecoder.ReadBool(data, 9));
+				break;
+			case NetCode.ITEMPICKUP:
+				ItemPickup(data);
+				break;
 			case NetCode.HITBOXES:
 				Hitboxes(data);
 				break;
@@ -431,6 +440,7 @@ public class Client
 		ushort blockCode = NetDecoder.ReadUshort(data, 13);
 		ushort state = NetDecoder.ReadUshort(data, 15);
 		ushort hp = NetDecoder.ReadUshort(data, 17);
+		ushort previousBlock;
 		Chunk c;
 
 		NetDecoder.ReadLocalPos(data, 10, out x, out y, out z);
@@ -439,9 +449,14 @@ public class Client
 			return;
 
 		c = this.cl.Get(pos);
+		previousBlock = c.data.GetCell(x, y, z);
 
 		switch(type){
 			case BUDCode.PLACE:
+				// Some voxels are sent twice when placed (like crystals), but only sound once
+				if(previousBlock != blockCode)
+					PlayVoxelSound(blockCode, VoxelSoundAction.PLACE, pos, x, y, z);
+
 				c.data.SetCell(x, y, z, blockCode);
 				c.metadata.SetState(x, y, z, state);
 				c.metadata.SetHP(x, y, z, hp);
@@ -453,6 +468,11 @@ public class Client
 				ReloadNeighbors(pos, GetReloadMask(pos, x, y, z));
 				break;
 			case BUDCode.BREAK:
+			case BUDCode.FELL:
+				// The log that fells a tree is sent as FELL and then as BREAK, but only sounds once
+				if(previousBlock != 0)
+					PlayVoxelSound(previousBlock, type == BUDCode.FELL ? VoxelSoundAction.FELL : VoxelSoundAction.BREAK, pos, x, y, z);
+
 				c.data.SetCell(x, y, z, 0);
 				c.metadata.Reset(x,y,z);
 				c.data.CalculateHeightMap(x, z);
@@ -474,6 +494,15 @@ public class Client
 			default:
 				break;
 		}
+	}
+
+	// Plays the sound of something that happened to a voxel (see VoxelSoundPlayer)
+	private void PlayVoxelSound(ushort blockCode, VoxelSoundAction action, ChunkPos pos, int x, int y, int z){
+		if(this.cl.voxelSounds == null)
+			return;
+
+		CastCoord coord = new CastCoord(pos, x, y, z);
+		this.cl.voxelSounds.Play(blockCode, action, WorldOrigin.ToUnity(coord.GetWorldX(), coord.GetWorldY(), coord.GetWorldZ()));
 	}
 
 	// Receives the new data of many voxels of a chunk. The chunk and its affected neighbors are only redrawn once
@@ -738,6 +767,18 @@ public class Client
 
 		if(this.cl.playerMovement != null && velocity.sqrMagnitude > 0f)
 			this.cl.playerMovement.AddKnockback(velocity, velocity.magnitude);
+	}
+
+	// An attack damaged a creature or a voxel: plays its hit sound
+	private void AttackHit(byte[] data){
+		if(this.cl.combatSounds != null)
+			this.cl.combatSounds.PlayHit(NetDecoder.ReadUshort(data, 1), NetDecoder.ReadBool(data, 3), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 4)));
+	}
+
+	// An entity took a dropped item: plays its sound
+	private void ItemPickup(byte[] data){
+		if(this.cl.itemSounds != null)
+			this.cl.itemSounds.PlayPickup((EntityType)data[1], NetDecoder.ReadUlong(data, 2), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 10)));
 	}
 
 	// Debug (SeeHitArea): an attack the Server just executed. Positions stay absolute: HitAreaDisplay converts them every frame
@@ -1010,6 +1051,7 @@ public class Client
 			return;
 
 		this.cl.Get(pos).metadata.SetHP(x, y, z, newHP);
+		PlayVoxelSound(this.cl.Get(pos).data.GetCell(x, y, z), VoxelSoundAction.HIT, pos, x, y, z);
 
 		if(shouldRedraw){
 			this.cl.AddToUpdate(pos);

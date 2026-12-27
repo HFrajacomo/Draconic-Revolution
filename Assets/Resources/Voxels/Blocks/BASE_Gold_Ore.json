@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  350,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Gold_Ore",
     "tileSide":  "BASE_Gold_Ore",
     "tileBottom":  "BASE_Gold_Ore"

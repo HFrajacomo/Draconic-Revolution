@@ -1,6 +1,6 @@
 /*
 Slash trail profile Wind: Faint white rush of air behind a fist
-Used by: Punches (BASE_Unarmed)
+Used by: nothing for now (punches have no trail on purpose)
 How it looks while a blade swings (see Game Details/Slash_Trails.md and SOPs/add_new_slash_trail.md). Listed in TRAIL_LIST.txt
 */
 {

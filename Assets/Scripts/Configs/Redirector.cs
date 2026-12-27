@@ -20,6 +20,9 @@ public class Redirector : MonoBehaviour
 
     void Start()
     {
+        // This scene has no camera. Without a listener, the sound of the button that led here would be cut
+        this.gameObject.AddComponent<AudioListener>();
+
         System.GC.Collect();
         Resources.UnloadUnusedAssets();
 

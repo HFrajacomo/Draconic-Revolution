@@ -1,0 +1,105 @@
+/*
+COMBAT_SOUNDS: the sounds of attacks when they swing and when they hit, and of weapons when they're drawn and put away (see Game Details/Combat_Sounds.md).
+attacks: one entry per attack of Combat/Attacks/ATTACK_LIST.txt. An attack without an entry is silent. The sounds are names of SOUNDS_LIST.json.
+How far each sound is heard is its serializedVolume in SOUNDS_LIST.json. Client only.
+When a swing sound plays is set by the AN_SwingSoundBehaviour events of battle styles, and by the swingSounds of a monster's model.
+styles: one entry per battle style or Carry Style that is drawn and put away. A style without an entry is silent.
+When they play is set by the AN_SheatheSoundBehaviour events of battle and Carry Styles.
+The sounds of monsters taking damage are the hurtSounds of their model, in Entities.
+*/
+{
+    "minPitch": 0.95,            // Lowest random pitch of a sound (1 is the original)
+    "maxPitch": 1.05,            // Highest random pitch of a sound (1 is the original)
+    "maxVoices": 16,             // Most combat sounds playing at the same time. When all are in use, the oldest is replaced
+    "offHandVolume": 0.5,        // Multiplies the volume of styles when the item is carried in the off-hand, so the main weapon is heard over it
+    "playerHurtSounds": ["Player_Hurt_1", "Player_Hurt_2", "Player_Hurt_3"],     // Heard when any player character loses health, together with the attack's hit sound. One is picked at random. Empty: silent
+    "playerHurtVolume": 1.0,     // Loudness of playerHurtSounds, from 0 to 5. 1 is the volume of any other 3D sound
+    "playerDeathSounds": ["Player_Hurt_1"],     // Heard when any player character dies, instead of playerHurtSounds. One is picked at random. Empty: a hurt sound is heard
+    "playerDeathVolume": 1.0,    // Loudness of playerDeathSounds, from 0 to 5. 1 is the volume of any other 3D sound
+    "dodgeSounds": ["Dodge_1"],  // For when an entity dodges an attack. NOTHING PLAYS THEM YET: combat has no dodging. One is picked at random. Empty: silent
+    "dodgeVolume": 1.0,          // Loudness of dodgeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+    "attacks": [
+        {
+            "attack": "BASE_Punch",                                                            // Attack of ATTACK_LIST.txt. Fists of the Unarmed battle style
+            "swingSounds": ["Unarmed_Swing_1", "Unarmed_Swing_2", "Unarmed_Swing_3"],          // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Unarmed_Hit_1", "Unarmed_Hit_2", "Unarmed_Hit_3"],                  // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_SwordSlash",                                                       // Attack of ATTACK_LIST.txt. Sword battle style
+            "swingSounds": ["Sword_Swing_1", "Sword_Swing_2", "Sword_Swing_3"],                // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Sword_Hit_1", "Sword_Hit_2", "Sword_Hit_3"],                        // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_PickaxeSwing",                                                     // Attack of ATTACK_LIST.txt. Pickaxe battle style. Its voxelHitVolume is heard all the time while mining
+            "swingSounds": ["Pickaxe_Swing_1", "Pickaxe_Swing_2", "Pickaxe_Swing_3"],          // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Pickaxe_Hit_1", "Pickaxe_Hit_2", "Pickaxe_Hit_3"],                  // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.75                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_TorchSwing",                                                       // Attack of ATTACK_LIST.txt. Torch battle style. Its hits are exported 5 dB quieter than the others
+            "swingSounds": ["Torch_Swing_1", "Torch_Swing_2", "Torch_Swing_3"],                // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Torch_Hit_1", "Torch_Hit_2", "Torch_Hit_3"],                        // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.4                                                              // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_GoblinSlash",                                                      // Attack of ATTACK_LIST.txt. The goblin's claws, with the fists' sounds until it gets its own
+            "swingSounds": ["Unarmed_Swing_1", "Unarmed_Swing_2", "Unarmed_Swing_3"],          // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Unarmed_Hit_1", "Unarmed_Hit_2", "Unarmed_Hit_3"],                  // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_GoblinRockThrow",                                                  // Attack of ATTACK_LIST.txt. The goblin's arm throwing. The rock landing is silent
+            "swingSounds": ["Goblin_Throw"],                                                   // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": [],                                                                   // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_DamageOnTouch",                                                    // Attack of ATTACK_LIST.txt. Slimes hurting by touch. They have no swing. Another monster that uses this attack sounds slimy too
+            "swingSounds": [],                                                                 // Heard on every swing, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": ["Slime_Attack"],                                                     // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        }
+    ],
+    "styles": [
+        {
+            "style": "BASE_Unarmed",                                                           // Name of the style in the AN_SheatheSoundBehaviour events of battle and Carry Styles. Fists
+            "unsheatheSound": "Unarmed_Unsheathe",                                             // Heard when it's drawn. Empty: silent
+            "sheatheSound": "Unarmed_Sheathe",                                                 // Heard when it's put away. Empty: silent
+            "volume": 1.0                                                                      // Loudness of both, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "style": "BASE_Sword",                                                             // Name of the style in the AN_SheatheSoundBehaviour events of battle and Carry Styles. Sword
+            "unsheatheSound": "Sword_Unsheathe",                                               // Heard when it's drawn. Empty: silent
+            "sheatheSound": "Sword_Sheathe",                                                   // Heard when it's put away. Empty: silent
+            "volume": 1.0                                                                      // Loudness of both, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "style": "BASE_Pickaxe",                                                           // Name of the style in the AN_SheatheSoundBehaviour events of battle and Carry Styles. Pickaxe
+            "unsheatheSound": "Pickaxe_Unsheathe",                                             // Heard when it's drawn. Empty: silent
+            "sheatheSound": "Pickaxe_Sheathe",                                                 // Heard when it's put away. Empty: silent
+            "volume": 1.0                                                                      // Loudness of both, from 0 to 5. 1 is the volume of any other 3D sound
+        },
+        {
+            "style": "BASE_Torch",                                                             // Name of the style in the AN_SheatheSoundBehaviour events of battle and Carry Styles. Torch, in the main hand or carried in the off-hand
+            "unsheatheSound": "Torch_Unsheathe",                                               // Heard when it's drawn. Empty: silent
+            "sheatheSound": "Torch_Sheathe",                                                   // Heard when it's put away. Empty: silent
+            "volume": 1.0                                                                      // Loudness of both, from 0 to 5. 1 is the volume of any other 3D sound
+        }
+    ]
+}

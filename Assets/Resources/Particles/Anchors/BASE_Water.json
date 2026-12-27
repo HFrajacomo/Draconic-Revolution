@@ -1,0 +1,14 @@
+/*
+Water Anchor: the water surfaces around the camera. Water under ice or any other solid block does not count.
+Registered in ANCHOR_LIST. Used by the ambient sounds (Resources/Audio/AMBIENT_SOUNDS.json), which have their own minimum amounts.
+Chunks are scanned when received and when their voxels change. The amount of voxels in range is estimated from samples of every chunk
+*/
+{
+    "blocks": ["BASE_Water"],                               // Block codenames watched by this Anchor. Objects can't be Anchors
+    "exposedFace": "UP",                                    // Neighbour that must be open for a voxel to count: DOWN, UP, SIDES, ANY or NONE. Open is a non-solid block not watched by this Anchor
+    "naturalOnly": false,                                   // Ignores voxels whose state has bit 0 set. Only meaningful for leaves
+    "radius": 48,                                           // Horizontal range around the camera, in blocks (at most 64). Higher: heard from further away, and more chunks to go through
+    "verticalRange": 24,                                    // Vertical half-height of the range, in blocks (at most 128). Higher: heard from higher above and deeper below
+    "levels": [200],                                        // Ascending thresholds: at least 200 surface voxels in range is level 1. Only particle emitters use levels
+    "hysteresis": 0.8                                       // A level is only lost when the estimate drops below its threshold * 0.8
+}

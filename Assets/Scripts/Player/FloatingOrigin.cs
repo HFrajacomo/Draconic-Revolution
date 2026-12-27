@@ -49,6 +49,9 @@ public class FloatingOrigin {
 		this.cl.realtimeLightHandler.ShiftOrigin(delta);
 		this.cl.placementPredictor.ShiftOrigin(delta);
 
+		if(this.cl.windStreaks != null)
+			this.cl.windStreaks.ShiftOrigin(delta);
+
 		if(this.cl.client != null)
 			this.cl.client.ShiftOrigin(delta);
 

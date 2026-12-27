@@ -113,7 +113,10 @@ public class AudioTrackSFX3D : MonoBehaviour
         }
     }
 
-    public void SetupAudioSource(AudioSource source){
+    // Volume of 3D SFX, with the volume option applied
+    public static float GetMaxVolume(){return MAX_VOLUME;}
+
+    public static void SetupAudioSource(AudioSource source){
         source.spatialBlend = 1f;
         source.volume = MAX_VOLUME;
         source.spread = 60f;

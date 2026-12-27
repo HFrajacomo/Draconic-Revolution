@@ -12,7 +12,7 @@ Breaks the wood of a tree that lost its support when one of its logs is broken
 	or a chunk that isn't loaded, so trees never fall because of what the server can't see
 	Unsupported groups are broken. If more than maxAnalysedBlocks logs need to be scanned, nothing breaks
 	Every leaf touching the broken wood receives a single DECAY, spread between minDecayTime and maxDecayTime ticks
-	Trees without an assignedLeaf (like cacti) skip the leaf decay
+	Trees without an assignedLeaf (like cacti) skip the leaf decay and the felling sound
 */
 [Serializable]
 public class VX_TreeBehaviour : VoxelBehaviour{
@@ -95,6 +95,10 @@ public class VX_TreeBehaviour : VoxelBehaviour{
 
 		if(SearchWood(origin))
 			destroyed = DestroyDoomed(origin, cl);
+
+		// Reaches the Clients before the normal BREAK of this log, which is then silent because the log is already gone
+		if(destroyed > 0 && this.hasLeaf)
+			cl.server.SendBlockUpdate(BUDCode.FELL, pos, blockX, blockY, blockZ, 0, ushort.MaxValue, ushort.MaxValue);
 
 		CollectLeavesAround(origin);
 		EmitLeafDecay(cl);

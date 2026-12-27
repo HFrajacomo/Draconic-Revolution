@@ -104,6 +104,23 @@ public class ChunkLoader : MonoBehaviour
     // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
     [System.NonSerialized]
     public SlashTrailRenderer slashTrails;
+    // Lines of wind that sweep past the player outside. Null with the Particles option off (see Game Details/Wind_Streaks.md)
+    [System.NonSerialized]
+    public WindStreakRenderer windStreaks;
+    // Sounds of voxels being walked on, hit, broken and placed, and the steps of entities (see Game Details/Voxel_Sounds.md)
+    [System.NonSerialized]
+    public VoxelSoundPlayer voxelSounds;
+    [System.NonSerialized]
+    public CombatSoundPlayer combatSounds;
+    // Sounds MOBs make on their own
+    [System.NonSerialized]
+    public MobSoundPlayer mobSounds;
+    // Sounds of dropped items being picked up (see Game Details/Item_Sounds.md)
+    [System.NonSerialized]
+    public ItemSoundPlayer itemSounds;
+    private FootstepHandler footsteps;
+    // Ambient loops around the player, like wind, rain and water (see Game Details/Ambient_Sounds.md)
+    private AmbientSoundHandler ambientSounds;
     // Draws the first-person arms and attachments where Screen Space Reflections can't see them (see FirstPersonOverlay)
     [System.NonSerialized]
     public FirstPersonOverlay firstPersonOverlay;
@@ -120,7 +137,7 @@ public class ChunkLoader : MonoBehaviour
     public FoliageRenderer foliage;
 
     // Anchor voxels of every chunk and their levels around the camera (see AnchorHandler)
-    // Only the Particle Emitters use them, so it's null while the Particles option is off
+    // Used by the ambient sounds and the Particle Emitters, so it exists even while the Particles option is off
     [System.NonSerialized]
     public AnchorHandler anchors;
 
@@ -192,10 +209,11 @@ public class ChunkLoader : MonoBehaviour
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
         this.foliage = new FoliageRenderer(this);
-        // Without Particles nothing listens to the Anchors, so chunks aren't scanned for them either
+        // Ambient sounds listen to the Anchors too, so they don't depend on the Particles option
+        this.anchors = new AnchorHandler(this);
         if(Configurations.particlesOn){
-            this.anchors = new AnchorHandler(this);
             this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+            this.windStreaks = new WindStreakRenderer(this);
         }
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
@@ -215,6 +233,12 @@ public class ChunkLoader : MonoBehaviour
         this.vfx.SetRealtimeLightHandler(this.realtimeLightHandler);
         SetAudioManager();
         this.sfx.SetAudioManager(this.audioManager);
+        this.voxelSounds = new VoxelSoundPlayer(this);
+        this.combatSounds = new CombatSoundPlayer(this);
+        this.mobSounds = new MobSoundPlayer(this);
+        this.itemSounds = new ItemSoundPlayer(this);
+        this.footsteps = new FootstepHandler(this);
+        this.ambientSounds = new AmbientSoundHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
         World.SetGameSceneFlag(true);
         VoxelData.SetChunkLoader(this);
@@ -275,6 +299,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeVoxelSounds();
         DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
@@ -294,6 +319,7 @@ public class ChunkLoader : MonoBehaviour
         DisposeEnemyBars();
         DisposeProjectileVisuals();
         DisposeSlashTrails();
+        DisposeVoxelSounds();
         DisposeFirstPersonOverlay();
         DisposeFoliage();
         DisposeParticles();
@@ -311,6 +337,9 @@ public class ChunkLoader : MonoBehaviour
 
         if(this.slashTrails != null)
             this.slashTrails.LateUpdate(Time.deltaTime);
+
+        if(this.windStreaks != null && this.WORLD_GENERATED)
+            this.windStreaks.LateUpdate(Time.deltaTime);
 
         if(this.client != null)
             this.client.Flush();
@@ -357,6 +386,36 @@ public class ChunkLoader : MonoBehaviour
         this.projectileVisuals = null;
     }
 
+    private void DisposeVoxelSounds(){
+        this.footsteps = null;
+
+        if(this.ambientSounds != null){
+            this.ambientSounds.Dispose();
+            this.ambientSounds = null;
+        }
+
+        if(this.combatSounds != null){
+            this.combatSounds.Dispose();
+            this.combatSounds = null;
+        }
+
+        if(this.mobSounds != null){
+            this.mobSounds.Dispose();
+            this.mobSounds = null;
+        }
+
+        if(this.itemSounds != null){
+            this.itemSounds.Dispose();
+            this.itemSounds = null;
+        }
+
+        if(this.voxelSounds == null)
+            return;
+
+        this.voxelSounds.Dispose();
+        this.voxelSounds = null;
+    }
+
     private void DisposeSlashTrails(){
         if(this.slashTrails == null)
             return;
@@ -387,6 +446,11 @@ public class ChunkLoader : MonoBehaviour
         if(this.particleEmission != null){
             this.particleEmission.Dispose();
             this.particleEmission = null;
+        }
+
+        if(this.windStreaks != null){
+            this.windStreaks.Dispose();
+            this.windStreaks = null;
         }
 
         if(this.anchors != null){
@@ -495,13 +559,20 @@ public class ChunkLoader : MonoBehaviour
             // After the floating origin, so projectiles are placed at this frame's positions
             if(this.projectileVisuals != null)
                 this.projectileVisuals.Update(Time.deltaTime);
+            // After MoveEntities, so steps are heard at this frame's positions
+            if(this.footsteps != null)
+                this.footsteps.Update(Time.deltaTime);
+            // Before the ambient sounds and the particles, which read them
+            if(this.anchors != null)
+                this.anchors.Update();
+            // After the floating origin, so its sources are placed around this frame's listener
+            if(this.ambientSounds != null && this.WORLD_GENERATED)
+                this.ambientSounds.Update(Time.deltaTime);
             // After the floating origin and the builds applied this frame
             this.foliage.Render();
             // After the floating origin, so particles spawn at this frame's positions
-            if(this.particleEmission != null){
-                this.anchors.Update();
+            if(this.particleEmission != null)
                 this.particleEmission.Update();
-            }
             JobHandle.ScheduleBatchedJobs();
             ResyncStream();
             SendChunkAck();

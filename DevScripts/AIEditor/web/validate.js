@@ -198,6 +198,7 @@ function checkRef(value, kind, path, info, report){
 		case "FACTION":
 		case "ITEM":
 		case "TRAIL":
+		case "SOUND":
 			if(refs[kind] && !refs[kind].includes(value))
 				report("error", path, `${value} isn't a ${refLabel(kind)}`);
 			return;
@@ -221,7 +222,8 @@ function checkRef(value, kind, path, info, report){
 function refLabel(kind){
 	return {STATE: "state", PERCEPTION: "perception", STANCE: "stance", EXPRESSION: "expression", VOXEL: "voxel of BLOCK_LIST or OBJECT_LIST",
 		BIOME: "biome of BIOME_LIST", ENTITY: "entity of ENTITY_LIST", MOB: "MOB of ENTITY_LIST", ATTACK: "attack of ATTACK_LIST",
-		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST", TRAIL: "slash trail of VFX/Trails/TRAIL_LIST"}[kind] || kind.toLowerCase();
+		FACTION: "faction of FACTIONS.json", ITEM: "item of ITEM_LIST", TRAIL: "slash trail of VFX/Trails/TRAIL_LIST",
+		SOUND: "SFX_3D sound of SOUNDS_LIST.json"}[kind] || kind.toLowerCase();
 }
 
 function elementName(value, i){
@@ -620,6 +622,34 @@ function checkModel(m, brain, report){
 		if(!t.profile)
 			report("error", tp + ".profile", `Trail ${i} needs a profile (Resources/VFX/Trails)`);
 	});
+
+	const swings = Array.isArray(m.swingSounds) ? m.swingSounds : [];
+	swings.forEach((s, i) => {
+		const sp = `${at}.swingSounds[${i}]`;
+		if(!isObject(s)){
+			report("error", sp, `Swing sound ${i} is empty`);
+			return;
+		}
+		if(!s.state)
+			report("error", sp + ".state", `Swing sound ${i} needs the animator state it's heard in`);
+		if(number(s.time) < 0 || number(s.time) >= 1)
+			report("error", sp + ".time", `Swing sound ${i} needs 0 <= time < 1`);
+		if(!s.attack)
+			report("error", sp + ".attack", `Swing sound ${i} needs the attack whose swing is heard`);
+	});
+
+	if(m.hurtVolume !== undefined && (number(m.hurtVolume) < 0 || number(m.hurtVolume) > 5))
+		report("warning", at + ".hurtVolume", "hurtVolume goes from 0 to 5");
+	if(m.deathVolume !== undefined && (number(m.deathVolume) < 0 || number(m.deathVolume) > 5))
+		report("warning", at + ".deathVolume", "deathVolume goes from 0 to 5");
+
+	const idle = m.idleSounds;
+	if(isObject(idle) && Array.isArray(idle.sounds) && idle.sounds.length > 0){
+		if(!(number(idle.minSeconds) > 0) || !(number(idle.maxSeconds) >= number(idle.minSeconds)))
+			report("error", at + ".idleSounds", "idleSounds needs 0 < minSeconds <= maxSeconds");
+		if(idle.volume !== undefined && (number(idle.volume) < 0 || number(idle.volume) > 5))
+			report("warning", at + ".idleSounds.volume", "idleSounds: the volume goes from 0 to 5");
+	}
 
 	const states = isObject(brain) && Array.isArray(brain.states) ? brain.states : [];
 	if(states.length > MAX_STATES)

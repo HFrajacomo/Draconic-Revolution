@@ -48,6 +48,14 @@ public class DroppedItemAI : AbstractAI
 
 	public void Claim(){this.claimed = true;}
 
+	// Tells the clients that see this item that an entity took it, all of it or a part, so they play its sound. They only see it being deleted otherwise, like when it merges or gets old
+	public void SendPickup(AbstractAI taker){
+		NetMessage message = new NetMessage(NetCode.ITEMPICKUP);
+
+		message.ItemPickup(taker.type, taker.entityCode, this.position);
+		this.cl.server.SendToClients(this.chunkPos, message);
+	}
+
 	protected override void OnMoved(ChunkPos previousChunk){
 		// Clients that can only see one of the chunks spawn or delete it
 		if(previousChunk != this.chunkPos)

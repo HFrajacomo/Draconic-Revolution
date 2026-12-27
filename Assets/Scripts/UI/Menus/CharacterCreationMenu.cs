@@ -413,6 +413,7 @@ public class CharacterCreationMenu : Menu{
             referenceList.Add(this.cachedObject);
 
             this.cachedObject.GetComponent<Button>().onClick.AddListener(() => ClickItem(referenceList[referenceDict[mi.GetHandlerName()]], mi.GetHandlerName()));
+            UIClickSound.AddTo(this.cachedObject);
             counter++;
         }
     }

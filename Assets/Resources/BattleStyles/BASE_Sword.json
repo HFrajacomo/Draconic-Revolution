@@ -55,6 +55,10 @@
 				"clip": "CharacterArmature_Sheathe - Sword",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.52, \"style\": \"BASE_Sword\", \"sheathe\": true}"
+					},
+					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.8, \"originAnchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\"}"
 					}
@@ -64,6 +68,10 @@
 				"state": "Weapon Unsheathe",
 				"clip": "CharacterArmature_Unsheathe - Sword",
 				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.417, \"style\": \"BASE_Sword\", \"sheathe\": false}"
+					},
 					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.417, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\"}"
@@ -79,6 +87,10 @@
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_SwordSlash\"}"
 					},
 					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_SwordSlash\"}"
+					},
+					{
 						"type": "AN_SlashTrailStartBehaviour",
 						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Steel\"}"
 					},
@@ -92,6 +104,10 @@
 				"state": "Attack 2",
 				"clip": "CharacterArmature_Attack 2 - Sword",
 				"events": [
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.01, \"attack\": \"BASE_SwordSlash\"}"
+					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",
 						"json": "{\"normalizedTime\": 0.01, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Steel\"}"
@@ -113,6 +129,10 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_SwordSlash\"}"
+					},
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.1, \"attack\": \"BASE_SwordSlash\"}"
 					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",

@@ -25,6 +25,7 @@ public class Blocks
 	public bool drawLiquid = false;
 	public ushort maxHP;
 	public bool indestructible;
+	public string soundProfile; // Sounds of walking on, hitting, breaking and placing it (Resources/Audio/VOXEL_SOUND_PROFILES.json). None means silent
 	public VoxelHitbox[] hitbox; // Boxes hit by the player's raycast (see VoxelShape). None means a full 1x1x1 block
 	// Combat (optional, 0 by default): defense and resistances against attacks (VoxelDefense, DamageResolver.ResolveVoxel)
 	public float physicalDefense;

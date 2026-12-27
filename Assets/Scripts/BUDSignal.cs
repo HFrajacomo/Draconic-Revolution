@@ -36,5 +36,6 @@ public enum BUDCode{
 	PLACE,
 	LOAD,
 	DECAY,
-	CHANGE
+	CHANGE,
+	FELL // Network only: a BREAK that made a tree fall, so Clients play its felling sound (see VX_TreeBehaviour)
 }

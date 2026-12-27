@@ -6,5 +6,7 @@ public enum AudioUsecase : byte
     SFX_3D,
     SFX_3D_LOOP,
     VOICE_CLIP,
-    VOICE_3D
+    VOICE_3D,
+    AMBIENCE_CLIP,
+    AMBIENCE_3D
 }

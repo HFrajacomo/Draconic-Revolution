@@ -28,6 +28,10 @@ How clients build and animate the entity's model (the "model" of an EntityDefini
 
 	Slash trails: while an action (MOBANIM) plays an animator state, each of its trails runs from start to end of the state's clip (normalized),
 	following a bone of the anchors of the animation set, between baseOffset and tipOffset (blocks along the bone's axes). See Game Details/Slash_Trails.md
+	Swing sounds: while an action plays an animator state, the swing sound of an attack is heard once its clip gets to time (normalized). See Game Details/Combat_Sounds.md
+	Idle sounds: while it's alive, one of idleSounds is heard at random moments (MobVisual, MobSoundPlayer)
+	Hurt sounds: one of hurtSounds is heard when its health goes down
+	Death sounds: one of deathSounds is heard instead when its health gets to 0. Without them, the killing blow plays a hurt sound
 */
 [AIDoc("How clients draw and animate the entity: its model, mask colors, face strip and animation stances")]
 [Serializable]
@@ -90,6 +94,18 @@ public class ModelDescriptor{
 	public float fadeSeconds;
 	[AIDoc("Slash trails drawn while actions (attacks) play an animator state"), AIOptional]
 	public SlashTrailDef[] trails;
+	[AIDoc("Swing sounds heard while actions (attacks) play an animator state"), AIOptional]
+	public SwingSoundDef[] swingSounds;
+	[AIDoc("Sounds it makes at random while alive. Left out: none"), AIOptional]
+	public IdleSoundsDef idleSounds;
+	[AIDoc("SFX_3D sounds of SOUNDS_LIST.json heard when its health goes down, together with the attack's hit sound. One is picked at random. Left out: silent"), AIRef("SOUND"), AIOptional]
+	public string[] hurtSounds;
+	[AIDoc("Loudness of hurtSounds, from 0 to 5. 1 is the volume of any other 3D sound. Left out: 1"), AIOptional]
+	public float hurtVolume = 1f;
+	[AIDoc("SFX_3D sounds of SOUNDS_LIST.json heard when it dies, instead of hurtSounds. One is picked at random. Left out: the killing blow plays hurtSounds"), AIRef("SOUND"), AIOptional]
+	public string[] deathSounds;
+	[AIDoc("Loudness of deathSounds, from 0 to 5. 1 is the volume of any other 3D sound. Left out: 1"), AIOptional]
+	public float deathVolume = 1f;
 
 	// Blocks between the top of the hitbox and the health bar when healthBarHeight is left out
 	public static readonly float DEFAULT_BAR_CLEARANCE = 0.35f;
@@ -160,6 +176,8 @@ public class ModelDescriptor{
 		CheckExpressions(context);
 		CheckStances(context);
 		CheckTrails(context);
+		CheckSwingSounds(context);
+		CheckSelfSounds(context);
 
 		this.defaultExpressionIndex = string.IsNullOrEmpty(this.defaultExpression) ? 0 : FindExpression(this.defaultExpression, context);
 		this.hurtExpressionIndex = string.IsNullOrEmpty(this.hurtExpression) ? -1 : FindExpression(this.hurtExpression, context);
@@ -279,6 +297,46 @@ public class ModelDescriptor{
 		}
 	}
 
+	// Without idle sounds, idleSounds is null, and without hurt or death sounds their arrays are empty. The names are checked by the client's MobSoundPlayer: the Server doesn't load sounds
+	private void CheckSelfSounds(string context){
+		if(this.hurtSounds == null)
+			this.hurtSounds = new string[0];
+		if(this.deathSounds == null)
+			this.deathSounds = new string[0];
+
+		if(this.idleSounds == null)
+			return;
+
+		if(this.idleSounds.sounds == null || this.idleSounds.sounds.Length == 0){
+			this.idleSounds = null;
+			return;
+		}
+
+		if(this.idleSounds.minSeconds <= 0f || this.idleSounds.maxSeconds < this.idleSounds.minSeconds)
+			throw new DeserializationErrorException($"[ModelDescriptor] {context}: idleSounds needs 0 < minSeconds <= maxSeconds");
+	}
+
+	private void CheckSwingSounds(string context){
+		if(this.swingSounds == null){
+			this.swingSounds = new SwingSoundDef[0];
+			return;
+		}
+
+		for(int i=0; i < this.swingSounds.Length; i++){
+			SwingSoundDef swing = this.swingSounds[i];
+			string at = $"{context}: swing sound {i}";
+
+			if(swing == null)
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} is empty");
+			if(string.IsNullOrEmpty(swing.state))
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs the animator state it's heard in");
+			if(swing.time < 0f || swing.time >= 1f)
+				throw new DeserializationErrorException($"[ModelDescriptor] {at} needs 0 <= time < 1");
+
+			swing.attackCode = AttackLoader.Find(swing.attack, at).code;
+		}
+	}
+
 	private int FindExpression(string name, string context){
 		for(int i=0; i < this.expressions.Length; i++){
 			if(this.expressions[i].name == name)
@@ -369,4 +427,32 @@ public class SlashTrailDef{
 	public string profile;
 
 	[NonSerialized] public BoneAnchorType anchorType;
+}
+
+// The swing sound of a MOB's action: heard once while the action plays state, when its clip gets to time
+[AIDoc("The swing sound of an attack, heard once while an action (attack) plays an animator state")]
+[Serializable]
+public class SwingSoundDef{
+	[AIDoc("Animator state of the action (MOBANIM) it's heard in"), AIRef("ANIMATOR_STATE")]
+	public string state;
+	[AIDoc("When it's heard, as a fraction of the state's clip (0 to 1)")]
+	public float time;
+	[AIDoc("Attack whose swingSounds are played (Resources/Audio/COMBAT_SOUNDS.json)"), AIRef("ATTACK")]
+	public string attack;
+
+	[NonSerialized] public int attackCode;
+}
+
+// Sounds a monster makes at random while it's alive. Each client picks its own moments
+[AIDoc("Sounds an entity makes at random while it's alive")]
+[Serializable]
+public class IdleSoundsDef{
+	[AIDoc("SFX_3D sounds of Resources/Audio/SOUNDS_LIST.json. One is picked at random, never the last one again"), AIRef("SOUND")]
+	public string[] sounds;
+	[AIDoc("Loudness, from 0 to 5. 1 is the volume of any other 3D sound")]
+	public float volume = 1f;
+	[AIDoc("Least time between two sounds")]
+	public float minSeconds;
+	[AIDoc("Most time between two sounds")]
+	public float maxSeconds;
 }

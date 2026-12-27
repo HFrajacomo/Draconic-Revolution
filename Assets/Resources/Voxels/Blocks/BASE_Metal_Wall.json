@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  1200,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Metal_Wall",
     "tileSide":  "BASE_Metal_Wall",
     "tileBottom":  "BASE_Metal_Wall"

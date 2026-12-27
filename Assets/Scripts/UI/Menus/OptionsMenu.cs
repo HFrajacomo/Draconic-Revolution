@@ -66,6 +66,7 @@ public class OptionsMenu : Menu
 	public Slider sfx3D_slider;
 	public Slider voice2D_slider;
 	public Slider voice3D_slider;
+	public Slider ambience_slider;
 
 	[Header("Admin Tab")]
 	public Toggle fullbright_toggle;
@@ -207,6 +208,8 @@ public class OptionsMenu : Menu
 		this.sfx3D_slider.value = Configurations.sfx3DVolume;
 		this.voice2D_slider.value = Configurations.voice2DVolume;
 		this.voice3D_slider.value = Configurations.voice3DVolume;
+		if(this.ambience_slider != null)
+			this.ambience_slider.value = Configurations.ambienceVolume;
 		this.fov_slider.value = Configurations.fieldOfView;
 		this.foliageDistance_slider.value = Configurations.foliageRenderDistance;
 

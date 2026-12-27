@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  150,
     "indestructible": false,
+    "soundProfile": "Wood",
     "tileTop":  "BASE_Silverwood_Planks",
     "tileSide":  "BASE_Silverwood_Planks",
     "tileBottom":  "BASE_Silverwood_Planks"

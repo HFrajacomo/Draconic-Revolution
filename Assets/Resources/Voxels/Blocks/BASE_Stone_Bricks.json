@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  500,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Stone_Bricks",
     "tileSide":  "BASE_Stone_Bricks",
     "tileBottom":  "BASE_Stone_Bricks"

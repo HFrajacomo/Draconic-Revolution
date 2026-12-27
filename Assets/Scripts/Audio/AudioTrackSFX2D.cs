@@ -23,8 +23,10 @@ public class AudioTrackSFX2D : MonoBehaviour
     }
 
 
-    public void Play(AudioClip clip){
+    // volume: loudness of the clip, 1 is the volume of the 2D SFX slider. It's set on every play, so the slider acts on the next sound
+    public void Play(AudioClip clip, float volume=1f){
         this.sourceReference = FindFreeAudioSouce();
+        this.sourceReference.volume = MAX_VOLUME * volume;
         this.sourceReference.PlayOneShot(clip);
     }
 

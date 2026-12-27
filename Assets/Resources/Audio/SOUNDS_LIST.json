@@ -145,6 +145,1012 @@
             "filename": "grass_mountains_heavy.ogg",
             "author": "C1002",
             "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Grass_Walk_1",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Walk_2",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Walk_3",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Walk_4",
+            "description": "Footstep on a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_1",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_2",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_3",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Wet_Walk_4",
+            "description": "Footstep on a voxel of the Grass sound profile that is wet from the rain",
+            "filename": "Material-Based/Grass/grass_wet_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Hit",
+            "description": "Hit that doesn't break a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Grass_Break",
+            "description": "Breaking a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Grass_Place",
+            "description": "Placing a voxel of the Grass sound profile",
+            "filename": "Material-Based/Grass/grass_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_1",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_2",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_3",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Walk_4",
+            "description": "Footstep on a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Grass_Blade_Break",
+            "description": "Breaking a voxel of the Grass Blades sound profile",
+            "filename": "Material-Based/Grass Blades/grass_blade_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Leaves_Walk_1",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Walk_2",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Walk_3",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Walk_4",
+            "description": "Footstep on a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Leaves_Hit",
+            "description": "Hit that doesn't break a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Leaves_Break",
+            "description": "Breaking a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Leaves_Place",
+            "description": "Placing a voxel of the Leaves sound profile",
+            "filename": "Material-Based/Leaves/leaves_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Walk_1",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Walk_2",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Walk_3",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Walk_4",
+            "description": "Footstep on a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sand_Hit",
+            "description": "Hit that doesn't break a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Sand_Break",
+            "description": "Breaking a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Sand_Place",
+            "description": "Placing a voxel of the Sand sound profile",
+            "filename": "Material-Based/Sand/sand_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Walk_1",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Walk_2",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Walk_3",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Walk_4",
+            "description": "Footstep on a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Snow_Hit",
+            "description": "Hit that doesn't break a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Snow_Break",
+            "description": "Breaking a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Snow_Place",
+            "description": "Placing a voxel of the Snow sound profile",
+            "filename": "Material-Based/Snow/snow_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Walk_1",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Walk_2",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Walk_3",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Walk_4",
+            "description": "Footstep on a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ice_Hit",
+            "description": "Hit that doesn't break a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Ice_Break",
+            "description": "Breaking a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Ice_Place",
+            "description": "Placing a voxel of the Ice sound profile",
+            "filename": "Material-Based/Ice/ice_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Walk_1",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Walk_2",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Walk_3",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Walk_4",
+            "description": "Footstep on a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Wood_Hit",
+            "description": "Hit that doesn't break a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Wood_Break",
+            "description": "Breaking a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Tree_Felling",
+            "description": "Breaking a log that makes the rest of its tree fall",
+            "filename": "tree_felling.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "HIGH"
+        },
+        {
+            "name": "Wood_Place",
+            "description": "Placing a voxel of the Wood sound profile",
+            "filename": "Material-Based/Wood/wood_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Water_Walk_1",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Water_Walk_2",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Water_Walk_3",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Water_Walk_4",
+            "description": "Footstep on a voxel of the Water sound profile",
+            "filename": "Material-Based/Water/water_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Walk_1",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Walk_2",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Walk_3",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Walk_4",
+            "description": "Footstep on a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_walk_4.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Stone_Hit",
+            "description": "Hit that doesn't break a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_hit.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Stone_Break",
+            "description": "Breaking a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_break.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDHIGH"
+        },
+        {
+            "name": "Stone_Place",
+            "description": "Placing a voxel of the Stone sound profile",
+            "filename": "Material-Based/Stone/stone_place.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Ambience_Cave",
+            "description": "Inside natural caves",
+            "filename": "cave_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Rain",
+            "description": "Rain near the surface",
+            "filename": "rain_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Underwater",
+            "description": "The camera is inside water",
+            "filename": "underwater_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_CLIP"
+        },
+        {
+            "name": "Ambience_Wind",
+            "description": "Wind outside, coming from upwind",
+            "filename": "wind_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Lava",
+            "description": "Large amounts of lava nearby",
+            "filename": "lava_anchor.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Leaves",
+            "description": "Large amounts of leaves nearby",
+            "filename": "leaves_anchor.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Seawater",
+            "description": "Large amounts of water nearby, in ocean biomes",
+            "filename": "seawater_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Ambience_Water",
+            "description": "Large amounts of water nearby, outside of ocean biomes",
+            "filename": "water_ambience.ogg",
+            "author": "",
+            "serializedType": "AMBIENCE_3D"
+        },
+        {
+            "name": "Unarmed_Swing_1",
+            "description": "Fist swinging through the air",
+            "filename": "Combat/Unarmed/unarmed_swing_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Unarmed_Swing_2",
+            "description": "Fist swinging through the air",
+            "filename": "Combat/Unarmed/unarmed_swing_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Unarmed_Swing_3",
+            "description": "Fist swinging through the air",
+            "filename": "Combat/Unarmed/unarmed_swing_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Unarmed_Hit_1",
+            "description": "Fist hitting a creature or a voxel",
+            "filename": "Combat/Unarmed/unarmed_hit_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Unarmed_Hit_2",
+            "description": "Fist hitting a creature or a voxel",
+            "filename": "Combat/Unarmed/unarmed_hit_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Unarmed_Hit_3",
+            "description": "Fist hitting a creature or a voxel",
+            "filename": "Combat/Unarmed/unarmed_hit_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Sword_Swing_1",
+            "description": "Sword swinging through the air",
+            "filename": "Combat/Sword/sword_swing_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sword_Swing_2",
+            "description": "Sword swinging through the air",
+            "filename": "Combat/Sword/sword_swing_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sword_Swing_3",
+            "description": "Sword swinging through the air",
+            "filename": "Combat/Sword/sword_swing_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sword_Hit_1",
+            "description": "Sword hitting a creature or a voxel",
+            "filename": "Combat/Sword/sword_hit_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Sword_Hit_2",
+            "description": "Sword hitting a creature or a voxel",
+            "filename": "Combat/Sword/sword_hit_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Sword_Hit_3",
+            "description": "Sword hitting a creature or a voxel",
+            "filename": "Combat/Sword/sword_hit_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Pickaxe_Swing_1",
+            "description": "Pickaxe swinging through the air",
+            "filename": "Combat/Pickaxe/pickaxe_swing_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Pickaxe_Swing_2",
+            "description": "Pickaxe swinging through the air",
+            "filename": "Combat/Pickaxe/pickaxe_swing_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Pickaxe_Swing_3",
+            "description": "Pickaxe swinging through the air",
+            "filename": "Combat/Pickaxe/pickaxe_swing_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Pickaxe_Hit_1",
+            "description": "Pickaxe hitting a creature or a voxel",
+            "filename": "Combat/Pickaxe/pickaxe_hit_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Pickaxe_Hit_2",
+            "description": "Pickaxe hitting a creature or a voxel",
+            "filename": "Combat/Pickaxe/pickaxe_hit_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Pickaxe_Hit_3",
+            "description": "Pickaxe hitting a creature or a voxel",
+            "filename": "Combat/Pickaxe/pickaxe_hit_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Torch_Swing_1",
+            "description": "Torch swinging through the air",
+            "filename": "Combat/Torch/torch_swing_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Torch_Swing_2",
+            "description": "Torch swinging through the air",
+            "filename": "Combat/Torch/torch_swing_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Torch_Swing_3",
+            "description": "Torch swinging through the air",
+            "filename": "Combat/Torch/torch_swing_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Torch_Hit_1",
+            "description": "Torch hitting a creature or a voxel",
+            "filename": "Combat/Torch/torch_hit_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Torch_Hit_2",
+            "description": "Torch hitting a creature or a voxel",
+            "filename": "Combat/Torch/torch_hit_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Torch_Hit_3",
+            "description": "Torch hitting a creature or a voxel",
+            "filename": "Combat/Torch/torch_hit_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Unarmed_Unsheathe",
+            "description": "Fists being raised",
+            "filename": "Combat/Unarmed/unarmed_unsheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Unarmed_Sheathe",
+            "description": "Fists being lowered",
+            "filename": "Combat/Unarmed/unarmed_sheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sword_Unsheathe",
+            "description": "Sword being drawn",
+            "filename": "Combat/Sword/sword_unsheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Sword_Sheathe",
+            "description": "Sword being put away",
+            "filename": "Combat/Sword/sword_sheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Pickaxe_Unsheathe",
+            "description": "Pickaxe being drawn",
+            "filename": "Combat/Pickaxe/pickaxe_unsheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Pickaxe_Sheathe",
+            "description": "Pickaxe being put away",
+            "filename": "Combat/Pickaxe/pickaxe_sheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Torch_Unsheathe",
+            "description": "Torch being drawn and lit",
+            "filename": "Combat/Torch/torch_unsheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Torch_Sheathe",
+            "description": "Torch being put out and put away",
+            "filename": "Combat/Torch/torch_sheathe.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Goblin_Throw",
+            "description": "Goblin throwing a rock",
+            "filename": "Combat/Goblin/goblin_throw.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Slime_Attack",
+            "description": "Slime hurting something by touching it",
+            "filename": "Combat/Slime/slime_attack.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Slime_Idle_1",
+            "description": "Big bubble inside a slime",
+            "filename": "Combat/Slime/slime_idle_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Slime_Idle_2",
+            "description": "Slime squishing with small bubbles",
+            "filename": "Combat/Slime/slime_idle_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Goblin_Idle_1",
+            "description": "Goblin voice while it's alive",
+            "filename": "Combat/Goblin/goblin_idle_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Goblin_Idle_2",
+            "description": "Goblin voice while it's alive",
+            "filename": "Combat/Goblin/goblin_idle_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Goblin_Idle_3",
+            "description": "Goblin voice while it's alive",
+            "filename": "Combat/Goblin/goblin_idle_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Goblin_Hurt_1",
+            "description": "Goblin taking damage",
+            "filename": "Combat/Goblin/goblin_hurt_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Goblin_Hurt_2",
+            "description": "Goblin taking damage",
+            "filename": "Combat/Goblin/goblin_hurt_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Goblin_Hurt_3",
+            "description": "Goblin taking damage",
+            "filename": "Combat/Goblin/goblin_hurt_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Goblin_Death",
+            "description": "Goblin dying",
+            "filename": "Combat/Goblin/goblin_death.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Slime_Hurt_1",
+            "description": "Slime taking damage: one thick squelch",
+            "filename": "Combat/Slime/slime_hurt_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Slime_Hurt_2",
+            "description": "Slime taking damage: two quick squelches",
+            "filename": "Combat/Slime/slime_hurt_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Slime_Hurt_3",
+            "description": "Slime taking damage: squeezed, then a sticky pull",
+            "filename": "Combat/Slime/slime_hurt_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Slime_Death",
+            "description": "Slime dying: a long squelch that spreads and settles",
+            "filename": "Combat/Slime/slime_death.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Player_Hurt_1",
+            "description": "Player character taking damage: flesh and bone, heavier",
+            "filename": "Combat/Player/player_hurt_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Player_Hurt_2",
+            "description": "Player character taking damage: flesh and bone, sharper",
+            "filename": "Combat/Player/player_hurt_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Player_Hurt_3",
+            "description": "Player character taking damage: flesh and bone",
+            "filename": "Combat/Player/player_hurt_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
+            "name": "Dodge_1",
+            "description": "Dodging an attack: quick soft gust",
+            "filename": "Combat/Dodge/dodge_1.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Dodge_2",
+            "description": "Dodging an attack: gust with a fainter one after it",
+            "filename": "Combat/Dodge/dodge_2.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Dodge_3",
+            "description": "Dodging an attack: long deep gust",
+            "filename": "Combat/Dodge/dodge_3.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "Item Pickup",
+            "description": "Dropped item being picked up: tight, snappy pop of the lips",
+            "filename": "Items/pickup_lips_6.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "ui_confirm",
+            "description": "Menu button that confirms or is neutral: soft, warm chord",
+            "filename": "ui_confirm.ogg",
+            "author": "",
+            "serializedType": "SFX_CLIP"
+        },
+        {
+            "name": "ui_back",
+            "description": "Menu button that goes back, cancels or says no: hologram",
+            "filename": "ui_back.ogg",
+            "author": "",
+            "serializedType": "SFX_CLIP"
         }
     ]
 }

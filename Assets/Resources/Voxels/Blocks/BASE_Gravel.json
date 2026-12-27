@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  80,
     "indestructible": false,
+    "soundProfile": "Sand",
     "tileTop":  "BASE_Gravel",
     "tileSide":  "BASE_Gravel",
     "tileBottom":  "BASE_Gravel"

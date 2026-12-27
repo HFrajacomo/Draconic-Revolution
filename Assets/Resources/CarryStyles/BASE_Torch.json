@@ -14,6 +14,10 @@
 				"clip": "CharacterArmature_Carry Draw - Torch",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.2, \"style\": \"BASE_Torch\", \"sheathe\": false, \"offHand\": true}"
+					},
+					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.25, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_LEFT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_LEFT\", \"flip\": false, \"heightOffset\": 0.0}"
 					},
@@ -39,6 +43,10 @@
 				"state": "Carry Stow",
 				"clip": "CharacterArmature_Carry Stow - Torch",
 				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.72, \"style\": \"BASE_Torch\", \"sheathe\": true, \"offHand\": true}"
+					},
 					{
 						"type": "AN_DestroyVFXBehaviour",
 						"json": "{\"normalizedTime\": 0.75, \"vfxGameObjectName\": \"Torchfire\", \"ifPlayerBuildOnlyFirstPerson\": true}"

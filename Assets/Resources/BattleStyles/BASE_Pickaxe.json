@@ -57,6 +57,10 @@
 				"clip": "CharacterArmature_Sheathe - Pickaxe",
 				"events": [
 					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.65, \"style\": \"BASE_Pickaxe\", \"sheathe\": true}"
+					},
+					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.8, \"originAnchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"flip\": true, \"heightOffset\": 0.012}"
 					}
@@ -66,6 +70,10 @@
 				"state": "Weapon Unsheathe",
 				"clip": "CharacterArmature_Unsheathe - Pickaxe",
 				"events": [
+					{
+						"type": "AN_SheatheSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.2, \"style\": \"BASE_Pickaxe\", \"sheathe\": false}"
+					},
 					{
 						"type": "AN_SwitchAttachmentAnchorBehaviour",
 						"json": "{\"normalizedTime\": 0.2, \"originAnchor\": \"BASE_CHARACTER_BELT_STRAIGHT_RIGHT\", \"targetAnchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"flip\": false, \"heightOffset\": 0.0}"
@@ -79,6 +87,10 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
+					},
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_PickaxeSwing\"}"
 					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",
@@ -99,6 +111,10 @@
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
 					},
 					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_PickaxeSwing\"}"
+					},
+					{
 						"type": "AN_SlashTrailStartBehaviour",
 						"json": "{\"normalizedTime\": 0.25, \"trailName\": \"Weapon\", \"anchor\": \"BASE_CHARACTER_HAND_RIGHT\", \"useAttachment\": true, \"profile\": \"Iron\"}"
 					},
@@ -115,6 +131,10 @@
 					{
 						"type": "AN_AttackHitBehaviour",
 						"json": "{\"normalizedTime\": 0.4, \"attack\": \"BASE_PickaxeSwing\"}"
+					},
+					{
+						"type": "AN_SwingSoundBehaviour",
+						"json": "{\"normalizedTime\": 0.25, \"attack\": \"BASE_PickaxeSwing\"}"
 					},
 					{
 						"type": "AN_SlashTrailStartBehaviour",

@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  500,
     "indestructible": false,
+    "soundProfile": "Stone",
     "tileTop":  "BASE_Uranium_Ore",
     "tileSide":  "BASE_Uranium_Ore",
     "tileBottom":  "BASE_Uranium_Ore"

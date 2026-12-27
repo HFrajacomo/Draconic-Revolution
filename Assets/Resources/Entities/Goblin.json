@@ -309,6 +309,28 @@ See Game Details/Entity_AI.md and SOPs/add_new_entity.md
                 "tipOffset": {"x": 0.0, "y": 0.0, "z": -0.12},      // Claw tips (-0.09), a little longer so the swipe reads. Tune with SeeTrailPoints
                 "profile": "Claw"                           // Look of Resources/VFX/Trails (dirty green-brown swipe)
             }
-        ]
+        ],
+        "swingSounds": [                                    // Swing sounds heard while actions play an animator state (SwingSoundDef, see Game Details/Combat_Sounds.md)
+            {
+                "state": "Attack 1",                        // The slash
+                "time": 0.25,                               // Heard at this fraction of the Goblin Attack 1 clip, when its trail starts
+                "attack": "BASE_GoblinSlash"                // Attack whose swingSounds are played (Resources/Audio/COMBAT_SOUNDS.json)
+            },
+            {
+                "state": "Attack 2",                        // The rock throw
+                "time": 0.2,                                // Its loudest moment comes 0.16 s later, when the rock leaves the hand (windupSeconds 0.5 of a 1.71 s clip)
+                "attack": "BASE_GoblinRockThrow"            // Attack whose swingSounds are played
+            }
+        ],
+        "hurtSounds": ["Goblin_Hurt_1", "Goblin_Hurt_2", "Goblin_Hurt_3"],  // SFX_3D sounds of SOUNDS_LIST.json heard when its health goes down, with the attack's hit sound. One is picked at random
+        "hurtVolume": 1,                                    // Loudness of hurtSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        "deathSounds": ["Goblin_Death"],                    // SFX_3D sounds of SOUNDS_LIST.json heard when a blow kills it, instead of hurtSounds. One is picked at random
+        "deathVolume": 1,                                   // Loudness of deathSounds, from 0 to 5. 1 is the volume of any other 3D sound
+        "idleSounds": {                                     // Sounds it makes at random while alive (IdleSoundsDef, see Game Details/Combat_Sounds.md)
+            "sounds": ["Goblin_Idle_1", "Goblin_Idle_2", "Goblin_Idle_3"],  // SFX_3D sounds of SOUNDS_LIST.json. One is picked at random, never the last one again
+            "volume": 1,                                    // Loudness, from 0 to 5. 1 is the volume of any other 3D sound
+            "minSeconds": 6,                                // Least time between two sounds
+            "maxSeconds": 15                                // Most time between two sounds
+        }
     }
 }

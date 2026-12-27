@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  1,
     "indestructible": false,
+    "soundProfile": "Leaves",
     "tileTop":  "BASE_Silverwood_Leaves",
     "tileSide":  "BASE_Silverwood_Leaves",
     "tileBottom":  "BASE_Silverwood_Leaves"

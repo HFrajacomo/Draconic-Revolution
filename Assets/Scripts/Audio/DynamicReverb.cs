@@ -65,6 +65,7 @@ public class DynamicReverb {
 	private float[] rayDistance; // Blocks, from the listener to the surface entered
 	private float[] rayCosine; // |cos| between the ray and the normal of the surface entered
 	private byte[] rayPlane; // Plane bin of the surface entered, or OPEN_RAY
+	private ushort[] rayCode; // Voxel entered. Only meaningful if the ray isn't open
 	private int nextRay = 0;
 	private bool probed = false;
 	private bool listenerInLiquid = false;
@@ -139,6 +140,51 @@ public class DynamicReverb {
 		Apply();
 	}
 
+	// Whether the space around the listener was measured already
+	public bool HasProbed(){return this.probed;}
+
+	// Share (0 to 1) of the rays pointing up that escape into open air: 1 in an open field, 0 in a closed room or cave
+	public float GetSkyOpenness(){
+		int up = 0;
+		int open = 0;
+
+		for(int i=0; i < this.settings.rayCount; i++){
+			if(this.directions[i].y <= 0f)
+				continue;
+
+			up++;
+
+			if(this.rayPlane[i] == OPEN_RAY)
+				open++;
+		}
+
+		return up > 0 ? (float)open / up : 0f;
+	}
+
+	/*
+	Share (0 to 1) of the solid blocks hit by the rays that are marked in a table indexed by block code.
+	Objects and liquids don't count, neither for nor against. Returns 0 if no solid block was hit
+	*/
+	public float GetBlockShare(bool[] marked){
+		int solids = 0;
+		int hits = 0;
+		ushort code;
+
+		for(int i=0; i < this.settings.rayCount; i++){
+			code = this.rayCode[i];
+
+			if(this.rayPlane[i] == OPEN_RAY || code >= this.blockSolid.Length || !this.blockSolid[code])
+				continue;
+
+			solids++;
+
+			if(code < marked.Length && marked[code])
+				hits++;
+		}
+
+		return solids > 0 ? (float)hits / solids : 0f;
+	}
+
 	private void InitDirections(){
 		int count = this.settings.rayCount;
 		float goldenAngle = math.PI * (3f - math.sqrt(5f));
@@ -148,6 +194,7 @@ public class DynamicReverb {
 		this.rayDistance = new float[count];
 		this.rayCosine = new float[count];
 		this.rayPlane = new byte[count];
+		this.rayCode = new ushort[count];
 
 		// Fibonacci sphere: every ray covers the same solid angle
 		for(int i=0; i < count; i++){
@@ -217,6 +264,7 @@ public class DynamicReverb {
 
 			if(StopsSound(code)){
 				this.rayDistance[index] = t;
+				this.rayCode[index] = code;
 				this.rayCosine[index] = math.abs(dir[axis]);
 				// The surface entered faces against the step
 				this.rayPlane[index] = (byte)(axis*2 + (step[axis] < 0 ? 0 : 1));

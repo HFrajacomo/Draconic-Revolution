@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  1,
     "indestructible": false,
+    "soundProfile": "Leaves",
     "tileTop":  "BASE_Desert_Leaves",
     "tileSide":  "BASE_Desert_Leaves",
     "tileBottom":  "BASE_Desert_Leaves"

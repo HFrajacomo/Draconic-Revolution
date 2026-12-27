@@ -16,7 +16,8 @@
     "customPlace": false,
     "drawLiquid": false,
     "maxHP":  30,
-    "indestructible": false
+    "indestructible": false,
+    "soundProfile": "Ice"
 }
 --->Behaviours
 {

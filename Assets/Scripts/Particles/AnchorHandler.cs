@@ -12,6 +12,7 @@ from the samples of the chunks the range overlaps: total * (samples in range / s
 The same pass gathers the samples particles may spawn from (GetNearby). Those come from a circle of the same radius that moves ahead of the camera
 with its speed (LEAD_SECONDS of travel, at most MAX_LEAD_DISTANCE), so a moving player finds new spawn points ahead instead of behind.
 The estimate always uses the circle around the camera, so levels don't depend on speed.
+That circle also gives how close the Anchor voxels are and where (GetCloseness and GetDirection), used by the AmbientSoundHandler.
 Owned by the ChunkLoader
 */
 public class AnchorHandler{
@@ -39,6 +40,8 @@ public class AnchorHandler{
 	private List<ChunkPos> dirtyList = new List<ChunkPos>();
 
 	private float[] estimates;
+	private float[] closeness;
+	private Vector3[] directions;
 	private int[] levels;
 	private List<AnchorSample>[] nearby;
 
@@ -61,6 +64,8 @@ public class AnchorHandler{
 		this.cl = cl;
 		this.anchorCount = AnchorLoader.Count();
 		this.estimates = new float[this.anchorCount];
+		this.closeness = new float[this.anchorCount];
+		this.directions = new Vector3[this.anchorCount];
 		this.levels = new int[this.anchorCount];
 		this.nearby = new List<AnchorSample>[this.anchorCount];
 
@@ -81,6 +86,15 @@ public class AnchorHandler{
 	public int Count(){return this.anchorCount;}
 	public int GetLevel(int anchor){return this.levels[anchor];}
 	public float GetEstimate(int anchor){return this.estimates[anchor];}
+	// Estimated amount of Anchor voxels in range, where each one counts (1 - distance/radius)^2: 1 at the camera, 0 at the edge of the range
+	public float GetCloseness(int anchor){return this.closeness[anchor];}
+
+	/*
+	Sum of the directions from the camera to those voxels, each one as long as it counts in GetCloseness. Not normalized:
+	its length is close to GetCloseness when they're all on the same side, and close to 0 when they're all around
+	*/
+	public Vector3 GetDirection(int anchor){return this.directions[anchor];}
+
 	public Vector2 GetCameraVelocity(){return this.cameraVelocity;}
 
 	// Samples of the Anchor within its spawn circle at the last estimate. Must not be modified
@@ -246,7 +260,8 @@ public class AnchorHandler{
 		int3 block, delta, spawnDelta;
 		bool inCount, inSpawn;
 		ushort code;
-		float estimate;
+		float estimate, closeSum, distance, weight, chunkWeight, scale;
+		float3 directionSum, chunkDirection;
 		int previousLevel;
 
 		for(int a=0; a < this.anchorCount; a++){
@@ -255,6 +270,8 @@ public class AnchorHandler{
 			list.Clear();
 			bit = 1u << a;
 			estimate = 0f;
+			closeSum = 0f;
+			directionSum = float3.zero;
 			radiusSqr = registration.radius * registration.radius;
 
 			// Both circles: the one around the camera (estimate) and the one ahead of it (spawn samples)
@@ -284,6 +301,8 @@ public class AnchorHandler{
 							continue;
 
 						inside = 0;
+						chunkWeight = 0f;
+						chunkDirection = float3.zero;
 
 						for(int i=0; i < sampleCount; i++){
 							index = chunk.anchors.GetSample(a, i);
@@ -300,8 +319,16 @@ public class AnchorHandler{
 							inCount = delta.x*delta.x + delta.z*delta.z <= radiusSqr;
 							inSpawn = spawnDelta.x*spawnDelta.x + spawnDelta.z*spawnDelta.z <= radiusSqr;
 
-							if(inCount)
+							if(inCount){
 								inside++;
+								distance = math.length(new float3(delta));
+								weight = math.max(0f, 1f - distance / registration.radius);
+								weight *= weight;
+								chunkWeight += weight;
+
+								if(distance > 0f)
+									chunkDirection += new float3(delta) * (weight / distance);
+							}
 
 							if(!inSpawn)
 								continue;
@@ -313,13 +340,19 @@ public class AnchorHandler{
 								list.Add(new AnchorSample(block, code, chunk.biome));
 						}
 
-						estimate += chunk.anchors.GetTotal(a) * (float)inside / sampleCount;
+						// Voxels each sample stands for
+						scale = (float)chunk.anchors.GetTotal(a) / sampleCount;
+						estimate += inside * scale;
+						closeSum += chunkWeight * scale;
+						directionSum += chunkDirection * scale;
 					}
 				}
 			}
 
 			previousLevel = this.levels[a];
 			this.estimates[a] = estimate;
+			this.closeness[a] = closeSum;
+			this.directions[a] = new Vector3(directionSum.x, directionSum.y, directionSum.z);
 			this.levels[a] = registration.GetLevel(estimate, previousLevel);
 
 			if(showDebug && previousLevel != this.levels[a])

@@ -19,6 +19,7 @@ public static class Configurations
     public static int sfx3DVolume;
     public static int voice2DVolume;
     public static int voice3DVolume;
+    public static int ambienceVolume;
     public static bool subtitlesOn;
     public static int fieldOfView;
     // "Foliage Distance" Video option, 0 to 100: from 20% to 100% of Render Distance * chunk width, where Foliage stops being drawn (see FoliageRenderer.RefreshDistance)
@@ -78,6 +79,7 @@ public static class Configurations
         Configurations.AddToDictEntry("3d_sfx_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("2d_voice_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("3d_voice_volume", DATATYPE.INT, (Object)100);
+        Configurations.AddToDictEntry("ambience_volume", DATATYPE.INT, (Object)100);
         Configurations.AddToDictEntry("subtitles", DATATYPE.BOOL, (Object)true);
         Configurations.AddToDictEntry("fov", DATATYPE.INT, (Object)60);
         Configurations.AddToDictEntry("foliage_render_distance", DATATYPE.INT, (Object)50);
@@ -181,6 +183,7 @@ public static class Configurations
         CreateIntField("3d_sfx_volume", sfx3DVolume);
         CreateIntField("2d_voice_volume", voice2DVolume);
         CreateIntField("3d_voice_volume", voice3DVolume);
+        CreateIntField("ambience_volume", ambienceVolume);
         CreateBoolField("subtitles", subtitlesOn);
         CreateIntField("fov", fieldOfView);
         CreateIntField("foliage_render_distance", foliageRenderDistance);
@@ -307,6 +310,9 @@ public static class Configurations
             case "3d_voice_volume":
                 Configurations.voice3DVolume = (int)defaults[entry];
                 break;
+            case "ambience_volume":
+                Configurations.ambienceVolume = (int)defaults[entry];
+                break;
             case "subtitles":
                 Configurations.subtitlesOn = (bool)defaults[entry];
                 break;
@@ -404,6 +410,9 @@ public static class Configurations
                 break;
             case "3d_voice_volume":
                 Configurations.voice3DVolume = ReadIntField(value);
+                break;
+            case "ambience_volume":
+                Configurations.ambienceVolume = ReadIntField(value);
                 break;
             case "subtitles":
                 Configurations.subtitlesOn = ReadBoolField(value);

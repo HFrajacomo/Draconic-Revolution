@@ -17,6 +17,7 @@
     "drawLiquid": false,
     "maxHP":  150,
     "indestructible": false,
+    "soundProfile": "Wood",
     "tileTop":  "BASE_Desert_Planks",
     "tileSide":  "BASE_Desert_Planks",
     "tileBottom":  "BASE_Desert_Planks"

@@ -248,7 +248,7 @@ Scans never change other entities; side effects belong to actions.
 
 `Player.json`: a single state with the PickupRadar on, whose `SeesEntity` fires `PickupItem`.
 
-- `PickupItem` claims an item that fits completely in the same tick, so two players can't take it. A partial take leaves the rest on the ground.
+- `PickupItem` claims an item that fits completely in the same tick, so two players can't take it. A partial take leaves the rest on the ground. Both send `ITEMPICKUP` (`DroppedItemAI.SendPickup`), so clients play its sound: [Item_Sounds.md](Item_Sounds.md).
 - The inventory is sent once at the end of the player's tick (`PlayerAI.OnTickEnd`), with the item-in-hand update when a held slot was filled.
 - Players tick before dropped items, so a picked item starts its flight in the same tick.
 - At 0 health a player dies (`PlayerAI.Die`): its items drop, it lies dead until it respawns at the world spawn (`PlayerAI.Respawn`). See [Combat.md](Combat.md#player-death).
@@ -335,6 +335,10 @@ Client only. Everything comes from the definition's `model` ([ModelDescriptor](.
 | `stances` | `{name, idle, move, air, moveAnimationSpeed}`: animator state names. `air` is optional. `moveAnimationSpeed` is the blocks/s the move clip shows at 1× |
 | `defaultStance`, `fadeSeconds` | For states without an `animation`; crossfade seconds |
 | `trails` | Optional. Slash trails drawn while an action plays an animator state: `state`, `start`/`end` (fractions of its clip), `anchor`, `baseOffset`/`tipOffset` (blocks along the bone) and `profile`. See [Slash_Trails.md](Slash_Trails.md#monster-swings) |
+| `swingSounds` | Optional. Swing sounds heard while an action plays an animator state: `state`, `time` (fraction of its clip) and `attack`, whose sounds are played. See [Combat_Sounds.md](Combat_Sounds.md) |
+| `idleSounds` | Optional. Sounds it makes at random while alive: `sounds` (SFX_3D of `SOUNDS_LIST.json`), `volume`, `minSeconds` and `maxSeconds`. See [Combat_Sounds.md](Combat_Sounds.md) |
+| `hurtSounds`, `hurtVolume` | Optional. Sounds heard when its health goes down, one picked at random, and their loudness (1). See [Combat_Sounds.md](Combat_Sounds.md) |
+| `deathSounds`, `deathVolume` | Optional. Sounds heard when it dies instead of `hurtSounds`, one picked at random, and their loudness (1). Left out: the killing blow plays `hurtSounds` |
 | `deathAnimation`, `fallenAnimation`, `deathExpression` | Optional. Animator state played once when it dies, the one held while it lies dead, and its face from then on (left out: `hurtExpression`). Without the animations its dead keep their last pose. See [Combat.md](Combat.md#monster-death) |
 
 Names are checked when loading, on the client and the Server: a missing stance or expression stops loading with the file name. The stance and expression of every brain state are resolved then (`stateStance`, `stateExpression`), and a brain with a model has at most 256 states, sent in one byte.
