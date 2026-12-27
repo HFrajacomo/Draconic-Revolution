@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 
 /*
-Reads one translation table: a flat JSON object of "key": "text" pairs, with // and /* *\/ comments allowed between the pairs
+Reads one translation table, or the colors of a UI theme (UITheme): a flat JSON object of "key": "text" pairs, with // and /* *\/ comments allowed between the pairs
 	{
 		// Main menu
 		"menu.main.singleplayer": "Singleplayer",

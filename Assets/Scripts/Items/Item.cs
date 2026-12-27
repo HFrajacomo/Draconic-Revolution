@@ -121,11 +121,6 @@ public class Item {
 		return $"{this.codename}:{this.id}";
 	}
 
-	// Returns a string array with name and description to use in Details UI
-	public virtual string[] GetDetails(){
-		return new string[2]{GetDisplayName(), GetDisplayDescription()};
-	}
-
 	/*
 	The name and description shown to the player, in their language. Translations are keyed by codename in
 	Resources/Localization/<code>/items.json ("item.BASE_Stone.name"). The JSON's name and description are the English

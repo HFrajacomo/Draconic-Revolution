@@ -12,6 +12,8 @@ Tooltip shown next to the cursor while it hovers a slot of an inventory UI (bag,
 	Items: the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage and impact
 	Actions: what the action's onTooltip behaviour fills (ActionTooltip): a name (two joined with " & "), its ActionTooltipType and, for
 		NORMAL_ATTACK, the damage of the attack with the player's Strength bonus. Actions without onTooltip show nothing
+	Empty equipment slots: the name of the slot
+	Parts of the journal that aren't slots (JournalHoverText) show the text they give instead, wrapped when it's long
 	Each line has its own colour. Nothing in it is a raycast target, so it never blocks clicks
 */
 public class ItemTooltip : MonoBehaviour {
@@ -21,16 +23,15 @@ public class ItemTooltip : MonoBehaviour {
 	// Sizes in reference pixels (the Canvas scales from 1920x1080)
 	private static readonly float FONT_SIZE = 22f;
 	private static readonly string NAME_SIZE = "125%";
-	private static readonly float PADDING = 12f;
-	private static readonly float BORDER = 2f;
+	private static readonly float PADDING = 16f; // Border included
+	private static readonly float MAX_TEXT_WIDTH = 440f; // Longer lines wrap
 	private static readonly Vector2 CURSOR_OFFSET = new Vector2(18f, 18f);
 	private static readonly float LINE_SPACING = 4f;
 
 	// Colours
-	private static readonly Color BORDER_COLOR = new Color(0.55f, 0.47f, 0.36f, 0.95f);
-	private static readonly Color BACKGROUND_COLOR = new Color(0.07f, 0.06f, 0.05f, 0.92f);
 	private static readonly string NAME_COLOR = "#FFFFFF";
 	private static readonly string LABEL_COLOR = "#9A9A9A";
+	private static readonly string DESCRIPTION_COLOR = "#D8CFC4";
 	private static readonly string DAMAGE_COLOR = "#FF5A5A";
 	private static readonly string IMPACT_COLOR = "#FFA040";
 
@@ -68,6 +69,11 @@ public class ItemTooltip : MonoBehaviour {
 	private Item shownItem;
 	private bool showingAction;
 	private ActionTooltip shownAction;
+	private bool showingText; // An empty slot's name or a hovered text
+
+	// Hovered part of the journal that isn't a slot. null when there's none
+	private Object textSource;
+	private string hoveredText;
 
 
 	/*
@@ -101,38 +107,20 @@ public class ItemTooltip : MonoBehaviour {
 		return tooltip;
 	}
 
+	// The box is the picture; the text is inset by the padding
 	private void Build(RectTransform parent, TMP_FontAsset font){
-		GameObject boxObject = new GameObject("Box", typeof(RectTransform));
-		GameObject backgroundObject = new GameObject("Background", typeof(RectTransform));
-		GameObject textObject = new GameObject("Text", typeof(RectTransform));
-		RectTransform backgroundRect = (RectTransform)backgroundObject.transform;
-		RectTransform textRect = (RectTransform)textObject.transform;
-		Image border, background;
+		Image background;
 
-		// The box is the border; the background is inset by the border's width, and the text by the padding
-		this.box = (RectTransform)boxObject.transform;
-		this.box.SetParent(parent, false);
+		this.box = JournalArt.CreateRect(parent, "Box");
 		this.box.anchorMin = new Vector2(0.5f, 0.5f);
 		this.box.anchorMax = new Vector2(0.5f, 0.5f);
-		border = boxObject.AddComponent<Image>();
-		border.color = BORDER_COLOR;
-		border.raycastTarget = false;
-
-		backgroundRect.SetParent(this.box, false);
-		backgroundRect.anchorMin = Vector2.zero;
-		backgroundRect.anchorMax = Vector2.one;
-		backgroundRect.offsetMin = new Vector2(BORDER, BORDER);
-		backgroundRect.offsetMax = new Vector2(-BORDER, -BORDER);
-		background = backgroundObject.AddComponent<Image>();
-		background.color = BACKGROUND_COLOR;
+		background = this.box.gameObject.AddComponent<Image>();
+		background.sprite = JournalArt.GetSprite(JournalArt.TOOLTIP);
+		background.type = Image.Type.Sliced;
 		background.raycastTarget = false;
 
-		textRect.SetParent(this.box, false);
-		textRect.anchorMin = Vector2.zero;
-		textRect.anchorMax = Vector2.one;
-		textRect.offsetMin = new Vector2(PADDING, PADDING);
-		textRect.offsetMax = new Vector2(-PADDING, -PADDING);
-		this.text = textObject.AddComponent<TextMeshProUGUI>();
+		this.text = JournalArt.CreateRect(this.box, "Text").gameObject.AddComponent<TextMeshProUGUI>();
+		JournalArt.Fill(this.text.rectTransform, PADDING);
 		if(font != null)
 			this.text.font = font;
 		this.text.fontSize = FONT_SIZE;
@@ -142,16 +130,26 @@ public class ItemTooltip : MonoBehaviour {
 		this.text.lineSpacing = LINE_SPACING;
 		this.text.raycastTarget = false;
 
-		boxObject.SetActive(false);
+		this.box.gameObject.SetActive(false);
+	}
+
+	// A name and, under it, a description, in the tooltip's style. For SetHoveredText and empty slots
+	public static string BuildText(string name, string description=null){
+		string output = "<size=" + NAME_SIZE + "><color=" + NAME_COLOR + "><noparse>" + name + "</noparse></color></size>";
+
+		if(string.IsNullOrEmpty(description))
+			return output;
+
+		return output + "\n<color=" + DESCRIPTION_COLOR + ">" + description + "</color>";
 	}
 
 	// The cursor entered an item slot
 	public void SetHoveredSlot(byte inventoryCode, ushort slot){
+		this.textSource = null;
 		this.hovering = true;
 		this.hoveredInventory = inventoryCode;
 		this.hoveredSlot = slot;
-		this.shownItem = null;
-		this.showingAction = false;
+		ForgetShown();
 		Refresh();
 	}
 
@@ -163,18 +161,35 @@ public class ItemTooltip : MonoBehaviour {
 		Hide();
 	}
 
+	// The cursor entered a part of the journal with its own text
+	public void SetHoveredText(Object source, string newText){
+		this.hovering = false;
+		this.textSource = source;
+		this.hoveredText = newText;
+		ForgetShown();
+		Refresh();
+	}
+
+	// The cursor left it. Ignored when it already entered something else
+	public void ClearHoveredText(Object source){
+		if(!ReferenceEquals(this.textSource, source))
+			return;
+
+		Hide();
+	}
+
 	// Hides it until the cursor enters a slot again (inventory closed, session reset)
 	public void Hide(){
 		this.hovering = false;
-		this.shownItem = null;
-		this.showingAction = false;
+		this.textSource = null;
+		ForgetShown();
 
 		if(this.box != null)
 			this.box.gameObject.SetActive(false);
 	}
 
 	void LateUpdate(){
-		if(this.hovering)
+		if(this.hovering || this.textSource != null)
 			Refresh();
 	}
 
@@ -183,9 +198,15 @@ public class ItemTooltip : MonoBehaviour {
 		EntityAction action;
 		ActionTooltip actionTooltip;
 
-		// A stack or action held by the cursor: the details panel shows it
+		// A stack or action is held by the cursor: it would be in the way
 		if(this.manager.GetDraggedStack() != null){
 			HideBox();
+			return;
+		}
+
+		if(this.textSource != null){
+			ShowText(this.hoveredText);
+			FollowCursor();
 			return;
 		}
 
@@ -194,8 +215,8 @@ public class ItemTooltip : MonoBehaviour {
 		if(item != null){
 			ShowBox();
 
-			if(this.showingAction || item != this.shownItem){
-				this.showingAction = false;
+			if(item != this.shownItem){
+				ForgetShown();
 				this.shownItem = item;
 				SetText(item);
 			}
@@ -203,12 +224,27 @@ public class ItemTooltip : MonoBehaviour {
 		else{
 			action = this.manager.GetTooltipAction(this.hoveredInventory, this.hoveredSlot);
 
+			if(action == null){
+				// Once written, the name of an empty slot stays until something else is shown
+				if(!this.showingText)
+					this.hoveredText = this.manager.GetEmptySlotText(this.hoveredInventory, this.hoveredSlot);
+
+				if(this.hoveredText == null){
+					HideBox();
+					return;
+				}
+
+				ShowText(this.hoveredText);
+				FollowCursor();
+				return;
+			}
+
 			/*
-			Nothing to show: an empty slot, or an action without a tooltip
+			Nothing to show: an action without a tooltip
 				The action's connected stack is read without reconnecting it (GetItemStack(null)): drawing the slot already keeps it connected,
 				and reconnecting searches the inventories, which isn't needed every frame
 			*/
-			if(action == null || !action.OnTooltip(this.manager.cl, action.GetItemStack(null), out actionTooltip)){
+			if(!action.OnTooltip(this.manager.cl, action.GetItemStack(null), out actionTooltip)){
 				HideBox();
 				return;
 			}
@@ -216,8 +252,8 @@ public class ItemTooltip : MonoBehaviour {
 			ShowBox();
 
 			if(!this.showingAction || !actionTooltip.Equals(this.shownAction)){
+				ForgetShown();
 				this.showingAction = true;
-				this.shownItem = null;
 				this.shownAction = actionTooltip;
 				SetText(in actionTooltip);
 			}
@@ -237,9 +273,26 @@ public class ItemTooltip : MonoBehaviour {
 
 	// Hidden while the cursor stays on the slot: the text is rebuilt once there's something to show again
 	private void HideBox(){
+		ForgetShown();
+		this.box.gameObject.SetActive(false);
+	}
+
+	// The next refresh writes the text again
+	private void ForgetShown(){
 		this.shownItem = null;
 		this.showingAction = false;
-		this.box.gameObject.SetActive(false);
+		this.showingText = false;
+	}
+
+	private void ShowText(string newText){
+		ShowBox();
+
+		if(this.showingText)
+			return;
+
+		ForgetShown();
+		this.showingText = true;
+		ApplyText(newText);
 	}
 
 	private void SetText(Item item){
@@ -254,7 +307,7 @@ public class ItemTooltip : MonoBehaviour {
 			AppendStat("tooltip.impact", IMPACT_COLOR, weapon.impact);
 		}
 
-		ApplyText();
+		ApplyText(this.sb.ToString());
 	}
 
 	private void SetText(in ActionTooltip tooltip){
@@ -270,7 +323,7 @@ public class ItemTooltip : MonoBehaviour {
 		if(tooltip.hasDamage)
 			AppendStat("tooltip.damage", DAMAGE_COLOR, tooltip.damage);
 
-		ApplyText();
+		ApplyText(this.sb.ToString());
 	}
 
 	// A stat line: its label, then its value in the stat's colour
@@ -278,12 +331,20 @@ public class ItemTooltip : MonoBehaviour {
 		this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get(labelKey)).Append("</color>  <color=").Append(valueColor).Append(">").Append(value).Append("</color>");
 	}
 
-	// Writes the built text and fits the box around it
-	private void ApplyText(){
+	// Writes a text and fits the box around it
+	private void ApplyText(string newText){
 		Vector2 size;
 
-		this.text.text = this.sb.ToString();
-		size = this.text.GetPreferredValues(this.text.text);
+		this.text.textWrappingMode = TextWrappingModes.NoWrap;
+		this.text.text = newText;
+		size = this.text.GetPreferredValues(newText);
+
+		if(size.x > MAX_TEXT_WIDTH){
+			this.text.textWrappingMode = TextWrappingModes.Normal;
+			size = this.text.GetPreferredValues(newText, MAX_TEXT_WIDTH, 0f);
+			size.x = MAX_TEXT_WIDTH;
+		}
+
 		this.box.sizeDelta = new Vector2(Mathf.Ceil(size.x) + 2f * PADDING, Mathf.Ceil(size.y) + 2f * PADDING);
 	}
 

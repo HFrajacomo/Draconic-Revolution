@@ -34,7 +34,7 @@ Copy `Assets/Resources/Localization/en/` and the `items.json` and `models.json` 
 	"name": "Français",
 	// The language asked first when a text is missing here. English is always asked last
 	"fallback": "en",
-	// How numbers are written (decimal point or comma): a .NET culture name
+	// How numbers are written (decimal point or comma) and items are sorted by name: a .NET culture name
 	"culture": "fr-FR"
 }
 ```

@@ -58,6 +58,8 @@ public class OptionsMenu : Menu
 	public Dropdown fogQuality_dropdown;
 	public Dropdown antiAliasing_dropdown;
 	public Dropdown postProcessing_dropdown;
+	[Tooltip("Lists every theme of Resources/UI/Themes/THEME_LIST. Used the next time a game starts. Not part of the presets")]
+	public Dropdown uiTheme_dropdown;
 
 	[Header("Audio Tab")]
 	public Slider music2D_slider;
@@ -108,6 +110,8 @@ public class OptionsMenu : Menu
 	private static readonly string[] FOG_KEYS = {LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH};
 	private static readonly string[] ANTI_ALIASING_KEYS = {LEVEL_OFF, "options.graphics.anti_aliasing.fxaa", "options.graphics.anti_aliasing.smaa", "options.graphics.anti_aliasing.taa"};
 	private static readonly string[] POST_PROCESSING_KEYS = {LEVEL_LOW, LEVEL_HIGH};
+	// Followed by the theme's code
+	private static readonly string THEME_KEY_PREFIX = "ui_theme.";
 
 	// The scroll view the tabs are shown in: it scrolls the open tab (see ToggleDiv)
 	private ScrollRect optionsScroll;
@@ -153,7 +157,7 @@ public class OptionsMenu : Menu
 
 		// The Display dropdowns look like the Language one
 		foreach(Dropdown dropdown in new Dropdown[]{this.windowMode_dropdown, this.resolution_dropdown, this.fpsCap_dropdown, this.preset_dropdown, this.shadows_dropdown,
-			this.ambientOcclusion_dropdown, this.reflections_dropdown, this.fogQuality_dropdown, this.antiAliasing_dropdown, this.postProcessing_dropdown}){
+			this.ambientOcclusion_dropdown, this.reflections_dropdown, this.fogQuality_dropdown, this.antiAliasing_dropdown, this.postProcessing_dropdown, this.uiTheme_dropdown}){
 			if(dropdown != null)
 				dropdown.GetComponent<Image>().material = Instantiate(ifMat);
 		}
@@ -185,6 +189,8 @@ public class OptionsMenu : Menu
 		WireQuality(this.fogQuality_dropdown, Configurations.SetFogQuality);
 		WireQuality(this.antiAliasing_dropdown, Configurations.SetAntiAliasing);
 		WireQuality(this.postProcessing_dropdown, Configurations.SetPostProcessing);
+		if(this.uiTheme_dropdown != null)
+			this.uiTheme_dropdown.onValueChanged.AddListener(SelectUITheme);
 
 		// Every tab is a child of the scroll view's Viewport
 		this.optionsScroll = this.videoTab.GetComponentInParent<ScrollRect>(true);
@@ -458,6 +464,7 @@ public class OptionsMenu : Menu
 		FillLevels(this.fogQuality_dropdown, FOG_KEYS, Configurations.fogQuality);
 		FillLevels(this.antiAliasing_dropdown, ANTI_ALIASING_KEYS, Configurations.antiAliasing);
 		FillLevels(this.postProcessing_dropdown, POST_PROCESSING_KEYS, Configurations.postProcessing);
+		FillThemes();
 	}
 
 	private static void FillLevels(Dropdown dropdown, string[] keys, int selected){
@@ -470,6 +477,34 @@ public class OptionsMenu : Menu
 			names.Add(Localization.Get(key));
 
 		SetOptions(dropdown, names, selected);
+	}
+
+	// Every UI theme, with the saved one selected
+	private void FillThemes(){
+		List<string> names = new List<string>();
+		int selected = 0;
+
+		if(this.uiTheme_dropdown == null)
+			return;
+
+		foreach(string theme in UITheme.GetThemes()){
+			if(theme == Configurations.uiTheme)
+				selected = names.Count;
+
+			names.Add(Localization.Get(THEME_KEY_PREFIX + theme));
+		}
+
+		SetOptions(this.uiTheme_dropdown, names, selected);
+	}
+
+	// Picked in the dropdown. It isn't a quality option, so the Preset stays as it is
+	public void SelectUITheme(int index){
+		IReadOnlyList<string> themes = UITheme.GetThemes();
+
+		if(!INIT || index < 0 || index >= themes.Count)
+			return;
+
+		Configurations.SetUITheme(themes[index]);
 	}
 
 	// An option's dropdown writes its level, then the Preset shows the preset the options now match (or Custom)

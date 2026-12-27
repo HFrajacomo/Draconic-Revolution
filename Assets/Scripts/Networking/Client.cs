@@ -733,6 +733,9 @@ public class Client
 		if(sheet != null){
 			sheet.SetHealth(new DepletableAttribute(health, maxHealth, sheet.GetHealth().GetZeroFlag()));
 			sheet.SetPoise(new DepletableAttribute(poise, maxPoise, sheet.GetPoise().GetZeroFlag()));
+
+			if(this.cl.playerInventoryManager != null)
+				this.cl.playerInventoryManager.RefreshJournal();
 		}
 
 		if(this.cl.playerBarsHUD != null)
@@ -938,6 +941,8 @@ public class Client
 
 		if(code == Configurations.accountID){
 			this.cl.playerSheetController.SetSheet(sheet);
+			if(this.cl.playerInventoryManager != null)
+				this.cl.playerInventoryManager.RefreshJournal();
 			if(this.cl.playerBarsHUD != null)
 				this.cl.playerBarsHUD.SetBars(sheet.GetHealth().GetCurrentValue(), sheet.GetHealth().GetMaximumValue(),
 					sheet.GetPoise().GetCurrentValue(), sheet.GetPoise().GetMaximumValue(), instant:true);

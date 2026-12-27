@@ -28,17 +28,11 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 	
 	/*
 	Normal Attack: named after the equipped weapons (main hand & off-hand, or "Unarmed"), with the damage of the first swing of their battle style
-		The style is resolved from the client's own equipment, like the Server does it, and the damage is the attack's terms over the player's
-		sheet (DamageTerm.Estimate): weapon damage plus the Strength bonus, before the target's defenses
 	*/
 	public override bool OnTooltip(ChunkLoader cl, EntityAction ea, ItemStack its, ref ActionTooltip tooltip){
-		string style;
 		AttachmentItems items;
-		BaseWeapon mainWeapon;
-		int attackCode;
-
-		BattleStyleDeterminator.ResolveLocal(cl.playerInventoryManager, out style, out items);
-		mainWeapon = items.rightHand == 0 ? null : ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+		int damage;
+		bool hasDamage = EstimateNormalAttack(cl, out items, out damage);
 
 		tooltip.type = ActionTooltipType.NORMAL_ATTACK;
 
@@ -51,13 +45,34 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 		else
 			tooltip.name = Localization.Get(UNARMED_KEY);
 
-		attackCode = AnimationLoader.GetBattleStyle(style).GetFirstAttackCode();
-
-		if(AttackLoader.IsValidCode(attackCode)){
+		if(hasDamage){
 			tooltip.hasDamage = true;
-			tooltip.damage = AttackLoader.Get(attackCode).EstimateDamage(cl.playerSheetController.GetSheet(), mainWeapon);
+			tooltip.damage = damage;
 		}
 
+		return true;
+	}
+
+	/*
+	Estimates the first swing of the battle style of what's equipped now. Also used by the journal's equipment page
+		The style is resolved from the client's own equipment, like the Server does it, and the damage is the attack's terms over the player's
+		sheet (DamageTerm.Estimate): weapon damage plus the Strength bonus, before the target's defenses
+		items receives the main hand (rightHand) and off-hand items, 0 when empty. Returns false if the style has no attack
+	*/
+	public static bool EstimateNormalAttack(ChunkLoader cl, out AttachmentItems items, out int damage){
+		string style;
+		BaseWeapon mainWeapon;
+		int attackCode;
+
+		damage = 0;
+		BattleStyleDeterminator.ResolveLocal(cl.playerInventoryManager, out style, out items);
+		mainWeapon = items.rightHand == 0 ? null : ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+		attackCode = AnimationLoader.GetBattleStyle(style).GetFirstAttackCode();
+
+		if(!AttackLoader.IsValidCode(attackCode))
+			return false;
+
+		damage = AttackLoader.Get(attackCode).EstimateDamage(cl.playerSheetController.GetSheet(), mainWeapon);
 		return true;
 	}
 

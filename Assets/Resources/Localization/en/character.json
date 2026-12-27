@@ -100,7 +100,7 @@
 	"attribute.precision.name": "Precision",
 	"attribute.precision.description": "Precision is your overall perception and focus. It influences your hit/block rate, success rate when crafting items and perceiving hidden objects around you.",
 	"attribute.vitality.name": "Vitality",
-	"attribute.vitality.description": "Vitality affects your overall physical constitution. This attribute affects your maximum health, resistance to stun and maximum weight carried without being slowed.",
+	"attribute.vitality.description": "Vitality affects your overall physical constitution. This attribute affects your maximum health and resistance to stun.",
 	"attribute.evasion.name": "Evasion",
 	"attribute.evasion.description": "Evasion is related to your dexterity. It is related to your dodge rate and fall damage reduction.",
 	"attribute.magic.name": "Magic",

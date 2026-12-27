@@ -100,7 +100,7 @@
 	"attribute.precision.name": "Präzision",
 	"attribute.precision.description": "Präzision ist deine allgemeine Wahrnehmung und Konzentration. Sie beeinflusst deine Treffer- und Blockrate, die Erfolgsrate beim Herstellen von Gegenständen und das Entdecken verborgener Objekte um dich herum.",
 	"attribute.vitality.name": "Vitalität",
-	"attribute.vitality.description": "Vitalität bestimmt deine körperliche Konstitution. Dieses Attribut beeinflusst deine maximale Gesundheit, deine Widerstandskraft gegen Betäubung und das maximale Gewicht, das du tragen kannst, ohne langsamer zu werden.",
+	"attribute.vitality.description": "Vitalität bestimmt deine körperliche Konstitution. Dieses Attribut beeinflusst deine maximale Gesundheit und deine Widerstandskraft gegen Betäubung.",
 	"attribute.evasion.name": "Ausweichen",
 	"attribute.evasion.description": "Ausweichen hängt mit deiner Geschicklichkeit zusammen. Es bestimmt deine Ausweichrate und die Verringerung von Fallschaden.",
 	"attribute.magic.name": "Magie",

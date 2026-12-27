@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using Unity.Mathematics;
 using UnityEngine;
@@ -10,15 +11,8 @@ using TMPro;
 public class PlayerInventoryManager : MonoBehaviour {
     // Unity Reference
     public MainControllerManager mainControllerManager;
-    public Image background;
-    public GameObject detailsPanel;
-    public Image detailsImage;
-    public TextMeshProUGUI detailsName;
-    public TextMeshProUGUI detailsDescription;
-    public TextMeshProUGUI detailsStats;
     public ChunkLoader cl;
     public Material itemIconMaterial;
-    public Material backgroundMaterial;
     public Material actionSlotMaterial;
 
     private bool INIT = false;
@@ -29,19 +23,24 @@ public class PlayerInventoryManager : MonoBehaviour {
     [HideInInspector]
     public ContainerInventoryManager containerManager;
 
+    // Layout of the inventory screen, built in Init. The slots are put on its pages
+    private JournalUI journal;
+
     // Tooltip of the hovered item slot, built in Init
     private ItemTooltip itemTooltip;
     private bool containerMode = false;
-    private GameObject actionHotbarObject;
-    private GameObject equipmentObject;
-    private RectTransform scrollAreaTransform;
-    private Vector2 scrollAreaPosition; // anchoredPosition, which doesn't depend on the size the canvas had when the UI was built
-    private static readonly float CONTAINER_BAG_OFFSET = -380f; // Horizontal shift of the bag while a container is open (to the left)
 
     // Cache
-	private readonly string EMPTY_OBJECT_PATHNAME = "----- PrefabModels -----/EmptyObjectUI";
-	private GameObject EMPTY_OBJECT;
 	private ItemStack NULL_STACK;
+
+	// Positions of the default inventories in the inventory list
+	private static readonly byte ACTION_HOTBAR_CODE = 0;
+	private static readonly byte HOTBAR_CODE = 1;
+	public static readonly byte BAG_CODE = 2;
+	public static readonly byte EQUIPMENT_CODE = 3;
+
+	// Text key of the name of each slot of the EQUIPMENT inventory
+	private static readonly string[] EQUIPMENT_SLOT_KEYS = new string[]{"journal.slot.right_hand", "journal.slot.left_hand"};
 
 	// Inventory Item Count
 	private Dictionary<ushort, int> itemCounter = new Dictionary<ushort, int>();
@@ -51,10 +50,8 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private List<BaseInventory> inventory = new List<BaseInventory>();
 	private Dictionary<int, Image[]> slotImages = new Dictionary<int, Image[]>();
 	private Dictionary<int, TextMeshProUGUI[]> slotText = new Dictionary<int, TextMeshProUGUI[]>();
-	private GameObject scrollingAreaContent;
 
 	private byte[] buffer = new byte[30000];
-	private Vector2 textPivot = new Vector2(1, 0);
 
 	// Drag and Drop overlay
 	private Image dragOverlay;
@@ -66,7 +63,6 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private ushort draggedStackOriginSlot;
 
 	// Constants
-	private readonly Vector2 slotSizes = new Vector2(80f, 80f);
 	private readonly Item NULL_ITEM = ItemLoader.GetItem(0);
 
 	void OnDisable(){
@@ -74,27 +70,16 @@ public class PlayerInventoryManager : MonoBehaviour {
 		if(this.itemTooltip != null)
 			this.itemTooltip.Hide();
 
-		if(this.draggedStack != null){
-			RemoveConnection(this.draggedStackOriginInventory, (byte)this.draggedStackOriginSlot);
+		if(this.draggedStack == null)
+			return;
 
-			if(this.draggedStack.IsItemStack()){
-				this.mainControllerManager.DropItem((ItemStack)this.draggedStack);
-				ResetSelection();
-			}
-			else{
-				if(((EntityAction)this.draggedStack).keepInHotbar){
-					this.inventory[this.draggedStackOriginInventory].AddStack((EntityAction)this.draggedStack, this.draggedStackOriginSlot);
-    				ToggleHighlight(true, this.draggedStack);
-    				RemoveConnection((byte)this.draggedStackOriginSlot);
-   					AddConnection((byte)this.draggedStackOriginSlot, (byte)this.draggedStackOriginInventory, (byte)this.draggedStackOriginSlot);
-    				DrawSlot(this.draggedStackOriginInventory, this.draggedStackOriginSlot);
-					SendInventoryDataToServer();
-				}
-				else{
-					this.draggedStack = null;
-					ResetSelection();
-				}
-			}
+		if(this.draggedStack.IsItemStack()){
+			RemoveConnection(this.draggedStackOriginInventory, (byte)this.draggedStackOriginSlot);
+			this.mainControllerManager.DropItem((ItemStack)this.draggedStack);
+			ResetSelection();
+		}
+		else{
+			ReleaseHeldAction();
 		}
 	}
 
@@ -102,21 +87,18 @@ public class PlayerInventoryManager : MonoBehaviour {
 		if(this.INIT)
 			return;
 
-		EMPTY_OBJECT = GameObject.Find(EMPTY_OBJECT_PATHNAME);
-
 		if(this.inventory.Count == 0)
 			StartInventory();
 
-		CreateActionHotbar(this.gameObject);
-		CreateHotbarInventory(this.gameObject);
-		CreatePlayerBagInventory(this.gameObject);
-		CreateEquipmentInventory(this.gameObject);
-		CreateContainerPanel(this.gameObject);
+		this.journal = JournalUI.Create(this);
+		CreateHotbarSlots(this.journal.GetActionHotbar(), ACTION_HOTBAR_CODE);
+		CreateHotbarSlots(this.journal.GetItemHotbar(), HOTBAR_CODE);
+		CreateGridSlots(this.journal.GetBagContent(), "BagSlots", BAG_CODE);
+		CreateEquipmentSlots();
+		CreateContainerPanel();
 		CreateDragSlot(this.gameObject);
 		this.itemTooltip = ItemTooltip.Create(this);
 
-		this.detailsImage.material = Instantiate(this.itemIconMaterial);
-		this.background.material = Instantiate(this.backgroundMaterial);
 		INIT = true;
 	}
 
@@ -491,45 +473,49 @@ public class PlayerInventoryManager : MonoBehaviour {
     		DrawSlotAction(inventoryCode, slot);
     }
     private void DrawSlotItem(byte inventoryCode, ushort slot){
-    	ItemStack its = this.inventory[inventoryCode].GetSlot(slot);
-    	string iconName = "";
+    	DrawItem(this.slotImages[inventoryCode][slot], this.slotText[inventoryCode][slot], this.inventory[inventoryCode], slot);
 
-		if(its == null){
-			if(this.inventory[inventoryCode].HasInventoryIcons()){
-				iconName = this.inventory[inventoryCode].GetIconName(slot);
-
-				if(iconName != ""){
-					this.slotImages[inventoryCode][slot].material.SetTexture("_Texture", InventoryLoader.GetSlotIcon(iconName));
-					this.slotText[inventoryCode][slot].text = "";
-					return;
-				}
-			}
-
-			this.slotImages[inventoryCode][slot].material.SetTexture("_Texture", null);
-			this.slotText[inventoryCode][slot].text = "";
-		}
-		else{
-    		this.slotImages[inventoryCode][slot].material.SetTexture("_Texture", ItemLoader.GetSprite(its));
-
-    		if(its.GetStacksize() > 1)
-    			this.slotText[inventoryCode][slot].text = its.GetAmount().ToString();
-    		else
-    			this.slotText[inventoryCode][slot].text = "";   			
-		}
+    	// The journal shows the used slots of the bag and what the equipment gives
+    	if(this.journal != null && (inventoryCode == BAG_CODE || inventoryCode == EQUIPMENT_CODE))
+    		this.journal.MarkDirty();
     }
     private void DrawSlotAction(byte inventoryCode, ushort slot){
     	EntityAction ea = this.inventory[inventoryCode].GetPos(slot);
+    	Image image = this.slotImages[inventoryCode][slot];
     	Texture2D icon, underlay;
 
     	if(ea == null){
-    		this.slotImages[inventoryCode][slot].material.SetTexture("_ItemIcon", null);
-    		this.slotImages[inventoryCode][slot].material.SetTexture("_Underlay", null);
+    		image.material.SetTexture("_ItemIcon", null);
+    		image.material.SetTexture("_Underlay", null);
     	}
     	else{
     		ea.OnIconDraw(this.cl, ea.GetItemStack(this), out underlay, out icon);
-    		this.slotImages[inventoryCode][slot].material.SetTexture("_ItemIcon", icon);
-    		this.slotImages[inventoryCode][slot].material.SetTexture("_Underlay", underlay);
+    		image.material.SetTexture("_ItemIcon", icon);
+    		image.material.SetTexture("_Underlay", underlay);
     	}
+
+    	image.enabled = ea != null;
+    }
+
+    // Draws the stack of an item slot, or the slot's default picture (like a hand) when it's empty. Also used for the slots of containers
+    public static void DrawItem(Image image, TextMeshProUGUI text, BaseInventory inv, ushort slot){
+    	ItemStack its = inv.GetSlot(slot);
+    	Texture2D texture = null;
+    	string iconName;
+
+    	if(its != null){
+    		texture = ItemLoader.GetSprite(its);
+    	}
+    	else if(inv.HasInventoryIcons()){
+    		iconName = inv.GetIconName(slot);
+
+    		if(iconName != "")
+    			texture = InventoryLoader.GetSlotIcon(iconName);
+    	}
+
+    	image.material.SetTexture("_Texture", texture);
+    	image.enabled = texture != null;
+    	text.text = its != null && its.GetStacksize() > 1 ? its.GetAmount().ToString() : "";
     }
 
     // Activates on Left Click of a slot
@@ -546,9 +532,6 @@ public class PlayerInventoryManager : MonoBehaviour {
     	}
 
     	PlayerLeftClick(inventoryCode, slot);
-
-    	if(this.containerMode)
-    		this.detailsPanel.SetActive(false);
     }
 
     // Activates on Right Click of a slot
@@ -559,9 +542,6 @@ public class PlayerInventoryManager : MonoBehaviour {
     	}
 
     	PlayerRightClick(inventoryCode, slot);
-
-    	if(this.containerMode)
-    		this.detailsPanel.SetActive(false);
     }
 
     // Left Click of a slot of the player inventories
@@ -574,29 +554,13 @@ public class PlayerInventoryManager : MonoBehaviour {
 
     		// If has clicked in an ItemStack
     		if(this.inventory[inventoryCode].itemInventory){
-	            string[] details; 
 	    		this.draggedStack = this.inventory[inventoryCode].GetSlot(slot);
 	    		this.inventory[inventoryCode].SetNull(slot);
 	    		DrawSlot(inventoryCode, slot);
 	    		ToggleHighlight(true, this.draggedStack);
-	            ResetDetails();
 	            SubToCounter((ItemStack)this.draggedStack);
-	            this.detailsPanel.SetActive(true);
-
-	            // Finds the item selected
-	            Item item = ((ItemStack)this.draggedStack).GetItem();
-
-	            details = item.GetDetails();
-	            this.detailsName.text = details[0];
-
-	            if(item is BaseWeapon)
-	                this.detailsStats.text = details[1];
-	            else if(item is Item)
-	                this.detailsDescription.text = details[1];
-
 	            this.draggedStackOriginInventory = inventoryCode;
 	            this.draggedStackOriginSlot = slot;
-	            this.detailsImage.material.SetTexture("_Texture", ItemLoader.GetSprite(item.GetID()));
 	        }
 	        // If is an Action
 	        else{
@@ -605,10 +569,8 @@ public class PlayerInventoryManager : MonoBehaviour {
 	    		RemoveConnection((byte)slot);
 	    		DrawSlot(inventoryCode, slot);
 	    		ToggleHighlight(true, this.draggedStack);
-	            ResetDetails();
 	            this.draggedStackOriginInventory = inventoryCode;
 	            this.draggedStackOriginSlot = slot;
-	            this.detailsPanel.SetActive(false);
 	        }
 
             SendInventoryDataToServer();
@@ -854,8 +816,6 @@ public class PlayerInventoryManager : MonoBehaviour {
 
     		// If right clicked an ItemStack
     		if(this.inventory[inventoryCode].itemInventory){
-	    		string[] details;
-
 	    		// If clicked stack has only a single item, grab it
 	    		if(this.inventory[inventoryCode].GetSlot(slot).GetAmount() == 1){
 		    		// Selects slot
@@ -864,22 +824,6 @@ public class PlayerInventoryManager : MonoBehaviour {
 		    		SubToCounter((ItemStack)this.draggedStack);
 		    		DrawSlot(inventoryCode, slot);
 		    		ToggleHighlight(true, this.draggedStack);
-		            ResetDetails();
-		            this.detailsPanel.SetActive(true);
-
-		            // Finds the item selected
-		            Item item = ((ItemStack)this.draggedStack).GetItem();
-
-		            details = item.GetDetails();
-		            this.detailsName.text = details[0];
-
-		            if(item is BaseWeapon)
-		                this.detailsStats.text = details[1];
-		            else if(item is Item)
-		                this.detailsDescription.text = details[1];
-
-		            this.detailsImage.material.SetTexture("_Texture", ItemLoader.GetSprite(item.GetID()));
-
 		            this.draggedStackOriginInventory = inventoryCode;
 		            this.draggedStackOriginSlot = slot;
 
@@ -893,22 +837,8 @@ public class PlayerInventoryManager : MonoBehaviour {
 	    			SubToCounter((ItemStack)this.draggedStack);
 					DrawSlot(inventoryCode, slot);
 					ToggleHighlight(true, this.draggedStack);
-					ResetDetails();
-					this.detailsPanel.SetActive(true);
-
-					Item item = ((ItemStack)this.draggedStack).GetItem();
-		            details = item.GetDetails();
-		            this.detailsName.text = details[0];
-
-		            if(item is BaseWeapon)
-		                this.detailsStats.text = details[1];
-		            else if(item is Item)
-		                this.detailsDescription.text = details[1];
-
 		            this.draggedStackOriginInventory = inventoryCode;
 		            this.draggedStackOriginSlot = slot;
-
-		            this.detailsImage.material.SetTexture("_Texture", ItemLoader.GetSprite(item.GetID()));
 
 		            SendInventoryDataToServer();
 	    		}
@@ -1105,40 +1035,12 @@ public class PlayerInventoryManager : MonoBehaviour {
     	return this.inventory[inventoryCode].GetPos(slot);
     }
 
-    // Create a new inventory in the scroll area of the Inventory UI
+    // Create a new inventory in the scroll area of the Inventory UI, under the bag
     public void AddInventory(Inventory inv){
     	int inventoryCode = this.inventory.Count;
 
-		int amountOfColumns = inv.columnCount;
-		int inventorySize = inv.GetLimit();
-		int amounfOfRows = Mathf.CeilToInt(inventorySize/amountOfColumns);
-		Vector2 anchor = new Vector2(0.5f, 0.5f);
-		Vector2 groupSizes = new Vector2(amountOfColumns * this.slotSizes.x, Mathf.CeilToInt(inventorySize/amountOfColumns) * this.slotSizes.y);
-
     	this.inventory.Add(inv);
-
-		// Slots and Text
-		GameObject goSlots = GameObject.Instantiate(EMPTY_OBJECT);
-
-		goSlots.name = $"Additional Inventory {inventoryCode-2}";
-		goSlots.transform.SetParent(this.scrollingAreaContent.transform);
-		RectTransform slotTransform = goSlots.GetComponent<RectTransform>();
-		FixTransform(slotTransform, groupSizes, this.textPivot);
-
-		GridLayoutGroup glpSlot = goSlots.AddComponent<GridLayoutGroup>();
-		glpSlot.spacing = new Vector2(4f, 4f);
-		glpSlot.cellSize = this.slotSizes;
-		glpSlot.childAlignment = TextAnchor.LowerCenter;
-		glpSlot.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-		glpSlot.constraintCount = amountOfColumns;
-
-		this.slotImages.Add(inventoryCode, new Image[inventorySize]);
-		this.slotText.Add(inventoryCode, new TextMeshProUGUI[inventorySize]);
-
-		for(int i=0; i < inventorySize; i++){
-			this.slotImages[inventoryCode][i] = CreateImageComponent(goSlots, $"Slot-{i+1}", inventoryCode, i, this.slotSizes, anchor);
-			this.slotText[inventoryCode][i] = CreateTextComponent(this.slotImages[inventoryCode][i].gameObject, $"TSlot-{i+1}", this.slotSizes, anchor);
-		}
+		CreateGridSlots(this.journal.GetBagContent(), $"Additional Inventory {inventoryCode-2}", inventoryCode);
 
 		SendInventoryDataToServer();
     }
@@ -1252,8 +1154,237 @@ public class PlayerInventoryManager : MonoBehaviour {
     public void ResetSelection(){
     	this.ToggleHighlight(false, null);
     	this.draggedStack = null;
-        this.detailsPanel.SetActive(false);
-        this.ResetDetails();
+	}
+
+	// The held action goes back to its slot if it must always be in the hotbar. Any other one is removed
+	private void ReleaseHeldAction(){
+		EntityAction ea = (EntityAction)this.draggedStack;
+		byte origin = this.draggedStackOriginInventory;
+		byte slot = (byte)this.draggedStackOriginSlot;
+
+		RemoveConnection(origin, slot);
+
+		if(ea.keepInHotbar){
+			this.inventory[origin].AddStack(ea, slot);
+			RemoveConnection(slot);
+			AddConnection(slot, origin, slot);
+			DrawSlot(origin, slot);
+			SendInventoryDataToServer();
+		}
+
+		ResetSelection();
+	}
+
+	// ------------------------- Journal --------------------------------
+
+	public JournalSection GetSection(){return this.journal.GetSection();}
+
+	/*
+	Shows a section of the journal, from its tab or its key. An open container is closed
+		The Character section has no slots, so the held stack is put away first. If nothing has room for it, the section doesn't change
+	*/
+	public void ShowSection(JournalSection section){
+		if(section == JournalSection.CHARACTER && !StowHeld())
+			return;
+
+		this.containerManager.Close(notifyServer:true);
+		this.journal.SetSection(section);
+	}
+
+	// Values shown by the journal changed: a new sheet or new bars came from the Server
+	public void RefreshJournal(){
+		if(this.journal != null)
+			this.journal.MarkDirty();
+	}
+
+	/*
+	Puts what the cursor holds back in the inventories, with the same clicks the player would do, so connections and equipment follow
+		Tries the slot it came from, then the first empty one, then stacks of the same item. Returns false if some of it is still held
+	*/
+	private bool StowHeld(){
+		ItemStack held;
+		List<int> targets;
+
+		if(this.draggedStack == null)
+			return true;
+
+		if(!this.draggedStack.IsItemStack()){
+			ReleaseHeldAction();
+			return true;
+		}
+
+		if(this.draggedStackOriginInventory != Constants.CONTAINER_INVENTORY_CODE && StowInEmptySlot(this.draggedStackOriginInventory, this.draggedStackOriginSlot))
+			return true;
+
+		held = (ItemStack)this.draggedStack;
+		targets = GetStoreTargets(held);
+
+		for(int i=0; i < targets.Count; i++){
+			for(ushort j=0; j < this.inventory[targets[i]].GetLimit(); j++){
+				if(StowInEmptySlot((byte)targets[i], j))
+					return true;
+			}
+		}
+
+		if(held.GetStacksize() == 1)
+			return false;
+
+		for(int i=0; i < targets.Count; i++){
+			for(ushort j=0; j < this.inventory[targets[i]].GetLimit(); j++){
+				ItemStack current = this.inventory[targets[i]].GetSlot(j);
+
+				if(current == null || !held.IsEqual(current) || current.IsFull())
+					continue;
+
+				PlayerLeftClick((byte)targets[i], j);
+
+				if(this.draggedStack == null)
+					return true;
+
+				held = (ItemStack)this.draggedStack;
+			}
+		}
+
+		return false;
+	}
+
+	private bool StowInEmptySlot(byte inventoryCode, ushort slot){
+		if(!IsNullSlot(inventoryCode, slot) || !CanSwitchToInventory(this.draggedStack, inventoryCode, slot))
+			return false;
+
+		PlayerLeftClick(inventoryCode, slot);
+		return this.draggedStack == null;
+	}
+
+	// Whether the held stack could be put in a slot. True when nothing is held. Actions are never refused: clicking an item slot removes them
+	public bool CanReceiveHeld(byte inventoryCode, ushort slot){
+		if(this.draggedStack == null || !this.draggedStack.IsItemStack())
+			return true;
+		if(inventoryCode == Constants.CONTAINER_INVENTORY_CODE)
+			return this.containerManager.CanStore((ItemStack)this.draggedStack, slot);
+		if(!this.inventory[inventoryCode].itemInventory)
+			return true;
+
+		return CanSwitchToInventory(this.draggedStack, inventoryCode, slot);
+	}
+
+	// Amount of slots with an item
+	public int GetUsedSlots(byte inventoryCode){
+		int used = 0;
+
+		for(ushort i=0; i < GetInventoryLimit(inventoryCode); i++){
+			if(GetItemStack(inventoryCode, i) != null)
+				used++;
+		}
+
+		return used;
+	}
+
+	/*
+	The journal's Sort button: merges the stacks of the bag, then orders them alphabetically by the name the player reads, in the current language
+		Stacks of the same item go together, with the biggest first
+		Actions connected to a stack follow it, or follow the stack it was merged into
+		Does nothing while a stack is held: its origin slot has to stay empty for it
+	*/
+	public void SortBag(){
+		BaseInventory bag = this.inventory[BAG_CODE];
+		int limit = bag.GetLimit();
+		ItemStack[] stacks = new ItemStack[limit]; // By slot, before sorting
+		int[] receivers = new int[limit]; // Slot of the stack that holds the items of each slot after merging. Itself if it wasn't merged
+		byte[] newSlots = new byte[limit];
+		List<int> order = new List<int>();
+		bool changed = false;
+
+		if(this.draggedStack != null)
+			return;
+
+		// Merges each stack into the ones before it
+		for(int i=0; i < limit; i++){
+			stacks[i] = bag.GetSlot((ushort)i);
+			receivers[i] = i;
+
+			if(stacks[i] == null)
+				continue;
+
+			for(int j=0; j < order.Count && stacks[i].GetStacksize() > 1; j++){
+				ItemStack target = stacks[order[j]];
+				byte moved;
+
+				if(!target.IsEqual(stacks[i]) || target.IsFull())
+					continue;
+
+				moved = (byte)Mathf.Min(target.GetStacksize() - target.GetAmount(), stacks[i].GetAmount());
+				target.Add(moved);
+				changed = true;
+
+				if(stacks[i].Subtract(moved)){
+					receivers[i] = order[j];
+					break;
+				}
+			}
+
+			if(receivers[i] == i)
+				order.Add(i);
+		}
+
+		order.Sort((a, b) => CompareForSort(stacks[a], a, stacks[b], b));
+
+		for(int i=0; i < order.Count; i++){
+			newSlots[order[i]] = (byte)i;
+			changed |= order[i] != i;
+		}
+
+		if(!changed)
+			return;
+
+		for(ushort i=0; i < limit; i++)
+			bag.SetNull(i);
+		for(int i=0; i < order.Count; i++)
+			bag.ForceAddStack(stacks[order[i]], (ushort)i);
+
+		// Actions follow their items
+		foreach(byte action in new List<byte>(this.actionConnections.Keys)){
+			int2 connection = this.actionConnections[action];
+
+			if(connection.x == BAG_CODE && stacks[connection.y] != null)
+				this.actionConnections[action] = new int2(BAG_CODE, newSlots[receivers[connection.y]]);
+		}
+
+		for(ushort i=0; i < this.inventory[ACTION_HOTBAR_CODE].GetLimit(); i++){
+			EntityAction ea = this.inventory[ACTION_HOTBAR_CODE].GetPos(i);
+			int oldSlot;
+
+			if(ea == null || !ea.connectedToStack || ea.GetConnectedStackInventory() != BAG_CODE)
+				continue;
+
+			oldSlot = ea.GetConnectedStackSlot();
+
+			if(oldSlot >= limit || stacks[oldSlot] == null)
+				continue;
+
+			ea.SetMemoryData(BAG_CODE, newSlots[receivers[oldSlot]]);
+			ea.SetItemStack(stacks[receivers[oldSlot]]);
+			DrawSlot(ACTION_HOTBAR_CODE, i);
+		}
+
+		for(ushort i=0; i < limit; i++)
+			DrawSlot(BAG_CODE, i);
+
+		SendInventoryDataToServer();
+	}
+
+	// The language's own alphabet decides the order: accented letters have their place in it, instead of coming after Z
+	private static int CompareForSort(ItemStack a, int slotA, ItemStack b, int slotB){
+		int result = string.Compare(a.GetItem().GetDisplayName(), b.GetItem().GetDisplayName(), Localization.CurrentCulture(), CompareOptions.IgnoreCase);
+
+		if(result == 0)
+			result = a.GetID().CompareTo(b.GetID());
+		if(result == 0)
+			result = b.GetAmount().CompareTo(a.GetAmount());
+		if(result == 0)
+			result = slotA.CompareTo(slotB);
+
+		return result;
 	}
 
 	// ------------------------- Container Support --------------------------------
@@ -1261,18 +1392,14 @@ public class PlayerInventoryManager : MonoBehaviour {
 	public bool IsInContainerMode(){return this.containerMode;}
 	public ClickableSlot GetDraggedStack(){return this.draggedStack;}
 
-	// Shows or hides the container layout: the bag on the left and the container panel on the right, without equipment, details and action hotbar
+	// Shows or hides the open container, on the left page of the journal's Inventory section. The equipment is hidden while it's there
 	public void SetContainerMode(bool active){
 		this.containerMode = active;
-		this.containerManager.gameObject.SetActive(active);
-		this.equipmentObject.SetActive(!active);
-		this.actionHotbarObject.SetActive(!active);
-		this.detailsPanel.SetActive(false);
 
 		if(active)
-			this.scrollAreaTransform.anchoredPosition = this.scrollAreaPosition + new Vector2(CONTAINER_BAG_OFFSET, 0f);
-		else
-			this.scrollAreaTransform.anchoredPosition = this.scrollAreaPosition;
+			this.journal.SetSection(JournalSection.INVENTORY);
+
+		this.journal.ShowContainer(active);
 	}
 
 	// Holds a stack taken from a container slot
@@ -1329,6 +1456,25 @@ public class PlayerInventoryManager : MonoBehaviour {
 	public void ClearHoveredSlot(byte inventoryCode, ushort slot){
 		if(this.itemTooltip != null)
 			this.itemTooltip.ClearHoveredSlot(inventoryCode, slot);
+	}
+
+	// A part of the journal that isn't a slot was entered: shows its text in the tooltip. source identifies it when it's left
+	public void SetHoveredText(Object source, string text){
+		if(this.itemTooltip != null)
+			this.itemTooltip.SetHoveredText(source, text);
+	}
+
+	public void ClearHoveredText(Object source){
+		if(this.itemTooltip != null)
+			this.itemTooltip.ClearHoveredText(source);
+	}
+
+	// Text shown by the tooltip of an empty slot: the name of an equipment slot. null for any other slot
+	public string GetEmptySlotText(byte inventoryCode, ushort slot){
+		if(inventoryCode != EQUIPMENT_CODE || slot >= EQUIPMENT_SLOT_KEYS.Length)
+			return null;
+
+		return ItemTooltip.BuildText(Localization.Get(EQUIPMENT_SLOT_KEYS[slot]));
 	}
 
 	// Item shown by the tooltip of a slot: null for empty slots, action slots and closed containers
@@ -1728,18 +1874,16 @@ public class PlayerInventoryManager : MonoBehaviour {
 		DrawSlot(0, actionSlot);
 	}
 
-    // Resets text in details panel
-    private void ResetDetails(){
-        this.detailsName.text = "";
-        this.detailsDescription.text = "";
-        this.detailsStats.text = "";
-        this.detailsImage.material.SetTexture("_Texture", null);
-    }
-
 	// Toggles selection highlighting
 	private void ToggleHighlight(bool b, ClickableSlot cs){
 		this.dragOverlay.gameObject.SetActive(b);
 		this.dragStacksize.gameObject.SetActive(b);
+
+		// As big as the icons of the slots, which shrink with the journal on ultrawide screens
+		if(b){
+			this.dragOverlay.transform.localScale = Vector3.one * this.journal.GetScale();
+			this.dragStacksize.transform.localScale = Vector3.one * this.journal.GetScale();
+		}
 
 		if(cs == null){
 			this.dragOverlay.material.SetTexture("_Texture", null);
@@ -1896,296 +2040,110 @@ public class PlayerInventoryManager : MonoBehaviour {
 		this.inventory.Add(InventoryLoader.GetInventory("EQUIPMENT"));
 	}
 
-	// Creates Action hotbar UI
-	private void CreateActionHotbar(GameObject parent){
-		int amountOfColumns = InventoryLoader.GetActionColumnCount("ACTION_HOTBAR");
+	// Creates the slots of a hotbar, in a single row
+	private void CreateHotbarSlots(RectTransform parent, int inventoryCode){
+		int size = AddSlotArrays(inventoryCode);
 
-		GameObject goSlots = GameObject.Instantiate(EMPTY_OBJECT);
-		Vector2 groupSizes = new Vector2(amountOfColumns * this.slotSizes.x, this.slotSizes.y);
-		Vector2 anchorMain = new Vector2(0.5f, 0f);
-		Vector2 anchorSec = new Vector2(0.5f, 0.5f);
-
-		int inventorySize = InventoryLoader.GetInventorySize("ACTION_HOTBAR");
-
-		goSlots.name = "ActionHotbarSlots";
-		goSlots.transform.SetParent(parent.transform);
-		this.actionHotbarObject = goSlots;
-		RectTransform slotTransform = goSlots.GetComponent<RectTransform>();
-		FixTransform(slotTransform, groupSizes, anchorMain, addX:-48, addY:20);
-
-		HorizontalLayoutGroup hlpSlot = goSlots.AddComponent<HorizontalLayoutGroup>();
-		hlpSlot.spacing = 4f;
-		hlpSlot.childForceExpandHeight = true;
-		hlpSlot.childForceExpandWidth = true;
-		hlpSlot.childAlignment = TextAnchor.MiddleCenter;
-		hlpSlot.childControlHeight = false;
-		hlpSlot.childControlWidth = false;
-
-		this.slotImages.Add(0, new Image[inventorySize]);
-		this.slotText.Add(0, new TextMeshProUGUI[inventorySize]);
-
-		for(int i=0; i < inventorySize; i++){
-			this.slotImages[0][i] = CreateImageComponent(goSlots, $"Slot-{i+1}", 0, i, this.slotSizes, anchorSec, itemInventory:false);
-			this.slotText[0][i] = null;
-		}
+		for(int i=0; i < size; i++)
+			JournalArt.Place(CreateSlot(parent, inventoryCode, i), i * (JournalArt.SLOT_SIZE + JournalArt.SLOT_SPACING), 0f, JournalArt.SLOT_SIZE, JournalArt.SLOT_SIZE);
 	}
 
-	// Creates hotbar UI
-	private void CreateHotbarInventory(GameObject parent){
-		int amountOfColumns = InventoryLoader.GetColumnCount("HOTBAR");
+	// Creates the slots of an inventory in rows of its columnCount
+	private void CreateGridSlots(Transform parent, string goName, int inventoryCode){
+		Transform grid = JournalArt.CreateSlotGrid(parent, goName, this.inventory[inventoryCode].columnCount).transform;
+		int size = AddSlotArrays(inventoryCode);
 
-		GameObject goSlots = GameObject.Instantiate(EMPTY_OBJECT);
-		Vector2 groupSizes = new Vector2(amountOfColumns * this.slotSizes.x, this.slotSizes.y);
-		Vector2 anchorMain = new Vector2(0.5f, 0f);
-		Vector2 anchorSec = new Vector2(0.5f, 0.5f);
-
-		int inventorySize = InventoryLoader.GetInventorySize("HOTBAR");
-
-		goSlots.name = "HotbarSlots";
-		goSlots.transform.SetParent(parent.transform);
-		RectTransform slotTransform = goSlots.GetComponent<RectTransform>();
-		FixTransform(slotTransform, groupSizes, anchorMain, addX:-48, addY:(int)(20 + this.slotSizes.y + 10));
-
-
-		HorizontalLayoutGroup hlpSlot = goSlots.AddComponent<HorizontalLayoutGroup>();
-		hlpSlot.spacing = 4f;
-		hlpSlot.childForceExpandHeight = true;
-		hlpSlot.childForceExpandWidth = true;
-		hlpSlot.childAlignment = TextAnchor.MiddleCenter;
-		hlpSlot.childControlHeight = false;
-		hlpSlot.childControlWidth = false;
-
-		this.slotImages.Add(1, new Image[inventorySize]);
-		this.slotText.Add(1, new TextMeshProUGUI[inventorySize]);
-
-		for(int i=0; i < inventorySize; i++){
-			this.slotImages[1][i] = CreateImageComponent(goSlots, $"Slot-{i+1}", 1, i, this.slotSizes, anchorSec);
-			this.slotText[1][i] = CreateTextComponent(this.slotImages[1][i].gameObject, $"TSlot-{i+1}", this.slotSizes, anchorSec);
-		}
+		for(int i=0; i < size; i++)
+			CreateSlot(grid, inventoryCode, i);
 	}
 
-	// Creates Main Bag UI
-	private void CreatePlayerBagInventory(GameObject parent){
-		int amountOfColumns = InventoryLoader.GetColumnCount("PLAYER");
-		int inventorySize = InventoryLoader.GetInventorySize("PLAYER");
-		int amounfOfRows = Mathf.CeilToInt(inventorySize/amountOfColumns);
+	// Creates the slots of both hands on the equipment page
+	private void CreateEquipmentSlots(){
+		int size = AddSlotArrays(EQUIPMENT_CODE);
 
-
-		Vector2 scrollAreaSizes = new Vector2(850f, 820f);
-		Vector2 groupSizes = new Vector2(amountOfColumns * this.slotSizes.x, amounfOfRows * this.slotSizes.y);
-		Vector2 anchorMain = new Vector2(0.5f, 0f);
-		Vector2 anchorSec = new Vector2(0.5f, 0.5f);
-
-		// Scroll Object
-		GameObject scrollObject = GameObject.Instantiate(EMPTY_OBJECT);
-		scrollObject.name = "ScrollArea";
-		scrollObject.transform.SetParent(parent.transform);
-		RectTransform rectTransf = scrollObject.GetComponent<RectTransform>();
-		FixTransform(rectTransf, scrollAreaSizes, anchorMain, addY:200);
-		this.scrollAreaTransform = rectTransf;
-		this.scrollAreaPosition = rectTransf.anchoredPosition;
-		ScrollRectNoDrag scroll = scrollObject.AddComponent<ScrollRectNoDrag>();
-		scroll.movementType = ScrollRect.MovementType.Clamped;
-		scroll.scrollSensitivity = 100f;
-		scroll.viewport = rectTransf;
-		Image transparentImage = scrollObject.AddComponent<Image>();
-		transparentImage.color = new Color(1f,1f,1f,0f);
-		RectMask2D rm = scrollObject.AddComponent<RectMask2D>();
-		rm.padding = new Vector4(0f,36f,0f,0f);
-		rm.softness = new Vector2Int(0,30);
-		scroll.horizontal = false;
-
-		// Content
-		GameObject contentObject = GameObject.Instantiate(EMPTY_OBJECT);
-		contentObject.name = "Content";
-		contentObject.transform.SetParent(scrollObject.transform);
-		this.scrollingAreaContent = contentObject;
-		RectTransform rectTransform = contentObject.GetComponent<RectTransform>();
-		FixTransform(rectTransform, scrollAreaSizes, anchorMain);
-		scroll.content = contentObject.GetComponent<RectTransform>();
-
-		VerticalLayoutGroup vlg = contentObject.AddComponent<VerticalLayoutGroup>();
-		vlg.spacing = 80;
-		vlg.childForceExpandHeight = false;
-		vlg.childForceExpandWidth = false;
-		vlg.childAlignment = TextAnchor.LowerCenter;
-		vlg.childControlHeight = false;
-		vlg.childControlWidth = false;
-		vlg.reverseArrangement = true;
-		vlg.padding = new RectOffset(0, 0, 54, 54);
-
-		ContentSizeFitter csf = contentObject.AddComponent<ContentSizeFitter>();
-		csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-		// Slots and Text
-		GameObject goSlots = GameObject.Instantiate(EMPTY_OBJECT);
-
-		goSlots.name = "MainInventorySlots";
-		goSlots.transform.SetParent(contentObject.transform);
-		RectTransform slotTransform = goSlots.GetComponent<RectTransform>();
-		FixTransform(slotTransform, groupSizes, this.textPivot, addY:50);
-
-		GridLayoutGroup glpSlot = goSlots.AddComponent<GridLayoutGroup>();
-		glpSlot.spacing = new Vector2(4f, 4f);
-		glpSlot.cellSize = this.slotSizes;
-		glpSlot.childAlignment = TextAnchor.LowerCenter;
-		glpSlot.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-		glpSlot.constraintCount = amountOfColumns;
-
-		this.slotImages.Add(2, new Image[inventorySize]);
-		this.slotText.Add(2, new TextMeshProUGUI[inventorySize]);
-
-		for(int i=0; i < inventorySize; i++){
-			this.slotImages[2][i] = CreateImageComponent(goSlots, $"Slot-{i+1}", 2, i, this.slotSizes, anchorSec);
-			this.slotText[2][i] = CreateTextComponent(this.slotImages[2][i].gameObject, $"TSlot-{i+1}", this.slotSizes, anchorSec);
-		}
+		for(int i=0; i < size; i++)
+			this.journal.PlaceHandSlot(CreateSlot(this.journal.GetEquipmentPage(), EQUIPMENT_CODE, i), i);
 	}
 
-	// Creates Equipment UI
-	private void CreateEquipmentInventory(GameObject parent){
-		GameObject goSlots = GameObject.Instantiate(EMPTY_OBJECT);
-		GameObject goTexts = GameObject.Instantiate(EMPTY_OBJECT);
-		Vector2 groupSizes = new Vector2(96f, 96f);
-		Vector2 anchorSec = new Vector2(0f, 0.5f);
-
-		int inventorySize = InventoryLoader.GetInventorySize("EQUIPMENT");
-
-		goSlots.name = "EquipmentSlots";
-		goSlots.transform.SetParent(parent.transform);
-		this.equipmentObject = goSlots;
-		RectTransform slotTransform = goSlots.GetComponent<RectTransform>();
-		FixTransform(slotTransform, groupSizes, anchorSec, addX:400);
-
-		this.slotImages.Add(3, new Image[inventorySize]);
-		this.slotText.Add(3, new TextMeshProUGUI[inventorySize]);
-
-		for(int i=0; i < inventorySize; i++){
-			this.slotImages[3][i] = CreateImageComponent(goSlots, $"Slot-{i+1}", 3, i, this.slotSizes, anchorSec);
-			this.slotText[3][i] = CreateTextComponent(this.slotImages[3][i].gameObject, $"TSlot-{i+1}", this.slotSizes, anchorSec);
-
-			this.slotImages[3][i].gameObject.transform.localPosition = new Vector3(i*(-80), 0f, 0f);
-		}
-	}
-
-	// Creates the panel of external inventories (chests and other containers). Hidden until a container is opened
-	private void CreateContainerPanel(GameObject parent){
-		GameObject go = GameObject.Instantiate(EMPTY_OBJECT);
-
-		go.name = "ContainerPanel";
-		go.transform.SetParent(parent.transform);
-
-		this.containerManager = go.AddComponent<ContainerInventoryManager>();
-		this.containerManager.Setup(this, this.cl, this.mainControllerManager, EMPTY_OBJECT);
-
-		go.SetActive(false);
+	// Creates the page of external inventories (chests and other containers). Hidden until a container is opened
+	private void CreateContainerPanel(){
+		this.containerManager = this.journal.GetContainerPage().gameObject.AddComponent<ContainerInventoryManager>();
+		this.containerManager.Setup(this, this.cl, this.mainControllerManager);
 	}
 
 	private void CreateDragSlot(GameObject parent){
-		GameObject go = GameObject.Instantiate(EMPTY_OBJECT);
-		Vector2 anchor = new Vector2(0.5f, 0.5f);
-
-		go.name = "DragBase";
-		go.transform.SetParent(parent.transform);
-		RectTransform transf = go.GetComponent<RectTransform>();
-		FixTransform(transf, this.slotSizes, anchor);
-
-
-		this.dragOverlay = CreateImageComponent(go, "DragSlot", this.slotSizes, anchor);
-		this.dragStacksize = CreateTextComponent(go, "DragStacksize", this.slotSizes, anchor);
-		this.dragStacksize.gameObject.AddComponent<MouseFollowerUI>();
+		RectTransform rect = JournalArt.CreateRect(parent.transform, "DragBase");
 
 		this.draggedItemStackMaterial = Instantiate(this.itemIconMaterial);
 		this.draggedActionMaterial = Instantiate(this.actionSlotMaterial);
+
+		this.dragOverlay = JournalArt.CreateRect(rect, "DragSlot").gameObject.AddComponent<Image>();
+		this.dragOverlay.raycastTarget = false;
+		this.dragOverlay.material = this.draggedItemStackMaterial;
+		FollowCursor(this.dragOverlay.rectTransform);
+
+		this.dragStacksize = JournalArt.CreateAmountText(rect, "DragStacksize");
+		FollowCursor(this.dragStacksize.rectTransform);
 
 		this.dragOverlay.gameObject.SetActive(false);
 		this.dragStacksize.gameObject.SetActive(false);
 	}
 
+	// Centers an icon sized rect on the cursor
+	private void FollowCursor(RectTransform rect){
+		rect.anchorMin = new Vector2(0.5f, 0.5f);
+		rect.anchorMax = new Vector2(0.5f, 0.5f);
+		rect.pivot = new Vector2(0.5f, 0.5f);
+		rect.sizeDelta = new Vector2(JournalArt.ICON_SIZE, JournalArt.ICON_SIZE);
+		rect.gameObject.AddComponent<MouseFollowerUI>();
+	}
 
 	// ------------------------- Component Generation ------------------------------------------
 
-	// Creates an Image component using Inventory's default style
-	public Image CreateImageComponent(GameObject parent, string goName, int inventoryCode, int slot, Vector2 size, Vector2 anchor, bool itemInventory=true){
-		GameObject go = GameObject.Instantiate(EMPTY_OBJECT);
-		go.name = goName;
-		go.transform.SetParent(parent.transform);
-		RectTransform transf = go.GetComponent<RectTransform>();
-		FixTransform(transf, size, anchor);
+	// Makes room for the images and texts of an inventory's slots. Returns how many slots it has
+	private int AddSlotArrays(int inventoryCode){
+		int size = this.inventory[inventoryCode].GetLimit();
 
-
-		Image img = go.AddComponent<Image>();
-		img.raycastTarget = true;
-
-		if(itemInventory){
-			img.material = Instantiate(this.itemIconMaterial);
-			img.material.name = $"Slot-{slot+1}";
-			img.material.SetTexture("_Texture", null);
-		}
-		else{
-			img.material = Instantiate(this.actionSlotMaterial);
-			img.material.name = $"Slot-{slot+1}";
-			img.material.SetTexture("_Texture", null);
+		if(!this.slotImages.ContainsKey(inventoryCode)){
+			this.slotImages.Add(inventoryCode, new Image[size]);
+			this.slotText.Add(inventoryCode, new TextMeshProUGUI[size]);
 		}
 
-		InventoryButton button = go.AddComponent<InventoryButton>();
+		return size;
+	}
+
+	// Creates a slot of a player inventory and keeps its image and text, to draw it later
+	private RectTransform CreateSlot(Transform parent, int inventoryCode, int slot){
+		return CreateSlot(parent, inventoryCode, slot, this.inventory[inventoryCode].itemInventory, out this.slotImages[inventoryCode][slot], out this.slotText[inventoryCode][slot]);
+	}
+
+	/*
+	Creates a slot: a frame that receives the clicks, with the icon and the amount inside
+		The icon uses the inventory's materials, so each one has its own instance
+	*/
+	public RectTransform CreateSlot(Transform parent, int inventoryCode, int slot, bool itemInventory, out Image icon, out TextMeshProUGUI amount){
+		Image frame = JournalArt.CreatePicture(parent, $"Slot-{slot+1}", itemInventory ? JournalArt.SLOT : JournalArt.ACTION_SLOT, 0f, 0f, JournalArt.SLOT_SIZE, JournalArt.SLOT_SIZE);
+		float border = (JournalArt.SLOT_SIZE - JournalArt.ICON_SIZE) / 2f;
+		InventoryButton button;
+
+		icon = JournalArt.CreateRect(frame.transform, "Icon").gameObject.AddComponent<Image>();
+		JournalArt.Fill(icon.rectTransform, border);
+		icon.raycastTarget = false;
+		icon.material = Instantiate(itemInventory ? this.itemIconMaterial : this.actionSlotMaterial);
+		icon.material.name = $"Slot-{slot+1}";
+		icon.enabled = false;
+
+		amount = JournalArt.CreateAmountText(frame.transform, "Amount");
+		JournalArt.Fill(amount.rectTransform, border);
+		amount.text = "";
+
+		frame.raycastTarget = true;
+		button = frame.gameObject.AddComponent<InventoryButton>();
 		button.inventoryCode = (byte)inventoryCode;
 		button.slot = (ushort)slot;
 		button.SetController(this);
+		button.SetFrame(frame, !itemInventory);
 
-		return img;
-	}
-
-	// Creates an Image that follows the cursor using Inventory's default style
-	private Image CreateImageComponent(GameObject parent, string goName, Vector2 size, Vector2 anchor){
-		GameObject go = GameObject.Instantiate(EMPTY_OBJECT);
-		go.name = goName;
-		go.transform.SetParent(parent.transform);
-		RectTransform transf = go.GetComponent<RectTransform>();
-		FixTransform(transf, size, anchor);
-
-		Image img = go.AddComponent<Image>();
-		img.raycastTarget = false;
-		img.material = Instantiate(this.itemIconMaterial);
-		img.material.SetTexture("_Texture", null);
-
-		go.AddComponent<MouseFollowerUI>();
-
-		return img;
-	}
-
-	// Creates a TextMeshProUI component using Inventory's default style
-	public TextMeshProUGUI CreateTextComponent(GameObject parent, string goName, Vector2 size, Vector2 anchor){
-		GameObject go = GameObject.Instantiate(EMPTY_OBJECT);
-		go.name = goName;
-		go.transform.SetParent(parent.transform);
-		RectTransform transf = go.GetComponent<RectTransform>();
-		FixTransform(transf, size, anchor);
-
-		TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-
-		tmp.font = GameFonts.Body();
-		tmp.fontSize = 24;
-		tmp.raycastTarget = false;
-		tmp.alignment = TextAlignmentOptions.BottomRight;
-
-		return tmp;
-	}
-
-	public void FixTransform(RectTransform rect, Vector2 size, Vector2 anchor, int addX = 0, int addY = 0, bool special = false){
-		if(!special){
-			rect.anchorMin = anchor;
-			rect.anchorMax = anchor;
-			rect.pivot = anchor;
-		}
-		else{
-			rect.anchorMin = new Vector2(0.5f, 0f);
-			rect.anchorMax = new Vector2(0.5f, 1f);
-			rect.pivot = new Vector2(0.5f, 0.5f);
-		}
-		rect.anchoredPosition = Vector2.zero;
-		rect.localScale = Vector3.one;
-		rect.localRotation = Quaternion.identity;
-		rect.sizeDelta = size;
-		rect.localPosition = new Vector3(rect.localPosition.x + addX, rect.localPosition.y + addY, 0f);
+		return frame.rectTransform;
 	}
 }

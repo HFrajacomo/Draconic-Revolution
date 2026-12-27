@@ -123,6 +123,13 @@
 	"options.graphics.level.medium": "Średnie",
 	"options.graphics.level.high": "Wysokie",
 	"options.graphics.level.ultra": "Ultra",
+	"options.graphics.ui_theme": "Motyw interfejsu",
+	"ui_theme.wood": "Drewno",
+	"ui_theme.leather": "Skóra",
+	"ui_theme.steel": "Stal",
+	"ui_theme.gold": "Złoto",
+	"ui_theme.crimson": "Karmazyn",
+	"ui_theme.ink": "Atrament",
 
 	// Options menu: Audio tab
 	"options.audio.music_2d": "Muzyka (2D)",
@@ -166,12 +173,42 @@
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Bez broni",
 
-	// Inventory: details of the selected weapon. {0} = the value
-	"item.stats.damage": "Obrażenia: {0}",
-	"item.stats.durability": "Wytrzymałość: {0}",
-	"item.stats.impact": "Uderzenie: {0}",
-	"item.stats.refinement": "Ulepszenie: {0}",
-	"item.stats.extra": "Dodatek: {0}",
+	// Journal (the inventory screen): its tabs and the titles of its pages
+	"journal.tab.inventory": "Ekwipunek",
+	"journal.tab.character": "Postać",
+	"journal.equipment": "Wyposażenie",
+	"journal.backpack": "Plecak",
+	"journal.attributes": "Atrybuty",
+	"journal.resistances": "Odporności",
+	// Button that merges and orders the items of the backpack
+	"journal.sort": "Sortuj",
+	// Under the equipment: total armor, and a hand without a weapon
+	"journal.armor": "Pancerz",
+	"journal.armor.physical": "Fizyczny",
+	"journal.armor.magical": "Magiczny",
+	"journal.hand.empty": "Pusta dłoń",
+	// Equipment slots, and what the tooltip says under the ones that no item uses yet
+	"journal.slot.helmet": "Hełm",
+	"journal.slot.cape": "Peleryna",
+	"journal.slot.armor": "Pancerz",
+	"journal.slot.legs": "Nogi",
+	"journal.slot.boots": "Buty",
+	"journal.slot.right_hand": "Prawa dłoń",
+	"journal.slot.amulet": "Amulet",
+	"journal.slot.ring": "Pierścień",
+	"journal.slot.left_hand": "Lewa dłoń",
+	"journal.slot.unavailable": "Nie ma jeszcze przedmiotów do tego miejsca",
+	// The character's bars. Little room: keep them to one short word
+	"journal.bar.health": "Zdrowie",
+	"journal.bar.mana": "Mana",
+	"journal.bar.power": "Moc",
+	"journal.bar.sanity": "Rozsądek",
+	"journal.bar.poise": "Postawa",
+	// Tooltip of an attribute: where its value comes from; the value is written after them
+	"journal.source.base": "Wartość bazowa",
+	"journal.source.equipment": "Wyposażenie",
+	"journal.source.effects": "Efekty",
+	"journal.source.multiplier": "Mnożnik",
 
 	// Inventory: buttons of an open container (chest)
 	"container.take_all": "Weź wszystko",

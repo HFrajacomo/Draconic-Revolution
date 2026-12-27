@@ -333,6 +333,16 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""OpenCharacter"",
+                    ""type"": ""Button"",
+                    ""id"": ""368b7ecc-821a-430d-bd8a-db1084027bc0"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": ""Press"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Ctrl"",
                     ""type"": ""Button"",
                     ""id"": ""088d8d1c-b3a4-4c99-b0cf-bf2a8f7ab271"",
@@ -683,6 +693,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""3ae01085-82b0-403d-9638-9ae909a7583f"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenCharacter"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""5d091f03-e88d-4462-94fe-74b4ac8a619e"",
                     ""path"": ""<Mouse>/backButton"",
                     ""interactions"": """",
@@ -806,6 +827,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_Scroll9 = m_Player.FindAction("Scroll9", throwIfNotFound: true);
         m_Player_MouseScroll = m_Player.FindAction("MouseScroll", throwIfNotFound: true);
         m_Player_OpenInventory = m_Player.FindAction("OpenInventory", throwIfNotFound: true);
+        m_Player_OpenCharacter = m_Player.FindAction("OpenCharacter", throwIfNotFound: true);
         m_Player_Ctrl = m_Player.FindAction("Ctrl", throwIfNotFound: true);
         m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
         m_Player_DebugKey = m_Player.FindAction("DebugKey", throwIfNotFound: true);
@@ -915,6 +937,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Scroll9;
     private readonly InputAction m_Player_MouseScroll;
     private readonly InputAction m_Player_OpenInventory;
+    private readonly InputAction m_Player_OpenCharacter;
     private readonly InputAction m_Player_Ctrl;
     private readonly InputAction m_Player_Drop;
     private readonly InputAction m_Player_DebugKey;
@@ -1027,6 +1050,10 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/OpenInventory".
         /// </summary>
         public InputAction @OpenInventory => m_Wrapper.m_Player_OpenInventory;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/OpenCharacter".
+        /// </summary>
+        public InputAction @OpenCharacter => m_Wrapper.m_Player_OpenCharacter;
         /// <summary>
         /// Provides access to the underlying input action "Player/Ctrl".
         /// </summary>
@@ -1145,6 +1172,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @OpenInventory.started += instance.OnOpenInventory;
             @OpenInventory.performed += instance.OnOpenInventory;
             @OpenInventory.canceled += instance.OnOpenInventory;
+            @OpenCharacter.started += instance.OnOpenCharacter;
+            @OpenCharacter.performed += instance.OnOpenCharacter;
+            @OpenCharacter.canceled += instance.OnOpenCharacter;
             @Ctrl.started += instance.OnCtrl;
             @Ctrl.performed += instance.OnCtrl;
             @Ctrl.canceled += instance.OnCtrl;
@@ -1243,6 +1273,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @OpenInventory.started -= instance.OnOpenInventory;
             @OpenInventory.performed -= instance.OnOpenInventory;
             @OpenInventory.canceled -= instance.OnOpenInventory;
+            @OpenCharacter.started -= instance.OnOpenCharacter;
+            @OpenCharacter.performed -= instance.OnOpenCharacter;
+            @OpenCharacter.canceled -= instance.OnOpenCharacter;
             @Ctrl.started -= instance.OnCtrl;
             @Ctrl.performed -= instance.OnCtrl;
             @Ctrl.canceled -= instance.OnCtrl;
@@ -1479,6 +1512,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnOpenInventory(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "OpenCharacter" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnOpenCharacter(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Ctrl" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

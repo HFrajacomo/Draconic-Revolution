@@ -1,0 +1,22 @@
+/*
+UI theme "wood". Wood: a cover of wood planks with steel corners, paper pages and sand slots. The default theme: the other ones borrow every picture and color they don't have from it.
+Colors are #RRGGBB, or #RRGGBBAA with an opacity, and all come from the item icons. A color that is missing here is the one of the wood theme.
+The pictures are the PNG files next to this one. How themes work: SOPs/add_new_ui_theme.md
+*/
+{
+	// Text
+	"text": "#2B2621",				// Titles, names and values with no color of their own
+	"label": "#563533",				// Names of values, such as "Damage" or "Strength", and slot counters
+	"value": "#7B3347",				// Numbers of the equipment and the attributes
+	"faded": "#745A36",				// Things that are empty, such as "Empty hand"
+	"bonus": "#2F5F4D",				// The bonus added to a value, such as the Strength bonus of a weapon
+	"light_text": "#F0E6DB",		// Words on buttons and closed tabs
+	"open_tab_text": "#3D2427",		// Word on the open tab, which has the color of the page
+
+	// Shapes
+	"line": "#C6AD8F",				// Thin lines under rows
+	"highlight": "#EDCF96",			// Background of the row under the cursor
+	"bar_frame": "#603A32",			// Border of the bars of the Character tab
+	"bar_background": "#3D2427",	// Empty part of those bars
+	"shadow": "#0C0B10BB",			// Shadow under the book and the hotbar tray. The last two digits are its opacity
+}

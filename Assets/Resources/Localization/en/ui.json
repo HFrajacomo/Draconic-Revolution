@@ -123,6 +123,13 @@
 	"options.graphics.level.medium": "Medium",
 	"options.graphics.level.high": "High",
 	"options.graphics.level.ultra": "Ultra",
+	"options.graphics.ui_theme": "UI Theme",
+	"ui_theme.wood": "Wood",
+	"ui_theme.leather": "Leather",
+	"ui_theme.steel": "Steel",
+	"ui_theme.gold": "Gold",
+	"ui_theme.crimson": "Crimson",
+	"ui_theme.ink": "Ink",
 
 	// Options menu: Audio tab
 	"options.audio.music_2d": "Music Volume (2D)",
@@ -166,12 +173,42 @@
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Unarmed",
 
-	// Inventory: details of the selected weapon. {0} = the value
-	"item.stats.damage": "Damage: {0}",
-	"item.stats.durability": "Durability: {0}",
-	"item.stats.impact": "Impact: {0}",
-	"item.stats.refinement": "Refinement: {0}",
-	"item.stats.extra": "Extra: {0}",
+	// Journal (the inventory screen): its tabs and the titles of its pages
+	"journal.tab.inventory": "Inventory",
+	"journal.tab.character": "Character",
+	"journal.equipment": "Equipment",
+	"journal.backpack": "Backpack",
+	"journal.attributes": "Attributes",
+	"journal.resistances": "Resistances",
+	// Button that merges and orders the items of the backpack
+	"journal.sort": "Sort",
+	// Under the equipment: total armor, and a hand without a weapon
+	"journal.armor": "Armor",
+	"journal.armor.physical": "Physical",
+	"journal.armor.magical": "Magical",
+	"journal.hand.empty": "Empty hand",
+	// Equipment slots, and what the tooltip says under the ones that no item uses yet
+	"journal.slot.helmet": "Helmet",
+	"journal.slot.cape": "Cape",
+	"journal.slot.armor": "Armor",
+	"journal.slot.legs": "Legs",
+	"journal.slot.boots": "Boots",
+	"journal.slot.right_hand": "Right Hand",
+	"journal.slot.amulet": "Amulet",
+	"journal.slot.ring": "Ring",
+	"journal.slot.left_hand": "Left Hand",
+	"journal.slot.unavailable": "No items for this slot yet",
+	// The character's bars. Little room: keep them to one short word
+	"journal.bar.health": "Health",
+	"journal.bar.mana": "Mana",
+	"journal.bar.power": "Power",
+	"journal.bar.sanity": "Sanity",
+	"journal.bar.poise": "Poise",
+	// Tooltip of an attribute: where its value comes from; the value is written after them
+	"journal.source.base": "Base",
+	"journal.source.equipment": "Equipment",
+	"journal.source.effects": "Effects",
+	"journal.source.multiplier": "Multiplier",
 
 	// Inventory: buttons of an open container (chest)
 	"container.take_all": "Take All",

@@ -42,6 +42,17 @@ public class PlayerHotbarHandler : MonoBehaviour
 	private readonly Color TRANSPARENT = new Color(1f, 1f, 1f, 0f);
 	private readonly Color WHITE = new Color(1f, 1f, 1f, 1f);
 
+	// Pictures of the UI theme: both bars and the frame of the selected slot
+	private static readonly string HOTBAR_SPRITE = "hotbar";
+	private static readonly string ACTION_HOTBAR_SPRITE = "hotbar_action";
+	private static readonly string SELECTED_SPRITE = "hotbar_selected";
+	private static readonly string ACTION_SELECTED_SPRITE = "hotbar_action_selected";
+
+	// Slots are drawn in the bar's picture, 96 units wide and 108 apart. Icons fill the slot up to its 8 unit frame
+	private static readonly int SLOT_DISTANCE = 108;
+	private static readonly int FIRST_SLOT_X = -432;
+	private static readonly float ICON_SIZE = 80f;
+
 	// Hotbar
 	public static byte hotbarSlot = 0;
 	public static byte attackHotbarSlot = 0;
@@ -317,7 +328,7 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 	// Calculates correct X position for the selected hotbar spot
 	public int GetSelectionX(int pos){
-		return 107*pos-428;
+		return SLOT_DISTANCE*pos + FIRST_SLOT_X;
 	}
 
 	// Draws a hotbar slot
@@ -390,19 +401,46 @@ public class PlayerHotbarHandler : MonoBehaviour
 	}
 
 	private void InitiateHotbar(){
-		Texture2D texNormal = Resources.Load<Texture2D>("UI/hotbar");
-		Texture2D texAttack = Resources.Load<Texture2D>("UI/attack_hotbar");
+		DressHotbar(this.hotbarImage, HOTBAR_SPRITE, this.hotbar_selected, SELECTED_SPRITE, hotbarSlot);
+		DressHotbar(this.attackHotbarImage, ACTION_HOTBAR_SPRITE, this.attackHotbar_selected, ACTION_SELECTED_SPRITE, attackHotbarSlot);
+		PlaceIcons(this.hotbarIcon);
+		PlaceIcons(this.attackHotbarIcon);
 
-		if(texNormal == null || texAttack == null)
-			Debug.LogWarning("[PlayerHotbarHandler] Failed to load hotbar texture");
-
-		this.hotbarImage.material = Instantiate(this.hotbarMaterial);
-		this.hotbarImage.material.SetTexture("_Texture", texNormal);
-		
-		this.attackHotbarImage.material = Instantiate(this.hotbarMaterial);
-		this.attackHotbarImage.material.SetTexture("_Texture", texAttack);
+		foreach(TextMeshProUGUI text in this.hotbarText)
+			text.fontSize = JournalArt.AMOUNT_FONT_SIZE;
 
 		SetHotbarParameterToHidden(false);
+	}
+
+	// Gives a hotbar the pictures of the player's UI theme. The material is the one that dims the bar while the other one is in use
+	private void DressHotbar(Image bar, string barSprite, RectTransform selected, string selectedSprite, byte slot){
+		Sprite sprite = UITheme.GetSprite(barSprite);
+
+		bar.material = Instantiate(this.hotbarMaterial);
+
+		if(sprite != null)
+			bar.material.SetTexture("_Texture", sprite.texture);
+
+		selected.GetComponent<Image>().sprite = UITheme.GetSprite(selectedSprite);
+		selected.anchoredPosition = new Vector2(GetSelectionX(slot), 48);
+	}
+
+	// Centers each icon on its slot of the bar's picture. The scene's layout spaces them evenly, but not on whole pixels
+	private void PlaceIcons(Image[] icons){
+		LayoutGroup layout = icons[0].transform.parent.GetComponent<LayoutGroup>();
+
+		if(layout != null)
+			layout.enabled = false;
+
+		for(int i=0; i < icons.Length; i++){
+			RectTransform rect = icons[i].rectTransform;
+
+			rect.anchorMin = new Vector2(0.5f, 0.5f);
+			rect.anchorMax = new Vector2(0.5f, 0.5f);
+			rect.pivot = new Vector2(0.5f, 0.5f);
+			rect.sizeDelta = new Vector2(ICON_SIZE, ICON_SIZE);
+			rect.anchoredPosition = new Vector2(GetSelectionX(i), 0f);
+		}
 	}
 
 	private void SetHotbarParameterToHidden(bool normalHotbar){

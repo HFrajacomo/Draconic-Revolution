@@ -61,7 +61,7 @@ The language is saved by [Configurations](../Assets/Scripts/Configs/Configuratio
 2. **Menu**: `MenuManager` calls `Configurations.LoadConfigFile()`, which applies the saved `language` with `Configurations.SetLanguage`. An unknown code falls back to `en`.
 3. **Showing texts**:
    - Fixed texts in scenes have a `LocalizedText`. It sets its text in `OnEnable` and listens to `LanguageChanged` while enabled. Disabled menus refresh when they open.
-   - Code-written texts call `Localization.Get` or `Format` when they write: the death screen, the item tooltip and weapon details, the container buttons, the world menus' questions, the defragment progress.
+   - Code-written texts call `Localization.Get` or `Format` when they write: the death screen, the journal (inventory screen), the item tooltip, the container buttons, the world menus' questions, the defragment progress.
    - Character-creation descriptions come from `character.json`, found by the hovered row's **GameObject name** (`Alchemy` → `skill.alchemy.description`), never by its label.
 4. **Changing language** (Options > Language): `OptionsMenu.SelectLanguage` → `Configurations.SetLanguage` → `Localization.SetLanguage` fires `LanguageChanged`, and every enabled `LocalizedText` re-reads its key. **Save & Exit** writes it to `config.cfg`.
 
@@ -71,7 +71,7 @@ Items and character models already have an English name in their own files, so E
 
 | Content | English text | Key | Shown by |
 |---|---|---|---|
-| Item | `"name"` of `Resources/Items/<codename>.json` | `item.<codename>.name` (and `.description`) | `Item.GetDisplayName()`/`GetDisplayDescription()`: the tooltip, the inventory details |
+| Item | `"name"` of `Resources/Items/<codename>.json` | `item.<codename>.name` (and `.description`) | `Item.GetDisplayName()`: the tooltip and the journal. `GetDisplayDescription()` isn't shown anywhere yet |
 | Block | its item's translation | `block.<codename>.name` only when it differs from its item | `ContainerInventoryManager.GetVoxelName`: an opened chest's title |
 | Character model | first column of `Resources/CharacterModels/*_db.txt` | `model.<type>.<name>.name`, like `model.clothes.no_top.name` | `ModelInfo.GetDisplayName()`: the character creation lists |
 

@@ -222,6 +222,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "OpenCharacter",
+                    "type": "Button",
+                    "id": "368b7ecc-821a-430d-bd8a-db1084027bc0",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "Press",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Ctrl",
                     "type": "Button",
                     "id": "088d8d1c-b3a4-4c99-b0cf-bf2a8f7ab271",
@@ -562,6 +571,17 @@
                     "processors": "",
                     "groups": "Keyboard and Mouse",
                     "action": "OpenInventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3ae01085-82b0-403d-9638-9ae909a7583f",
+                    "path": "<Keyboard>/c",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard and Mouse",
+                    "action": "OpenCharacter",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

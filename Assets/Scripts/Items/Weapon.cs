@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 /*
@@ -23,11 +22,6 @@ public class Weapon : BaseWeapon {
 
 	public virtual void SetRefineLevel(byte level){this.refineLevel = level;}
 	public virtual void SetExtraEffects(EnchantmentType enchant){this.extraEffect = enchant;}
-
-	protected override void AppendStats(StringBuilder sb){
-		sb.Append('\n').Append(Localization.Format("item.stats.refinement", this.refineLevel));
-		sb.Append('\n').Append(Localization.Format("item.stats.extra", this.extraEffect));
-	}
 
 	public override Item Copy() {
 		Weapon copy = (Weapon)CopyFieldsTo(new Weapon());

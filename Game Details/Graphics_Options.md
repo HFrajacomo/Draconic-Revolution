@@ -56,6 +56,10 @@ They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality
 
 **Memory.** Lower levels save GPU time. Video memory drops for the sun's shadow map (64 MB at Ultra, 4 MB at Low); Reflections and fog buffers stay partly allocated, since `HDRPAsset.asset` still supports them.
 
+## UI Theme
+
+The last row of the Graphics tab picks the look of the journal and the hotbars. It's saved as `ui_theme`, the theme's code (`wood` by default), and `Configurations.SetUITheme` passes it to [UITheme.cs](../Assets/Scripts/UI/UITheme.cs). A code that isn't in `THEME_LIST.txt` becomes `wood`. It's used the next time a game starts, isn't part of the presets, and never makes the Preset Custom. See [add_new_ui_theme.md](../SOPs/add_new_ui_theme.md).
+
 ## The Server's frame rate
 
 `FPSLimiter` was removed. It forced VSync on, so on the client its frame rates never took effect, and players got their monitor's refresh rate. The headless Server relied on it for its only frame cap. `ChunkLoader_Server.Start` now sets `QualitySettings.vSyncCount = 0` and `Application.targetFrameRate = 60` (`SERVER_FRAME_RATE`). Without them the Server's loop would run uncapped and use a full CPU core.
@@ -66,7 +70,7 @@ The tab is a `GridLayoutGroup` of label and control pairs, inside the Options sc
 
 The Video tab holds the Display rows: labels bound to their `options.video.*` keys, dropdowns styled like the Language tab's, the VSync toggle and the Brightness slider (-100 to 100). They have no scene events: `OptionsMenu.Awake` wires them in code. The dropdown texts are rebuilt when the language changes (`Localization.LanguageChanged`).
 
-The Graphics tab comes after the Video tab and holds the seven quality dropdowns, then Foliage Distance, Particles and Grass Shadows (with their scene events). `OptionsMenu.graphicsTab`, `graphicsButton` and the dropdowns are wired in the scene.
+The Graphics tab comes after the Video tab and holds the seven quality dropdowns, then Foliage Distance, Particles and Grass Shadows (with their scene events), and UI Theme. `OptionsMenu.graphicsTab`, `graphicsButton` and the dropdowns are wired in the scene.
 
 ## Adding an option
 

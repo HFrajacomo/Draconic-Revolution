@@ -1,0 +1,9 @@
+# Themes of the game's UI, one folder per line, in the order of the Options > Graphics > UI Theme dropdown
+# Each one is a folder next to this file, with a THEME.json and its pictures (see SOPs/add_new_ui_theme.md)
+# wood is required: every picture and color missing in another theme comes from it
+wood
+leather
+steel
+gold
+crimson
+ink

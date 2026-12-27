@@ -335,33 +335,32 @@ public class MainControllerManager : MonoBehaviour {
             return;
         hotbarHandler.MouseScroll((int)val.Get<Vector2>().y);
     }
-    public void OnOpenInventory(){
-        bool newState = !MainControllerManager.InUI;
+    // I opens and closes the journal on its Inventory section, C on its Character one. With the other section open, they switch to theirs
+    public void OnOpenInventory(){ToggleJournal(JournalSection.INVENTORY);}
+    public void OnOpenCharacter(){ToggleJournal(JournalSection.CHARACTER);}
 
-        // Closing the inventory also closes the container being looked at
-        if(!newState && this.playerInventoryManager.containerManager != null)
-            this.playerInventoryManager.containerManager.Close(notifyServer:true);
-
-        this.inventoryGUI.SetActive(newState);
-        MainControllerManager.InUI = newState;
-
-        if(newState){
-            playerInventoryManager.ReloadInventory();
-            this.HUDActive = false;
-            this.mainHUD.SetActive(this.HUDActive);
+    private void ToggleJournal(JournalSection section){
+        if(!MainControllerManager.InUI){
+            OpenUI();
+            this.playerInventoryManager.ShowSection(section);
         }
-
-        this.playerInventoryManager.ResetSelection();
-
-        MouseLook.ToggleMouseCursor(newState);
-
-        // If closing, refresh the hotbar
-        if(newState == false){
-            this.HUDActive = true;
-            this.mainHUD.SetActive(this.HUDActive);
-            hotbarHandler.DrawHotbar();
-        }
+        else if(this.playerInventoryManager.GetSection() == section)
+            OnCloseUI();
+        else
+            this.playerInventoryManager.ShowSection(section);
     }
+
+    private void OpenUI(){
+        this.inventoryGUI.SetActive(true);
+        MainControllerManager.InUI = true;
+        this.playerInventoryManager.ReloadInventory();
+        this.playerInventoryManager.ResetSelection();
+        MouseLook.ToggleMouseCursor(true);
+
+        this.HUDActive = false;
+        this.mainHUD.SetActive(this.HUDActive);
+    }
+
     // ESC closes the inventory and the container being looked at, if they're open
     public void OnCloseUI(){
         if(!MainControllerManager.InUI)
@@ -386,16 +385,8 @@ public class MainControllerManager : MonoBehaviour {
     // Opens the inventory with the container panel, after the Server sent the contents of a container the player interacted with
     // If the inventory was already open, the held stack is kept
     public void OpenContainer(){
-        if(!MainControllerManager.InUI){
-            this.inventoryGUI.SetActive(true);
-            MainControllerManager.InUI = true;
-            this.playerInventoryManager.ReloadInventory();
-            this.playerInventoryManager.ResetSelection();
-            MouseLook.ToggleMouseCursor(true);
-
-            this.HUDActive = false;
-            this.mainHUD.SetActive(this.HUDActive);
-        }
+        if(!MainControllerManager.InUI)
+            OpenUI();
 
         this.playerInventoryManager.SetContainerMode(true);
     }

@@ -123,6 +123,13 @@
 	"options.graphics.level.medium": "Médio",
 	"options.graphics.level.high": "Alto",
 	"options.graphics.level.ultra": "Ultra",
+	"options.graphics.ui_theme": "Tema da Interface",
+	"ui_theme.wood": "Madeira",
+	"ui_theme.leather": "Couro",
+	"ui_theme.steel": "Aço",
+	"ui_theme.gold": "Ouro",
+	"ui_theme.crimson": "Carmesim",
+	"ui_theme.ink": "Tinta",
 
 	// Options menu: Audio tab
 	"options.audio.music_2d": "Volume da Música (2D)",
@@ -166,12 +173,42 @@
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Desarmado",
 
-	// Inventory: details of the selected weapon. {0} = the value
-	"item.stats.damage": "Dano: {0}",
-	"item.stats.durability": "Durabilidade: {0}",
-	"item.stats.impact": "Impacto: {0}",
-	"item.stats.refinement": "Refinamento: {0}",
-	"item.stats.extra": "Extra: {0}",
+	// Journal (the inventory screen): its tabs and the titles of its pages
+	"journal.tab.inventory": "Inventário",
+	"journal.tab.character": "Personagem",
+	"journal.equipment": "Equipamento",
+	"journal.backpack": "Mochila",
+	"journal.attributes": "Atributos",
+	"journal.resistances": "Resistências",
+	// Button that merges and orders the items of the backpack
+	"journal.sort": "Organizar",
+	// Under the equipment: total armor, and a hand without a weapon
+	"journal.armor": "Armadura",
+	"journal.armor.physical": "Física",
+	"journal.armor.magical": "Mágica",
+	"journal.hand.empty": "Mão vazia",
+	// Equipment slots, and what the tooltip says under the ones that no item uses yet
+	"journal.slot.helmet": "Elmo",
+	"journal.slot.cape": "Capa",
+	"journal.slot.armor": "Armadura",
+	"journal.slot.legs": "Pernas",
+	"journal.slot.boots": "Botas",
+	"journal.slot.right_hand": "Mão Direita",
+	"journal.slot.amulet": "Amuleto",
+	"journal.slot.ring": "Anel",
+	"journal.slot.left_hand": "Mão Esquerda",
+	"journal.slot.unavailable": "Ainda não há itens para este espaço",
+	// The character's bars. Little room: keep them to one short word
+	"journal.bar.health": "Vida",
+	"journal.bar.mana": "Mana",
+	"journal.bar.power": "Poder",
+	"journal.bar.sanity": "Sanidade",
+	"journal.bar.poise": "Postura",
+	// Tooltip of an attribute: where its value comes from; the value is written after them
+	"journal.source.base": "Base",
+	"journal.source.equipment": "Equipamento",
+	"journal.source.effects": "Efeitos",
+	"journal.source.multiplier": "Multiplicador",
 
 	// Inventory: buttons of an open container (chest)
 	"container.take_all": "Pegar Tudo",

@@ -6,9 +6,9 @@ using TMPro;
 /*
 Builds and runs the UI of external inventories (chests and other VX_ContainerBehaviour voxels)
 
-The panel is created at runtime by PlayerInventoryManager.Init() as a child of the inventory canvas, and is only active while a container is open.
-While it's open, PlayerInventoryManager is in container mode: the bag is on the left, the container on the right,
-and equipment, item details and the action hotbar are hidden
+It's built at runtime by PlayerInventoryManager.Init() on a page of the journal (JournalUI), which is only active while a container is open.
+While it's open, PlayerInventoryManager is in container mode: the container takes the place of the equipment on the left page,
+and the bag and both hotbars stay where they are
 
 Container slots use InventoryButtons with Constants.CONTAINER_INVENTORY_CODE, so their clicks reach this class through PlayerInventoryManager.
 The held stack is the same one used by the player inventories, so items move freely between them
@@ -24,16 +24,12 @@ public class ContainerInventoryManager : MonoBehaviour{
 	private PlayerInventoryManager playerInventoryManager;
 	private MainControllerManager mainControllerManager;
 	private ChunkLoader cl;
-	private GameObject emptyObject;
 
 	// UI
 	private TextMeshProUGUI titleText;
 	private TextMeshProUGUI counterText;
-	private GameObject gridObject;
 	private GridLayoutGroup grid;
-	private RectTransform gridTransform;
-	private ScrollRectNoDrag scroll;
-	private RectTransform takeAllTransform;
+	private ScrollRect scroll;
 	private Image[] slotImages = new Image[0];
 	private TextMeshProUGUI[] slotTexts = new TextMeshProUGUI[0];
 	private int builtInventoryType = -1;
@@ -53,87 +49,30 @@ public class ContainerInventoryManager : MonoBehaviour{
 	private Dictionary<ushort, byte[]> touchedBefore = new Dictionary<ushort, byte[]>();
 
 	// Layout
-	private static readonly Vector2 SLOT_SIZE = new Vector2(80f, 80f);
-	private static readonly float SLOT_SPACING = 4f;
-	private static readonly Vector2 PANEL_SIZE = new Vector2(600f, 800f);
-	private static readonly int PANEL_X = 460; // Right side. The bag is shifted to the left while a container is open
-	private static readonly int PANEL_Y = 210;
-	private static readonly Vector2 SCROLL_SIZE = new Vector2(580f, 660f);
-	private static readonly int SCROLL_Y = 70; // Bottom of the scroll area, from the bottom of the panel
-	private static readonly int GRID_PADDING = 10; // Top and bottom padding of the slot grid
-	private static readonly float BUTTON_GAP = 10f; // Space between the last row of slots and "Take All"
-	private static readonly float TAKE_ALL_MIN_Y = 10f;
-	private static readonly Vector2 BUTTON_SIZE = new Vector2(220f, 50f);
-	private static readonly int PLAYER_BUTTONS_X = 16; // Between the bag and the container
-	private static readonly Color PANEL_COLOR = new Color(0.08f, 0.06f, 0.05f, 0.6f);
-	private static readonly Color BUTTON_COLOR = new Color(0.16f, 0.12f, 0.09f, 0.9f);
-	private static readonly Color BUTTON_HIGHLIGHT_COLOR = new Color(0.28f, 0.21f, 0.15f, 1f);
-	private static readonly Color BUTTON_PRESSED_COLOR = new Color(0.10f, 0.08f, 0.06f, 1f);
+	private static readonly float COUNTER_WIDTH = 150f;
+	private static readonly float BUTTON_GAP = 12f;
 
 
-	// Builds the static part of the panel. Slots are built when a container is opened, since they depend on its inventory type
-	public void Setup(PlayerInventoryManager playerInventoryManager, ChunkLoader cl, MainControllerManager mainControllerManager, GameObject emptyObject){
-		Vector2 bottom = new Vector2(0.5f, 0f);
-		Vector2 top = new Vector2(0.5f, 1f);
-		GameObject panel, scrollObject;
-		Image panelImage, transparentImage;
-		RectMask2D mask;
+	// Builds the static part of the page. Slots are built when a container is opened, since they depend on its inventory type
+	public void Setup(PlayerInventoryManager playerInventoryManager, ChunkLoader cl, MainControllerManager mainControllerManager){
+		RectTransform page = (RectTransform)this.transform;
+		float buttonWidth = (JournalUI.PAGE_WIDTH - 2f * BUTTON_GAP) / 3f;
 
 		this.playerInventoryManager = playerInventoryManager;
 		this.mainControllerManager = mainControllerManager;
 		this.cl = cl;
-		this.emptyObject = emptyObject;
 
-		this.playerInventoryManager.FixTransform(GetComponent<RectTransform>(), Vector2.one, bottom);
+		// Long names stop before the counter
+		this.titleText = JournalUI.CreateHeader(page, 0f, "");
+		this.titleText.rectTransform.sizeDelta -= new Vector2(COUNTER_WIDTH, 0f);
+		this.counterText = JournalUI.CreateCounter(page);
 
-		// Panel
-		panel = CreateObject(this.gameObject, "ContainerInventory", PANEL_SIZE, bottom, PANEL_X, PANEL_Y);
-		panelImage = panel.AddComponent<Image>();
-		panelImage.color = PANEL_COLOR;
-		panelImage.raycastTarget = false;
+		this.scroll = JournalUI.CreatePageScroll(page);
+		this.grid = JournalArt.CreateSlotGrid(this.scroll.content, "ContainerSlots", 1);
 
-		// Header
-		this.titleText = this.playerInventoryManager.CreateTextComponent(panel, "Title", new Vector2(PANEL_SIZE.x - 40f, 50f), top);
-		this.titleText.rectTransform.localPosition += new Vector3(0f, -10f, 0f);
-		this.titleText.alignment = TextAlignmentOptions.Left;
-		this.titleText.fontSize = 30;
-
-		this.counterText = this.playerInventoryManager.CreateTextComponent(panel, "Counter", new Vector2(PANEL_SIZE.x - 40f, 50f), top);
-		this.counterText.rectTransform.localPosition += new Vector3(0f, -10f, 0f);
-		this.counterText.alignment = TextAlignmentOptions.Right;
-		this.counterText.fontSize = 26;
-
-		// Scroll area
-		scrollObject = CreateObject(panel, "ScrollArea", SCROLL_SIZE, bottom, 0, SCROLL_Y);
-		this.scroll = scrollObject.AddComponent<ScrollRectNoDrag>();
-		this.scroll.movementType = ScrollRect.MovementType.Clamped;
-		this.scroll.scrollSensitivity = 100f;
-		this.scroll.viewport = scrollObject.GetComponent<RectTransform>();
-		this.scroll.horizontal = false;
-		transparentImage = scrollObject.AddComponent<Image>();
-		transparentImage.color = new Color(1f, 1f, 1f, 0f);
-		mask = scrollObject.AddComponent<RectMask2D>();
-		mask.softness = new Vector2Int(0, 20);
-
-		// Grid
-		this.gridObject = CreateObject(scrollObject, "ContainerSlots", new Vector2(SCROLL_SIZE.x, SCROLL_SIZE.y), top, 0, 0);
-		this.gridTransform = this.gridObject.GetComponent<RectTransform>();
-		this.scroll.content = this.gridTransform;
-
-		this.grid = this.gridObject.AddComponent<GridLayoutGroup>();
-		this.grid.spacing = new Vector2(SLOT_SPACING, SLOT_SPACING);
-		this.grid.cellSize = SLOT_SIZE;
-		this.grid.childAlignment = TextAnchor.UpperCenter;
-		this.grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-		this.grid.padding = new RectOffset(0, 0, GRID_PADDING, GRID_PADDING);
-
-		ContentSizeFitter fitter = this.gridObject.AddComponent<ContentSizeFitter>();
-		fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-		// Buttons
-		this.takeAllTransform = CreateButton(panel, "TakeAll", Localization.Get("container.take_all"), bottom, 0, (int)TAKE_ALL_MIN_Y, TakeAll).GetComponent<RectTransform>();
-		CreateButton(this.gameObject, "StoreAll", Localization.Get("container.store_all"), bottom, PLAYER_BUTTONS_X, PANEL_Y + 420, StoreAll);
-		CreateButton(this.gameObject, "QuickStack", Localization.Get("container.quick_stack"), bottom, PLAYER_BUTTONS_X, PANEL_Y + 350, QuickStack);
+		JournalUI.CreatePageButton(page, "TakeAll", Localization.Get("container.take_all"), 0f, buttonWidth, TakeAll);
+		JournalUI.CreatePageButton(page, "StoreAll", Localization.Get("container.store_all"), buttonWidth + BUTTON_GAP, buttonWidth, StoreAll);
+		JournalUI.CreatePageButton(page, "QuickStack", Localization.Get("container.quick_stack"), 2f * (buttonWidth + BUTTON_GAP), buttonWidth, QuickStack);
 	}
 
 	// Closes the container when its voxel is gone or the player walked away from it
@@ -673,7 +612,11 @@ public class ContainerInventoryManager : MonoBehaviour{
 		return (byte)(its.GetAmount() - remaining);
 	}
 
-	private bool CanStore(ItemStack its, ushort slot){
+	// Whether the open container accepts an item in a slot
+	public bool CanStore(ItemStack its, ushort slot){
+		if(this.container == null || slot >= this.container.GetLimit())
+			return false;
+
 		return this.container.IsInGlobalWhitelist(its) && this.container.IsInLocalWhitelist(its, slot);
 	}
 
@@ -695,38 +638,23 @@ public class ContainerInventoryManager : MonoBehaviour{
 
 	// Creates the slots of an inventory type
 	private void BuildSlots(byte inventoryType){
-		Vector2 center = new Vector2(0.5f, 0.5f);
 		int size = this.container.GetLimit();
-		int columns = Mathf.Max(1, this.container.columnCount);
+		Transform frame;
 
 		for(int i=0; i < this.slotImages.Length; i++){
-			this.slotImages[i].transform.SetParent(null);
-			Destroy(this.slotImages[i].gameObject);
+			frame = this.slotImages[i].transform.parent;
+			frame.SetParent(null);
+			Destroy(frame.gameObject);
 		}
 
-		this.grid.constraintCount = columns;
-		this.gridTransform.sizeDelta = new Vector2(columns * (SLOT_SIZE.x + SLOT_SPACING), this.gridTransform.sizeDelta.y);
-
+		this.grid.constraintCount = Mathf.Max(1, this.container.columnCount);
 		this.slotImages = new Image[size];
 		this.slotTexts = new TextMeshProUGUI[size];
 
-		for(int i=0; i < size; i++){
-			this.slotImages[i] = this.playerInventoryManager.CreateImageComponent(this.gridObject, $"Slot-{i+1}", Constants.CONTAINER_INVENTORY_CODE, i, SLOT_SIZE, center);
-			this.slotTexts[i] = this.playerInventoryManager.CreateTextComponent(this.slotImages[i].gameObject, $"TSlot-{i+1}", SLOT_SIZE, center);
-		}
+		for(int i=0; i < size; i++)
+			this.playerInventoryManager.CreateSlot(this.grid.transform, Constants.CONTAINER_INVENTORY_CODE, i, true, out this.slotImages[i], out this.slotTexts[i]);
 
-		PlaceTakeAllButton(size, columns);
 		this.builtInventoryType = inventoryType;
-	}
-
-	// Puts "Take All" right under the last row of slots. Containers with more rows than the scroll area shows keep it at the bottom of the panel
-	private void PlaceTakeAllButton(int size, int columns){
-		int rows = Mathf.Max(1, Mathf.CeilToInt(size / (float)columns));
-		float gridHeight = rows * SLOT_SIZE.y + (rows - 1) * SLOT_SPACING + GRID_PADDING * 2;
-		float visibleHeight = Mathf.Min(gridHeight, SCROLL_SIZE.y);
-		float y = SCROLL_Y + SCROLL_SIZE.y - visibleHeight - BUTTON_GAP - BUTTON_SIZE.y;
-
-		this.takeAllTransform.anchoredPosition = new Vector2(this.takeAllTransform.anchoredPosition.x, Mathf.Max(y, TAKE_ALL_MIN_Y));
 	}
 
 	private void DrawAll(){
@@ -737,34 +665,8 @@ public class ContainerInventoryManager : MonoBehaviour{
 	}
 
 	private void DrawSlot(ushort slot){
-		ItemStack its = this.container.GetSlot(slot);
-		string iconName;
-
-		if(slot >= this.slotImages.Length)
-			return;
-
-		if(its == null){
-			this.slotTexts[slot].text = "";
-
-			if(this.container.HasInventoryIcons()){
-				iconName = this.container.GetIconName(slot);
-
-				if(iconName != ""){
-					this.slotImages[slot].material.SetTexture("_Texture", InventoryLoader.GetSlotIcon(iconName));
-					return;
-				}
-			}
-
-			this.slotImages[slot].material.SetTexture("_Texture", null);
-			return;
-		}
-
-		this.slotImages[slot].material.SetTexture("_Texture", ItemLoader.GetSprite(its));
-
-		if(its.GetStacksize() > 1)
-			this.slotTexts[slot].text = its.GetAmount().ToString();
-		else
-			this.slotTexts[slot].text = "";
+		if(slot < this.slotImages.Length)
+			PlayerInventoryManager.DrawItem(this.slotImages[slot], this.slotTexts[slot], this.container, slot);
 	}
 
 	private void UpdateCounter(){
@@ -798,50 +700,6 @@ public class ContainerInventoryManager : MonoBehaviour{
 		}
 
 		return Localization.GetOr("block." + codename + ".name", Localization.GetOr("item." + codename + ".name", name));
-	}
-
-	/*
-	UI creation
-	*/
-
-	private GameObject CreateObject(GameObject parent, string goName, Vector2 size, Vector2 anchor, int addX, int addY){
-		GameObject go = GameObject.Instantiate(this.emptyObject);
-
-		go.name = goName;
-		go.transform.SetParent(parent.transform);
-		this.playerInventoryManager.FixTransform(go.GetComponent<RectTransform>(), size, anchor, addX:addX, addY:addY);
-
-		return go;
-	}
-
-	private GameObject CreateButton(GameObject parent, string goName, string label, Vector2 anchor, int addX, int addY, UnityEngine.Events.UnityAction action){
-		GameObject go = CreateObject(parent, goName, BUTTON_SIZE, anchor, addX, addY);
-		Image image = go.AddComponent<Image>();
-		Button button = go.AddComponent<Button>();
-		ColorBlock colors = button.colors;
-		Navigation navigation = button.navigation;
-		TextMeshProUGUI text;
-
-		// The Image is white so the Button colors are the real colors
-		image.color = Color.white;
-		image.raycastTarget = true;
-
-		colors.normalColor = BUTTON_COLOR;
-		colors.highlightedColor = BUTTON_HIGHLIGHT_COLOR;
-		colors.pressedColor = BUTTON_PRESSED_COLOR;
-		colors.selectedColor = BUTTON_COLOR;
-		button.colors = colors;
-		button.targetGraphic = image;
-		navigation.mode = Navigation.Mode.None;
-		button.navigation = navigation;
-		button.onClick.AddListener(action);
-
-		text = this.playerInventoryManager.CreateTextComponent(go, "Label", BUTTON_SIZE, new Vector2(0.5f, 0.5f));
-		text.alignment = TextAlignmentOptions.Center;
-		text.fontSize = 24;
-		text.text = label;
-
-		return go;
 	}
 
 

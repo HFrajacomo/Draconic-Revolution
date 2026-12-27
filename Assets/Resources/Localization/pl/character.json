@@ -100,7 +100,7 @@
 	"attribute.precision.name": "Precyzja",
 	"attribute.precision.description": "Precyzja to twoja ogólna spostrzegawczość i skupienie. Wpływa na szansę trafienia i bloku, powodzenie przy wytwarzaniu przedmiotów oraz dostrzeganie ukrytych obiektów wokół ciebie.",
 	"attribute.vitality.name": "Witalność",
-	"attribute.vitality.description": "Witalność określa twoją ogólną kondycję fizyczną. Ten atrybut wpływa na maksymalne zdrowie, odporność na ogłuszenie i maksymalny udźwig bez spowolnienia.",
+	"attribute.vitality.description": "Witalność określa twoją ogólną kondycję fizyczną. Ten atrybut wpływa na maksymalne zdrowie i odporność na ogłuszenie.",
 	"attribute.evasion.name": "Unik",
 	"attribute.evasion.description": "Unik wiąże się z twoją zręcznością. Wpływa na szansę uniku i zmniejszenie obrażeń od upadku.",
 	"attribute.magic.name": "Magia",

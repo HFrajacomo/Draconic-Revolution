@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 /*
@@ -35,21 +34,6 @@ public abstract class BaseWeapon : Item {
 	public virtual void SetRequirements(Dictionary<SkillType, byte> requirements){this.requiredLevels = requirements;}
 	public virtual void SetWeaponType(WeaponType type){this.type = type;}
 	public virtual WeaponType GetWeaponType(){return this.type;}
-	public override string[] GetDetails(){return new string[2]{GetDisplayName(), this.GetStats()};}
-
-	public string GetStats(){
-		StringBuilder sb = new StringBuilder();
-
-		sb.Append(Localization.Format("item.stats.damage", this.damage));
-		sb.Append('\n').Append(Localization.Format("item.stats.durability", this.currentDurability));
-		sb.Append('\n').Append(Localization.Format("item.stats.impact", this.impact));
-		AppendStats(sb);
-
-		return sb.ToString();
-	}
-
-	// Subclasses append the stats that only they have
-	protected virtual void AppendStats(StringBuilder sb){}
 
 	public virtual void ResolveWeaponType(){
 		if(Enum.TryParse<WeaponType>(this.weaponType, false, out WeaponType parsed))

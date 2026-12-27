@@ -100,7 +100,7 @@
 	"attribute.precision.name": "Precisión",
 	"attribute.precision.description": "La precisión es tu percepción y concentración en general. Influye en tu tasa de acierto y bloqueo, en tu probabilidad de éxito al fabricar objetos y en percibir objetos ocultos a tu alrededor.",
 	"attribute.vitality.name": "Vitalidad",
-	"attribute.vitality.description": "La vitalidad afecta a tu constitución física en general. Este atributo afecta a tu salud máxima, a tu resistencia al aturdimiento y al peso máximo que puedes cargar sin ralentizarte.",
+	"attribute.vitality.description": "La vitalidad afecta a tu constitución física en general. Este atributo afecta a tu salud máxima y a tu resistencia al aturdimiento.",
 	"attribute.evasion.name": "Evasión",
 	"attribute.evasion.description": "La evasión está relacionada con tu destreza. Afecta a tu probabilidad de esquiva y a la reducción del daño por caída.",
 	"attribute.magic.name": "Magia",

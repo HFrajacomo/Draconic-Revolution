@@ -57,6 +57,8 @@ public static class Configurations
     public static int antiAliasing;
     // "Post-processing": 0 Low, 1 High
     public static int postProcessing;
+    // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Used when a game starts. Not part of the presets
+    public static string uiTheme = UITheme.DEFAULT_THEME;
 
     // Config File
     private static bool firstRun = true;
@@ -101,6 +103,7 @@ public static class Configurations
         Configurations.AddToDictEntry("fog_quality", DATATYPE.INT, (Object)2);
         Configurations.AddToDictEntry("anti_aliasing", DATATYPE.INT, (Object)GraphicsQuality.AA_TAA);
         Configurations.AddToDictEntry("post_processing", DATATYPE.INT, (Object)1);
+        Configurations.AddToDictEntry("ui_theme", DATATYPE.STRING, (Object)UITheme.DEFAULT_THEME);
         Configurations.firstRun = false;
     }
 
@@ -140,6 +143,15 @@ public static class Configurations
 
         Configurations.language = code;
         Localization.SetLanguage(code);
+    }
+
+    // A code that isn't in THEME_LIST (a deleted theme, a typo in config.cfg) becomes the default theme
+    public static void SetUITheme(string code){
+        if(!UITheme.HasTheme(code))
+            code = UITheme.DEFAULT_THEME;
+
+        Configurations.uiTheme = code;
+        UITheme.SetTheme(code);
     }
 
     public static int GetFullbright(){
@@ -204,6 +216,7 @@ public static class Configurations
         CreateIntField("fog_quality", fogQuality);
         CreateIntField("anti_aliasing", antiAliasing);
         CreateIntField("post_processing", postProcessing);
+        CreateStringField("ui_theme", uiTheme);
 
         Configurations.file.Close();
     }
@@ -373,6 +386,9 @@ public static class Configurations
             case "post_processing":
                 Configurations.SetPostProcessing((int)defaults[entry]);
                 break;
+            case "ui_theme":
+                Configurations.SetUITheme((string)defaults[entry]);
+                break;
             default:
                 break;
         }
@@ -473,6 +489,9 @@ public static class Configurations
                 break;
             case "post_processing":
                 Configurations.SetPostProcessing(ReadIntField(value));
+                break;
+            case "ui_theme":
+                Configurations.SetUITheme(ReadStringField(value).Trim());
                 break;
             default:
                 break;
