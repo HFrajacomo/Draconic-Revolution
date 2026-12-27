@@ -2,7 +2,7 @@
 AMBIENT_SOUNDS: the loops that surround the player, like wind, rain, caves and water (see Game Details/Ambient_Sounds.md).
 The first sections are the sounds, with the same parameters in each one. The others say when and how they are heard.
 "sound" is a name of SOUNDS_LIST.json, of type AMBIENCE_CLIP (no direction) or AMBIENCE_3D (comes from somewhere).
-The clips are balanced to the same loudness (DevScripts/Audio/balance_ambience.py), so equal volumes sound equally loud. Client only.
+The clips are balanced to the same loudness (-24 LUFS), so equal volumes sound equally loud. Client only.
 */
 {
     "cave": {

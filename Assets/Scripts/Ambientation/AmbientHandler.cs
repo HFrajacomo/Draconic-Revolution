@@ -989,6 +989,14 @@ public class AmbientHandler : MonoBehaviour
         return Vector2.ClampMagnitude(this.windHandler.GetGlobalWind() / this.windHandler.GetMaxWindPower(), 1f);
     }
 
+    // Gust blowing now, from 0 (none) to 1 (peak of the strongest). Already part of the wind above
+    public float GetGustLevel(){
+        if(this.windHandler == null)
+            return 0f;
+
+        return this.windHandler.GetGustLevel();
+    }
+
     // How wet rain (or snow) left the world, from 0 to 1. Only voxels under the open sky of biomes with natural dampness get wet
     public float GetWetness(){
         if(this.windHandler == null)
@@ -997,9 +1005,9 @@ public class AmbientHandler : MonoBehaviour
         return this.windHandler.GetWetness();
     }
 
-    // Rain strength from 0 to 1. Always 0 in ambiences without sky
+    // Strength from 0 to 1 of the rain (or snow) falling here. Always 0 in ambiences without sky or without precipitation, like the desert
     public float GetSurfaceRainStrength(){
-        if(this.currentPreset == null || !this.currentPreset.IsSurface())
+        if(this.currentPreset == null || !this.currentPreset.IsSurface() || !this.currentPreset.HasPrecipitation())
             return 0f;
 
         return this.weatherCast.GetRainStrength();

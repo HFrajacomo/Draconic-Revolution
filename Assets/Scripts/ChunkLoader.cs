@@ -104,6 +104,9 @@ public class ChunkLoader : MonoBehaviour
     // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
     [System.NonSerialized]
     public SlashTrailRenderer slashTrails;
+    // Lines of wind that sweep past the player outside. Null with the Particles option off (see Game Details/Wind_Streaks.md)
+    [System.NonSerialized]
+    public WindStreakRenderer windStreaks;
     // Sounds of voxels being walked on, hit, broken and placed, and the steps of entities (see Game Details/Voxel_Sounds.md)
     [System.NonSerialized]
     public VoxelSoundPlayer voxelSounds;
@@ -208,8 +211,10 @@ public class ChunkLoader : MonoBehaviour
         this.foliage = new FoliageRenderer(this);
         // Ambient sounds listen to the Anchors too, so they don't depend on the Particles option
         this.anchors = new AnchorHandler(this);
-        if(Configurations.particlesOn)
+        if(Configurations.particlesOn){
             this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+            this.windStreaks = new WindStreakRenderer(this);
+        }
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -333,6 +338,9 @@ public class ChunkLoader : MonoBehaviour
         if(this.slashTrails != null)
             this.slashTrails.LateUpdate(Time.deltaTime);
 
+        if(this.windStreaks != null && this.WORLD_GENERATED)
+            this.windStreaks.LateUpdate(Time.deltaTime);
+
         if(this.client != null)
             this.client.Flush();
     }
@@ -438,6 +446,11 @@ public class ChunkLoader : MonoBehaviour
         if(this.particleEmission != null){
             this.particleEmission.Dispose();
             this.particleEmission = null;
+        }
+
+        if(this.windStreaks != null){
+            this.windStreaks.Dispose();
+            this.windStreaks = null;
         }
 
         if(this.anchors != null){

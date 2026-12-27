@@ -131,7 +131,7 @@ Add an entry for the attack to `Resources/Audio/COMBAT_SOUNDS.json`: its `swingS
 - **Weapon:** an `AN_SwingSoundBehaviour` event on each Attack state, in the battle style and its `-FP` copy.
 - **Monster:** an entry in `swingSounds` of the entity's `model` (`state`, `time`, `attack`).
 
-Then run `python DevScripts/Audio/check_combat_sounds.py`. See [Combat_Sounds.md](../Game%20Details/Combat_Sounds.md).
+See [Combat_Sounds.md](../Game%20Details/Combat_Sounds.md).
 
 ## Step 4: Test
 

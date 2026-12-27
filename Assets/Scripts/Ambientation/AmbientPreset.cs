@@ -468,6 +468,8 @@ public class AmbientPreset{
 
 	public Vector3 GetStarMapRotation(float t){return new Vector3(StarMapRotationLerp(STAR_MAP_X_ROTATION_BEGIN, STAR_MAP_X_ROTATION_END, t), 0, 0);}
 	public int GetRainSpawnRate(WeatherCast wc){return (int)(this.rainSpawnRate * wc.GetRainStrength());}
+	// Whether rain or snow ever falls in this ambience
+	public bool HasPrecipitation(){return this.rainSpawnRate > 0;}
 	public bool IsSnowInstead(){return this.isSnowInstead;}
 	public bool IsSurface(){return this.isSurface;}
 	public bool HasFlare(){return this.hasFlare;}

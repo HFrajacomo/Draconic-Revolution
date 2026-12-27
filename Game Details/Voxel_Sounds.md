@@ -52,7 +52,3 @@ Steps on a voxel that is wet from the rain use the `wetWalkSounds` of its profil
 3. **Nothing covers it**: the voxel isn't below the height map of its column, the highest voxel with `affectLight`. Leaves and grass blocks don't have it, so they don't keep the ground below them dry. The highest `affectLight` voxel itself (dirt, stone) counts as wet, although `BuildChunkJob` doesn't draw its top face wet.
 
 There are no steps while dead, in freecam, teleporting, out of render distance or swimming without touching the ground.
-
-## Checking
-
-`python DevScripts/Audio/check_voxel_sounds.py` checks that every profile, sound and file exists, and lists the voxels of each profile.

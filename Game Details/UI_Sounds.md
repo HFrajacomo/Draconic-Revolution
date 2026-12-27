@@ -6,7 +6,7 @@ The buttons of the Menu scene make a sound: `ui_back` for the ones that go back,
 
 - **`Resources/Audio/UI_SOUNDS.json`**: the two sounds, their volumes and `backButtons`, the names of the objects that use `backSound`. Every parameter is explained in the file.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_CLIP`.
-- **Files**: `StreamingAssets/Audio/sfx_clip/`. They're synthesized by `DevScripts/Audio/make_ui_sfx.py`, without recordings. Running it overwrites them.
+- **Files**: `StreamingAssets/Audio/sfx_clip/`. They're synthesized, without recordings.
 
 They follow the 2D SFX slider. Like the other sliders, it acts when leaving Options.
 
@@ -26,7 +26,3 @@ It doesn't use `onValueChanged`, because the menus also change toggles from code
 ## Cost
 
 One pass over the Menu scene when it starts. After that, only the selected button runs a check per frame.
-
-## Check
-
-`python DevScripts/Audio/check_ui_sounds.py` checks the names, the files, the volumes and that the `backButtons` exist.

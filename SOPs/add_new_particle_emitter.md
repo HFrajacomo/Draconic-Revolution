@@ -59,7 +59,7 @@ Add the emitter's codename to *EMITTER_LIST.txt* and create its JSON in the same
   - `rotationSpeed`, noise, and fades
 - **`blockVariants`:** the texture-sheet row and tint for each Anchor block. Each row is a variant (for example oak leaves and pine needles), and each column of that row is a random look.
 - **`wind`:** whether wind pushes particles (`movementInfluence`, in blocks per second at full wind), spawns more of them (`rateAtMaxWind`), and makes them flutter more (`noiseAtMaxWind`).
-- **`rainRateMultiplier`:** the rate multiplier at full rain. Rain only counts in surface ambiences.
+- **`rainRateMultiplier`:** the rate multiplier at full rain. Rain only counts in surface ambiences with precipitation.
 - **`levelModifiers`:** changes to one level on top of `particle`. Modifiers don't carry over between levels.
   - `parameter` is one of: `RATE`, `MAX_PARTICLES`, `SIZE`, `FALL_SPEED`, `LIFETIME`, `ROTATION_SPEED`, `NOISE_STRENGTH`, `NOISE_FREQUENCY`, `WIND_INFLUENCE`, `WIND_RATE`, `WIND_NOISE`, `RAIN_RATE`.
   - `operation` is one of: `SET`, `ADD`, `MULTIPLY`. On ranges, the operation applies to both ends.

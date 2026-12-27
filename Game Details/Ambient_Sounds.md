@@ -6,7 +6,7 @@ Loops that surround the player and follow what is around them. All of it runs on
 
 - **`Resources/Audio/AMBIENT_SOUNDS.json`**: one section per sound (clip, volume, fades, loop overlap) and the settings of when and how they are heard. Every parameter is explained in the file.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is an `AMBIENCE_CLIP` (2D, not affected by reverb) or an `AMBIENCE_3D` (comes from a direction, affected by reverb). They have no `serializedVolume`.
-- **Files**: `StreamingAssets/Audio/ambience_clip/` and `ambience_3d/`. `DevScripts/Audio/balance_ambience.py` gives them all the same loudness, so equal volumes in the JSON sound equally loud.
+- **Files**: `StreamingAssets/Audio/ambience_clip/` and `ambience_3d/`. They all have the same loudness (-24 LUFS), so equal volumes in the JSON sound equally loud.
 - **`Resources/Particles/Anchors/`**: the Anchors (`BASE_Water`, `BASE_Lava` and the leaf ones) that count the voxels heard by lava, leaves, seawater and water. See [add_new_particle_emitter.md](../SOPs/add_new_particle_emitter.md).
 
 ## Code
@@ -32,7 +32,7 @@ The place is measured every 0.25 s (`SampleSurroundings`), from the camera:
 | Sound | Target | Changes at once |
 |---|---|---|
 | Cave | natural walls × darkness × (1 - outside). In the Underground layer, only natural walls | |
-| Rain | rain strength × closeness to the sky. Silent in ambiences without sky and where it snows | Muffled by the sky distance (low-pass) |
+| Rain | rain strength × closeness to the sky. Silent in ambiences without sky, where it snows, and where it never rains (`spawnRate` 0 in the ambient profile) | Muffled by the sky distance (low-pass) |
 | Underwater | 1 while the camera is in `BASE_Water` | |
 | Wind | outside, in ambiences with sky | Volume and pitch follow the wind strength, gusts included. Comes from upwind |
 | Lava | Amount of lava nearby | |
@@ -72,6 +72,5 @@ Clips are kept compressed in memory (`AudioManager.PreloadSFX` with `compressed`
 
 ## Checking
 
-- `python DevScripts/Audio/check_ambient_sounds.py` checks the sounds, files, blocks, Anchors and biomes of the JSON.
 - `AmbientSoundHandler.showDebug = true` logs what was measured, once per sample, including the amount and closeness of the sounds that follow voxels. Use them to tune `minAmount` and `fullAmount`.
 - `AnchorHandler.showDebug = true` draws the sampled voxels in the Scene view.

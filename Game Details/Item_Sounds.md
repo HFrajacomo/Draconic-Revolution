@@ -6,7 +6,7 @@ A dropped item makes a sound when a player, or any other entity, picks it up.
 
 - **`Resources/Audio/ITEM_SOUNDS.json`**: `pickupSounds`, their volume and pitch, and the settings of the player. Every parameter is explained in the file.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_3D`, heard up to 16 blocks away (`MIDLOW`).
-- **Files**: `StreamingAssets/Audio/sfx_3d/Items/`. They're synthesized by `DevScripts/Audio/make_combat_sfx.py` (`EXTRAS`), without recordings. Running it overwrites them.
+- **Files**: `StreamingAssets/Audio/sfx_3d/Items/`. They're synthesized, without recordings.
 
 They follow the 3D SFX slider.
 
@@ -25,7 +25,3 @@ The sound starts when the item is taken, before it flies to the player (`PickupF
 ## Cost
 
 Nothing runs per frame. A pickup is one message of 22 bytes to the clients nearby and one AudioSource of a pool of its own (at most `maxVoices`, 8). Items an entity takes less than `minRepeatSeconds` after its last sound aren't heard.
-
-## Check
-
-`python DevScripts/Audio/check_item_sounds.py` checks the names, the files and the settings.

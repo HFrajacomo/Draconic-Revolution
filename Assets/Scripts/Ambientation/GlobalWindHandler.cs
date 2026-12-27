@@ -18,6 +18,9 @@ public class GlobalWindHandler{
 	private bool isRainOn = false;
 	private bool snapWind = true;
 
+	// Gust blowing now, from 0 (none) to 1 (peak of the strongest)
+	private float gustLevel = 0f;
+
 	// How wet the world is, from 0 to RAIN_TICKS. A float advanced by real time, so the rain transition is smooth and doesn't depend on the frame rate
 	private float currentTick = 0f;
 
@@ -110,6 +113,7 @@ public class GlobalWindHandler{
 	public float GetMaxWindPower(){return MAX_GLOBAL_WIND_POWER;}
 	public Vector2 GetGlobalWind(){return this.globalWind;}
 	public Vector2 GetGlobalWindResistant(){return this.globalResistantWind;}
+	public float GetGustLevel(){return this.gustLevel;}
 
 	/*
 	Runs every frame. worldMinutes is TimeOfDay.GetWorldMinutes(), a continuous clock that never steps, so the wind (and the clouds) can never jump.
@@ -139,6 +143,7 @@ public class GlobalWindHandler{
 
 		float gustEnvelope, gustVeer, gustPower;
 		GetGust(worldMinutes, rainWind, out gustEnvelope, out gustVeer, out gustPower);
+		this.gustLevel = gustEnvelope * gustPower;
 
 		float angle = GetDirection(worldMinutes) + gustVeer * gustEnvelope;
 		float strength = GetSustainedStrength(worldMinutes) * (1f + GUST_POWER * gustPower * gustEnvelope) * MAX_GLOBAL_WIND_POWER * rainWind;

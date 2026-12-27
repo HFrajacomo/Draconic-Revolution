@@ -1,0 +1,47 @@
+/*
+WIND_STREAKS: the thin lines of wind that sweep past the player while it's outside, mostly during gusts (see Game Details/Wind_Streaks.md).
+"amount" says how many there are, "place" where they may appear, "shape" the path they follow and "look" how they are drawn.
+Wind strength goes from 0 to 1 and includes gusts and rain, which doubles it. Lengths are in blocks. Client only.
+Read when entering a world. Only used with the Particles option on.
+*/
+{
+	"amount": {
+		"minWind": 0.2,				// Wind strength (0 to 1) below which there are no lines. Lower: also seen in weak wind
+		"fullWind": 0.7,			// Wind strength from which there are as many lines as the two values below. In between, there are fewer
+		"steadyPerSecond": 1.5,		// New lines per second while there is no gust. 0: lines only in gusts
+		"gustPerSecond": 9.0,		// New lines per second at the peak of a full gust, which lasts about 3 seconds
+		"rainFactor": 0.5,			// Share of the lines left in full rain or snow, which already show the wind (1 = all, 0 = none)
+		"maxStreaks": 32			// Most lines at once, up to 64. This is what limits the cost of the effect
+	},
+	"place": {
+		"minDistance": 6.0,			// Closest the middle of a line can be to the camera, sideways and forward
+		"maxDistance": 26.0,		// Farthest the middle of a line can be from the camera, sideways and forward
+		"minHeight": -1.0,			// Lowest the middle of a line can be, from the height of the eyes. Negative: below them
+		"maxHeight": 6.0,			// Highest the middle of a line can be, from the height of the eyes
+		"minCameraDistance": 3.0,	// No part of a new line comes closer to the camera than this, and a line the player walks into fades out
+		"minLight": 8,				// Sky light (0 to 15) every part of a line needs. Higher: only fully open places. Lower: also under roofs and thick leaves
+		"enclosedOpenness": 0.03,	// Share of the sky (0 to 1) seen from the camera at which the player is inside, with no lines
+		"openOpenness": 0.35		// Share of the sky (0 to 1) seen from the camera at which the player is fully outside. In between, lines are fainter and fewer
+	},
+	"shape": {
+		"minPathLength": 14.0,		// Shortest distance a line travels
+		"maxPathLength": 24.0,		// Longest distance a line travels. A loop adds its own length to it
+		"minVisibleLength": 9.0,	// Length of the part of the line that is seen at once in the weakest wind
+		"maxVisibleLength": 14.0,	// Length of the part of the line that is seen at once in the strongest wind
+		"width": 0.04,				// Thickness of a line
+		"waveHeight": 0.5,			// How far a line goes up and down from its middle. 0: straight lines
+		"waveLength": 15.0,			// Distance from one wave to the next. Lower: wavier
+		"loopChance": 0.15,			// Chance (0 to 1) of a line making one loop in steady wind. 0: never
+		"gustLoopChance": 0.25,		// Chance (0 to 1) of a line making one loop at the peak of a gust
+		"minLoopRadius": 0.5,		// Size of the smallest loops
+		"maxLoopRadius": 1.1		// Size of the largest loops
+	},
+	"look": {
+		"color": "#FFFFFF",			// Color of the lines (#RRGGBB), before the light of the world
+		"opacity": 0.35,			// Opacity of the brightest part of a line (0 to 1)
+		"minSpeed": 9.0,			// Blocks per second in the weakest wind
+		"maxSpeed": 20.0,			// Blocks per second in the strongest wind
+		"minPixelWidth": 2.0,		// Thinnest a line is drawn on the screen, in pixels. A thinner one becomes more transparent instead. Raise it if far lines flicker
+		"fadeSeconds": 0.5			// Seconds lines take to fade out when the player goes inside or underwater, and to come back
+	}
+}

@@ -6,7 +6,7 @@ Attacks make a sound when they swing and another when they hit, and weapons make
 
 - **`Resources/Audio/COMBAT_SOUNDS.json`**: one entry per attack with its `swingSounds`, `hitSounds` and volumes, plus the settings they share (pitch, amount of sources). Every parameter is explained in the file. An attack without an entry is silent. Its `styles` have the sounds and volume of drawing and putting away each style.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_3D`. Swings, unsheathes and sheathes are heard up to 16 blocks away (`MIDLOW`) and hits up to 32 (`MID`).
-- **Files**: `StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/`. They're synthesized by `DevScripts/Audio/make_combat_sfx.py` (monsters included), without recordings. Running it overwrites them. The goblin's idle, hurt and death sounds weren't made by it, and it doesn't touch them.
+- **Files**: `StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/`. They're synthesized, without recordings, except the goblin's idle, hurt and death sounds.
 
 One of the sounds of a list is picked at random, never the same twice in a row, with a small random pitch. They follow the 3D SFX slider.
 
@@ -80,7 +80,3 @@ The Server sends it for every attack, even the silent ones: it knows nothing abo
 ## Cost
 
 Nothing runs per frame, except a timer for each monster with `idleSounds`. A swing, a hit, an unsheathe or a sheathe takes one AudioSource of the pool (at most `maxVoices`, 16), and a hit is one message of 16 bytes per target.
-
-## Check
-
-`python DevScripts/Audio/check_combat_sounds.py` checks the names, the files and that every attack state of a battle style has its swing event, and that every style has its unsheathe and sheathe events.
