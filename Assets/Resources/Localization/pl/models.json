@@ -28,6 +28,8 @@
 	"model.hair.long_straight.name": "Długie proste",
 
 	// Faces
-	"model.face.face_basic.name": "Twarz podstawowa",
-	"model.face.face_minimal.name": "Twarz minimalistyczna"
+	"model.face.gentle_face.name": "Twarz łagodna",
+	"model.face.cheerful_face.name": "Twarz wesoła",
+	"model.face.stern_face.name": "Twarz surowa",
+	"model.face.weary_face.name": "Twarz zmęczona"
 }

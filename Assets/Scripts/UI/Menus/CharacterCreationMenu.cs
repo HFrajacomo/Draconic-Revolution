@@ -155,7 +155,7 @@ public class CharacterCreationMenu : Menu{
     private static readonly string DEFAULT_HAT = "<No Hat>";
     private static readonly string DEFAULT_LEGS = "<No Pants>";
     private static readonly string DEFAULT_BOOTS = "<No Boots>";
-    private static readonly string DEFAULT_FACE = "Face Basic";
+    private static readonly string DEFAULT_FACE = "Gentle Face";
     private static readonly string DEFAULT_HAIR = "<No Hair>";
 
     // Debug Character
@@ -1224,7 +1224,7 @@ public class CharacterCreationMenu : Menu{
         this.hairColor1 = new Color(.54f, .37f, .2f);
         this.hairColor2 = new Color(.7f, .6f, .5f);
         this.faceColor1 = new Color(.7f, .42f, .114f);
-        this.faceColor2 = new Color(.31f, .25f, .184f);
+        this.faceColor2 = new Color(.62f, .34f, .28f);
     }
 
     private void SaveColorsToData(){

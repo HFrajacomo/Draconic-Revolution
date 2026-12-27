@@ -28,6 +28,8 @@
 	"model.hair.long_straight.name": "Lang und glatt",
 
 	// Faces
-	"model.face.face_basic.name": "Einfaches Gesicht",
-	"model.face.face_minimal.name": "Minimales Gesicht"
+	"model.face.gentle_face.name": "Sanftes Gesicht",
+	"model.face.cheerful_face.name": "Fröhliches Gesicht",
+	"model.face.stern_face.name": "Strenges Gesicht",
+	"model.face.weary_face.name": "Müdes Gesicht"
 }
