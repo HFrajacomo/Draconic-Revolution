@@ -228,7 +228,7 @@ blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\s
 
 ## Checking the key reduction of the character clips (`check_clip_reduction.py`)
 
-Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.5° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Errors add up along a bone chain, so after changing those settings, measure what moved:
+Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.05° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Keep the rotation error low: an idle's joints only turn a few degrees, and without those turns the legs don't keep the feet planted while the hips sway, so the whole character slides over the ground. The same happens, before Unity even reads the file, when the FBX is exported from Blender's window with **Simplify** above 0 (see `SOPs/add_new_character_model.md`). Errors add up along a bone chain, so after changing those settings, measure what moved:
 1. Copy `Assets/Resources/AnimationClips/*.anim` to a folder outside `Assets`. Build Controllers deletes that folder and it isn't in git.
 2. Change the settings, let Unity reimport the FBX and run **Editor Tools > Animations > Build Controllers**.
 3. Compare (plain Python, no Blender):

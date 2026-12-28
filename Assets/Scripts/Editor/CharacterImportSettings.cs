@@ -21,7 +21,9 @@ public class CharacterImportSettings : AssetPostprocessor{
 	private static readonly string MODEL_PATH = "Assets/Resources/CharacterModels/Characters.fbx";
 	private static readonly string FACE_PREFIX = "C3_Face";
 	// Keyframe Reduction errors: degrees for rotation, percent for position and scale. Lower is more faithful and bigger
-	private static readonly float ROTATION_ERROR = 0.5f;
+	// Rotation must stay well under the slow turns of an idle (a few degrees), or the legs lose the turns that hold the feet in
+	// place while the hips sway, and the whole character slides. The FBX must also be exported with Simplify at 0
+	private static readonly float ROTATION_ERROR = 0.05f;
 	private static readonly float POSITION_ERROR = 0.5f;
 	private static readonly float SCALE_ERROR = 0.5f;
 
