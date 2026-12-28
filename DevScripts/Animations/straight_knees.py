@@ -1,8 +1,8 @@
 """
-Turns the knees of a clip towards its feet. When a knee points far to the side of its toes, the leg looks twisted, because the
+Turns the knees of a clip towards its feet, in Characters.blend or in a humanoid monster's file such as Monsters/Goblin.blend. When a knee points far to the side of its toes, the leg looks twisted, because the
 mesh turns between the hip, the knee and the ankle. Only the knee poles (IK_KneePole) change: the hips, feet and arms stay as they are.
 
-Run it from the repository root with Characters.blend closed in Blender, then export and run Build Controllers:
+Run it from the repository root with the file closed in Blender, then export and run Build Controllers:
 	"C:\\Program Files\\Blender Foundation\\Blender 5.1\\blender.exe" -b Assets/BlenderFiles/Characters.blend --python DevScripts/Animations/straight_knees.py -- --clips "Idle,Sheathe - Sword"
 
 	--clips     the actions to change, separated by commas
@@ -21,7 +21,8 @@ if '--clips' not in ARGS: raise SystemExit('Name the clips: -- --clips "Idle,She
 CLIPS = [n.strip() for n in ARGS[ARGS.index('--clips') + 1].split(',')]
 missing = [n for n in CLIPS if n not in bpy.data.actions]
 if missing: raise SystemExit('No such action: %s' % ', '.join(missing))
-scene, arm = bpy.context.scene, bpy.data.objects['CharacterArmature']
+# The file's own armature: in a monster's file that is the library override, and the linked original has the same name
+scene, arm = bpy.context.scene, next(o for o in bpy.data.objects if o.name == 'CharacterArmature' and o.library is None)
 PB = arm.pose.bones
 
 def turn(pb):
@@ -75,7 +76,7 @@ if saved[0] is None:
 	for pb in PB: pb.matrix_basis.identity()
 scene.frame_set(saved[1])
 if '--report' not in ARGS:
-	backup = os.path.join(tempfile.gettempdir(), 'character_backups', time.strftime('Characters_%Y%m%d_%H%M%S.blend'))
+	backup = os.path.join(tempfile.gettempdir(), 'character_backups', os.path.splitext(os.path.basename(bpy.data.filepath))[0] + time.strftime('_%Y%m%d_%H%M%S.blend'))
 	os.makedirs(os.path.dirname(backup), exist_ok=True); shutil.copy2(bpy.data.filepath, backup)
 	bpy.context.preferences.filepaths.save_version = 0
 	bpy.ops.wm.save_mainfile(); print('saved %s (backup: %s)' % (bpy.data.filepath, backup))

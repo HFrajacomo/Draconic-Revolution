@@ -75,7 +75,7 @@ The script prints a `RETARGET {...}` line and writes `--report`. It holds:
 A humanoid monster's file works as the input too, because its `CharacterArmature` is a library override of the player's rig:
 
 ```
-python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Goblin.blend --blend Assets\BlenderFiles\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
+python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Monsters\Goblin.blend --blend Assets\BlenderFiles\Monsters\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
 ```
 
 - An `--action` the file doesn't have yet is made new, with a fake user.
@@ -216,13 +216,13 @@ blender -b characters_review.blend --python DevScripts\Animations\lie_down.py --
 
 ## Straightening twisted legs (`straight_knees.py`)
 
-When a knee points far to the side of its toes, the leg looks twisted, because the mesh turns between the hip, the knee and the ankle. `straight_knees.py` turns the knees of the named clips towards the toes. Only the knee poles (`IK_KneePole.L/R`) change: the hips, feet and arms stay as they are. Run it with Blender closed:
+When a knee points far to the side of its toes, the leg looks twisted, because the mesh turns between the hip, the knee and the ankle. `straight_knees.py` turns the knees of the named clips towards the toes. Only the knee poles (`IK_KneePole.L/R`) change: the hips, feet and arms stay as they are. It also works on a monster file, like `Assets\BlenderFiles\Monsters\Goblin.blend`, where it changes the monster's own clips. Run it with Blender closed:
 ```
 blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\straight_knees.py -- --clips "Idle,Sheathe - Sword" --report
 blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\straight_knees.py -- --clips "Idle,Sheathe - Sword"
 ```
 - **`--report`** only prints the angles. Without it, the file is backed up to `%TEMP%\character_backups` and saved.
-- **Clips that blend into each other** must be changed together. `Idle`, the four `Sheathe` clips, `Unsheathe - Torch`, `Carry Draw - Torch` and `Carry Stow - Torch` share the idle pose and were corrected on 2026-12-27.
+- **Clips that blend into each other** must be changed together. `Idle`, the four `Sheathe` clips, `Unsheathe - Torch`, `Carry Draw - Torch` and `Carry Stow - Torch` share the idle pose and were corrected on 2026-12-27. Every goblin clip except `Goblin Fallen` (already straight) was corrected on 2026-12-28.
 - **Afterwards**, export the FBX and run **Editor Tools > Animations > Build Controllers**.
 - Combat stances turn the knees and the feet outward together. That is natural, so leave them.
 
