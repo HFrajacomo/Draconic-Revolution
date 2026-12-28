@@ -28,10 +28,23 @@
 	"character.appearance.primary_color": "Kolor główny",
 	"character.appearance.secondary_color": "Kolor dodatkowy",
 	"character.appearance.skin_color": "Kolor skóry",
-	// The colour picker's sliders (HSV)
+	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Odcień",
 	"character.color.saturation": "Nasycenie",
 	"character.color.value": "Jasność",
+	"character.color.red": "Czerwony",
+	"character.color.green": "Zielony",
+	"character.color.blue": "Niebieski",
+	"character.color.hex": "Hex",
+	"character.color.before": "Przed",
+	"character.color.now": "Teraz",
+	"character.color.copy": "Kopiuj",
+	"character.color.paste": "Wklej",
+	"character.color.revert": "Przywróć",
+	"character.color.done": "Gotowe",
+	"character.color.recent": "Ostatnie",
+	"character.color.copied": "Skopiowano {0}",
+	"character.color.nothing_to_paste": "Brak koloru w schowku",
 
 	// Races
 	"race.human": "Człowiek",

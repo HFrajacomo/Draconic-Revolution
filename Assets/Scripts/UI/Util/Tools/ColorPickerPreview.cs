@@ -1,49 +1,41 @@
-using System;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 using Object = System.Object;
 
+// A box with the color of something, which opens the ColorPicker when clicked. While the picker is open, it takes the place of the items list
 public class ColorPickerPreview : MonoBehaviour {
-	public GameObject colorPickingMenu;
+	public ColorPicker picker;
 	public GameObject itemsViewPort;
 	public GameObject itemsScrollBar;
 	public Image viewScrollbar;
 	public Image previewColor;
 	public GameObject connectedMenu;
-	public ColorPickerLerpGroup pickerGroup;
 
+	[Tooltip("English title of the picker. Only used by Bind Scene Texts, to find its Picker Key")]
 	public string pickerText;
-	[Tooltip("Text key shown as the picker's title (e.g. character.appearance.primary_color). When empty, Picker Text is shown as written")]
+	[Tooltip("Text key shown as the picker's title (e.g. character.appearance.primary_color)")]
 	public string pickerKey;
 
 	private Color selectedColor;
+	private bool isPicking = false; // The picker is open for this color, and not for another one
 
+	// Opens the picker, or closes it if it's already picking this color
 	public void ClickPreview(){
-		bool current = this.colorPickingMenu.activeSelf;
+		if(this.isPicking){
+			this.picker.Close();
+			return;
+		}
 
-		this.colorPickingMenu.SetActive(!current);
-		this.itemsViewPort.SetActive(current);
-		this.itemsScrollBar.SetActive(current);
-		this.viewScrollbar.enabled = current;
-
-		this.pickerGroup.SetTarget(this);
-		this.pickerGroup.SetText(string.IsNullOrEmpty(this.pickerKey) ? this.pickerText : Localization.Get(this.pickerKey));
-		this.pickerGroup.SetHSV(this.selectedColor);
+		// If the picker is open for another color, this closes that one first, which shows the items again
+		this.picker.Open(this.pickerKey, this.selectedColor, SetColor, OnPickerClosed);
+		this.isPicking = true;
+		ShowItems(false);
 	}
 
+	// Closes the picker, whichever color it's picking
 	public void ResetPreview(){
-		if(this.colorPickingMenu.activeSelf){
-			this.colorPickingMenu.SetActive(false);
-			this.itemsViewPort.SetActive(true);
-			this.itemsScrollBar.SetActive(true);
-			this.viewScrollbar.enabled = true;
-
-			this.pickerGroup.SetTarget(null);
-			this.pickerGroup.SetText("");	
-		}
+		this.picker.Close();
 	}
 
 	public void SetColor(Color c){
@@ -64,4 +56,15 @@ public class ColorPickerPreview : MonoBehaviour {
 	}
 
 	public Color GetColor(){return this.selectedColor;}
+
+	private void OnPickerClosed(){
+		this.isPicking = false;
+		ShowItems(true);
+	}
+
+	private void ShowItems(bool show){
+		this.itemsViewPort.SetActive(show);
+		this.itemsScrollBar.SetActive(show);
+		this.viewScrollbar.enabled = show;
+	}
 }

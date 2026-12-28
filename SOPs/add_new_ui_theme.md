@@ -2,7 +2,7 @@
 
 ## Overview
 
-A **UI theme** is the look of the game's UI: its pictures and its colors. Players pick it in **Options > Graphics > UI Theme**, and it's used the next time they enter a world. Today it dresses the journal, its tooltip and containers, and the two hotbars. Every new UI should use it too. Themes only exist on the Client.
+A **UI theme** is the look of the game's UI: its pictures and its colors. Players pick it in **Options > Graphics > UI Theme**, and it's used the next time they enter a world. Today it dresses the journal, its tooltip and containers, the two hotbars, and the color picker of Character Creation (which uses it as soon as it's opened). Every new UI should use it too. Themes only exist on the Client.
 
 ```
 Assets/Resources/UI/Themes/

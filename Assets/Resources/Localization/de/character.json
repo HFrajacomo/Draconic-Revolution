@@ -28,10 +28,23 @@
 	"character.appearance.primary_color": "Primärfarbe",
 	"character.appearance.secondary_color": "Sekundärfarbe",
 	"character.appearance.skin_color": "Hautfarbe",
-	// The colour picker's sliders (HSV)
+	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Farbton",
 	"character.color.saturation": "Sättigung",
 	"character.color.value": "Helligkeit",
+	"character.color.red": "Rot",
+	"character.color.green": "Grün",
+	"character.color.blue": "Blau",
+	"character.color.hex": "Hex",
+	"character.color.before": "Vorher",
+	"character.color.now": "Jetzt",
+	"character.color.copy": "Kopieren",
+	"character.color.paste": "Einfügen",
+	"character.color.revert": "Zurücksetzen",
+	"character.color.done": "Fertig",
+	"character.color.recent": "Zuletzt",
+	"character.color.copied": "{0} kopiert",
+	"character.color.nothing_to_paste": "Keine Farbe in der Zwischenablage",
 
 	// Races
 	"race.human": "Mensch",

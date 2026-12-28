@@ -178,9 +178,6 @@ public static class LocalizationSetup{
 			{APPEARANCE_UI + "DetailsBar/PrimaryColor/Text (Legacy)", "character.appearance.primary_color"},
 			{APPEARANCE_UI + "DetailsBar/SecondaryColor/Text (Legacy)", "character.appearance.secondary_color"},
 			{APPEARANCE_UI + "DetailsBar/SkinColorGroup/SkinColorLabel", "character.appearance.skin_color"},
-			{APPEARANCE_UI + "ItemsView/ColorPickingScreen/VerticalGroup/ColorPicker/HueLabel", "character.color.hue"},
-			{APPEARANCE_UI + "ItemsView/ColorPickingScreen/VerticalGroup/ColorPicker/SaturationLabel", "character.color.saturation"},
-			{APPEARANCE_UI + "ItemsView/ColorPickingScreen/VerticalGroup/ColorPicker/ValueLabel", "character.color.value"},
 
 			// Character creation: Status screen
 			{STATUS + "TopDiv/Label", "character.status.title"},

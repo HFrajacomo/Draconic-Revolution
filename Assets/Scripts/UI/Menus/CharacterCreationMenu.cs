@@ -170,6 +170,8 @@ public class CharacterCreationMenu : Menu{
 
     public override void Disable(){
         DeselectClickedButton();
+        // Keeps the color being picked
+        this.primaryColorPicker.ResetPreview();
         this.playerObject.SetActive(false);
         this.mainObject.SetActive(false);
     }
