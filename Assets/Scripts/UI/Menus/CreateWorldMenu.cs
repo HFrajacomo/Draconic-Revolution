@@ -1,85 +1,56 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 using Random = UnityEngine.Random;
 
-public class CreateWorldMenu : Menu{
-    public Button createWorldButton;
-    public Button backButton;
-    public InputField nameField;
-    public InputField seedField;
-    public Text nameText;
-    public Text seedText;
+// Client only. Asks for the name and the seed of a new world. See Game Details/Journal_Menus.md
+public class CreateWorldMenu : WorldMenu{
+	private static readonly int SEED_LIMIT = 9; // Any number with this many digits fits in an int
+
+	private TMP_InputField nameField;
+	private TMP_InputField seedField;
 
 
-    public override void Disable(){
-        DeselectClickedButton();
-        this.mainObject.SetActive(false);
+	protected override string GetTitleKey(){return "menu.create_world.title";}
 
-        RebuildText(this.nameField);
-        RebuildText(this.seedField);
-    }
+	protected override void Build(RectTransform page){
+		BuildPicture(page);
+		this.nameField = CreateNameField(page, CONTENT_Y + 12f, "menu.create_world.world_name", CreateNewWorld);
+		this.seedField = CreateField(page, "SeedField", CONTENT_Y + 116f, "menu.create_world.seed", SEED_LIMIT, ValidateSeed, CreateNewWorld);
+		JournalArt.AddPlaceholder(this.seedField, Localization.Get("menu.create_world.random_seed"));
 
-	void Start(){
-        nameField.onValidateInput += ValidateFilename;
-        seedField.onValidateInput += ValidateSeedNumber;
+		this.shell.AddLeftButton("BackButton", "common.back", OpenSelectWorldMenu);
+		this.shell.AddRightButton("CreateWorldButton", "menu.create_world.create", CreateNewWorld);
 	}
 
-    public void RebuildText(InputField parent){
-        parent.ProcessEvent(Event.KeyboardEvent("^a"));
-        parent.ProcessEvent(Event.KeyboardEvent("backspace"));
-        parent.ForceLabelUpdate();
-    }
+	protected override void Refresh(){
+		ShowPicture(null);
+		ResetField(this.seedField, false);
+		ResetField(this.nameField, true);
+	}
 
-    private char ValidateSeedNumber(string text, int charIndex, char addedChar){
-        if(text.Length >= 9)
-            return '\0';
-        if(char.IsDigit(addedChar)){
-            if(addedChar == '0' && text.Length == 0)
-                return '0';
-            else if(addedChar == '0' && text.Length == 1 && text[0] == '0')
-                return '\0';
+	private void CreateNewWorld(){
+		string name = ReadNewName(this.nameField);
 
-            return addedChar;
-        }
-        return '\0';
-    }
+		if(name == null)
+			return;
 
-    private char ValidateFilename(string text, int charIndex, char addedChar){
-        if(char.IsLetter(addedChar))
-            return addedChar;
-        else if(text.Length > 0 && addedChar == ' ')
-            return addedChar;
-        return '\0';
-    }    
+		if(this.seedField.text == ""){
+			Random.InitState((int)DateTime.Now.Ticks);
+			World.SetWorldSeed(Random.Range(0, int.MaxValue));
+		}
+		else
+			World.SetWorldSeed(this.seedField.text);
 
+		World.SetWorldName(name);
+		ChangeFiles(() => {
+			RegionFileHandler.CreateWorldFile(World.worldName, World.worldSeed);
+			SetWorldName(name); // Select World shows it
+		});
+	}
 
-    public void CreateNewWorld(){
-        int rn;
-
-        if(this.nameText.text == ""){
-            return;
-        }
-
-        if(this.seedText.text == ""){
-            Random.InitState((int)DateTime.Now.Ticks);
-            rn = (int)Random.Range(0, int.MaxValue);
-            World.SetWorldSeed(rn.ToString());
-        }
-        else{
-            World.SetWorldSeed(this.seedText.text);
-        }
-
-        World.SetWorldName(this.nameText.text);
-        
-        if(RegionFileHandler.CreateWorldFile(World.worldName, World.worldSeed)){
-            OpenSelectWorldMenu();
-        }
-    }
-
-    public void OpenSelectWorldMenu(){
-        this.RequestMenuChange(MenuID.SELECT_WORLD);
-    }    
+	private static char ValidateSeed(string text, int index, char added){
+		return added >= '0' && added <= '9' ? added : '\0';
+	}
 }

@@ -82,6 +82,12 @@ public class PlayerDeathHandler : MonoBehaviour{
 
 	public bool IsDead(){return this.dead;}
 
+	// The language changed
+	public void RefreshTexts(){
+		if(this.screen != null)
+			this.screen.RefreshTexts();
+	}
+
 	// PLAYERDEATH: the player died and respawns by itself in seconds
 	public void OnDeath(float seconds){
 		if(this.dead)
@@ -301,8 +307,11 @@ public class PlayerDeathHandler : MonoBehaviour{
 		if(controls == null)
 			return;
 
-		controls.OnCloseUI();
+		this.cl.gameMenu.Close();
+		controls.CloseUI();
 		controls.ReleaseHeldInputs();
+		// The death screen is in the HUD's Canvas
+		controls.ShowHUD();
 	}
 
 	private void DisableInputs(){
@@ -326,6 +335,7 @@ public class PlayerDeathHandler : MonoBehaviour{
 		}
 
 		this.disabledInputs.Clear();
-		MouseLook.ToggleMouseCursor(false);
+		// The menu of Esc may have been opened while dead
+		MouseLook.ToggleMouseCursor(MainControllerManager.InUI);
 	}
 }

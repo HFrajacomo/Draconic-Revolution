@@ -24,7 +24,7 @@ public static class Configurations
     public static int fieldOfView;
     // "Foliage Distance" Video option, 0 to 100: from 20% to 100% of Render Distance * chunk width, where Foliage stops being drawn (see FoliageRenderer.RefreshDistance)
     public static int foliageRenderDistance;
-    // "Particles" Video option: whether the Particle Emitters (and the Anchors they listen to) run. Read when a game session starts (see ChunkLoader)
+    // "Particles" Video option: whether the Particle Emitters run. Read by ChunkLoader.RefreshParticles, when a game session starts and when it changes
     public static bool particlesOn;
     // "Grass Shadows" Video option: whether Foliage (grass blades) casts shadows from the sun and moon. Read every frame by FoliageRenderer.Render
     public static bool grassShadowsOn;
@@ -43,7 +43,7 @@ public static class Configurations
     public static int fpsCap;
     // "Brightness", -100 to 100: hundredths of an EV added to the game's exposure (100 is twice as bright). Read by AmbientHandler when a game starts
     public static int brightness;
-    // Graphics tab quality options, applied by GraphicsSettingsApplier.ApplyQuality when a game starts. Levels and presets are in GraphicsQuality
+    // Graphics tab quality options, applied by GraphicsSettingsApplier.ApplyQuality when a game starts and when they change. Levels and presets are in GraphicsQuality
     // "Preset": GraphicsQuality.PRESET_* value. Always worked out from the six options below when config.cfg is read (see GraphicsQuality.PresetOf)
     public static int graphicsPreset;
     // "Shadows": 0 Low to 3 Ultra (never off)
@@ -57,7 +57,7 @@ public static class Configurations
     public static int antiAliasing;
     // "Post-processing": 0 Low, 1 High
     public static int postProcessing;
-    // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Used when a game starts. Not part of the presets
+    // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Not part of the presets
     public static string uiTheme = UITheme.DEFAULT_THEME;
 
     // Config File
@@ -179,6 +179,9 @@ public static class Configurations
         }
 
         Configurations.graphicsPreset = GraphicsQuality.PresetOf();
+
+        // The keys have their own file, but they're loaded, saved and undone with the other settings
+        KeyBinds.Load();
     }
 
     public static void SaveConfigFile(){
@@ -219,6 +222,7 @@ public static class Configurations
         CreateStringField("ui_theme", uiTheme);
 
         Configurations.file.Close();
+        KeyBinds.Save();
     }
 
     private static void GenerateConfigFile(){

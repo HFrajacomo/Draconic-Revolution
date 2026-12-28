@@ -6,7 +6,8 @@ using TMPro;
 /*
 Client only. The art of the journal and the building blocks it's made of. See Game Details/Journal_UI.md
 	Sprites and colors come from the player's UI theme (UITheme, Resources/UI/Themes). Sprites are drawn at half size and imported at 50 pixels
-	per unit, so the UI shows them at exactly 2x, the same scale as the 32x32 item icons. Pieces that stretch have 6 pixel borders
+	per unit, so the UI shows them at exactly 2x, the same scale as the 32x32 item icons. Pieces with any size (Stretch) have 6 pixel borders around
+	a 32x32 middle that repeats
 	Everything is placed from the top left corner of its parent, in the units of the 1920x1080 canvas
 */
 public static class JournalArt{
@@ -32,6 +33,8 @@ public static class JournalArt{
 	public static readonly string BUTTON_HOVER = "button_hover";
 	public static readonly string BUTTON_PRESSED = "button_pressed";
 	public static readonly string TOOLTIP = "tooltip";
+	public static readonly string BOOKMARK = "bookmark";
+	public static readonly string BOOKMARK_HOVER = "bookmark_hover";
 
 	// Sizes
 	public static readonly float SLOT_SIZE = 80f;
@@ -40,6 +43,7 @@ public static class JournalArt{
 	public static readonly float ICON_SIZE = 64f; // The 32x32 icons at exactly 2x, inside the slot's 8 unit frame
 	private static readonly float SMALLEST_TEXT = 0.6f; // Texts that don't fit shrink down to this fraction of their size
 	private static readonly float SCROLL_SENSITIVITY = 100f;
+	private static readonly float PLACEHOLDER_ALPHA = 0.5f;
 
 	// Colors of the UI theme (names of THEME.json)
 	public static Color INK => UITheme.GetColor("text");
@@ -53,6 +57,7 @@ public static class JournalArt{
 	public static Color HIGHLIGHT => UITheme.GetColor("highlight");
 	public static Color BAR_FRAME => UITheme.GetColor("bar_frame");
 	public static Color BAR_BACKGROUND => UITheme.GetColor("bar_background");
+	public static Color PROGRESS => UITheme.GetColor("progress");
 	public static Color SHADOW => UITheme.GetColor("shadow");
 	public static Color POINTS => UITheme.GetColor("points");
 	public static Color ALERT => UITheme.GetColor("alert");
@@ -106,6 +111,11 @@ public static class JournalArt{
 		image.sprite = GetSprite(sprite);
 		image.raycastTarget = false;
 		return image;
+	}
+
+	// Lets a tab, button or tooltip picture have any size. Its borders stay at the edges and its middle repeats, since stretching it would smear its grain
+	public static void Stretch(Image image){
+		image.type = Image.Type.Tiled;
 	}
 
 	// A plain rectangle of one color
@@ -163,12 +173,12 @@ public static class JournalArt{
 		return button;
 	}
 
-	// Turns a stretching picture into a button that swaps sprites
+	// Turns a tab or button picture into a button that swaps sprites
 	public static Button AddButton(Image image, string hoverSprite, string pressedSprite, UnityAction action){
 		Button button = image.gameObject.AddComponent<Button>();
 		Navigation navigation = button.navigation;
 
-		image.type = Image.Type.Sliced;
+		Stretch(image);
 		image.raycastTarget = true;
 		navigation.mode = Navigation.Mode.None;
 		button.navigation = navigation;
@@ -202,7 +212,7 @@ public static class JournalArt{
 
 		background = rect.gameObject.AddComponent<Image>();
 		background.sprite = GetSprite(TOOLTIP);
-		background.type = Image.Type.Sliced;
+		Stretch(background);
 
 		viewport = CreateRect(rect, "Viewport");
 		viewport.offsetMin = new Vector2(margin, 6f);
@@ -232,6 +242,17 @@ public static class JournalArt{
 
 		rect.gameObject.SetActive(true);
 		return field;
+	}
+
+	// A text that shows in a field while it's empty
+	public static void AddPlaceholder(TMP_InputField field, string text){
+		TextMeshProUGUI placeholder = CreateText(field.textViewport, "Placeholder", 1f, LIGHT_TEXT, field.textComponent.alignment);
+
+		placeholder.enableAutoSizing = false;
+		placeholder.fontSize = field.textComponent.fontSize;
+		placeholder.alpha = PLACEHOLDER_ALPHA;
+		placeholder.text = text;
+		field.placeholder = placeholder;
 	}
 
 	// A list of slot grids on a page that scrolls when it doesn't fit. Grids are added to its content

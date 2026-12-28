@@ -116,7 +116,7 @@ public class ItemTooltip : MonoBehaviour {
 		this.box.anchorMax = new Vector2(0.5f, 0.5f);
 		background = this.box.gameObject.AddComponent<Image>();
 		background.sprite = JournalArt.GetSprite(JournalArt.TOOLTIP);
-		background.type = Image.Type.Sliced;
+		JournalArt.Stretch(background);
 		background.raycastTarget = false;
 
 		this.text = JournalArt.CreateRect(this.box, "Text").gameObject.AddComponent<TextMeshProUGUI>();

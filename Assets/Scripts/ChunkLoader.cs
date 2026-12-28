@@ -128,9 +128,15 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
     public PlayerBarsHUD playerBarsHUD;
+    // The clock of the HUD, which sets itself here
+    [System.NonSerialized]
+    public TimerUpdate clock;
     // Death screen, death camera and the respawn teleport of the player (see PlayerDeathHandler)
     [System.NonSerialized]
     public PlayerDeathHandler playerDeathHandler;
+    // What Esc opens: Settings and Quit (see Game Details/Game_Menu.md)
+    [System.NonSerialized]
+    public GameMenu gameMenu;
 
     // Foliage blocks of every chunk, like grass blades (see FoliageRenderer)
     [System.NonSerialized]
@@ -203,13 +209,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         if(this.hotbarHandler != null)
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
-        this.foliage = new FoliageRenderer(this);
+        this.gameMenu = GameMenu.Create(this);
+        this.foliage = new FoliageRenderer(this, GetPlayerCamera, GetShadowLight);
         // Ambient sounds listen to the Anchors too, so they don't depend on the Particles option
         this.anchors = new AnchorHandler(this);
-        if(Configurations.particlesOn){
-            this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
-            this.windStreaks = new WindStreakRenderer(this);
-        }
+        RefreshParticles();
         this.lightingSystem = new LightingSystem(this, this.lightSlotCount);
         this.placementPredictor = new PlacementPredictor(this);
         PlayerHotbarHandler.ResetSessionState();
@@ -255,7 +259,37 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         return this.lightingSystem.GetSkyFromAbove(pos);
     }
 
+    // Both are asked by the FoliageRenderer every frame
+    private Camera GetPlayerCamera(){
+        if(this.playerRaycast != null && this.playerRaycast.playerCamera != null)
+            return this.playerRaycast.playerCamera;
+
+        return Camera.main;
+    }
+
+    private Light GetShadowLight(){
+        if(this.ambientHandler == null)
+            return null;
+
+        return FoliageRenderer.PickShadowLight(this.ambientHandler.skyDirectionalLight, this.ambientHandler.moonDirectionalLight);
+    }
+
+    // The Main Menu shows the biome the player left and their character (see LastSession). Nothing is saved if they never got into the world
+    private void SaveLastSession(){
+        if(!this.WORLD_GENERATED || this.playerPositionHandler == null)
+            return;
+
+        LastSession.Save(this.playerPositionHandler.GetCurrentBiomeCode(), PlayerAppearanceData.GetAppearance(), PlayerAppearanceData.GetGender());
+    }
+
+    // The game was closed from inside a world. Leaving it through the menu goes through Cleanup
+    void OnApplicationQuit(){
+        SaveLastSession();
+    }
+
     public void Cleanup(bool comesFromClient=false){
+        SaveLastSession();
+
         // The container UI is closed before the connection, so it doesn't try to tell the Server. The Server forgets its viewers on disconnect
         if(this.playerInventoryManager != null && this.playerInventoryManager.containerManager != null)
             this.playerInventoryManager.containerManager.Close(notifyServer:false);
@@ -436,8 +470,17 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.foliage = null;
     }
 
-    // Chunks tell the AnchorHandler when they're destroyed, so they must be destroyed first
-    private void DisposeParticles(){
+    // Creates or removes what the Particles option turns on
+    public void RefreshParticles(){
+        DisposeEmitters();
+
+        if(Configurations.particlesOn){
+            this.particleEmission = new ParticleEmissionHandler(this, this.anchors);
+            this.windStreaks = new WindStreakRenderer(this);
+        }
+    }
+
+    private void DisposeEmitters(){
         if(this.particleEmission != null){
             this.particleEmission.Dispose();
             this.particleEmission = null;
@@ -447,6 +490,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             this.windStreaks.Dispose();
             this.windStreaks = null;
         }
+    }
+
+    // Chunks tell the AnchorHandler when they're destroyed, so they must be destroyed first
+    private void DisposeParticles(){
+        DisposeEmitters();
 
         if(this.anchors != null){
             this.anchors.Dispose();
@@ -469,9 +517,8 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             this.client.Send(this.message);
             this.SENTINFOTOSERVER = true;
 
-            // The local Server sends its logs to the Admin Console. Multiplayer servers never do
-            if(World.isClient && Configurations.DEBUG_MODE)
-                this.client.Send(new NetMessage(NetCode.REQUESTSERVERLOGS));
+            if(Configurations.DEBUG_MODE)
+                RequestServerLogs();
         }
         else if(!this.CONNECTEDTOSERVER){
             HandleClientCommunication();
@@ -610,6 +657,21 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     public void InitConfigurationFunctions(){
         // A global reaches every voxel, entity and particle shader at once, and never changes the material assets
         Shader.SetGlobalFloat(FULLBRIGHT_ID, Configurations.GetFullbright());
+    }
+
+    // The local Server sends its logs to the Admin Console. Multiplayer servers never do
+    public void RequestServerLogs(){
+        if(World.isClient && this.client != null)
+            this.client.Send(new NetMessage(NetCode.REQUESTSERVERLOGS));
+    }
+
+    // Render Distance changed while playing. GetChunks then loads or unloads only the chunks around the edge, and tells the Server
+    public void RefreshRenderDistance(){
+        this.renderDistance = ChunkStreaming.GetRadius(World.renderDistance);
+        this.lightingSystem.SetEdgeLimit(World.renderDistance);
+        this.drawPriorityQueue.SetEdgeLimit(World.renderDistance);
+        this.updatePriorityQueue.SetEdgeLimit(World.renderDistance);
+        this.updateNoLightPriorityQueue.SetEdgeLimit(World.renderDistance);
     }
 
     // Moves all entities with SmoothMovement
@@ -1480,7 +1542,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.resyncScanned = 0;
 
         NetMessage message = new NetMessage(NetCode.STREAMCENTER);
-        message.StreamCenter(window.center, window.verticalLayer);
+        message.StreamCenter(window.center, window.verticalLayer, World.renderDistance);
         this.client.Send(message);
     }
 

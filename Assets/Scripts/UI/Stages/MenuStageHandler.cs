@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.HighDefinition;
 
 /*
-Client only. Shows a stage behind the menu that is open: a chunk with its sun, its sky and its own view of the menu camera (see Game Details/Menu_Stages.md).
-MenuManager calls Show with the stage of every menu it opens. The menus' canvases follow the camera, so they stay in front of the stage.
+Client only. Shows a stage behind the menu that is open: its chunks, the sky its biome has in game (see MenuStageSkybox) and its own view of the menu camera
+(see Game Details/Menu_Stages.md). MenuManager calls Show with the stage of every menu it opens.
 
 Stages are built the first time they're shown and kept until the Menu scene closes. Menus without a stage look as if stages didn't exist: the camera goes back
-to its place in the scene, and the sun and the volume of the stage are turned off
+to its place in the scene, and the sky of the stage is turned off
 */
 public class MenuStageHandler : MonoBehaviour{
 	[SerializeField]
@@ -16,16 +15,18 @@ public class MenuStageHandler : MonoBehaviour{
 	[SerializeField]
 	private ChunkRenderer chunkRenderer;
 	[SerializeField]
+	[Tooltip("Profile of the Game scene's Skybox. It's copied, never changed")]
+	private VolumeProfile gameSkybox;
+	[SerializeField]
+	[Tooltip("Copy of the Game scene's Sun, with its lens flare")]
 	private Light sun;
+	[SerializeField]
+	[Tooltip("Copy of the Game scene's Moon, with its lens flare")]
+	private Light moon;
 
-	private static readonly string VOLUME_NAME = "Menu Stage Volume";
-	// Above the volume of the Menu scene (priority 0)
-	private static readonly float VOLUME_PRIORITY = 10f;
 	private static readonly float ZOOM_SPEED = 7f; // How fast the camera goes to a view. Higher is faster
 	private static readonly float ZOOM_END = 0.002f; // Blocks from the view where it stops
-	private static readonly int FLOOR_LIGHT_ID = Shader.PropertyToID("_SkyLightMultiplier");
-	private static readonly int LIGHT_FLOOR_ID = Shader.PropertyToID("_VoxelLightFloor");
-	private static readonly int LIGHT_AMBIENT_ID = Shader.PropertyToID("_VoxelLightAmbient");
+	private static readonly int MAX_LIGHT = 15; // Voxel light level of the open sky
 
 	private Dictionary<string, MenuStage> stages = new Dictionary<string, MenuStage>();
 	private MenuStage current;
@@ -33,11 +34,8 @@ public class MenuStageHandler : MonoBehaviour{
 
 	// Set by Init, the first time a stage is shown
 	private bool initialized = false;
-	private HDAdditionalLightData hdSun;
-	private GameObject volumeObject;
-	private VolumeProfile volumeProfile;
-	private PhysicallyBasedSky sky;
-	private HDShadowSettings shadows;
+	private MenuStageSkybox skybox;
+	private RealtimeLightHandler lightHandler; // Lights of torches. null until a stage has one
 
 	// The camera as it is in the scene, for menus without a stage
 	private Vector3 scenePosition;
@@ -75,14 +73,15 @@ public class MenuStageHandler : MonoBehaviour{
 			this.current.SetActive(false);
 
 		if(!this.stages.TryGetValue(stageName, out this.current)){
-			this.current = new MenuStage(MenuStageLoader.Get(stageName), this.chunkRenderer);
+			this.current = new MenuStage(stageName, MenuStageLoader.Get(stageName), this.chunkRenderer, this.menuCamera, this.sun, this.moon);
 			this.stages.Add(stageName, this.current);
 		}
 
 		this.currentName = stageName;
 		this.current.SetActive(true);
+		LightFlames();
 
-		ApplyLight(this.current.GetProfile().light);
+		ShowSky();
 		SetView("");
 		this.focus = this.goalFocus;
 		this.distance = this.goalDistance;
@@ -100,7 +99,7 @@ public class MenuStageHandler : MonoBehaviour{
 			return;
 
 		profile = this.current.GetProfile();
-		this.goalFocus = MenuStage.ToScene(profile.camera.target);
+		this.goalFocus = this.current.ToScene(profile.camera.target);
 		this.goalDistance = profile.camera.distance;
 
 		if(profile.views == null)
@@ -108,7 +107,7 @@ public class MenuStageHandler : MonoBehaviour{
 
 		foreach(MenuStageView view in profile.views){
 			if(view.name == viewName){
-				this.goalFocus.y = MenuStage.ToScene(profile.actor).y + view.height * actorHeight;
+				this.goalFocus.y = this.current.ToScene(profile.actor).y + view.height * actorHeight;
 				this.goalDistance = view.distance;
 				return;
 			}
@@ -123,8 +122,7 @@ public class MenuStageHandler : MonoBehaviour{
 		this.current = null;
 		this.currentName = "";
 
-		this.sun.gameObject.SetActive(false);
-		this.volumeObject.SetActive(false);
+		this.skybox.Hide();
 		this.menuCamera.transform.SetPositionAndRotation(this.scenePosition, this.sceneRotation);
 		this.menuCamera.fieldOfView = this.sceneFieldOfView;
 	}
@@ -134,7 +132,16 @@ public class MenuStageHandler : MonoBehaviour{
 		if(this.current == null)
 			return Vector3.zero;
 
-		return MenuStage.ToScene(this.current.GetProfile().actor);
+		return this.current.ToScene(this.current.GetProfile().actor);
+	}
+
+	// Voxel light where the character stands. Characters in a stage need it, or they'd be lit by the whole sky inside of caves (see EntityVoxelLight.SetFixedLight)
+	public void GetActorLight(out float natural, out float extra){
+		natural = 1f;
+		extra = 0f;
+
+		if(this.current != null)
+			this.current.GetActorLight(this.current.GetProfile().actor, out natural, out extra);
 	}
 
 	// The camera goes to its view, and the window may be resized while a stage is shown
@@ -144,6 +151,8 @@ public class MenuStageHandler : MonoBehaviour{
 
 		if(MoveToView() || this.menuCamera.aspect != this.framedAspect)
 			FrameCamera();
+
+		this.current.RenderFoliage();
 	}
 
 	// False if the camera is already there
@@ -172,8 +181,8 @@ public class MenuStageHandler : MonoBehaviour{
 		this.stages.Clear();
 		this.current = null;
 
-		if(this.volumeProfile != null)
-			Destroy(this.volumeProfile);
+		if(this.skybox != null)
+			this.skybox.Destroy();
 	}
 
 	private void Init(){
@@ -184,45 +193,29 @@ public class MenuStageHandler : MonoBehaviour{
 		this.scenePosition = this.menuCamera.transform.position;
 		this.sceneRotation = this.menuCamera.transform.rotation;
 		this.sceneFieldOfView = this.menuCamera.fieldOfView;
-		this.hdSun = this.sun.GetComponent<HDAdditionalLightData>();
-
-		// Only the sky tints and the shadow distance. Exposure and color grading are drawn over the UI too, so they stay as the Menu scene has them
-		this.volumeProfile = ScriptableObject.CreateInstance<VolumeProfile>();
-		this.sky = this.volumeProfile.Add<PhysicallyBasedSky>();
-		this.shadows = this.volumeProfile.Add<HDShadowSettings>();
-
-		this.volumeObject = new GameObject(VOLUME_NAME);
-		this.volumeObject.transform.SetParent(this.transform);
-		Volume volume = this.volumeObject.AddComponent<Volume>();
-		volume.isGlobal = true;
-		volume.priority = VOLUME_PRIORITY;
-		volume.weight = 1f;
-		volume.sharedProfile = this.volumeProfile;
-
+		this.skybox = new MenuStageSkybox(this.transform, this.gameSkybox, this.menuCamera, this.sun, this.moon);
 		this.initialized = true;
 	}
 
-	// The sky and the sun of an ambience, as AmbientHandler shows them in game, but with the sun placed by the stage
-	private void ApplyLight(MenuStageLight light){
-		AmbientPreset ambience = AmbientLoader.Get(light.ambience);
+	private void ShowSky(){
+		MenuStageProfile profile = this.current.GetProfile();
+		float natural, extra;
 
-		this.sky.horizonTint.Override(ambience.GetHorizonTint(light.time));
-		this.sky.zenithTint.Override(ambience.GetZenithTint(light.time));
-		this.sky.groundTint.Override(ambience.GetGroundTint());
-		this.shadows.maxShadowDistance.Override(light.shadowDistance);
-		this.volumeObject.SetActive(true);
+		this.current.GetActorLight(profile.actor, out natural, out extra);
+		this.skybox.Show(profile, this.current.ToScene(profile.actor), Mathf.RoundToInt(natural * MAX_LIGHT));
+	}
 
-		this.sun.color = ambience.GetSunColor(light.time);
-		this.sun.intensity = ambience.GetSunIntensity(light.time) * light.sunStrength;
-		this.sun.transform.rotation = Quaternion.Euler(light.sunRotation[0], light.sunRotation[1], 0f);
-		GraphicsSettingsApplier.SetShadowLevel(this.hdSun, GraphicsQuality.ClampLevel(Configurations.shadowQuality, GraphicsQuality.SHADOW_LEVELS));
-		this.sun.gameObject.SetActive(true);
+	// Torches have the same realtime lights as in a world, from the same handler
+	private void LightFlames(){
+		if(!this.current.HasFlames())
+			return;
 
-		// The last game session may have ended in a cave or near moving lights
-		ShaderLoader.ResetVoxelGlobals();
-		Shader.SetGlobalFloat(FLOOR_LIGHT_ID, ambience.GetFloorLighting(light.time));
-		Shader.SetGlobalFloat(LIGHT_FLOOR_ID, ambience.GetVoxelLightFloor());
-		Shader.SetGlobalFloat(LIGHT_AMBIENT_ID, ambience.GetVoxelAmbient());
+		if(this.lightHandler == null){
+			this.lightHandler = this.gameObject.AddComponent<RealtimeLightHandler>();
+			this.lightHandler.SetMenuCamera(this.menuCamera);
+		}
+
+		this.current.TurnOnFlames(this.lightHandler);
 	}
 
 	/*

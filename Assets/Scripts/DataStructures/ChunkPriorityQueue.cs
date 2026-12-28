@@ -118,6 +118,13 @@ public class ChunkPriorityQueue
         Rebuild();
     }
 
+    // Re-buckets every live entry, like SetPlayerPosition
+    public void SetEdgeLimit(int limit){
+        this.edgeLimit = limit;
+
+        Rebuild();
+    }
+
     public ChunkPos GetPlayerPosition(){
         return this.playerPosition;
     }

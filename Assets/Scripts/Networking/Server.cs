@@ -971,6 +971,10 @@ public class Server {
 		ChunkPos center = NetDecoder.ReadChunkPos(data, 1);
 		int verticalLayer = (sbyte)data[10];
 
+		// Only a player whose client info arrived has one
+		if(this.playerRenderDistances.ContainsKey(id))
+			this.playerRenderDistances[id] = Mathf.Clamp(data[11], 1, World.MAX_RENDER_DISTANCE);
+
 		this.chunkStreamer.SetStreamCenter(id, center, verticalLayer);
 	}
 

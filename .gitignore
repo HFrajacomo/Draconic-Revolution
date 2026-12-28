@@ -58,6 +58,8 @@ noise.png
 
 config.cfg
 
+controls.cfg
+
 *.iind
 
 *.invf

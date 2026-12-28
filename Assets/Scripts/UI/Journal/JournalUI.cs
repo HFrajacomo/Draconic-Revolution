@@ -15,7 +15,7 @@ Client only. The inventory screen, drawn as an open book. See Game Details/Journ
 	Pages are only written again when something they show changed: MarkDirty sets a flag, checked once per frame while the journal is open
 	The Canvas is always 1920 units wide, so ultrawide screens have less than 1080 units of height: the whole journal shrinks to fit them
 	Behind it, the theme's background tints the world, which stays visible. It never shrinks, so it covers the whole screen
-	Its look is the player's UI theme (UITheme), picked before entering the world
+	Its look is the player's UI theme (UITheme). When the theme or the language changes, PlayerInventoryManager.Rebuild builds another one
 */
 public class JournalUI : MonoBehaviour {
 	// Size of the design. Everything is placed in these units, from the top left corner
@@ -78,6 +78,12 @@ public class JournalUI : MonoBehaviour {
 		journal.Build();
 		journal.SetSection(JournalSection.INVENTORY);
 		return journal;
+	}
+
+	// Destroyed at the end of the frame, with everything on its pages
+	public void Remove(){
+		Destroy(this.background.gameObject);
+		Destroy(this.gameObject);
 	}
 
 	// Places a rect in the middle of the screen

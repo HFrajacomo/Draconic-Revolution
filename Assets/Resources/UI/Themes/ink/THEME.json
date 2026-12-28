@@ -1,6 +1,6 @@
 /*
 UI theme "ink". Ink: a black leather cover with steel corners, dark pages with light text and deep blue slots.
-Colors are #RRGGBB, or #RRGGBBAA with an opacity, and all come from the item icons. A color that is missing here is the one of the wood theme.
+Colors are #RRGGBB, or #RRGGBBAA with an opacity, and start from the ones of the item icons. A color that is missing here is the one of the wood theme.
 The pictures are the PNG files next to this one. How themes work: SOPs/add_new_ui_theme.md
 */
 {

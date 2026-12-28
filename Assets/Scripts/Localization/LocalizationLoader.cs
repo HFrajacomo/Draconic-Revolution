@@ -94,7 +94,7 @@ public class LocalizationLoader : BaseLoader{
 		}
 
 		if(!hasLanguageFile)
-			errors.Add($"{code}/ has no {LANGUAGE_FILE}.json: its name in the Options dropdown will be \"{code}\"");
+			errors.Add($"{code}/ has no {LANGUAGE_FILE}.json: its name in Options will be \"{code}\"");
 
 		return language;
 	}

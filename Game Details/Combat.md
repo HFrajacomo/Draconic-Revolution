@@ -279,7 +279,7 @@ A player's health floor is 0 (1 while immortal; `God` makes the player unhittabl
 
 **Client** (`PlayerDeathHandler`, added by `ChunkLoader`):
 - **On `PLAYERDEATH`:**
-  - open UIs close, every `PlayerInput` is deactivated and the cursor is freed. The Admin Console still works; closing it gives the inputs back, so they're taken again every frame while dead;
+  - open UIs close, the HUD shows even if it was hidden (the death screen is in its Canvas), every `PlayerInput` is deactivated and the cursor is freed. Esc still opens the [game menu](Game_Menu.md), to quit. The Admin Console still works; closing it gives the inputs back, so they're taken again every frame while dead;
   - `PlayerActionController.EnterDeath` adds the SYSTEM restriction and drops queued actions and the combo. Until `ExitDeath` only `Death` and `Fallen` can play. `Death` plays, then `Fallen` once its clip ends; both reach other players through the usual animation relay, and late joiners see the cached `Fallen`. Gravity still moves the body;
   - **death camera:** `MouseLook` stops, the camera stops drawing the first-person layer (12) and draws the local third-person body (9). Over 2 s it eases to 3.5 blocks behind and 2.5 above the body, looking at it. A sphere cast against the terrain only (the chunks' main colliders, layer 8) keeps it out of walls: it moves in at once when blocked and back out at 2 blocks/s, and never closer than 0.6 blocks;
   - the `DeathScreen` shows: "You died", "Respawning in N" and a **Quick Respawn** button, which sends `RESPAWNREQUEST` once.
@@ -351,7 +351,7 @@ These commands run on the Server and need admin rights:
 | `SeeTrailPoints <true\|false>` | Shows the blade points slash trails follow and freezes finished trails. See [Slash_Trails.md](Slash_Trails.md) |
 | `SeeHitboxes <client\|both\|off>` | Shows the hitbox of every MOB, other player and dropped item as a wireframe box. See [Admin_Console.md](Admin_Console.md#seehitboxes) |
 
-`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
+`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
 
 ## Network
 

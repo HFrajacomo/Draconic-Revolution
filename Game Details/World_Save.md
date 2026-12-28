@@ -36,7 +36,17 @@ The Hole Data File (.hle) was designed to help solving the fragmentation issue o
 
 In a way, the Hole Data File stores the position and size of every Memory Hole in the file. There is **a minimum of 1 Data Hole in every hole file**. This one, represents the End of File hole. Whenever a chunk becomes too big and can't be rewritten in place, the game will look for the next hole big enough to store the new Chunk data and it will mark the previous chunk position to be a Memory Hole.
 
-Currently, there is no de-fragmentation tool in the game to re-write the whole of the Region Files, but since an individual chunk isn't that heavy and newly generated chunks are extremely tiny in memory due to our **Compression Algorithm**, things shouldn't get too crazy.
+Since an individual chunk isn't that heavy and newly generated chunks are extremely tiny in memory due to our **Compression Algorithm**, things shouldn't get too crazy. When they do, the player can defragment the world.
+
+### Defragmenting
+
+Singleplayer > Defragment ([Journal_Menus.md](Journal_Menus.md#defragment-world)) uses the `RegionDefragmenter` to write every Region that has holes again, with its chunks one right after the other. Only the Region Data Files are defragmented, not the ones of entities and containers. No Server can be running the world.
+
+1. The chunks are copied to a new file (`.rdf.new`) in the order they have in the old one. The new Index has the position where **each chunk starts**.
+2. The new Hole Data File only has the End of File hole, at the **end of the last chunk**. If it was at 0, the next chunk saved would be written over the first ones.
+3. Only then the three files replace the old ones, which are kept as `.old` until all of them are in place, and come back if one can't be replaced.
+
+A Region whose chunks can't be read, or that overlap each other, is left as it was, with a warning in the log.
 
 ## Pallete-Based Compression
 

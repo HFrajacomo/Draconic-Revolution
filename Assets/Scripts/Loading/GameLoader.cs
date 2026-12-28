@@ -71,10 +71,10 @@ public class GameLoader : MonoBehaviour {
 		this.structureLoader.Load();
 		// Biomes read voxels, structure groups and ambiences, so they load after them
 		this.ambientLoader.Load();
-		// Stages behind menus name voxels and ambiences
-		this.menuStageLoader.Load();
 		this.worldGenerationLoader.Load();
 		this.biomeLoader.Load();
+		// Stages behind menus name voxels, structures, ambiences and biomes
+		this.menuStageLoader.Load();
 		// Particle emitters read Anchors and biome codenames
 		this.particleEmissionLoader.Load();
 		// Attacks and factions: battle styles (AnimationLoader) and entities name them

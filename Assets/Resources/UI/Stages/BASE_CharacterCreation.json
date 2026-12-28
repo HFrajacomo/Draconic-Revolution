@@ -59,11 +59,11 @@ The camera looks towards +Z. The menu panel covers the left half of the screen, 
         {"name": "footgear", "height": 0.32, "distance": 1.1}
     ],
 
+    // The sky, sun, moon, fog and color grading are the ones the ambience has in a world, without clouds
     "light": {
-        "ambience": "BASE_Plains",      // Ambient profile that gives the colors of the sky and the color and brightness of the sun (see AMBIENT_LIST)
-        "time": 600,                    // Minute of the day read from the ambience: 600 is 10:00. Doesn't move the sun
-        "sunRotation": [30, 35],        // Sun: [height above the horizon, direction its light goes to], in degrees. Direction 0 is +Z, 90 is +X
-        "sunStrength": 1,               // Multiplies the brightness of the ambience's sun
+        "ambience": "BASE_Plains",      // Ambient profile of the sky (see AMBIENT_LIST). Only for stages without a biome, as the others have the ambience of theirs
+        "time": 600,                    // Minute of the day, from 0 to 1439: 600 is 10:00. The sun crosses the sky from behind the camera (04:00) to in front of it (20:00)
+        "height": 66,                   // Height of the character's feet in a world, in blocks from the bottom of the layer. The fog gets thinner with it
         "shadowDistance": 24            // Farthest shadows are drawn from the camera, in blocks. Lower is sharper
     }
 }

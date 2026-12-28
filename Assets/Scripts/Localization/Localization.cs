@@ -14,7 +14,7 @@ Client only. Turns a text key into the text of the language the player chose
 
 	A key missing in the chosen language is asked to its fallback language, then to English. A key missing everywhere shows as [key],
 	so it can't go unnoticed in a test, and is logged once
-	The language is chosen in Options > Language (OptionsMenu) and saved in config.cfg as "language" (Configurations)
+	The language is chosen in Options > Game > Language (OptionsMenu) and saved in config.cfg as "language" (Configurations)
 */
 public static class Localization{
 	public static readonly string DEFAULT_LANGUAGE = "en";
@@ -54,7 +54,7 @@ public static class Localization{
 
 	public static CultureInfo CurrentCulture(){return current != null ? current.culture : CultureInfo.InvariantCulture;}
 
-	// Every language, in LANGUAGE_LIST order (the order of the Options dropdown)
+	// Every language, in LANGUAGE_LIST order (the order of the list in Options)
 	public static IReadOnlyList<Language> GetLanguages(){return languages;}
 
 	public static bool HasLanguage(string code){return code != null && byCode.ContainsKey(code);}

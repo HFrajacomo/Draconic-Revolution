@@ -4,6 +4,7 @@ using UnityEngine;
 /*
 Client only. Samples the Voxel Light around an entity (players, dropped items) and sends it to the
 _EntityLightNatural and _EntityLightExtra properties of its renderers, so entities are as dark as the blocks around them.
+In menus there are no chunks to sample, so the light is set once with SetFixedLight.
 Values are applied per material through MaterialPropertyBlocks, merging with blocks set by other systems (AttachmentInstantiator)
 */
 public class EntityVoxelLight : MonoBehaviour{
@@ -18,6 +19,7 @@ public class EntityVoxelLight : MonoBehaviour{
 	private float targetExtra = 0f;
 	private float sampleTimer = 0f;
 	private bool hasSample = false;
+	private bool isFixed = false;
 
 	private static readonly float SAMPLE_INTERVAL = 0.2f;
 	private static readonly float SMOOTHING_SPEED = 3f;
@@ -31,12 +33,20 @@ public class EntityVoxelLight : MonoBehaviour{
 		this.cl = cl;
 	}
 
+	// Keeps the same light instead of sampling it. The values are the ones of _EntityLightNatural and _EntityLightExtra
+	public void SetFixedLight(float natural, float extra){
+		this.isFixed = true;
+		this.natural = this.targetNatural = natural;
+		this.extra = this.targetExtra = extra;
+		Apply();
+	}
+
 	void Awake(){
 		this.block = new MaterialPropertyBlock();
 	}
 
 	void Update(){
-		if(this.cl == null)
+		if(this.cl == null && !this.isFixed)
 			return;
 
 		this.sampleTimer -= Time.deltaTime;
@@ -44,7 +54,7 @@ public class EntityVoxelLight : MonoBehaviour{
 		if(this.sampleTimer <= 0f){
 			this.sampleTimer = SAMPLE_INTERVAL;
 
-			if(Sample()){
+			if(!this.isFixed && Sample()){
 				// The first sample is applied right away, so new entities don't fade in from full light
 				if(!this.hasSample){
 					this.natural = this.targetNatural;

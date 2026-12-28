@@ -28,7 +28,7 @@ public abstract class Menu : MonoBehaviour{
 			this.mainObject.SetActive(false);
 	}
 
-	public string GetStage(){return this.stage;}
+	public virtual string GetStage(){return this.stage;}
 
 	public void RequestMenuChange(MenuID id){this.manager.ChangeMenu(id);}
 

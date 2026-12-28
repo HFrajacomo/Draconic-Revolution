@@ -48,6 +48,7 @@ public class Chunk
 	public MeshCollider meshCollider;
 	public GameObject obj;
 	public ChunkLoader loader;
+	private FoliageRenderer stageFoliage; // Only in stages behind menus, which have no ChunkLoader (see GetFoliage)
 
 	// Decal Chunk
 	public MeshFilter meshFilterDecal;
@@ -194,6 +195,16 @@ public class Chunk
 		if(loadVersion > this.sentLoadVersion)
 			this.sentLoadVersion = loadVersion;
 	}
+
+	// What draws the Foliage of this chunk: the ChunkLoader's, or the one of its stage (see MenuStage). Null if there is none
+	public FoliageRenderer GetFoliage(){
+		if(this.stageFoliage != null)
+			return this.stageFoliage;
+
+		return this.loader != null ? this.loader.foliage : null;
+	}
+
+	public void SetStageFoliage(FoliageRenderer foliage){this.stageFoliage = foliage;}
 
 	public bool IsBuilding(){return this.buildSlot != null;}
 	public void SetColliderSnapshot(int id){this.colliderSnapshot = id;}
@@ -355,8 +366,10 @@ public class Chunk
 			this.animated = null;
 		}
 
-		if(this.loader != null && this.loader.foliage != null)
-			this.loader.foliage.Remove(this.pos);
+		if(GetFoliage() != null)
+			GetFoliage().Remove(this.pos);
+
+		this.stageFoliage = null;
 
 		if(this.loader != null && this.loader.anchors != null)
 			this.loader.anchors.OnChunkRemoved(this.pos);

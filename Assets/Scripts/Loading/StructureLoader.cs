@@ -14,6 +14,7 @@ public class StructureLoader : BaseLoader{
 	private static Dictionary<string, StructureGroup> structureGroups = new Dictionary<string, StructureGroup>();
 	private static BiMap<string, ushort> codeBimap = new BiMap<string, ushort>();
 	private static List<string> structureNames = new List<string>();
+	private static HashSet<string> stageStructureNames; // Every name of STRUCTURE_LIST, only read in the Client (see IsListed)
 
 	public StructureLoader(bool client){
 		isClient = client;
@@ -37,6 +38,36 @@ public class StructureLoader : BaseLoader{
 	public static string GetStructureName(ushort id){return codeBimap.Get(id);}
 	public static StructureGroup GetStructureGroup(string name){return structureGroups[name];}
 	public static bool HasStructureGroup(string name){return structureGroups.ContainsKey(name);}
+
+	// Whether STRUCTURE_LIST has a structure. For the Client, which doesn't load them (see GetForStage)
+	public static bool IsListed(string name){
+		if(stageStructureNames == null)
+			stageStructureNames = new HashSet<string>(LoaderList.Parse(STRUCTURE_LIST_RESPATH, "STRUCTURE_LIST"));
+
+		return stageStructureNames.Contains(name);
+	}
+
+	/*
+	A structure of a stage behind a menu. The Client has no other use for structures, so it only loads the ones its stages ask for, when they do.
+	Null if it has no JSON
+	*/
+	public static Structure GetForStage(string name){
+		TextAsset textAsset;
+		Structure structure;
+
+		if(structures.TryGetValue(name, out structure))
+			return structure;
+
+		textAsset = Resources.Load<TextAsset>($"{STRUCTURE_RESPATH}{name}");
+
+		if(textAsset == null)
+			return null;
+
+		structure = JsonUtility.FromJson<Structure>(JsonFormatter.RemoveComments(textAsset.text));
+		structure.SetupAfterSerialize((ushort)structures.Count);
+		structures.Add(name, structure);
+		return structure;
+	}
 
 	public override void RunPostDeserializationRoutine(){
 		if(isClient)

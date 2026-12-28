@@ -97,8 +97,6 @@ public class FragmentationHandler{
         return this.data.Count;
     }
 
-    public DataHole GetFirstHole(){return this.data[0];}
-
     /*
     Makes sure the list ends in the infinite hole, past every byte the region file holds. A hole file left empty or cut short (when the game stops before
     saving the holes, like after a crash) loses it, and FindPosition would fail, or write new chunks over old ones. Returns whether it had to be added
@@ -119,9 +117,6 @@ public class FragmentationHandler{
         this.data.Add(new DataHole(end, -1, infinite:true));
         return true;
     }
-
-    // Checks if the current Fragmentation Handler only has the infite hole entry
-    public bool IsDefragged(){return this.data.Count == 1 && this.data[0].infinite;}
 
     // Merges DataHoles starting from pos in data list if there's any
     // ONLY USE WHEN JUST ADDED A HOLE IN POS

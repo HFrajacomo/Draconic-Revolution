@@ -333,15 +333,14 @@ public class PlayerRaycast : MonoBehaviour
 	}
 
 	/*
-	Saves the world screenshot shown in the World Selection menu: the middle band (half the height) of a captured frame,
+	Saves the world screenshot shown in the menus of a world (see WorldImageLoader): a captured frame,
 	from ScreenCapture.CaptureScreenshotAsTexture at the end of a frame drawn without the UI
 	*/
 	public void SaveWorldScreenshot(Texture2D frame){
-		int width = frame.width;
-		int height = frame.height / 2;
-		Texture2D screenshot = new Texture2D(width, height, TextureFormat.RGB24, false);
+		// The frame has an alpha, which the file doesn't need
+		Texture2D screenshot = new Texture2D(frame.width, frame.height, TextureFormat.RGB24, false);
 
-		screenshot.SetPixels(frame.GetPixels(0, (frame.height - height) / 2, width, height));
+		screenshot.SetPixels32(frame.GetPixels32());
 		screenshot.Apply();
 
 		File.WriteAllBytes(EnvironmentVariablesCentral.saveDir + World.worldName + "/" + WORLD_SCREENSHOT_NAME, screenshot.EncodeToPNG());

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
@@ -24,8 +25,10 @@ Every instance blends the 4 corners of its chunk, so the colors change smoothly 
 Instance positions are kept in absolute block coordinates and turned into Unity positions on the GPU, so floating origin shifts don't re-upload anything
 
 Shadows ("Grass Shadows" Video option): the draw above never casts shadows. A second, shadow-only draw of its own does, for the light casting the shadows of the world
-(the sun or the moon, see AmbientHandler.EnableShadow). Its instances come from the CullFoliageShadows kernel: the ones inside the first shadow cascade whose shadow can reach the camera frustum,
+(the sun or the moon, see SkyLights.EnableShadow). Its instances come from the CullFoliageShadows kernel: the ones inside the first shadow cascade whose shadow can reach the camera frustum,
 so blades just outside the view still cast into it, and its cost doesn't grow with the Foliage distance. It costs nothing while the option is off or no light casts shadows
+
+The ChunkLoader has one for the world, and every stage behind the menus with Foliage has its own (see MenuStage). Whoever owns it gives it the chunks, the camera and the light
 */
 public class FoliageRenderer{
 	private static readonly string MATERIAL_RESPATH = "Materials/Foliage";
@@ -230,7 +233,10 @@ public class FoliageRenderer{
 		}
 	}
 
-	private ChunkLoader loader;
+	private IChunkProvider chunks;
+	private Func<Camera> getCamera;
+	private Func<Light> getShadowLight;
+	private float fixedDistance;
 	// Material of the main draw, which also holds the properties read to size the culling volumes
 	private Material material;
 	private ComputeShader compute;
@@ -264,10 +270,17 @@ public class FoliageRenderer{
 	private Color[] cacheTipColors = new Color[9];
 
 
-	public FoliageRenderer(ChunkLoader loader){
+	/*
+	getCamera gives the camera of the frame, and getShadowLight the light that casts the shadows of the world, or null while none does (see PickShadowLight).
+	fixedDistance is the distance Foliage is drawn to, in blocks. 0 follows the "Foliage Distance" option
+	*/
+	public FoliageRenderer(IChunkProvider chunks, Func<Camera> getCamera, Func<Light> getShadowLight, float fixedDistance=0f){
 		Material sharedMaterial = Resources.Load<Material>(MATERIAL_RESPATH);
 
-		this.loader = loader;
+		this.chunks = chunks;
+		this.getCamera = getCamera;
+		this.getShadowLight = getShadowLight;
+		this.fixedDistance = fixedDistance;
 		this.compute = Resources.Load<ComputeShader>(COMPUTE_RESPATH);
 
 		if(sharedMaterial == null || this.compute == null){
@@ -396,7 +409,7 @@ public class FoliageRenderer{
 		if(distance <= 0f)
 			return;
 
-		camera = GetCamera();
+		camera = this.getCamera();
 
 		if(camera == null)
 			return;
@@ -497,23 +510,19 @@ public class FoliageRenderer{
 		this.shadowList.Draw(new Bounds(cameraPosition, Vector3.one * (shadowDistance + reach + QUAD_SIZE) * 2f));
 	}
 
-	/*
-	Direction the light casting the shadows of the world travels: the sun's or the moon's, whichever has its shadows on (see AmbientHandler.EnableShadow).
-	False when neither casts shadows (caves, Core) or the light is too close to the horizon
-	*/
+	// The first of two lights that casts shadows, or null: the sun or the moon, whichever has its shadows on (see SkyLights.EnableShadow)
+	public static Light PickShadowLight(Light first, Light second=null){
+		if(CastsShadows(first))
+			return first;
+
+		return CastsShadows(second) ? second : null;
+	}
+
+	// Direction the light casting the shadows of the world travels. False when none casts shadows (caves, Core) or the light is too close to the horizon
 	private bool GetShadowDirection(out Vector3 direction){
-		AmbientHandler ambient = this.loader.ambientHandler;
-		Light light = null;
+		Light light = this.getShadowLight();
 
 		direction = Vector3.down;
-
-		if(ambient == null)
-			return false;
-
-		if(CastsShadows(ambient.skyDirectionalLight))
-			light = ambient.skyDirectionalLight;
-		else if(CastsShadows(ambient.moonDirectionalLight))
-			light = ambient.moonDirectionalLight;
 
 		if(light == null)
 			return false;
@@ -581,15 +590,11 @@ public class FoliageRenderer{
 		this.shadowList = null;
 		this.material = null;
 		this.compute = null;
-		this.loader = null;
+		this.chunks = null;
+		this.getCamera = null;
+		this.getShadowLight = null;
 		this.entries.Clear();
 		this.isDisposed = true;
-	}
-
-	private Camera GetCamera(){
-		if(this.loader.playerRaycast != null && this.loader.playerRaycast.playerCamera != null)
-			return this.loader.playerRaycast.playerCamera;
-		return Camera.main;
 	}
 
 	// Sets the distance from the "Foliage Distance" Video option: 0 is MIN_DISTANCE_SHARE and 100 is MAX_DISTANCE_SHARE of Render Distance * chunk width
@@ -598,7 +603,7 @@ public class FoliageRenderer{
 			return;
 
 		float share = Mathf.Lerp(MIN_DISTANCE_SHARE, MAX_DISTANCE_SHARE, Configurations.foliageRenderDistance / 100f);
-		float distance = share * World.renderDistance * Chunk.chunkWidth;
+		float distance = this.fixedDistance > 0f ? this.fixedDistance : share * World.renderDistance * Chunk.chunkWidth;
 
 		this.material.SetFloat(RENDER_DISTANCE_ID, distance);
 
@@ -629,7 +634,7 @@ public class FoliageRenderer{
 		for(int z=-1; z <= 1; z++){
 			for(int x=-1; x <= 1; x++){
 				neighbor = new ChunkPos(pos.x + x, pos.z + z, pos.y);
-				biome = this.loader.Contains(neighbor) ? this.loader.Get(neighbor).biome : chunk.biome;
+				biome = this.chunks.Contains(neighbor) ? this.chunks.Get(neighbor).biome : chunk.biome;
 
 				BiomeLoader.GetGrassColors(biome, out this.cacheBaseColors[index], out this.cacheTipColors[index]);
 				index++;

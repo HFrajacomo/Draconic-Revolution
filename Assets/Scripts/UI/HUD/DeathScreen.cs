@@ -6,8 +6,8 @@ using TMPro;
 /*
 Client only. The screen shown while the player is dead (see PlayerDeathHandler)
 	A large "You died" title, a countdown to the automatic respawn and a Quick Respawn button, in the middle of the screen
-	Built in code by Create (no scene objects), in the root Canvas of the game UI, with its own Canvas drawn above the HUD,
-	so hiding the HUD never hides it. It fades in, and the countdown text only changes once a second
+	Built in code by Create (no scene objects), in the root Canvas of the game UI, with its own Canvas drawn above the HUD.
+	Hiding the HUD would hide it too, so PlayerDeathHandler shows the HUD first. It fades in, and the countdown text only changes once a second
 */
 public class DeathScreen : MonoBehaviour{
 	// Sizes in reference pixels (the Canvas scales from 1920x1080)
@@ -17,7 +17,7 @@ public class DeathScreen : MonoBehaviour{
 	private static readonly Vector2 BUTTON_SIZE = new Vector2(320f, 64f);
 	private static readonly float BORDER = 3f;
 	private static readonly float FADE_SECONDS = 1.5f;
-	// Drawn above every other Canvas of the game UI
+	// Drawn above every other Canvas of the game UI, except the menu of Esc (GameMenu)
 	private static readonly int SORTING_ORDER = 100;
 
 	private static readonly Color TITLE_COLOR = new Color(0.78f, 0.12f, 0.1f, 1f);
@@ -29,6 +29,7 @@ public class DeathScreen : MonoBehaviour{
 	private static readonly Color BUTTON_DISABLED_COLOR = new Color(0.2f, 0.18f, 0.17f, 0.8f);
 
 	private CanvasGroup group;
+	private TextMeshProUGUI titleText;
 	private TextMeshProUGUI countdownText;
 	private Button button;
 	private TextMeshProUGUI buttonText;
@@ -68,7 +69,7 @@ public class DeathScreen : MonoBehaviour{
 		screen.onQuickRespawn = onQuickRespawn;
 		screen.group = root.AddComponent<CanvasGroup>();
 
-		CreateText("Title", rootRect, GameFonts.Title(), Localization.Get("death.title"), TITLE_SIZE, TITLE_COLOR, new Vector2(0f, 120f), new Vector2(1200f, 140f));
+		screen.titleText = CreateText("Title", rootRect, GameFonts.Title(), Localization.Get("death.title"), TITLE_SIZE, TITLE_COLOR, new Vector2(0f, 120f), new Vector2(1200f, 140f));
 		screen.countdownText = CreateText("Countdown", rootRect, font, "", COUNTDOWN_SIZE, TEXT_COLOR, new Vector2(0f, 30f), new Vector2(800f, 50f));
 		screen.CreateButton(rootRect, font);
 
@@ -85,9 +86,20 @@ public class DeathScreen : MonoBehaviour{
 		this.group.interactable = true;
 		this.group.blocksRaycasts = true;
 		this.button.interactable = true;
-		this.buttonText.text = Localization.Get("death.quick_respawn");
+		RefreshTexts();
 		this.gameObject.SetActive(true);
 		UpdateCountdown();
+	}
+
+	// Writes every text again, in the language of the game
+	public void RefreshTexts(){
+		this.titleText.text = Localization.Get("death.title");
+		this.buttonText.text = Localization.Get(this.button.interactable ? "death.quick_respawn" : "death.respawning");
+
+		if(float.IsPositiveInfinity(this.respawnTime))
+			this.countdownText.text = Localization.Get("death.respawning");
+		else
+			this.shownSeconds = -1; // Update writes the countdown
 	}
 
 	// The Server respawned the player: the countdown stops while the ground at the spawn loads

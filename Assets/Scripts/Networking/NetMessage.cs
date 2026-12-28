@@ -128,13 +128,14 @@ public struct NetMessage
 		this.size = 10;
 	}
 
-	// Client informing the Server of the center of its StreamWindow
-	// {CODE}[ChunkPos][VerticalLayer (sbyte)]
-	public void StreamCenter(ChunkPos center, int verticalLayer){
+	// Client informing the Server of its StreamWindow: where it is, and its Render Distance, which can change while playing
+	// {CODE}[ChunkPos][VerticalLayer (sbyte)][RenderDistance 1]
+	public void StreamCenter(ChunkPos center, int verticalLayer, int renderDistance){
 		Reset();
 		NetDecoder.WriteChunkPos(center, NetMessage.buffer, 1);
 		NetMessage.buffer[10] = (byte)(sbyte)verticalLayer;
-		this.size = 11;
+		NetMessage.buffer[11] = (byte)renderDistance;
+		this.size = 12;
 	}
 
 	// Client acknowledging the streamed chunks it consumed and informing how many are still waiting to be loaded

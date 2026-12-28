@@ -21,11 +21,10 @@ public struct RegionFile{
 	private byte[] cachedIndex;
 	private byte[] longArray;
 	private byte[] cachedHoles;
-	private byte[] emptyHole;
 
 	// Opens the file and adds ".rdf" at the end (Region Data File)
 	// Index and hole files use .ind and .hle unless other formats are given, so other region-based files can share a folder
-	public RegionFile(string name, string fileFormat, ChunkPos pos, float chunkLen, string worldName="", bool isDefrag=false, string indexFormat=".ind", string holeFormat=".hle"){
+	public RegionFile(string name, string fileFormat, ChunkPos pos, float chunkLen, string indexFormat=".ind", string holeFormat=".hle"){
 		bool isLoaded = true;
 
 		this.name = name;
@@ -37,12 +36,8 @@ public struct RegionFile{
 		this.cachedIndex = new byte[16384];
 		this.cachedHoles = new byte[16384];
 		this.longArray = new byte[8];
-		this.emptyHole = new byte[12];
 
-		if(!isDefrag)
-			this.worldDir = EnvironmentVariablesCentral.saveDir + World.worldName + "\\";	
-		else
-			this.worldDir = EnvironmentVariablesCentral.saveDir + worldName + "\\";
+		this.worldDir = EnvironmentVariablesCentral.saveDir + World.worldName + "\\";
 
 		try{
 			this.file = File.Open(this.worldDir + name + this.fileFormat, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
@@ -87,8 +82,6 @@ public struct RegionFile{
 		}
 	}
 
-	public long GetFileSize(){return this.fileSize;}
-
 	// Path of the data file. Other streams can read it while it's open (see ChunkReader)
 	public string GetFilePath(){return this.worldDir + this.name + this.fileFormat;}
 
@@ -115,13 +108,7 @@ public struct RegionFile{
 		this.file.Flush();
 	}
 
-	// Reads from header to buffer stream (Not used in Game Loop)
-	public void ReadHeader(long position, byte[] buffer){
-		this.file.Seek(position, SeekOrigin.Begin);
-		this.file.Read(buffer, 0, RegionFileHandler.chunkHeaderSize);
-	}
-
-	// Reads from file to buffer stream (Not used in Game Loop)
+	// Reads from file to buffer stream
 	public void Read(long position, byte[] buffer, int bufferOffset, int size){
 		this.file.Seek(position, SeekOrigin.Begin);
 		this.file.Read(buffer, bufferOffset, size);
@@ -175,15 +162,6 @@ public struct RegionFile{
 			this.holeFile.Write(this.fragHandler.cachedHoles, 0, writtenBytes);
 			this.holeFile.Flush();		
 		}
-	}
-
-	// Save the first hole found in FragHandler to a new file (Not used in Game Loop)
-	public void SaveBlankHole(Stream holeFile){
-		holeFile.SetLength(0);
-		
-		this.fragHandler.GetFirstHole().Bytefy(this.emptyHole, 0);
-		holeFile.Write(this.emptyHole, 0, 12);
-		holeFile.Flush();
 	}
 
 	// Loads all DataHole data to Fragment Handlers list
@@ -371,13 +349,6 @@ public struct RegionFile{
 		UnloadIndex();
 		SaveHoles();
 
-		this.file.Close();
-		this.indexFile.Close();
-		this.holeFile.Close();
-	}
-
-	// Close all Streams and don't save data (Not used in Game Loop)
-	public void CloseWithoutSaving(){
 		this.file.Close();
 		this.indexFile.Close();
 		this.holeFile.Close();

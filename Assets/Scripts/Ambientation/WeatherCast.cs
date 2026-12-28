@@ -296,6 +296,24 @@ public class WeatherCast{
 			this.rainStrength = this.rainCurrentState;
 		}
 
+		ReadWeatherValues();
+	}
+
+	/*
+	Weather that never changes: a state without rain or mist. Needs no World Seed and no clock, for skies outside of a game session (see MenuStageSkybox)
+	*/
+	public void SetSteadyWeather(WeatherState state){
+		this.weatherNoise = GetStateNoise(state);
+		this.weatherState = state;
+		this.fogNoise = 0f;
+		this.rainCurrentState = 0f;
+		this.rainStrength = 0f;
+
+		ReadWeatherValues();
+	}
+
+	// Everything the current state changes in the sky and the fog
+	private void ReadWeatherValues(){
 		this.fogMultiplier = GetWeatherValue(this.stateFogMultiplierMap);
 		this.mistWeight = GetWeatherValue(this.stateMistWeightMap);
 		this.maximumHeight = GetWeatherValue(this.stateFogMaxMap);

@@ -1,66 +1,76 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
-public static class WorldImageLoader {
-	// Sprite handlers
-	private static Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-	private static readonly Sprite defaultImage;
-
-	// Constants
+/*
+Client only. The pictures of the worlds in the menus: the screenshot taken when the player last left the world (see PlayerRaycast.SaveWorldScreenshot),
+or the default one. Only the last one asked for is kept
+*/
+public static class WorldImageLoader{
 	private static readonly string WORLD_IMAGE_NAME = "/world_screenshot.png";
 	private static readonly string PATH_TO_DEFAULT_IMAGE = "UI/default_world_image";
 
-	// Image loading
-	private static byte[] BUFFER;
-	private static Texture2D cachedTexture;
+	private static Texture2D defaultImage;
+
+	// The kept picture, and what it was loaded from
+	private static Texture2D picture;
+	private static string pictureWorld;
+	private static DateTime pictureTime;
 
 
-	static WorldImageLoader(){
-		defaultImage = Resources.Load<Sprite>(PATH_TO_DEFAULT_IMAGE);
-	}
+	// The default picture for a world without one, or null for a world that doesn't exist yet
+	public static Texture2D GetWorldImage(string world){
+		string path = EnvironmentVariablesCentral.saveDir + world + WORLD_IMAGE_NAME;
+		DateTime time;
 
-	public static Sprite GetWorldImage(string world){
-		return sprites[world];
-	}
+		if(world == null || !File.Exists(path))
+			return GetDefaultImage();
 
-	public static void LoadSprites(){
-		sprites.Clear();
+		time = File.GetLastWriteTimeUtc(path);
 
-		List<string> directories = EnvironmentVariablesCentral.ListWorldFolders();
-		string[] splitted;
-		string worldName;
-
-		foreach(string dir in directories){
-			if(dir.Contains("/"))
-				splitted = dir.Split("/");
-			else
-				splitted = dir.Split("\\");
-
-			worldName = splitted[splitted.Length-1];
-
-			if(File.Exists(dir + WORLD_IMAGE_NAME)){
-				cachedTexture = LoadTexture(dir + WORLD_IMAGE_NAME);
-
-		        Sprite sprite = Sprite.Create(cachedTexture, new Rect(0, 0, cachedTexture.width, cachedTexture.height), Vector2.zero);
-		        sprites.Add(worldName, sprite);
-			}
-			else{
-				sprites.Add(worldName, defaultImage);
-			}
+		if(picture == null || pictureWorld != world || pictureTime != time){
+			Free();
+			picture = LoadTexture(path);
+			pictureWorld = world;
+			pictureTime = time;
 		}
+
+		return picture != null ? picture : GetDefaultImage();
 	}
 
-    private static Texture2D LoadTexture(string path)
-    {
-        BUFFER = System.IO.File.ReadAllBytes(path);
-        Texture2D texture = new Texture2D(2, 2);
-        if (texture.LoadImage(BUFFER))
-        {
-            return texture;
-        }
-        return null;
-    }
+	// Called when the menus close
+	public static void Free(){
+		if(picture != null)
+			UnityEngine.Object.Destroy(picture);
+
+		picture = null;
+	}
+
+	private static Texture2D GetDefaultImage(){
+		if(defaultImage == null){
+			Sprite sprite = Resources.Load<Sprite>(PATH_TO_DEFAULT_IMAGE);
+
+			defaultImage = sprite != null ? sprite.texture : null;
+		}
+
+		return defaultImage;
+	}
+
+	// null if the file can't be read
+	private static Texture2D LoadTexture(string path){
+		Texture2D texture = new Texture2D(2, 2);
+
+		texture.wrapMode = TextureWrapMode.Clamp;
+
+		try{
+			if(texture.LoadImage(File.ReadAllBytes(path), true))
+				return texture;
+		}
+		catch(Exception e) when(e is IOException || e is UnauthorizedAccessException){
+			Debug.LogWarning($"[WorldImageLoader] {e.Message}");
+		}
+
+		UnityEngine.Object.Destroy(texture);
+		return null;
+	}
 }

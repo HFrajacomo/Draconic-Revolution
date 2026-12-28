@@ -26,6 +26,11 @@ public class PlayerInventoryManager : MonoBehaviour {
     // Layout of the inventory screen, built in Init. The slots are put on its pages
     private JournalUI journal;
 
+    // The slot under the cursor
+    private bool isSlotHovered = false;
+    private byte hoveredInventory;
+    private ushort hoveredSlot;
+
     // Tooltip of the hovered item slot, built in Init
     private ItemTooltip itemTooltip;
     private bool containerMode = false;
@@ -90,6 +95,38 @@ public class PlayerInventoryManager : MonoBehaviour {
 		if(this.inventory.Count == 0)
 			StartInventory();
 
+		Build();
+		INIT = true;
+	}
+
+	/*
+	Builds the journal again, with another UI theme or language. Only while it's closed, so no container is open and nothing is held
+		The materials of the old slots are left without a user, and Resources.UnloadUnusedAssets removes them (ChunkLoader.RunTimerFunctions)
+	*/
+	public void Rebuild(){
+		ContainerInventoryManager previous = this.containerManager;
+
+		if(!this.INIT)
+			return;
+
+		this.journal.Remove();
+		Destroy(this.itemTooltip.gameObject);
+		Destroy(this.dragOverlay.transform.parent.gameObject);
+		this.slotImages.Clear();
+		this.slotText.Clear();
+		this.isSlotHovered = false;
+
+		Build();
+
+		// The ones under the bag
+		for(int i = EQUIPMENT_CODE + 1; i < this.inventory.Count; i++)
+			CreateAdditionalSlots(i);
+
+		this.containerManager.KeepPendingOps(previous);
+		ReloadInventory();
+	}
+
+	private void Build(){
 		this.journal = JournalUI.Create(this);
 		CreateHotbarSlots(this.journal.GetActionHotbar(), ACTION_HOTBAR_CODE);
 		CreateHotbarSlots(this.journal.GetItemHotbar(), HOTBAR_CODE);
@@ -98,8 +135,6 @@ public class PlayerInventoryManager : MonoBehaviour {
 		CreateContainerPanel();
 		CreateDragSlot(this.gameObject);
 		this.itemTooltip = ItemTooltip.Create(this);
-
-		INIT = true;
 	}
 
 	// Creates inventories based on byte array
@@ -376,6 +411,12 @@ public class PlayerInventoryManager : MonoBehaviour {
 			message.EquipItem(old.GetItem(), neew.GetItem());
 
 		this.cl.client.Send(message);
+    }
+
+    // Drops an item, or its whole stack, from the slot under the cursor
+    public void DropHovered(bool wholeStack){
+    	if(this.isSlotHovered)
+    		Drop(this.hoveredInventory, (byte)this.hoveredSlot, wholeStack);
     }
 
     // Drops an item from a given inventory and slot
@@ -1040,9 +1081,13 @@ public class PlayerInventoryManager : MonoBehaviour {
     	int inventoryCode = this.inventory.Count;
 
     	this.inventory.Add(inv);
-		CreateGridSlots(this.journal.GetBagContent(), $"Additional Inventory {inventoryCode-2}", inventoryCode);
+		CreateAdditionalSlots(inventoryCode);
 
 		SendInventoryDataToServer();
+    }
+
+    private void CreateAdditionalSlots(int inventoryCode){
+		CreateGridSlots(this.journal.GetBagContent(), $"Additional Inventory {inventoryCode-2}", inventoryCode);
     }
 
     // Checks if there are more than 2 inventories with a shift-clicking capability
@@ -1448,12 +1493,19 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	// An InventoryButton was entered: shows the tooltip of its item
 	public void SetHoveredSlot(byte inventoryCode, ushort slot){
+		this.isSlotHovered = true;
+		this.hoveredInventory = inventoryCode;
+		this.hoveredSlot = slot;
+
 		if(this.itemTooltip != null)
 			this.itemTooltip.SetHoveredSlot(inventoryCode, slot);
 	}
 
-	// An InventoryButton was left
+	// An InventoryButton was left. Ignored when the cursor already entered another one
 	public void ClearHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.hoveredInventory == inventoryCode && this.hoveredSlot == slot)
+			this.isSlotHovered = false;
+
 		if(this.itemTooltip != null)
 			this.itemTooltip.ClearHoveredSlot(inventoryCode, slot);
 	}

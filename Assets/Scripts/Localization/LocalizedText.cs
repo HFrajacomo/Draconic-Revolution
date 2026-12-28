@@ -6,7 +6,7 @@ using TMPro;
 Client only. Put next to a Text or TMP text to show the text of a key in the player's language (see Localization)
 	It writes the text when the object is shown and when the language changes, never every frame
 	Texts that code fills (world names, numbers, the countdown...) must not have it, or it would overwrite them
-	Most are added by Editor Tools/Localization/Bind Scene Texts (LocalizationSetup), which knows each text's key
+	Texts made in code don't need it: they ask Localization for their key
 	Without the Loader (opening a scene directly in the Editor), it leaves the text that is in the scene
 */
 [DisallowMultipleComponent]

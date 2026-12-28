@@ -31,7 +31,6 @@ public class CreationOption : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 		Button button = image.gameObject.AddComponent<Button>();
 		Navigation navigation = button.navigation;
 
-		image.type = Image.Type.Sliced;
 		image.raycastTarget = true;
 		navigation.mode = Navigation.Mode.None;
 		button.navigation = navigation;
@@ -137,6 +136,12 @@ public class CreationOption : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
 		this.background.color = !isRow ? Color.white : this.hovered ? JournalArt.HIGHLIGHT : Color.clear;
 		this.background.sprite = GetSprite();
+
+		// The middle of a slot has one color and can stretch. The other pictures have a grain
+		if(this.style == CreationOptionStyle.SLOT || this.style == CreationOptionStyle.SLOT_SELECTED)
+			this.background.type = Image.Type.Sliced;
+		else
+			JournalArt.Stretch(this.background);
 
 		if(this.label != null)
 			this.label.color = isRow ? this.rowColor : JournalArt.LIGHT_TEXT;

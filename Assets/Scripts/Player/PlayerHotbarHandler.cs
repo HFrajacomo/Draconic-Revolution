@@ -400,6 +400,12 @@ public class PlayerHotbarHandler : MonoBehaviour
 		PlayerHotbarHandler.LAST_HOTBAR_SENT = PlayerHotbarHandler.hotbarSlot;
 	}
 
+	// The UI theme changed
+	public void RefreshTheme(){
+		SetHotbarSprites(this.hotbarImage, HOTBAR_SPRITE, this.hotbar_selected, SELECTED_SPRITE);
+		SetHotbarSprites(this.attackHotbarImage, ACTION_HOTBAR_SPRITE, this.attackHotbar_selected, ACTION_SELECTED_SPRITE);
+	}
+
 	private void InitiateHotbar(){
 		DressHotbar(this.hotbarImage, HOTBAR_SPRITE, this.hotbar_selected, SELECTED_SPRITE, hotbarSlot);
 		DressHotbar(this.attackHotbarImage, ACTION_HOTBAR_SPRITE, this.attackHotbar_selected, ACTION_SELECTED_SPRITE, attackHotbarSlot);
@@ -414,15 +420,18 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 	// Gives a hotbar the pictures of the player's UI theme. The material is the one that dims the bar while the other one is in use
 	private void DressHotbar(Image bar, string barSprite, RectTransform selected, string selectedSprite, byte slot){
-		Sprite sprite = UITheme.GetSprite(barSprite);
-
 		bar.material = Instantiate(this.hotbarMaterial);
+		SetHotbarSprites(bar, barSprite, selected, selectedSprite);
+		selected.anchoredPosition = new Vector2(GetSelectionX(slot), 48);
+	}
+
+	private static void SetHotbarSprites(Image bar, string barSprite, RectTransform selected, string selectedSprite){
+		Sprite sprite = UITheme.GetSprite(barSprite);
 
 		if(sprite != null)
 			bar.material.SetTexture("_Texture", sprite.texture);
 
 		selected.GetComponent<Image>().sprite = UITheme.GetSprite(selectedSprite);
-		selected.anchoredPosition = new Vector2(GetSelectionX(slot), 48);
 	}
 
 	// Centers each icon on its slot of the bar's picture. The scene's layout spaces them evenly, but not on whole pixels

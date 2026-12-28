@@ -88,6 +88,19 @@ public class VX_TorchBehaviour : VoxelBehaviour{
 
 	// Client handling the creation of the VFX
 	public override int OnVFXBuild(ChunkPos pos, int blockX, int blockY, int blockZ, int facing, ushort state, ChunkLoader cl){
+		cl.vfx.Add(pos, CreateFire(pos, blockX, blockY, blockZ, facing), active:true);
+		ControlFire(pos, blockX, blockY, blockZ, state, cl);
+
+		return 0;
+	}
+
+	// Torches of menu stages have the same flame and light, but no ChunkLoader to hold them
+	public override void OnStageBuild(ChunkPos pos, int blockX, int blockY, int blockZ, ushort state, MenuStage stage){
+		if(state < 4)
+			stage.AddFlame(pos, blockX, blockY, blockZ, CreateFire(pos, blockX, blockY, blockZ, state), this.lightProfilePath);
+	}
+
+	private GameObject CreateFire(ChunkPos pos, int blockX, int blockY, int blockZ, int facing){
 		Vector3 fireOffset;
 		Quaternion shadowDirection;
 
@@ -119,10 +132,7 @@ public class VX_TorchBehaviour : VoxelBehaviour{
 		GameObject fire = GameObject.Instantiate(this.fireVFX, WorldOrigin.ToUnity(pos.x*Chunk.chunkWidth + blockX, blockY + 0.35f + pos.y*Chunk.chunkDepth, pos.z*Chunk.chunkWidth + blockZ) + fireOffset, shadowDirection);
 		fire.name = BuildVFXName(pos, blockX, blockY, blockZ);
 
-		cl.vfx.Add(pos, fire, active:true);
-		ControlFire(pos, blockX, blockY, blockZ, state, cl);
-
-		return 0;		
+		return fire;
 	}
 
 	public override int OnVFXChange(ChunkPos pos, int blockX, int blockY, int blockZ, int facing, ushort state, ChunkLoader cl){

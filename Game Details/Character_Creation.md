@@ -40,7 +40,7 @@ Everything is in [Assets/Scripts/UI/CharacterCreation/](../Assets/Scripts/UI/Cha
 | Class | What it does |
 |---|---|
 | `CharacterCreationStep` | Base of the three menus: builds the pages and goes from step to step |
-| `CreationShell` | What the screens share: the journal, tabs, Back, Next, message and blinking border |
+| `CreationShell` | What the screens share: the tabs, Back and Next, over a `JournalShell` (the journal, its backdrop, the message and the blinking border), which the [journal menus](Journal_Menus.md) use too |
 | `CreationArt` | Sizes of the page, and the pieces only these screens use. The others come from `JournalArt` |
 | `CreationOption` | Anything that can be clicked. Its look is a `CreationOptionStyle` |
 | `CreationDescription` | A long text that wraps, shrinks to 75%, and only then scrolls |

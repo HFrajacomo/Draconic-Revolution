@@ -1,0 +1,97 @@
+/*
+Stage of the Main Menu for the Badlands biome: plateaus with steep walls, banded with Sandstone, Limestone and Sand, and cacti between them.
+A stage is a group of chunks: x and z go from 0 to 16 * size - 1 and y from 0 to 63. Block coordinates are whole numbers at the center of the block, so the
+top of a block at y 0 is at y 0.5. The camera looks towards +Z and the side menu covers the right third of the screen.
+It's built in this order, and each part is placed over the ones before it: terrain, liquid, ceiling, structures, blocks and grass.
+See it without Unity: python DevScripts/MenuStages/pack_menu_stages.py
+*/
+{
+    "size": [3, 3],                         // Chunks along x and z
+    "biome": "BASE_Badlands",               // Biome this stage stands for. Also gives the grass its colors
+    "layer": "SURFACE",                     // SURFACE, UNDERGROUND, HELL or CORE. Below the SURFACE no sky light comes in
+
+    // The ground: columns of blocks from y 0 up to a height that changes along x and z
+    "terrain": {
+        "seed": 140,                                        // Changes where the roughness and the patches are
+        "height": 10,                                       // Height of the top block of the ground, before everything below
+        "roughness": {                                      // Small random ups and downs
+            "scale": 10,                                    // Blocks between one and the next. Lower is rougher
+            "height": 0.7                                   // Blocks the ground goes up or down, at most
+        },
+        "rim": {                                            // Hides the end of the land: it rises at the left, right and far edges
+            "width": 6,                                     // Blocks from the edge where it starts
+            "height": 5                                     // Blocks it rises at the edge itself
+        },
+        // Places leveled over all of the above, like the one under the character.
+        //   at: center, [x, z]
+        //   radius: blocks that are completely flat. It blends with the rest over as many blocks more
+        //   height: height of the top block there
+        "flats": [
+            {"at": [7, 35], "radius": 4, "height": 20},
+            {"at": [33, 41], "radius": 4.5, "height": 19},
+            {"at": [19, 46], "radius": 3, "height": 23},
+            {"at": [22, 14], "radius": 4, "height": 10}
+        ],
+        // Patches of other blocks, which take the place of the first layer. The first one that fits a column wins.
+        //   voxel: codename of the block
+        //   scale: blocks between a patch and the next. Lower makes smaller patches
+        //   amount: how much of the ground they cover, from 0 to 1
+        "patches": [
+            {"voxel": "BASE_Sand", "scale": 7, "amount": 0.2},
+            {"voxel": "BASE_Gravel", "scale": 5, "amount": 0.08}
+        ],
+        // Bands of rock between two heights, whatever the ground does. They only show on cliffs: the top block of the ground is never part of one.
+        //   voxel: codename of the block
+        //   bottom, top: heights of its first and last blocks
+        "bands": [
+            {"voxel": "BASE_Sandstone", "bottom": 4, "top": 12},
+            {"voxel": "BASE_Limestone", "bottom": 13, "top": 14},
+            {"voxel": "BASE_Sandstone", "bottom": 15, "top": 17},
+            {"voxel": "BASE_Sand", "bottom": 18, "top": 18},
+            {"voxel": "BASE_Limestone", "bottom": 19, "top": 20},
+            {"voxel": "BASE_Sandstone", "bottom": 21, "top": 24},
+            {"voxel": "BASE_Limestone", "bottom": 25, "top": 25}
+        ],
+        // Blocks from the surface down.
+        //   voxel: codename of the block
+        //   depth: blocks of it. The last one has none, and fills the rest
+        "layers": [
+            {"voxel": "BASE_Sandstone", "depth": 1},
+            {"voxel": "BASE_Stone"}
+        ]
+    },
+
+    // Structures of the world (see STRUCTURE_LIST), placed in order. They only replace what they can replace in the world: trees air, and ore veins rock.
+    //   name: name of the structure
+    //   at: where its pivot goes, like the trunk of a tree: [x, z] stands it on the ground and [x, y, z] sets its height too
+    //   rotation: quarter turns, from 0 to 3. 0 when missing
+    //   raise: blocks over the ground, only with [x, z]. Negative buries it. 0 when missing
+    "structures": [
+        // Cacti
+        {"name": "BASE_CactusMediumA", "at": [15, 28], "rotation": 0},
+        {"name": "BASE_CactusSmallB", "at": [27, 22], "rotation": 0},
+        {"name": "BASE_CactusSmallA", "at": [14, 20], "rotation": 0},
+        {"name": "BASE_CactusBigA", "at": [26, 34], "rotation": 0},
+
+        // Bushes
+        {"name": "BASE_DryBushSmall", "at": [25, 18], "rotation": 0}
+    ],
+
+    "actor": [22, 10.5, 14],                                // Where the character's feet are, [x, y, z]
+
+    "camera": {
+        "target": [22, 11.55, 14],                          // Point the camera frames, [x, y, z]
+        "targetScreen": [0.42, 0.36],                       // Where on the screen the target is drawn: [0, 0] is the bottom left corner and [1, 1] the top right one
+        "distance": 6.8,                                    // Blocks between the camera and the target, along the camera's view. More than 1, where the menu itself is drawn
+        "pitch": -1,                                        // Degrees the camera looks down (positive) or up (negative)
+        "yaw": 0,                                           // Direction the camera looks to, in degrees: 0 is +Z, 90 is +X. The character always faces -Z
+        "fieldOfView": 35                                   // Vertical field of view, in degrees. Narrower than the game's, so 48 blocks of land fill the screen
+    },
+
+    // The sky, sun, moon, fog and color grading are the ones the biome has in a world, without clouds
+    "light": {
+        "time": 600,                                        // Minute of the day, from 0 to 1439: 600 is 10:00. The sun crosses the sky from behind the camera (04:00) to in front of it (20:00)
+        "height": 95,                                       // Height of the character's feet in a world, in blocks from the bottom of the layer. The fog gets thinner with it
+        "shadowDistance": 56                                // Farthest shadows are drawn from the camera, in blocks. Lower is sharper
+    }
+}

@@ -60,6 +60,8 @@ public abstract class VoxelBehaviour {
 	public virtual int OnVFXBuild(ChunkPos pos, int x, int y, int z, int facing, ushort state, ChunkLoader cl){return 0;}
 	public virtual int OnVFXChange(ChunkPos pos, int x, int y, int z, int facing, ushort state, ChunkLoader cl){return 0;}
 	public virtual int OnVFXBreak(ChunkPos pos, int x, int y, int z, ushort state, ChunkLoader cl){return 0;}
+	// Menu stages only. Adds what the voxel has besides its model, like a flame and its light (see MenuStage.AddFlame)
+	public virtual void OnStageBuild(ChunkPos pos, int x, int y, int z, ushort state, MenuStage stage){return;}
 	public virtual int OnSFXPlay(ChunkPos pos, int x, int y, int z, ushort state, ChunkLoader cl){return 0;}
 	public virtual bool PlacementRule(ChunkPos pos, int x, int y, int z, int direction, ChunkLoader_Server cl){return true;}
 	public virtual Vector3 GetOffsetVector(ushort state){return Vector3.zero;}

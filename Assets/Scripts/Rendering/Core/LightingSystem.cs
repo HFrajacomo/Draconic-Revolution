@@ -35,6 +35,11 @@ public class LightingSystem{
 		this.queue.SetPlayerPosition(pos);
 	}
 
+	// Render Distance changed
+	public void SetEdgeLimit(int limit){
+		this.queue.SetEdgeLimit(limit);
+	}
+
 	// Queues the light calculation of a chunk
 	public void Enqueue(ChunkPos pos){
 		if(this.running.ContainsKey(pos)){

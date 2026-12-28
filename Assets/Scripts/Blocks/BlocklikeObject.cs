@@ -337,6 +337,16 @@ public class BlocklikeObject
 		}
 	}
 
+	// Runs once on every object of a menu stage, with the behaviours that build its VFX in a world
+	public void OnStageBuild(ChunkPos pos, int blockX, int blockY, int blockZ, ushort state, MenuStage stage){
+		if(this.onVFXBuild == null)
+			return;
+
+		for(int i=0; i < this.onVFXBuild.Count; i++){
+			this.onVFXBuild[i].OnStageBuild(pos, blockX, blockY, blockZ, state, stage);
+		}
+	}
+
 	public virtual void OnVFXChange(ChunkPos pos, int blockX, int blockY, int blockZ, int facing, ushort state, ChunkLoader cl){
 		if(this.onVFXChange == null || this.onVFXChange.Count == 0)
 			return;

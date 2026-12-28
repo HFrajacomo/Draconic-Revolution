@@ -320,6 +320,24 @@ public class Structure
         }
     }
 
+    // Voxel and state at a position of the rotated structure. Used by the stages behind menus, which place their structures by themselves (see MenuStageBlocks)
+    public ushort GetVoxel(int x, int y, int z, int rotation){return this.blocks[StructIndex(x, y, z, rotation)];}
+    public ushort GetState(int x, int y, int z, int rotation){
+        return ((rotation & 1) == 0 ? this.states : this.turnedStates)[StructIndex(x, y, z, rotation)];
+    }
+
+    // Whether a voxel of the structure may take the place of another voxel. FreeSpace structures only replace air here, instead of not being placed at all
+    public bool CanReplace(ushort voxel){
+        switch(this.fillType){
+            case FillType.FreeSpace:
+                return voxel == 0;
+            case FillType.SpecificOverwrite:
+                return IsOverwritable(voxel);
+            default:
+                return true;
+        }
+    }
+
     // World bounds [x0, x1) of a placement inside a chunk, and the minimum corner of the placement. False if they don't overlap
     private bool ClipToChunk(ChunkPos chunk, in StructurePlacement p, out int x0, out int x1, out int y0, out int y1, out int z0, out int z1, out int minX, out int minY, out int minZ){
         int2 pivot = RotatedPivot(p.rotation);

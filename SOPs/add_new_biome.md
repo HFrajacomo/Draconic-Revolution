@@ -276,4 +276,5 @@ A Surface biome can flatten its peaks into a flat bed, like the mesas of the Bad
 3. Every structure group exists in *World Generation/Structures/Group/STRUCTUREGROUPS.json*.
 4. The ambience is registered in *Ambience/AMBIENT_LIST.txt* (see [add_new_ambient_profile.md](add_new_ambient_profile.md)).
 5. If the biome has music, add its `name` to *Audio/BIOME_MUSIC_LIST*.
-6. Rebuild the Server: singleplayer runs the prebuilt Server, which keeps the old biomes otherwise. Biomes only appear in newly generated chunks.
+6. It has a stage for the Main Menu, `BASE_Menu_<Biome>` (see [add_new_menu_stage.md](add_new_menu_stage.md)). Without one, players who leave a world there see the Plains. It needs a new Client build.
+7. Rebuild the Server: singleplayer runs the prebuilt Server, which keeps the old biomes otherwise. Biomes only appear in newly generated chunks.

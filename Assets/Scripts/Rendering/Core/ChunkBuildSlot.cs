@@ -415,8 +415,8 @@ public class ChunkBuildSlot{
 			this.chunk.animated.ApplyLight(this.animatedLight);
 
 		// Foliage swaps in with the render mesh, so Foliage blocks never show twice or go missing for a frame
-		if(this.chunk.loader != null && this.chunk.loader.foliage != null)
-			this.chunk.loader.foliage.Upload(this.chunk, this.foliage);
+		if(this.chunk.GetFoliage() != null)
+			this.chunk.GetFoliage().Upload(this.chunk, this.foliage);
 
 		this.hasCollider = this.indexCounts[WriteChunkMeshJob.COLLIDER_MESH] > 0;
 		this.hasRaycast = this.indexCounts[WriteChunkMeshJob.RAYCAST_MESH] > 0;

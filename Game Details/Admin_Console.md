@@ -3,7 +3,7 @@
 The Admin Console is a semi-transparent overlay with every log of the game and a command line. It covers 80% of the screen and works in the Menu and in the Game.
 
 - It only opens in **Debug Mode** (Options → Admin → Debug Mode, `Configurations.DEBUG_MODE`). Turning Debug Mode off closes it.
-- Typing `'` opens it. The console looks for the typed character, not a key position, so it works on any keyboard layout. It doesn't open while another input field is being typed in.
+- Typing `'` opens it. The console looks for the typed character, not a key position, so it works on any keyboard layout. It doesn't open while another input field is being typed in, or while Options > Controls waits for a key.
 - ESC closes it.
 - Logs are white, warnings are yellow and errors are red. Exceptions and asserts count as errors, and errors show their stack trace below them.
 - In a **singleplayer** world it also shows the logs of the local Server, tagged `[Server]`. Multiplayer servers never send their logs.
@@ -48,9 +48,9 @@ The Admin Console is a semi-transparent overlay with every log of the game and a
 
 ### Input while open
 
-- Every active `PlayerInput` (`PlayerInput.all`) is deactivated, so typing never reaches gameplay, the hotbar, the HUD toggle or `CloseUI`. PlayerInputs that become active while the console is open (like the player's, once the world loads) are deactivated too.
+- Every active `PlayerInput` (`PlayerInput.all`) is deactivated, so typing never reaches gameplay, the hotbar or the HUD toggle. The Close key has an action of its own in [GameMenu](Game_Menu.md), which ignores it while the console is open. PlayerInputs that become active while the console is open (like the player's, once the world loads) are deactivated too.
 - Closing reactivates them and restores the cursor and the selected UI object.
-- `MainControllerManager` listens to `AdminConsole.onToggled`. On open it calls `ReleaseHeldInputs`, because button actions send no message when they are cancelled, and a key held while opening would otherwise stay held.
+- `MainControllerManager` listens to `AdminConsole.onToggled`. On open it calls `ReleaseHeldInputs`, so a key held while opening doesn't stay held.
 - `MouseLook` doesn't turn the camera while `AdminConsole.IsOpen()`.
 - A scene change closes the console without restoring the old state, since the new scene sets its own cursor and the old PlayerInputs no longer exist.
 

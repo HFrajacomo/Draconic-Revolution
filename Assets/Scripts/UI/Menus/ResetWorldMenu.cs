@@ -1,45 +1,23 @@
 using System.IO;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
-public class ResetWorldMenu : Menu
-{
-	[Header("UI Elements")]
-	public Text confirmText;
+// Client only. Deletes the land and the entities of a world, which are generated again. Its characters and its rules stay. See Game Details/Journal_Menus.md
+public class ResetWorldMenu : ConfirmWorldMenu{
+	protected override string GetTitleKey(){return "menu.reset_world.title";}
+	protected override string GetQuestionKey(){return "menu.reset_world.confirm";}
+	protected override string GetWarningKey(){return "menu.reset_world.warning";}
 
-	private static string WORLD_NAME;
-	private static readonly string RICHTEXT_COLOR = "#ff0000ff";
-	private List<string> filenames;
-
-
-	public static void SetWorldName(string name){WORLD_NAME = name;}
-
-	public override void Enable(){
-		this.mainObject.SetActive(true);
-		confirmText.text = Localization.Format("menu.reset_world.confirm", ApplyColor(WORLD_NAME));
+	protected override void Confirm(){
+		ChangeFiles(() => {
+			DeleteFiles('r'); // Regions
+			DeleteFiles('e'); // Entities
+		});
 	}
 
-	private string ApplyColor(string text){return "<color=" + RICHTEXT_COLOR + ">" + text + "</color>";}
-
-	public void OpenSelectWorldMenu(){this.RequestMenuChange(MenuID.SELECT_WORLD);}
-
-	public void ResetWorld(){
-		// Delete Regions
-		filenames = EnvironmentVariablesCentral.ListFilesInWorldFolder(WORLD_NAME, firstLetterFilter:'r');
-
-		foreach(string file in filenames){
-			File.Delete(EnvironmentVariablesCentral.saveDir + WORLD_NAME + "/" + file);
+	private static void DeleteFiles(char firstLetter){
+		foreach(string file in EnvironmentVariablesCentral.ListFilesInWorldFolder(worldName, firstLetterFilter:firstLetter)){
+			// Starts with the letter of the regions
+			if(file != WorldRules.FILE_NAME)
+				File.Delete(GetWorldFolder(worldName) + file);
 		}
-
-		// Delete Entities
-		filenames = EnvironmentVariablesCentral.ListFilesInWorldFolder(WORLD_NAME, firstLetterFilter:'e');
-
-		foreach(string file in filenames){
-			File.Delete(EnvironmentVariablesCentral.saveDir + WORLD_NAME + "/" + file);
-		}
-
-		this.RequestMenuChange(MenuID.SELECT_WORLD);
 	}
 }

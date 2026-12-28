@@ -142,7 +142,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | SENDSERVERINFO | S→C | Pos 12, Dir 12, Day 4, Hour 1, Minute 1, NetID 4 |
 | REQUESTCHUNKLOAD | C→S | ChunkPos 9 |
 | SENDCHUNK / STREAMCHUNK | S→C | ChunkPos 9, Biome 1, BlockSize 4, HPSize 4, StateSize 4, compressed data |
-| STREAMCENTER | C→S | ChunkPos 9, VerticalLayer 1 |
+| STREAMCENTER | C→S | ChunkPos 9, VerticalLayer 1, RenderDistance 1 (it can change while playing) |
 | CHUNKACK | C→S | Consumed 2, Backlog 2 |
 | BLOCKUPDATE | S→C | ChunkPos 9, Local 2, BUDCode 1, Block 2, State 2, HP 2 |
 | BLOCKBATCH | S→C | ChunkPos 9, Count 2, Count × (Local 2, Block 2, State 2, HP 2) |

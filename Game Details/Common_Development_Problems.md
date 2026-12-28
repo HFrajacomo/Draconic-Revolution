@@ -237,7 +237,7 @@ HDRP's sky never sees two lit celestial lights. It has two parts.
  - The disc keeps its own timing. From 17:00 to 20:00 it's drawn while the sun is lit, as a 0-lux body, which is the night setup with the sun and moon swapped.
  - The surface shaft light for caves (`SurfaceShaftLight` and `SurfaceShaftLightDirection`, used by `surfaceShafts`) is a shader value, not a celestial light, so it may blend the sun and the moon freely: the sun part dims over its last 10° into the horizon (`SurfaceShaftSun`) and the moon part grows as the twilight fades (`SurfaceShaftMoon`), so cave shafts don't get a dark dip at the handover.
 
-**2. One sky light at a time** (`AmbientHandler.UpdateSkyLights`, run every frame right after `UpdateSkyCommit`). This covers every case the curves don't: Hell, Core, biome transitions that blend two presets, and the F11 Forced On test.
+**2. One sky light at a time** (`SkyLights.UpdateSkyInteraction`, run every frame right after `UpdateSkyCommit`). This covers every case the curves don't: Hell, Core, biome transitions that blend two presets, and the F11 Forced On test.
  - A light counts as lit when its Light component is enabled and its intensity is above 0.
  - When both are lit, one of them gets `HDAdditionalLightData.interactsWithSky = false`:
    - if only one of them has a visible disc (the sun's `diameterOverride > 0`, or the moon's `moonDiscVisible`), that one stays in the sky;
@@ -268,8 +268,8 @@ What the rule does in each preset:
 #### Rules
  - Never light the sun and the moon in the sky at the same time. A disc at 0 lux is fine.
  - `CYCLE` suns and moons hand over through the gliding sun light (`AmbientPreset.GlideProgress`, `IsSunLightLit`): never give them curves that overlap or leave a gap, and never crossfade two lit lights.
- - Write both lights (intensities, colours, discs, shadows, and both rotations at the hand-off) together in `AmbientHandler.CommitSky`. Writing them in different ticks leaves frames with both lit or neither.
- - Keep `UpdateSkyLights` running every frame. Don't set `interactsWithSky` anywhere else, or the two will fight.
+ - Write both lights (intensities, colours, discs, shadows, and both rotations at the hand-off) together in `AmbientHandler.CommitSky` (`SkyLights.Commit` and `Turn`). Writing them in different ticks leaves frames with both lit or neither.
+ - Keep `SkyLights.UpdateSkyInteraction` running every frame. Don't set `interactsWithSky` anywhere else, or the two will fight.
  - A preset that wants two lit lights (like Hell or Core) is allowed. Only one of them lights the sky, so tune the sky's look with the one that stays.
 
 #### If it comes back
@@ -277,7 +277,7 @@ What the rule does in each preset:
 2. In a Client build with Debug Mode on, press **F8** during the flicker.
 3. In the CSV, check whether `skyHorizonG` and `gpuAmbientG` alternate between two values. Check `sunIntensity`, `moonEnabled` and `moonIntensity` to see whether both lights were lit.
 4. Press **F9**. If clouds off makes the glitch stronger, it's the sky's atmosphere again.
-5. Press **F11** to Forced Off. If the flicker stops, a path that lights both lights has bypassed `UpdateSkyLights`. Look for code that changes a light's intensity, `enabled` or `interactsWithSky` after `UpdateSkyLights` runs.
+5. Press **F11** to Forced Off. If the flicker stops, a path that lights both lights has bypassed `SkyLights.UpdateSkyInteraction`. Look for code that changes a light's intensity, `enabled` or `interactsWithSky` after `SkyLights.UpdateSkyInteraction` runs.
 
 ### Sky Capture
 
@@ -301,7 +301,7 @@ Taking a second capture without flicker gives a baseline to compare against.
 They use the same switch and Debug Mode as the capture. Each key turns one suspect off, so pressing it **while the flicker is visible** shows whether that suspect causes it. Each press logs a `[SkyTest]` line to `Player.log`. Nothing is saved, so a restart resets them all:
  - **F9: Cloud Layer on/off.** Tests the Cloud Layer, including its bake cache, its lighting and its probe.
  - **F10: freeze the cloud wind.** `GlobalWindHandler` stops writing the clouds' scroll speed and orientation, so HDRP's sky hash stays the same between Sky Commits and HDRP stops swapping its sky context every frame. Leaves, foliage and water keep their wind.
- - **F11: moon mode**, cycling Normal → Forced On → Forced Off (`AmbientHandler.debugMoonMode`, used by `SetMoon`). Tests the moon switching on and off.
+ - **F11: moon mode**, cycling Normal → Forced On → Forced Off (`AmbientHandler.debugMoonMode`, used by `SkyLights.SetMoon`). Tests the moon switching on and off.
 
 A capture records which tests were on in its `testClouds`, `testWindFrozen` and `testMoonMode` columns.
 

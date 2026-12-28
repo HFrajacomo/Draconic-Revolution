@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.Rendering;
 using Unity.Mathematics;
-using System.Reflection;
 
 public class AmbientHandler : MonoBehaviour
 {
@@ -38,9 +37,8 @@ public class AmbientHandler : MonoBehaviour
     private LiftGammaGain lgg;
     private Exposure exposure;
     private IndirectLightingController indirectLighting;
-    private float sunVolumetricDimmer;
-    private float moonVolumetricDimmer;
-    private float lightVolumetricDimmer = 1f;   // Preset's volumetric dimmer, kept so the moon's can follow its direct dimmer (see CommitSky)
+    // The sun and the moon, drawn by the same class in the stages behind menus
+    private SkyLights skyLights;
 
     // Cave Factor: 0 under the open sky, 1 when the camera is enclosed (see UpdateCaveFactor)
     private ChunkLoader cl;
@@ -82,38 +80,15 @@ public class AmbientHandler : MonoBehaviour
     private AmbientPreset currentPreset;
     private AmbientPreset lastPreset;
 
-    // Moon look (see CelestialBodyLook). The scene's look is used by presets that don't define one
-    private CelestialBodyLook defaultMoonLook;
-    // The sun's disc is drawn with diameterOverride, so presets with a sun diameter of 0 hide it through it
-    private float defaultSunDiscDiameter;
-    private float defaultSunFlare;
-    // Colour temperature tints of the scene's lights, baked into their colours so the gliding sun light can take the moon light's exact colour (see CommitSky)
-    private Color sunColorTint = Color.white;
-    private Color moonColorTint = Color.white;
-    // Share of the moon in the gliding sun light (AmbientPreset.GetGlideBlend), for its volumetrics
-    private float sunGlideBlend = 0f;
     // Whether the sun light was the lit light at the last commit. When it changes, both lights turn in that commit, so they match at the hand-off
     private bool sunLightWasLit = true;
-    private AmbientPreset moonLookPreset;
-    // The look the moon is currently drawn with, and whether its disc is shown (see SetMoon)
-    private CelestialBodyLook currentMoonLook;
-    private bool moonDiscVisible = true;
-    /*
-    Whether the moon's disc is drawn as an unlit body (see ApplyMoonShading), with the intensity it's drawn with. The moon light's Manual shading light
-    (HDAdditionalLightData.sunColor and sunIntensity, internal to HDRP) is read once from the scene, so the disc can be matched to its Emission look
-    */
-    private bool moonBodyShading = false;
-    private bool moonBodyWanted = false;
-    private float moonDiscIntensity = 0f;
-    private Color moonShadingSunColor = Color.white;
-    private float moonShadingSunIntensity = 1f;
 
     // Wind
     private GlobalWindHandler windHandler;
 
     // Sky Capture: F8 in Debug Mode records the sky state of the next frames (see SkyDiagnostics)
     private SkyDiagnostics skyDiagnostics;
-    // Sky Test (F11, Debug Mode): 0 = Normal, 1 = moon forced on, 2 = moon forced off. Read by SetMoon, set by SkyDiagnostics
+    // Sky Test (F11, Debug Mode): 0 = Normal, 1 = moon forced on, 2 = moon forced off. Read by SkyLights.SetMoon, set by SkyDiagnostics
     public int debugMoonMode = 0;
 
     // Particle System Cache
@@ -175,6 +150,7 @@ public class AmbientHandler : MonoBehaviour
         this.timer = null;
         this.dayFlare = null;
         this.nightFlare = null;
+        this.skyLights = null;
         this.volume = null;
         this.pbsky = null;
         this.clouds = null;
@@ -199,6 +175,11 @@ public class AmbientHandler : MonoBehaviour
         this.windHandler.SetWaterMaterial(this.cl.rend.GetWaterMaterial());
     }
 
+    // The Brightness option (hundredths of an EV) shifts the whole look; a positive compensation brightens
+    public void RefreshBrightness(){
+        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION + Configurations.brightness * 0.01f;
+    }
+
     void Start(){
         this.volume.TryGet<PhysicallyBasedSky>(out this.pbsky);
         this.volume.TryGet<CloudLayer>(out this.clouds);
@@ -208,17 +189,8 @@ public class AmbientHandler : MonoBehaviour
         this.volume.TryGet<Exposure>(out this.exposure);
         this.volume.TryGet<IndirectLightingController>(out this.indirectLighting);
 
-        // The Brightness option (hundredths of an EV) shifts the whole look; a positive compensation brightens
-        this.exposure.compensation.value = AmbientPreset.EXPOSURE_METERING_COMPENSATION + Configurations.brightness * 0.01f;
-        this.sunVolumetricDimmer = this.hdLight.volumetricDimmer;
-        this.moonVolumetricDimmer = this.hdLightMoon.volumetricDimmer;
-        this.defaultMoonLook = CelestialBodyLook.FromLight(this.hdLightMoon);
-        this.currentMoonLook = this.defaultMoonLook;
-        this.defaultSunDiscDiameter = this.hdLight.diameterOverride;
-        this.defaultSunFlare = this.hdLight.flareMultiplier;
-        this.sunColorTint = BakeColorTemperature(this.skyDirectionalLight);
-        this.moonColorTint = BakeColorTemperature(this.moonDirectionalLight);
-        ReadMoonShadingLight();
+        RefreshBrightness();
+        this.skyLights = new SkyLights(this.skyDirectionalLight, this.hdLight, this.moonDirectionalLight, this.hdLightMoon, this.dayFlare, this.nightFlare);
 
         this.windHandler = new GlobalWindHandler(this.clouds);
         BindWaterMaterial();
@@ -232,9 +204,6 @@ public class AmbientHandler : MonoBehaviour
 
         currentPreset = BiomeLoader.GetAmbience(playerPositionHandler.GetCurrentBiomeCode());
         lastPreset = currentPreset;
-
-        this.skyDirectionalLight.color = currentPreset.GetSunColor(0) * this.sunColorTint;
-        this.moonDirectionalLight.color = currentPreset.GetMoonColor(0) * this.moonColorTint;
 
         this.weatherCast.SetFogNoise(this.timer.ToSeconds()*TimeOfDay.ticksForMinute, this.timer.days);
         this.weatherCast.SetWeatherNoise((int)((this.timer.days*1440) + this.timer.ToSeconds()), this.timer.days, GetMinuteFraction((int)this.timer.GetFakeTicks()));
@@ -309,7 +278,7 @@ public class AmbientHandler : MonoBehaviour
         PlacePrecipitationEmitter();
         EmitSnow();
         UpdateLightVolumetricMultiplier();
-        UpdateMoonLook();
+        this.skyLights.SetMoonLook(this.currentPreset);
 
         if(!isTransitioning){
             AmbientPreset target = BiomeLoader.GetAmbience(playerPositionHandler.GetCurrentBiomeCode());
@@ -350,7 +319,7 @@ public class AmbientHandler : MonoBehaviour
         }
 
         UpdateSkyCommit();
-        UpdateSkyLights();
+        this.skyLights.UpdateSkyInteraction();
         this.skyDiagnostics.Update();
     }
 
@@ -432,7 +401,7 @@ public class AmbientHandler : MonoBehaviour
         float currentStep = (float)this.updateTimer/FRAMES_TO_CHANGE;
 
         if(currentTick % 6 == 1){
-            SetExposureLimits(Mathf.Lerp(lastPreset.GetExposureBase(), currentPreset.GetExposureBase(), currentStep));
+            SetExposureLimits(this.exposure, Mathf.Lerp(lastPreset.GetExposureBase(), currentPreset.GetExposureBase(), currentStep), this.caveFactor);
             SetIndirectDiffuse(Mathf.Lerp(lastPreset.GetIndirectDiffuse(time), currentPreset.GetIndirectDiffuse(time), currentStep));
         }
         else if(currentTick % 6 == 2){
@@ -442,7 +411,7 @@ public class AmbientHandler : MonoBehaviour
         }
         else if(currentTick % 4 == 3){
             this.hdLight.angularDiameter = currentPreset.GetSunDiameter(time);
-            SetLightVolumetrics(Mathf.Lerp(lastPreset.GetLightVolumetricDimmer(), currentPreset.GetLightVolumetricDimmer(), currentStep));
+            this.skyLights.SetVolumetrics(Mathf.Lerp(lastPreset.GetLightVolumetricDimmer(), currentPreset.GetLightVolumetricDimmer(), currentStep), this.caveFactor);
             Shader.SetGlobalFloat("_SkyLightMultiplier", currentPreset.GetFloorLighting(time));
             Shader.SetGlobalFloat("_VoxelLightFloor", Mathf.Lerp(lastPreset.GetVoxelLightFloor(), currentPreset.GetVoxelLightFloor(), currentStep));
             Shader.SetGlobalFloat("_VoxelLightAmbient", Mathf.Lerp(lastPreset.GetVoxelAmbient(), currentPreset.GetVoxelAmbient(), currentStep));
@@ -455,16 +424,10 @@ public class AmbientHandler : MonoBehaviour
         float finalTime = time + this.delta;
 
         if(currentTick % 6 == 0){
-            if(currentPreset.HasFlare()){
-                SetFlare(time);
-                SetLensFlareIntensity(time, this.weatherCast);
-            }
-            else{
-                DisableFlare();
-            }
+            this.skyLights.SetFlares(currentPreset, time, this.weatherCast.GetFlareMultiplier());
         }
         else if(currentTick % 6 == 1){
-            SetExposureLimits(currentPreset.GetExposureBase());
+            SetExposureLimits(this.exposure, currentPreset.GetExposureBase(), this.caveFactor);
             SetIndirectDiffuse(currentPreset.GetIndirectDiffuse(finalTime));
         }
         else if(currentTick % 6 == 2){
@@ -474,44 +437,12 @@ public class AmbientHandler : MonoBehaviour
         }
         else if(currentTick % 4 == 3){
             this.hdLight.angularDiameter = currentPreset.GetSunDiameter(time);
-            SetLightVolumetrics(currentPreset.GetLightVolumetricDimmer());
+            this.skyLights.SetVolumetrics(currentPreset.GetLightVolumetricDimmer(), this.caveFactor);
             Shader.SetGlobalFloat("_SkyLightMultiplier", currentPreset.GetFloorLighting(time));
             Shader.SetGlobalFloat("_VoxelLightFloor", currentPreset.GetVoxelLightFloor());
             Shader.SetGlobalFloat("_VoxelLightAmbient", currentPreset.GetVoxelAmbient());
             SetShaftLight(currentPreset, currentPreset, 1f, finalTime);
         }
-    }
-
-    /*
-    One sky light at a time: HDRP's Physically Based Sky flickers between frames when the sun and the moon are both lit (intensity above 0) and both
-    interact with the sky (see "Sky Flicker in Standalone Builds" in Common_Development_Problems.md). The surface presets hand the sky over through a gliding
-    sun light and are never both lit (AmbientPreset.GlideProgress, CommitSky); this catches every other case, like Hell and Core, which light both all the time. The light that leaves
-    the sky still lights the world and casts its shadows. A light with a visible disc stays in the sky; otherwise the brighter one does (a tie keeps the sun).
-    A light at 0 lux is only a disc to HDRP, which is fine, so both stay in the sky whenever they aren't both lit
-    */
-    private void UpdateSkyLights(){
-        bool sunLit = this.skyDirectionalLight.enabled && this.skyDirectionalLight.intensity > 0f;
-        bool moonLit = this.moonDirectionalLight.enabled && this.moonDirectionalLight.intensity > 0f;
-        bool sunInSky = true;
-        bool moonInSky = true;
-
-        if(sunLit && moonLit){
-            bool sunDisc = this.hdLight.diameterOverride > 0f;
-
-            if(sunDisc != this.moonDiscVisible){
-                sunInSky = sunDisc;
-                moonInSky = this.moonDiscVisible;
-            }
-            else if(this.moonDirectionalLight.intensity > this.skyDirectionalLight.intensity)
-                sunInSky = false;
-            else
-                moonInSky = false;
-        }
-
-        if(this.hdLight.interactsWithSky != sunInSky)
-            this.hdLight.interactsWithSky = sunInSky;
-        if(this.hdLightMoon.interactsWithSky != moonInSky)
-            this.hdLightMoon.interactsWithSky = moonInSky;
     }
 
     private void UpdateSkyCommit(){
@@ -547,7 +478,7 @@ public class AmbientHandler : MonoBehaviour
         this.pbsky.spaceRotation.value = to.GetStarMapRotation(t);
 
         // Fog. Ambiences without sky don't blend their anisotropy
-        this.fog.globalLightProbeDimmer.value = Mathf.Lerp(from.GetFogAmbientLight(t), to.GetFogAmbientLight(t), step) * GetCaveFogMultiplier();
+        this.fog.globalLightProbeDimmer.value = Mathf.Lerp(from.GetFogAmbientLight(t), to.GetFogAmbientLight(t), step) * GetCaveFogMultiplier(this.caveFactor);
         this.fog.anisotropy.value = Mathf.Lerp(isSurface ? from.GetFogAnisotropy(t) : to.GetFogAnisotropy(t), to.GetFogAnisotropy(t), step) * this.weatherCast.GetFogAnisotropyMultiplier();
 
         // Clouds. Weather only darkens the second layer of ambiences with sky
@@ -560,49 +491,29 @@ public class AmbientHandler : MonoBehaviour
 
         /*
         Sun and moon lights, with their colours, discs, shadows and rotations, in the same frame and from the same minute. On the surface the sun light glides
-        into the moon during the twilight and hands over to it in one frame (see AmbientPreset.GlideProgress), so one of them is always lit and never both.
+        into the moon during the twilight and hands over to it in one frame (see AmbientPreset.GlideProgress), so one of them is always lit and never both (see SkyLights).
         Writing them in different ticks would leave a moment with both lit (flicker) or neither (a dark flash), and a lit light without its shadows would light the caves
         */
         bool sunLightLit = AmbientPreset.IsSunLightLit(t);
 
-        this.skyDirectionalLight.intensity = Mathf.Lerp(from.GetSunIntensity(t), to.GetSunIntensity(t), step);
-        this.skyDirectionalLight.color = Color.Lerp(from.GetSunColor(t), to.GetSunColor(t), step) * Color.Lerp(this.sunColorTint, this.moonColorTint, to.GetGlideBlend(t));
-        this.hdLight.lightDimmer = Mathf.Lerp(from.GetSunDirectDimmer(t), to.GetSunDirectDimmer(t), step);
-        SetSunDisc(to.GetSunDiameter(t), to.IsSunDiscVisible(t));
-        this.moonDirectionalLight.color = Color.Lerp(from.GetMoonColor(t), to.GetMoonColor(t), step) * this.moonColorTint;
-        SetMoon(Mathf.Lerp(from.GetMoonIntensity(t), to.GetMoonIntensity(t), step), to.GetMoonDiameter(t), Mathf.Lerp(from.GetMoonDiscIntensity(t), to.GetMoonDiscIntensity(t), step));
-        this.hdLightMoon.lightDimmer = 1f;
-        this.sunGlideBlend = to.GetGlideBlend(t);
-        ApplyLightVolumetrics();
-        EnableShadow(t);
+        this.skyLights.debugMoonMode = this.debugMoonMode;
+        this.skyLights.Commit(from, to, t, step, this.caveFactor);
 
         this.sunRotationCommit++;
 
         if(this.sunRotationCommit >= SUN_ROTATION_COMMITS || sunLightLit != this.sunLightWasLit){
-            Vector3 cameraPosition = this.playerPositionHandler.cameraTransform.position;
             this.sunRotationCommit = 0;
-            this.skyDirectionalLight.transform.rotation = to.GetSunOrientation(t, cameraPosition);
-            this.moonDirectionalLight.transform.rotation = to.GetMoonOrientation(t, cameraPosition);
+            this.skyLights.Turn(to, t, this.playerPositionHandler.cameraTransform.position);
         }
 
         this.sunLightWasLit = sunLightLit;
     }
 
-    // Bakes a light's colour temperature into a tint and turns the temperature off, so its colour can be written directly. Returns the tint
-    private static Color BakeColorTemperature(Light light){
-        if(!light.useColorTemperature)
-            return Color.white;
-
-        Color tint = Mathf.CorrelatedColorTemperatureToRGB(light.colorTemperature);
-        light.useColorTemperature = false;
-        return tint;
-    }
-
     // Limits auto-exposure to a small window around the preset's base EV, so dark scenes are not normalized to mid-gray
     // Inside caves the camera can't brighten at all, so they stay dark until lit
-    private void SetExposureLimits(float baseEV){
-        this.exposure.limitMin.value = baseEV - AmbientPreset.EXPOSURE_ADAPT_BRIGHTEN * (1f - this.caveFactor);
-        this.exposure.limitMax.value = baseEV + AmbientPreset.EXPOSURE_ADAPT_DARKEN;
+    public static void SetExposureLimits(Exposure exposure, float baseEV, float caveFactor){
+        exposure.limitMin.value = baseEV - AmbientPreset.EXPOSURE_ADAPT_BRIGHTEN * (1f - caveFactor);
+        exposure.limitMax.value = baseEV + AmbientPreset.EXPOSURE_ADAPT_DARKEN;
     }
 
     private void SetIndirectDiffuse(float multiplier){
@@ -612,127 +523,11 @@ public class AmbientHandler : MonoBehaviour
         this.indirectLighting.indirectDiffuseLightingMultiplier.value = multiplier;
     }
 
-    // The sun's disc and its flare in the sky. Hidden while the sun light glides, so they never travel across the sky (see AmbientPreset.IsSunDiscVisible)
-    private void SetSunDisc(float diameter, bool visible){
-        bool show = visible && diameter > 0f;
-        this.hdLight.diameterOverride = show ? this.defaultSunDiscDiameter : 0f;
-        this.hdLight.flareMultiplier = show ? this.defaultSunFlare : 0f;
-    }
-
-    /*
-    Moon light and disc. The Physically Based Sky draws the disc from diameterOverride, not angularDiameter, so a diameter of 0 has to hide it here
-    (like SetSunDisc). Otherwise a fully lit moon and its flare stay in the daytime sky and in every sky rebuild. Presets with a look of their own
-    (like Core's New Moon) size their disc through the look. A moon with no light and no disc is turned off, so HDRP drops it from the light loop
-    and the sky instead of drawing it for nothing
-    */
-    // Moon light and disc. discIntensity is the intensity the disc is drawn with while the moon gives no light (see ApplyMoonShading). Must be called after the moon's colour is set
-    private void SetMoon(float intensity, float diameter, float discIntensity){
-        this.moonDirectionalLight.intensity = intensity;
-        this.hdLightMoon.angularDiameter = diameter;
-
-        bool discVisible = IsMoonDiscVisible(diameter);
-
-        if(discVisible != this.moonDiscVisible){
-            this.moonDiscVisible = discVisible;
-            ApplyMoonDisc();
-        }
-
-        this.moonBodyWanted = intensity == 0f && discVisible;
-        this.moonDiscIntensity = discIntensity;
-        ApplyMoonShading();
-
-        bool active = intensity > 0f || discVisible;
-
-        if(this.debugMoonMode == 1)
-            active = true;
-        else if(this.debugMoonMode == 2)
-            active = false;
-
-        if(this.moonDirectionalLight.enabled != active)
-            this.moonDirectionalLight.enabled = active;
-    }
-
-    private bool IsMoonDiscVisible(float diameter){
-        return diameter > 0f || this.currentPreset.GetMoonLook() != null;
-    }
-
-    // Shows the disc with the current look, or hides it
-    private void ApplyMoonDisc(){
-        if(this.moonDiscVisible){
-            this.hdLightMoon.diameterMultiplerMode = this.currentMoonLook.diameterMultiplierMode;
-            this.hdLightMoon.diameterOverride = this.currentMoonLook.diameterOverride;
-        }
-        else{
-            this.hdLightMoon.diameterMultiplerMode = false;
-            this.hdLightMoon.diameterOverride = 0f;
-        }
-    }
-
-    /*
-    How the moon's disc is shaded. HDRP draws a celestial light whose intensity is 0 as a body (disc only), and an Emission disc glows by its light's intensity,
-    so the moon would be invisible while it gives no light: through the twilight glide and before moonrise. While it's a body, the disc is switched to
-    Manual shading at phase 0 instead, whose earthshine term lights the disc evenly whatever the light's intensity is (PhysicallyBasedSkyRendering.hlsl,
-    RenderSunDisk), set so the disc and its flare look exactly like the Emission moon at discIntensity. When the moon shines again, its look comes back.
-    Looks that aren't Emission (like Core's dark Manual moon) don't depend on the intensity and are left as they are
-    */
-    private void ApplyMoonShading(){
-        CelestialBodyLook look = this.currentMoonLook;
-        bool body = this.moonBodyWanted && look.shadingSource == HDAdditionalLightData.CelestialBodyShadingSource.Emission;
-
-        if(!body){
-            if(this.moonBodyShading){
-                this.hdLightMoon.celestialBodyShadingSource = look.shadingSource;
-                this.hdLightMoon.moonPhase = look.moonPhase;
-                this.hdLightMoon.earthshine = look.earthshine;
-                this.hdLightMoon.surfaceTint = look.surfaceTint;
-                this.hdLightMoon.flareTint = look.flareTint;
-                this.hdLightMoon.flareMultiplier = look.flareMultiplier;
-                this.moonBodyShading = false;
-            }
-            return;
-        }
-
-        // Emission draws the disc as lightColor * intensity * surfaceTint / solidAngle, and its flare as lightColor * intensity * flareMultiplier * flareTint / solidAngle
-        float diameter = this.hdLightMoon.diameterMultiplerMode ? this.hdLightMoon.diameterMultiplier * this.hdLightMoon.angularDiameter : this.hdLightMoon.diameterOverride;
-        float solidAngle = 2f * Mathf.PI * (1f - Mathf.Cos(diameter * 0.5f * Mathf.Deg2Rad));
-
-        if(solidAngle <= 0f || this.moonShadingSunIntensity <= 0f)
-            return;
-
-        // Manual at phase 0 draws the disc as sunColor * sunIntensity * surfaceTint * earthshine * 0.01, and its flare as sunColor * sunIntensity * flareMultiplier * flareTint
-        float scale = this.moonDiscIntensity / (solidAngle * this.moonShadingSunIntensity);
-        Color lightColor = this.moonDirectionalLight.color.linear;
-
-        this.hdLightMoon.celestialBodyShadingSource = HDAdditionalLightData.CelestialBodyShadingSource.Manual;
-        this.hdLightMoon.moonPhase = 0f;
-        this.hdLightMoon.earthshine = 100f * scale;
-        this.hdLightMoon.surfaceTint = DivideColor(look.surfaceTint.linear * lightColor, this.moonShadingSunColor).gamma;
-        this.hdLightMoon.flareTint = DivideColor(look.flareTint.linear * lightColor, this.moonShadingSunColor).gamma;
-        this.hdLightMoon.flareMultiplier = look.flareMultiplier * scale;
-        this.moonBodyShading = true;
-    }
-
-    // Reads the moon light's Manual shading light, which HDRP keeps internal. If it can't be read, HDRP's default for the scene's moon (white, 1) is kept
-    private void ReadMoonShadingLight(){
-        BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        FieldInfo colorField = typeof(HDAdditionalLightData).GetField("sunColor", flags);
-        FieldInfo intensityField = typeof(HDAdditionalLightData).GetField("sunIntensity", flags);
-
-        if(colorField != null && colorField.FieldType == typeof(Color))
-            this.moonShadingSunColor = (Color)colorField.GetValue(this.hdLightMoon);
-        if(intensityField != null && intensityField.FieldType == typeof(float))
-            this.moonShadingSunIntensity = (float)intensityField.GetValue(this.hdLightMoon);
-    }
-
-    private static Color DivideColor(Color a, Color b){
-        return new Color(b.r > 0f ? a.r / b.r : 0f, b.g > 0f ? a.g / b.g : 0f, b.b > 0f ? a.b / b.b : 0f, a.a);
-    }
-
     /*
     Shaft Light of the voxel shaders (see VoxelLightShade). The illuminance (lux) becomes the brightness of a white diffuse surface
     facing the light (lux / PI = nits). The direction comes from the preset that has the light, so it doesn't jump in transitions
     */
-    private void SetShaftLight(AmbientPreset from, AmbientPreset to, float step, float time){
+    public static void SetShaftLight(AmbientPreset from, AmbientPreset to, float step, float time){
         Color target = to.GetShaftLight(time);
         Color light = Color.Lerp(from.GetShaftLight(time), target, step);
         Vector3 direction = target.maxColorComponent > 0f ? to.GetShaftLightDirection(time) : from.GetShaftLightDirection(time);
@@ -742,21 +537,8 @@ public class AmbientHandler : MonoBehaviour
         Shader.SetGlobalVector(SHAFT_AMBIENT_ID, (Vector4)Color.Lerp(from.GetShaftAmbient(time), to.GetShaftAmbient(time), step));
     }
 
-    // Sun and Moon don't light the fog of caves
-    private void SetLightVolumetrics(float dimmer){
-        this.lightVolumetricDimmer = dimmer;
-        ApplyLightVolumetrics();
-    }
-
-    private void ApplyLightVolumetrics(){
-        float dimmer = this.lightVolumetricDimmer * (1f - this.caveFactor);
-        // The gliding sun light lights the fog like its direct light, and takes the moon's volumetrics on the way, so the hand-off matches
-        this.hdLight.volumetricDimmer = Mathf.Lerp(this.sunVolumetricDimmer, this.moonVolumetricDimmer, this.sunGlideBlend) * dimmer * this.hdLight.lightDimmer;
-        this.hdLightMoon.volumetricDimmer = this.moonVolumetricDimmer * dimmer;
-    }
-
-    private float GetCaveFogMultiplier(){
-        return Mathf.Lerp(1f, CAVE_FOG_AMBIENT_KEPT, this.caveFactor);
+    public static float GetCaveFogMultiplier(float caveFactor){
+        return Mathf.Lerp(1f, CAVE_FOG_AMBIENT_KEPT, caveFactor);
     }
 
     /*
@@ -783,16 +565,24 @@ public class AmbientHandler : MonoBehaviour
             );
 
             if(level >= 0)
-                this.caveTarget = 1f - Mathf.Clamp01((float)(level - CAVE_LIGHT_DARK) / (CAVE_LIGHT_OPEN - CAVE_LIGHT_DARK));
+                this.caveTarget = GetCaveFactor(level);
         }
 
         // Ambiences like Hell are enclosed but lit, so they limit how much the Cave Factor can darken them
         float darkness = this.currentPreset != null ? this.currentPreset.GetCaveDarkness() : 1f;
         this.caveFactor = Mathf.MoveTowards(this.caveFactor, this.caveTarget * darkness, Time.deltaTime * CAVE_FADE_SPEED);
 
-        Vector3 camera = this.playerPositionHandler.cameraTransform.position;
-        Shader.SetGlobalFloat(DARK_ADAPTATION_ID, DARK_ADAPTATION_INTENSITY * this.caveFactor);
-        Shader.SetGlobalVector(DARK_ADAPTATION_CENTER_ID, new Vector4(camera.x, camera.y, camera.z, DARK_ADAPTATION_RADIUS));
+        SetDarkAdaptation(this.playerPositionHandler.cameraTransform.position, this.caveFactor);
+    }
+
+    // Cave Factor of a place with this Natural Voxel Light, before the ambience's Cave Darkness
+    public static float GetCaveFactor(int level){
+        return 1f - Mathf.Clamp01((float)(level - CAVE_LIGHT_DARK) / (CAVE_LIGHT_OPEN - CAVE_LIGHT_DARK));
+    }
+
+    public static void SetDarkAdaptation(Vector3 center, float caveFactor){
+        Shader.SetGlobalFloat(DARK_ADAPTATION_ID, DARK_ADAPTATION_INTENSITY * caveFactor);
+        Shader.SetGlobalVector(DARK_ADAPTATION_CENTER_ID, new Vector4(center.x, center.y, center.z, DARK_ADAPTATION_RADIUS));
     }
 
     private float GetAngle(Vector2 a){
@@ -1070,73 +860,5 @@ public class AmbientHandler : MonoBehaviour
         Color output = Color.Lerp(x, y, t);
 
         return new float4(output.r, output.g, output.b, output.a);
-    }
-
-    // Sets the current Lens Flare
-    private void SetFlare(int x){
-        this.dayFlare.enabled = AmbientPreset.IsSunUp(x);
-        this.nightFlare.enabled = x >= 1020 || !AmbientPreset.IsSunUp(x) && x < 720;
-    }
-
-    // Shadows go to the sun light while it is the lit light (see AmbientPreset.IsSunLightLit), and to the moon otherwise. Written only when they change
-    private void EnableShadow(float t){
-        bool allowed = this.currentPreset.HasCelestialShadows();
-        bool sun = allowed && AmbientPreset.IsSunLightLit(t);
-        bool moon = allowed && !AmbientPreset.IsSunLightLit(t);
-
-        if((this.skyDirectionalLight.shadows != LightShadows.None) != sun)
-            this.hdLight.EnableShadows(sun);
-        if((this.moonDirectionalLight.shadows != LightShadows.None) != moon)
-            this.hdLightMoon.EnableShadows(moon);
-    }
-
-    // Switches how the moon is drawn whenever the active preset changes
-    private void UpdateMoonLook(){
-        if(this.currentPreset == this.moonLookPreset)
-            return;
-
-        this.moonLookPreset = this.currentPreset;
-        CelestialBodyLook look = this.currentPreset.GetMoonLook();
-
-        if(look == null)
-            look = this.defaultMoonLook;
-
-        look.ApplyTo(this.hdLightMoon);
-
-        // The look overwrites the disc size and its shading, so the disc is shown or hidden and shaded again for the new preset
-        this.currentMoonLook = look;
-        this.moonDiscVisible = IsMoonDiscVisible(this.hdLightMoon.angularDiameter);
-        ApplyMoonDisc();
-        this.moonBodyShading = false;
-        ApplyMoonShading();
-    }
-
-    // Sets the current Lens Flare
-    private void DisableFlare(){
-        this.dayFlare.enabled = false;
-        this.nightFlare.enabled = false;
-    }
-
-    // Sets Lens Flare intensity
-    private void SetLensFlareIntensity(int x, WeatherCast wc){
-        if(x >= 360 && x < 420){
-            nightFlare.intensity = Mathf.Lerp(1f, 0.4f, (x-360)/60f) * wc.GetFlareMultiplier();
-        }
-        else if(x >= 1020 && x < 1080){
-            nightFlare.intensity = Mathf.Lerp(0.4f, 1f, (x-1020)/60f) * wc.GetFlareMultiplier();
-        }
-        else{
-            nightFlare.intensity = 1f * wc.GetFlareMultiplier();
-        }
-
-        if(x >= 240 && x <= 300){
-            dayFlare.intensity = Mathf.Lerp(0.4f, 1f, (x-240)/60f) * wc.GetFlareMultiplier();
-        }
-        else if(x >= 1140 && x < 1200){
-            dayFlare.intensity = Mathf.Lerp(1f, 0.4f, (x-1140)/60f) * wc.GetFlareMultiplier();
-        }
-        else{
-            dayFlare.intensity = 1f * wc.GetFlareMultiplier();
-        }
     }
 }
