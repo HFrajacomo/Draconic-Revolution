@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Animations.Rigging;
 
 /*
-Character preview of the Character Creation menu
+Character preview of the Character Creation menu, standing on the menu's stage with the size it has in game (see MenuStageHandler)
 	Every part is its own SkinnedMeshRenderer with its own material: the part's texture coloured by CharacterMask
 	(R = skin, G = primary, B = secondary), or the Face material for the face. The menu only hands colours to this class
 */
@@ -37,7 +37,6 @@ public class CharacterBuilderMenu{
 	private static readonly Vector3 POS_1 = Vector3.zero;
 	private static readonly Vector3 ROT_1 = new Vector3(270, 180, 20);
 	private static readonly Vector3 SCL_1 = new Vector3(100,100,100);
-	private static readonly int CHARACTER_CREATION_CHARACTER_SCALING = 100;
 	// Parts that are always there, in the order they are added
 	private static readonly string[] ESSENTIALS = new string[]{"Base_Head"}; // The hands are part of the torso (the CLOTHES slot)
 
@@ -60,7 +59,7 @@ public class CharacterBuilderMenu{
 
 		this.armature.name = ARMATURE_NAME;
 
-		this.parent.transform.localScale = this.raceSettings.scaling * CHARACTER_CREATION_CHARACTER_SCALING;
+		this.parent.transform.localScale = this.raceSettings.scaling * Constants.PLAYER_MODEL_SCALING_FACTOR;
 
 		FixArmature();
 		PutAddon(race, isMale);
@@ -118,7 +117,7 @@ public class CharacterBuilderMenu{
 		GameObject obj = ModelHandler.GetModelObject(type, name);
 
 		if(this.bodyParts.ContainsKey(type)){
-			GameObject.DestroyImmediate(this.bodyParts[type]);
+			Discard(this.bodyParts[type]);
 		}
 
 		this.bodyPartName[type] = name;
@@ -252,6 +251,44 @@ public class CharacterBuilderMenu{
 		return mat;
 	}
 
+	// Destroys a part with the mesh and the material that were made for it, which nothing else uses
+	private static void Discard(GameObject part){
+		SkinnedMeshRenderer renderer = part.GetComponent<SkinnedMeshRenderer>();
+		Mesh mesh = null;
+		Material material = null;
+
+		if(renderer != null){
+			mesh = renderer.sharedMesh;
+			material = renderer.sharedMaterial;
+		}
+
+		GameObject.DestroyImmediate(part);
+
+		if(mesh != null)
+			UnityEngine.Object.Destroy(mesh);
+		if(material != null)
+			UnityEngine.Object.Destroy(material);
+	}
+
+	/*
+	Draws only the parts of some slots, for the pictures of the models (CharacterPictures). ESSENTIAL is the head, ADDON the ears or horns
+		Parts added later are drawn, whatever their slot is
+	*/
+	public void DrawOnly(ModelType[] types){
+		foreach(KeyValuePair<ModelType, GameObject> pair in this.bodyParts)
+			SetDrawn(pair.Value, System.Array.IndexOf(types, pair.Key) >= 0);
+
+		foreach(GameObject part in this.essentialParts)
+			SetDrawn(part, System.Array.IndexOf(types, ModelType.ESSENTIAL) >= 0);
+	}
+
+	private static void SetDrawn(GameObject part, bool drawn){
+		Renderer renderer = part.GetComponent<Renderer>();
+
+		if(renderer != null)
+			renderer.enabled = drawn;
+	}
+
 	// One material for every submesh of the part
 	private void SetMaterial(SkinnedMeshRenderer smr, Material mat){
 		Material[] materials = new Material[Mathf.Max(1, smr.sharedMesh.subMeshCount)];
@@ -368,7 +405,7 @@ public class CharacterBuilderMenu{
 	// The head: always there, coloured by the skin only
 	private void AddEssentials(bool isMale){
 		foreach(GameObject go in this.essentialParts){
-			GameObject.DestroyImmediate(go);
+			Discard(go);
 		}
 
 		this.essentialParts.Clear();
@@ -395,7 +432,7 @@ public class CharacterBuilderMenu{
 	// Race addon (ears, horns). No colour pickers: coloured by the skin and its fixed colours from addons_db (the Dragonling horns are always 111111)
 	private void PutAddon(Race race, bool isMale){
 		if(this.bodyParts.ContainsKey(ModelType.ADDON)){
-			GameObject.DestroyImmediate(this.bodyParts[ModelType.ADDON]);
+			Discard(this.bodyParts[ModelType.ADDON]);
 			this.bodyParts.Remove(ModelType.ADDON);
 		}
 
@@ -463,7 +500,7 @@ public class CharacterBuilderMenu{
 	}
 
 	private void FixArmature(){
-		this.parent.transform.localScale = this.raceSettings.scaling * CHARACTER_CREATION_CHARACTER_SCALING;
+		this.parent.transform.localScale = this.raceSettings.scaling * Constants.PLAYER_MODEL_SCALING_FACTOR;
 		this.armature.transform.localScale = SCL_1;
 		this.armature.transform.eulerAngles = ROT_1;
 		this.armature.transform.localPosition = POS_1;

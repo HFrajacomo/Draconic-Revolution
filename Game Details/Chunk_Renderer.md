@@ -100,6 +100,10 @@ A build goes through these steps:
 
 When a chunk is unloaded while building, its build is aborted, waiting for its jobs to finish before its meshes are destroyed.
 
+### Chunks without a world
+
+The build and light code reads chunks through `IChunkProvider`, not through `ChunkLoader`. In game the provider is the `ChunkLoader`. Behind menus it's a `MenuStage`, which builds a single chunk surrounded by air (see [Menu_Stages.md](Menu_Stages.md)). Whoever builds chunks calls `ChunkBuildResources.Prepare()` first, and tells `VoxelData.SetChunkProvider` whose light is being calculated.
+
 ### Vertex Format
 The render mesh uses two vertex streams and 36 bytes per vertex (see `ChunkMeshLayout`):
 

@@ -29,6 +29,11 @@ public class MenuManager : MonoBehaviour{
 	[SerializeField]
 	private Menu characterCreationReligionMenu;
 
+	// Shows the blocks behind menus that have a stage
+	[Header("Stages")]
+	[SerializeField]
+	private MenuStageHandler stageHandler;
+
 	// Pointer
 	private Menu currentMenu;
 
@@ -50,6 +55,7 @@ public class MenuManager : MonoBehaviour{
 
 		Configurations.LoadConfigFile();
 		GraphicsSettingsApplier.ApplyDisplay();
+		ShowStage();
 		World.SetGameSceneFlag(false);
 
 		MenuManager.firstLoad = false;
@@ -124,7 +130,16 @@ public class MenuManager : MonoBehaviour{
 				break;
 		}
 
+		ShowStage();
 		this.currentMenu.Enable();
+	}
+
+	public MenuStageHandler GetStageHandler(){return this.stageHandler;}
+
+	// Shows the stage of the current menu, or none. Before the menu is enabled, so it can place things on its stage
+	private void ShowStage(){
+		if(this.stageHandler != null)
+			this.stageHandler.Show(this.currentMenu.GetStage());
 	}
 
 	private void UnloadMemory(){

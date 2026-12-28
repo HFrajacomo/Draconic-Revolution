@@ -10,6 +10,18 @@
 	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
 */
 {
+	// Character creation: names of the steps, on their tabs. The third one is character.religion.religion
+	"character.step.appearance": "Appearance",
+	"character.step.skills": "Skills",
+
+	// Character creation: what Next says when something is missing. {0} is a number
+	"character.missing.name": "Write a name for your character",
+	"character.missing.main": "Choose a Main skill",
+	"character.missing.secondary": "Choose a Secondary skill",
+	"character.missing.points": "Points left to spend: {0}",
+	"character.missing.religion": "Choose a religion",
+	"character.missing.alignment": "Choose an alignment",
+
 	// Character creation, Appearance screen: tabs
 	"character.appearance.tab.general": "General",
 	"character.appearance.tab.clothes": "Clothes",
@@ -28,10 +40,25 @@
 	"character.appearance.primary_color": "Primary Color",
 	"character.appearance.secondary_color": "Secondary Color",
 	"character.appearance.skin_color": "Skin Color",
-	// The colour picker's sliders (HSV)
+	// Title of the list of attributes the chosen race changes
+	"character.appearance.race_bonus": "What this race adds",
+	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Hue",
 	"character.color.saturation": "Saturation",
 	"character.color.value": "Value",
+	"character.color.red": "Red",
+	"character.color.green": "Green",
+	"character.color.blue": "Blue",
+	"character.color.hex": "Hex",
+	"character.color.before": "Before",
+	"character.color.now": "Now",
+	"character.color.copy": "Copy",
+	"character.color.paste": "Paste",
+	"character.color.revert": "Revert",
+	"character.color.done": "Done",
+	"character.color.recent": "Recent",
+	"character.color.copied": "Copied {0}",
+	"character.color.nothing_to_paste": "No color on the clipboard",
 
 	// Races
 	"race.human": "Human",
@@ -43,12 +70,14 @@
 	"race.dragonling": "Dragonling",
 
 	// Character creation, Status screen
-	"character.status.title": "Character Status",
-	// Headers of the skill list: the skill, then whether it is the Main or the Secondary one
-	"character.status.skill": "Skill",
+	// The two skills the player chooses. "none" is shown in their place until then
 	"character.status.main": "Main",
 	"character.status.secondary": "Secondary",
 	"character.status.points_left": "Points Left:",
+	"character.status.none": "Not chosen yet",
+	// Shown where the descriptions go, until something is clicked
+	"character.status.pick_skill": "Click a skill to read about it, then make it your Main or Secondary one.",
+	"character.status.pick_attribute": "Click an attribute to see what it does.",
 
 	// Skills: name, then the description shown when hovering it
 	"skill.alchemy.name": "Alchemy",
@@ -56,7 +85,7 @@
 	"skill.artificing.name": "Artificing",
 	"skill.artificing.description": "Artificing is a magic skill that consists of researching and developing magical items and gadgets. Artificers' gadgets require <color=#9042f5>Aura</color> to work",
 	"skill.bloodmancy.name": "Bloodmancy",
-	"skill.bloodmancy.description": "Bloodmancy is a magical skill that uses the living aura extracted from creatures to cast spells. Bloodmancy spells require <color=red>Blood</color> to be casted. Higher levels of bloodmancy allow the user to pick a subclass: <i>Cultist, Vampire, Chaos Knight</i> or <i>Hellbound</i>",
+	"skill.bloodmancy.description": "Bloodmancy is a magical skill that uses the living aura extracted from creatures to cast spells. Bloodmancy spells require <color=#FF6656>Blood</color> to be casted. Higher levels of bloodmancy allow the user to pick a subclass: <i>Cultist, Vampire, Chaos Knight</i> or <i>Hellbound</i>",
 	"skill.combat.name": "Combat",
 	"skill.combat.description": "Combat is the physical combat prowess, either melee or ranged. Higher levels of combat allow the usage of stronger weapons and armor",
 	"skill.construction.name": "Construction",
@@ -84,7 +113,7 @@
 	"skill.smithing.name": "Smithing",
 	"skill.smithing.description": "Smithing is the art of working metal and glass, being it to create weapons, armor or other components",
 	"skill.sorcery.name": "Sorcery",
-	"skill.sorcery.description": "Sorcery focuses on grasping the user's inner raw magical flow and turning it into magical spells created by the user. Sorcery spells require <color=#036bfc>Mana</color> to be casted. It is noted that the constant usage of sorcery may cause the user's inner flow to be attuned to a certain element, causing a diverse spectrum of effects on the user.",
+	"skill.sorcery.description": "Sorcery focuses on grasping the user's inner raw magical flow and turning it into magical spells created by the user. Sorcery spells require <color=#62A5FF>Mana</color> to be casted. It is noted that the constant usage of sorcery may cause the user's inner flow to be attuned to a certain element, causing a diverse spectrum of effects on the user.",
 	"skill.thievery.name": "Thievery",
 	"skill.thievery.description": "Thievery consists in hiding in the shadows, lockpicking, trapping, climbing and stealing",
 	"skill.technology.name": "Technology",
@@ -92,7 +121,7 @@
 	"skill.transmuting.name": "Transmuting",
 	"skill.transmuting.description": "Transmuting is a magic skill that focuses on manipulating matter in the world as long as there is a transmuting circle nearby",
 	"skill.witchcraft.name": "Witchcraft",
-	"skill.witchcraft.description": "Witchcraft is a magic skill that relies on very powerful magical feats at a high cost and risk. Witchcraft spells require <color=#8600b3>Power</color> to be casted. This skill allows high level users to choose between 3 subclasses: <i>Elementalist, Essencialist</i> and <i>Mentalist</i>",
+	"skill.witchcraft.description": "Witchcraft is a magic skill that relies on very powerful magical feats at a high cost and risk. Witchcraft spells require <color=#C877F0>Power</color> to be casted. This skill allows high level users to choose between 3 subclasses: <i>Elementalist, Essencialist</i> and <i>Mentalist</i>",
 
 	// Attributes: name, then the description shown when hovering it
 	"attribute.strength.name": "Strength",
@@ -119,9 +148,13 @@
 	"attribute.resistance.description": "This attribute represents the damage blocked in percentage for a given element.",
 
 	// Character creation, Religion and Alignment screen
-	"character.religion.title": "Character Religion and Alignment",
 	"character.religion.religion": "Religion",
 	"character.religion.alignment": "Alignment",
+	// Shown where the descriptions go, until something is clicked
+	"character.religion.pick_religion": "Click a religion to choose it.",
+	"character.religion.pick_alignment": "Click an alignment to choose it.",
+	// Why some options are dimmed for Undead. {0} is Undead, {1} is Inquisition and {2} is Necrocism
+	"character.religion.undead_rule": "{0}: Lawful goes only with {1}, and Chaotic only with {2}.",
 
 	// Religions: name, then the description shown when hovering it. God names are never translated
 	"religion.no_religion.name": "No Religion",

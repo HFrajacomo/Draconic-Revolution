@@ -1,10 +1,11 @@
 # Name	Blender_obj_name	Sex	Texture	DoubleSided   (Texture: the face strip, one 128x128 frame per expression)
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
 
-Face Basic	C2_Face	M	Basic_Face	N
-
-Face Basic	C2_Face	F	Basic_Face	N
-
-Face Minimal	C2_Face	M	C2_Face_Minimal	N
-
-Face Minimal	C2_Face	F	C2_Face_Minimal	N
+Gentle Face	C3_Face	M	C3_Face_Gentle	N
+Gentle Face	C3_Face	F	C3_Face_Gentle	N
+Cheerful Face	C3_Face	M	C3_Face_Cheerful	N
+Cheerful Face	C3_Face	F	C3_Face_Cheerful	N
+Stern Face	C3_Face	M	C3_Face_Stern	N
+Stern Face	C3_Face	F	C3_Face_Stern	N
+Weary Face	C3_Face	M	C3_Face_Weary	N
+Weary Face	C3_Face	F	C3_Face_Weary	N

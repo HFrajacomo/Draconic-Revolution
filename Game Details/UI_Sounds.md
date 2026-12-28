@@ -1,6 +1,6 @@
 # UI Sounds
 
-The buttons of the Menu scene make a sound: `ui_back` for the ones that go back, cancel or say no, and `ui_confirm` for all the others, for toggles (checkboxes, skills, religions) and for the options of dropdowns. Opening a dropdown, text fields and sliders are silent on purpose, and so are buttons that do nothing when clicked, like the tabs of Options, which open on hover.
+The buttons of the Menu scene make a sound: `ui_back` for the ones that go back, cancel or say no, and `ui_confirm` for all the others, for checkboxes and for the options of dropdowns. Opening a dropdown, text fields and sliders are silent on purpose, and so are buttons that do nothing when clicked, like the tabs of Options, which open on hover.
 
 ## Data
 

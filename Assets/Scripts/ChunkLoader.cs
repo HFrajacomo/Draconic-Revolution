@@ -12,7 +12,7 @@ using UnityEngine.Audio;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
-public class ChunkLoader : MonoBehaviour
+public class ChunkLoader : MonoBehaviour, IChunkProvider
 {
 	// Basic ChunkLoader Data
     private Dictionary<ChunkPos, Chunk> chunks = new Dictionary<ChunkPos, Chunk>(); 
@@ -191,12 +191,7 @@ public class ChunkLoader : MonoBehaviour
     void Awake(){
         WorldOrigin.Reset();
         this.floatingOrigin = new FloatingOrigin(this);
-        BlockEncyclopediaECS.InitializeNativeStructures();
-        VoxelLoader.InitBlockEncyclopediaECS();
-        ObjectMeshTables.Build();
-        AnimatedObjectTables.Build();
-        ShaderLoader.BindDamageDecals();
-        ChunkMeshLayout.Init();
+        ChunkBuildResources.Prepare();
         CalculateJobSlots();
         CreateBuildSlots();
         this.animatedObjects = new AnimatedObjectHandler(this);
@@ -241,7 +236,7 @@ public class ChunkLoader : MonoBehaviour
         this.ambientSounds = new AmbientSoundHandler(this);
         this.playerPositionHandler.SetAudioManager(this.audioManager);
         World.SetGameSceneFlag(true);
-        VoxelData.SetChunkLoader(this);
+        VoxelData.SetChunkProvider(this);
         this.playerModelHandler.BuildModel(PlayerAppearanceData.GetAppearance(), PlayerAppearanceData.GetGender(), true);
         this.playerModelHandler.parent.AddComponent<EntityVoxelLight>().SetChunkLoader(this);
         this.ambientHandler.SetChunkLoader(this);

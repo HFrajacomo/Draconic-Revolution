@@ -1,0 +1,3 @@
+# Stages shown behind menus, one codename per line: <codename>.json in this folder (see SOPs/add_new_menu_stage.md)
+# A menu shows a stage by having its codename in the Stage field of its Inspector
+BASE_CharacterCreation

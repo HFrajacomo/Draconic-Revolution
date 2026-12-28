@@ -1,0 +1,69 @@
+/*
+Stage of the Character Creation menu: the character on a floor of planks, in front of a ruined Stone Brick wall, lit by the morning sun.
+A stage is one chunk: x and z go from 0 to 15 and y from 0 to 255. Block coordinates are whole numbers at the center of the block, so the
+top of a block at y 0 is at y 0.5. It must be registered in STAGE_LIST.
+The camera looks towards +Z. The menu panel covers the left half of the screen, so the part of the wall that shows goes from about x 7 to 12
+*/
+{
+    // Boxes of blocks, placed in order: a later box replaces the blocks of the ones before it. BASE_Air removes blocks.
+    //   voxel: codename of the block or object
+    //   from, to: opposite corners of the box, [x, y, z]. Both are included
+    //   state: state of its voxels, like their rotation. 0 when missing
+    "blocks": [
+        // Floor
+        {"voxel": "BASE_Wood_Planks", "from": [0, 0, 0], "to": [15, 0, 15]},
+
+        // Wall, 3 blocks high, with what is left of its 4th row
+        {"voxel": "BASE_Stone_Bricks", "from": [0, 1, 8], "to": [15, 3, 8]},
+        {"voxel": "BASE_Stone_Bricks", "from": [0, 4, 8], "to": [2, 4, 8]},
+        {"voxel": "BASE_Stone_Bricks", "from": [6, 4, 8], "to": [8, 4, 8]},
+        {"voxel": "BASE_Stone_Bricks", "from": [12, 4, 8], "to": [13, 4, 8]},
+
+        // Missing bricks. Keep at least 2 blocks of wall, or the end of the chunk shows behind it
+        {"voxel": "BASE_Air", "from": [4, 3, 8], "to": [4, 3, 8]},
+        {"voxel": "BASE_Air", "from": [10, 3, 8], "to": [10, 3, 8]},
+        {"voxel": "BASE_Air", "from": [15, 3, 8], "to": [15, 3, 8]},
+
+        // Repairs with Cobblestone
+        {"voxel": "BASE_Cobblestone", "from": [2, 3, 8], "to": [2, 3, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [4, 1, 8], "to": [5, 1, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [7, 3, 8], "to": [7, 3, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [8, 1, 8], "to": [8, 1, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [10, 2, 8], "to": [11, 2, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [12, 1, 8], "to": [12, 1, 8]},
+        {"voxel": "BASE_Cobblestone", "from": [14, 2, 8], "to": [14, 2, 8]},
+
+        // A brick that fell off the wall
+        {"voxel": "BASE_Stone_Bricks", "from": [10, 1, 7], "to": [10, 1, 7]}
+    ],
+
+    "actor": [8, 0.5, 5.5],             // Where the character's feet are, [x, y, z]
+
+    "camera": {
+        "target": [8, 1.7, 5.5],        // Point the camera frames, [x, y, z]
+        "targetScreen": [0.74, 0.5],    // Where on the screen the target is drawn: [0, 0] is the bottom left corner and [1, 1] the top right one
+        "distance": 2.5,                // Blocks between the camera and the target, along the camera's view. More than 1, where the menu itself is drawn
+        "pitch": 0,                     // Degrees the camera looks down (positive) or up (negative)
+        "yaw": 0,                       // Direction the camera looks to, in degrees: 0 is +Z, 90 is +X. The character always faces -Z
+        "fieldOfView": 60               // Vertical field of view, in degrees
+    },
+
+    // Optional. Closer looks at the character: the camera moves to one when its part is open in the menu. A part with no view here uses the camera above.
+    //   name: face, hair, headgear, clothes, legs or footgear
+    //   height: blocks from the character's feet to the point that is framed, for a race of normal height. Shorter races scale it
+    //   distance: blocks between the camera and that point. More than 1, where the menu itself is drawn
+    "views": [
+        {"name": "face", "height": 1.67, "distance": 1.15},
+        {"name": "hair", "height": 1.67, "distance": 1.3},
+        {"name": "headgear", "height": 1.71, "distance": 1.3},
+        {"name": "footgear", "height": 0.32, "distance": 1.1}
+    ],
+
+    "light": {
+        "ambience": "BASE_Plains",      // Ambient profile that gives the colors of the sky and the color and brightness of the sun (see AMBIENT_LIST)
+        "time": 600,                    // Minute of the day read from the ambience: 600 is 10:00. Doesn't move the sun
+        "sunRotation": [30, 35],        // Sun: [height above the horizon, direction its light goes to], in degrees. Direction 0 is +Z, 90 is +X
+        "sunStrength": 1,               // Multiplies the brightness of the ambience's sun
+        "shadowDistance": 24            // Farthest shadows are drawn from the camera, in blocks. Lower is sharper
+    }
+}

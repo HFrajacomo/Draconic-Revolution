@@ -10,6 +10,18 @@
 	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
 */
 {
+	// Character creation: names of the steps, on their tabs. The third one is character.religion.religion
+	"character.step.appearance": "Wygląd",
+	"character.step.skills": "Umiejętności",
+
+	// Character creation: what Next says when something is missing. {0} is a number
+	"character.missing.name": "Wpisz imię swojej postaci",
+	"character.missing.main": "Wybierz główną umiejętność",
+	"character.missing.secondary": "Wybierz poboczną umiejętność",
+	"character.missing.points": "Punkty do rozdania: {0}",
+	"character.missing.religion": "Wybierz religię",
+	"character.missing.alignment": "Wybierz charakter",
+
 	// Character creation, Appearance screen: tabs
 	"character.appearance.tab.general": "Ogólne",
 	"character.appearance.tab.clothes": "Tors",
@@ -28,10 +40,25 @@
 	"character.appearance.primary_color": "Kolor główny",
 	"character.appearance.secondary_color": "Kolor dodatkowy",
 	"character.appearance.skin_color": "Kolor skóry",
-	// The colour picker's sliders (HSV)
+	// Title of the list of attributes the chosen race changes
+	"character.appearance.race_bonus": "Co daje ta rasa",
+	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Odcień",
 	"character.color.saturation": "Nasycenie",
 	"character.color.value": "Jasność",
+	"character.color.red": "Czerwony",
+	"character.color.green": "Zielony",
+	"character.color.blue": "Niebieski",
+	"character.color.hex": "Hex",
+	"character.color.before": "Przed",
+	"character.color.now": "Teraz",
+	"character.color.copy": "Kopiuj",
+	"character.color.paste": "Wklej",
+	"character.color.revert": "Przywróć",
+	"character.color.done": "Gotowe",
+	"character.color.recent": "Ostatnie",
+	"character.color.copied": "Skopiowano {0}",
+	"character.color.nothing_to_paste": "Brak koloru w schowku",
 
 	// Races
 	"race.human": "Człowiek",
@@ -43,12 +70,14 @@
 	"race.dragonling": "Smokowiec",
 
 	// Character creation, Status screen
-	"character.status.title": "Status postaci",
-	// Headers of the skill list: the skill, then whether it is the Main or the Secondary one
-	"character.status.skill": "Umiejętność",
+	// The two skills the player chooses. "none" is shown in their place until then
 	"character.status.main": "Główna",
 	"character.status.secondary": "Poboczna",
 	"character.status.points_left": "Pozostałe punkty:",
+	"character.status.none": "Jeszcze nie wybrano",
+	// Shown where the descriptions go, until something is clicked
+	"character.status.pick_skill": "Kliknij umiejętność, aby o niej przeczytać, a potem wybierz ją jako główną lub poboczną.",
+	"character.status.pick_attribute": "Kliknij atrybut, aby zobaczyć, co robi.",
 
 	// Skills: name, then the description shown when hovering it
 	"skill.alchemy.name": "Alchemia",
@@ -56,7 +85,7 @@
 	"skill.artificing.name": "Wytwórstwo",
 	"skill.artificing.description": "Wytwórstwo to magiczna umiejętność polegająca na badaniu i tworzeniu magicznych przedmiotów i urządzeń. Urządzenia artefaktorów potrzebują <color=#9042f5>Aury</color>, by działać",
 	"skill.bloodmancy.name": "Hemomancja",
-	"skill.bloodmancy.description": "Hemomancja to magiczna umiejętność, która wykorzystuje żywą aurę pobraną od stworzeń do rzucania zaklęć. Zaklęcia krwiomancji wymagają <color=red>Krwi</color>. Wyższe poziomy hemomancji pozwalają wybrać podklasę: <i>Kultysta, Wampir, Rycerz Chaosu</i> lub <i>Potępiony</i>",
+	"skill.bloodmancy.description": "Hemomancja to magiczna umiejętność, która wykorzystuje żywą aurę pobraną od stworzeń do rzucania zaklęć. Zaklęcia krwiomancji wymagają <color=#FF6656>Krwi</color>. Wyższe poziomy hemomancji pozwalają wybrać podklasę: <i>Kultysta, Wampir, Rycerz Chaosu</i> lub <i>Potępiony</i>",
 	"skill.combat.name": "Walka",
 	"skill.combat.description": "Walka to biegłość w walce fizycznej, wręcz lub na dystans. Wyższe poziomy walki pozwalają używać silniejszej broni i zbroi",
 	"skill.construction.name": "Budownictwo",
@@ -84,7 +113,7 @@
 	"skill.smithing.name": "Kowalstwo",
 	"skill.smithing.description": "Kowalstwo to sztuka obróbki metalu i szkła w celu tworzenia broni, zbroi lub innych elementów",
 	"skill.sorcery.name": "Czarodziejstwo",
-	"skill.sorcery.description": "Czarodziejstwo polega na opanowaniu wewnętrznego, surowego przepływu magii i przekształceniu go we własne zaklęcia. Zaklęcia czarodziejstwa wymagają <color=#036bfc>Many</color>. Wiadomo, że ciągłe używanie czarodziejstwa może dostroić wewnętrzny przepływ do określonego żywiołu, wywołując u użytkownika najróżniejsze efekty.",
+	"skill.sorcery.description": "Czarodziejstwo polega na opanowaniu wewnętrznego, surowego przepływu magii i przekształceniu go we własne zaklęcia. Zaklęcia czarodziejstwa wymagają <color=#62A5FF>Many</color>. Wiadomo, że ciągłe używanie czarodziejstwa może dostroić wewnętrzny przepływ do określonego żywiołu, wywołując u użytkownika najróżniejsze efekty.",
 	"skill.thievery.name": "Złodziejstwo",
 	"skill.thievery.description": "Złodziejstwo to ukrywanie się w cieniu, otwieranie zamków wytrychem, zastawianie pułapek, wspinaczka i kradzież",
 	"skill.technology.name": "Technologia",
@@ -92,7 +121,7 @@
 	"skill.transmuting.name": "Transmutacja",
 	"skill.transmuting.description": "Transmutacja to magiczna umiejętność przekształcania materii w świecie, o ile w pobliżu znajduje się krąg transmutacji",
 	"skill.witchcraft.name": "Czarnoksięstwo",
-	"skill.witchcraft.description": "Czarnoksięstwo to magiczna umiejętność oparta na bardzo potężnych magicznych wyczynach, okupionych wysokim kosztem i ryzykiem. Zaklęcia czarnoksięstwo wymagają <color=#8600b3>Mocy</color>. Ta umiejętność pozwala użytkownikom wysokiego poziomu wybrać jedną z 3 podklas: <i>Elementalista, Esencjalista</i> i <i>Mentalista</i>",
+	"skill.witchcraft.description": "Czarnoksięstwo to magiczna umiejętność oparta na bardzo potężnych magicznych wyczynach, okupionych wysokim kosztem i ryzykiem. Zaklęcia czarnoksięstwo wymagają <color=#C877F0>Mocy</color>. Ta umiejętność pozwala użytkownikom wysokiego poziomu wybrać jedną z 3 podklas: <i>Elementalista, Esencjalista</i> i <i>Mentalista</i>",
 
 	// Attributes: name, then the description shown when hovering it
 	"attribute.strength.name": "Siła",
@@ -119,9 +148,13 @@
 	"attribute.resistance.description": "Ten atrybut określa, jaki procent obrażeń od danego żywiołu jest blokowany.",
 
 	// Character creation, Religion and Alignment screen
-	"character.religion.title": "Religia i charakter postaci",
 	"character.religion.religion": "Religia",
 	"character.religion.alignment": "Charakter",
+	// Shown where the descriptions go, until something is clicked
+	"character.religion.pick_religion": "Kliknij religię, aby ją wybrać.",
+	"character.religion.pick_alignment": "Kliknij charakter, aby go wybrać.",
+	// Why some options are dimmed for Undead. {0} is Undead, {1} is Inquisition and {2} is Necrocism
+	"character.religion.undead_rule": "{0}: Praworządny łączy się tylko z: {1}, a Chaotyczny tylko z: {2}.",
 
 	// Religions: name, then the description shown when hovering it. God names are never translated
 	"religion.no_religion.name": "Brak religii",

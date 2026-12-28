@@ -6,7 +6,7 @@ Run headless with Blender (5.1), on the file that holds the clip, with Blender c
 	blender -b goblin_review.blend --python lie_down.py -- --action "Goblin Death" --in-place
 	blender -b goblin_review.blend --python lie_down.py -- --action "Goblin Death" --out test.blend
 	blender -b characters_review.blend --python lie_down.py -- --action "Player Death" --in-place
-	        --meshes "C2_Head,C2_Face,C2_Torso,C2_Legs,C2_Feet,Basic_Gloves,C2_Ears_Human,C2_Ears_Elven,C2_Ears_Orcish"
+	        --meshes "C3_Head,C3_Face,C3_Torso,C3_Legs,C3_Feet,C3_Top_Gloves,C3_Ears_Human,C3_Ears_Elven,C3_Ears_Orcish"
 
 	--action      the clip to change (converted by process_take.py, or any clip of CharacterArmature)
 	--fall-start  frame where the fall begins (default: where the hips start their drop into the landing: going back from

@@ -10,6 +10,18 @@
 	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
 */
 {
+	// Character creation: names of the steps, on their tabs. The third one is character.religion.religion
+	"character.step.appearance": "Apariencia",
+	"character.step.skills": "Habilidades",
+
+	// Character creation: what Next says when something is missing. {0} is a number
+	"character.missing.name": "Escribe un nombre para tu personaje",
+	"character.missing.main": "Elige una habilidad Principal",
+	"character.missing.secondary": "Elige una habilidad Secundaria",
+	"character.missing.points": "Puntos por gastar: {0}",
+	"character.missing.religion": "Elige una religión",
+	"character.missing.alignment": "Elige un alineamiento",
+
 	// Character creation, Appearance screen: tabs
 	"character.appearance.tab.general": "General",
 	"character.appearance.tab.clothes": "Ropa",
@@ -28,10 +40,25 @@
 	"character.appearance.primary_color": "Color Primario",
 	"character.appearance.secondary_color": "Color Secundario",
 	"character.appearance.skin_color": "Color de Piel",
-	// The colour picker's sliders (HSV)
+	// Title of the list of attributes the chosen race changes
+	"character.appearance.race_bonus": "Lo que añade esta raza",
+	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Tono",
 	"character.color.saturation": "Saturación",
 	"character.color.value": "Brillo",
+	"character.color.red": "Rojo",
+	"character.color.green": "Verde",
+	"character.color.blue": "Azul",
+	"character.color.hex": "Hex",
+	"character.color.before": "Antes",
+	"character.color.now": "Ahora",
+	"character.color.copy": "Copiar",
+	"character.color.paste": "Pegar",
+	"character.color.revert": "Revertir",
+	"character.color.done": "Listo",
+	"character.color.recent": "Recientes",
+	"character.color.copied": "{0} copiado",
+	"character.color.nothing_to_paste": "No hay ningún color en el portapapeles",
 
 	// Races
 	"race.human": "Humano",
@@ -43,12 +70,14 @@
 	"race.dragonling": "Dragoncillo",
 
 	// Character creation, Status screen
-	"character.status.title": "Estado del Personaje",
-	// Headers of the skill list: the skill, then whether it is the Main or the Secondary one
-	"character.status.skill": "Habilidad",
+	// The two skills the player chooses. "none" is shown in their place until then
 	"character.status.main": "Principal",
 	"character.status.secondary": "Secundaria",
 	"character.status.points_left": "Puntos Restantes:",
+	"character.status.none": "Aún sin elegir",
+	// Shown where the descriptions go, until something is clicked
+	"character.status.pick_skill": "Haz clic en una habilidad para leer sobre ella y luego elígela como Principal o Secundaria.",
+	"character.status.pick_attribute": "Haz clic en un atributo para ver qué hace.",
 
 	// Skills: name, then the description shown when hovering it
 	"skill.alchemy.name": "Alquimia",
@@ -56,7 +85,7 @@
 	"skill.artificing.name": "Artificería",
 	"skill.artificing.description": "La artificería es una habilidad mágica que consiste en investigar y desarrollar objetos y artilugios mágicos. Los artilugios de los artificieros necesitan <color=#9042f5>Aura</color> para funcionar",
 	"skill.bloodmancy.name": "Hemomancia",
-	"skill.bloodmancy.description": "La hemomancia es una habilidad mágica que usa el aura viva extraída de las criaturas para lanzar hechizos. Los hechizos de hemomancia requieren <color=red>Sangre</color> para lanzarse. Los niveles altos de hemomancia permiten elegir una subclase: <i>Cultista, Vampiro, Caballero del Caos</i> o <i>Condenado</i>",
+	"skill.bloodmancy.description": "La hemomancia es una habilidad mágica que usa el aura viva extraída de las criaturas para lanzar hechizos. Los hechizos de hemomancia requieren <color=#FF6656>Sangre</color> para lanzarse. Los niveles altos de hemomancia permiten elegir una subclase: <i>Cultista, Vampiro, Caballero del Caos</i> o <i>Condenado</i>",
 	"skill.combat.name": "Combate",
 	"skill.combat.description": "El combate es la destreza en el combate físico, cuerpo a cuerpo o a distancia. Los niveles altos de combate permiten usar armas y armaduras más fuertes",
 	"skill.construction.name": "Construcción",
@@ -84,7 +113,7 @@
 	"skill.smithing.name": "Herrería",
 	"skill.smithing.description": "La herrería es el arte de trabajar el metal y el vidrio, ya sea para crear armas, armaduras u otros componentes",
 	"skill.sorcery.name": "Hechicería",
-	"skill.sorcery.description": "La hechicería se centra en dominar el flujo mágico interior en bruto del usuario y convertirlo en hechizos creados por él mismo. Los hechizos de hechicería requieren <color=#036bfc>Maná</color> para lanzarse. Se sabe que el uso constante de la hechicería puede sintonizar el flujo interior del usuario con cierto elemento, causándole una gran variedad de efectos.",
+	"skill.sorcery.description": "La hechicería se centra en dominar el flujo mágico interior en bruto del usuario y convertirlo en hechizos creados por él mismo. Los hechizos de hechicería requieren <color=#62A5FF>Maná</color> para lanzarse. Se sabe que el uso constante de la hechicería puede sintonizar el flujo interior del usuario con cierto elemento, causándole una gran variedad de efectos.",
 	"skill.thievery.name": "Hurto",
 	"skill.thievery.description": "El hurto consiste en esconderse en las sombras, forzar cerraduras, poner trampas, trepar y robar",
 	"skill.technology.name": "Tecnología",
@@ -92,7 +121,7 @@
 	"skill.transmuting.name": "Transmutación",
 	"skill.transmuting.description": "La transmutación es una habilidad mágica centrada en manipular la materia del mundo, siempre que haya un círculo de transmutación cerca",
 	"skill.witchcraft.name": "Brujería",
-	"skill.witchcraft.description": "La brujería es una habilidad mágica basada en hazañas mágicas muy poderosas, a un alto coste y riesgo. Los hechizos de brujería requieren <color=#8600b3>Poder</color> para lanzarse. Esta habilidad permite a los usuarios de nivel alto elegir entre 3 subclases: <i>Elementalista, Esencialista</i> y <i>Mentalista</i>",
+	"skill.witchcraft.description": "La brujería es una habilidad mágica basada en hazañas mágicas muy poderosas, a un alto coste y riesgo. Los hechizos de brujería requieren <color=#C877F0>Poder</color> para lanzarse. Esta habilidad permite a los usuarios de nivel alto elegir entre 3 subclases: <i>Elementalista, Esencialista</i> y <i>Mentalista</i>",
 
 	// Attributes: name, then the description shown when hovering it
 	"attribute.strength.name": "Fuerza",
@@ -119,9 +148,13 @@
 	"attribute.resistance.description": "Este atributo representa el porcentaje de daño bloqueado de un elemento determinado.",
 
 	// Character creation, Religion and Alignment screen
-	"character.religion.title": "Religión y Alineamiento del Personaje",
 	"character.religion.religion": "Religión",
 	"character.religion.alignment": "Alineamiento",
+	// Shown where the descriptions go, until something is clicked
+	"character.religion.pick_religion": "Haz clic en una religión para elegirla.",
+	"character.religion.pick_alignment": "Haz clic en un alineamiento para elegirlo.",
+	// Why some options are dimmed for Undead. {0} is Undead, {1} is Inquisition and {2} is Necrocism
+	"character.religion.undead_rule": "{0}: Legal solo va con {1}, y Caótico solo con {2}.",
 
 	// Religions: name, then the description shown when hovering it. God names are never translated
 	"religion.no_religion.name": "Sin Religión",

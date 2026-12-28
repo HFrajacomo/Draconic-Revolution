@@ -75,7 +75,7 @@ The script prints a `RETARGET {...}` line and writes `--report`. It holds:
 A humanoid monster's file works as the input too, because its `CharacterArmature` is a library override of the player's rig:
 
 ```
-python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Goblin.blend --blend Assets\BlenderFiles\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
+python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\BlenderFiles\Monsters\Goblin.blend --blend Assets\BlenderFiles\Monsters\Goblin.blend --action "Goblin Walk" --mode loop --cycle-length 1.1
 ```
 
 - An `--action` the file doesn't have yet is made new, with a fake user.
@@ -93,7 +93,7 @@ python DevScripts\Animations\process_take.py goblin_walk.mp4 --input Assets\Blen
   - Planted feet are pinned while in contact, and targets stay within 99.9% of the leg's reach, so the stretchy IK never stretches.
   - Contacts: a foot is planted while it is slow (under 0.9 rig units/s) and near the ground. Loops and idles test the ankle's height; one-shots test the foot mesh's lowest point, so a foot on its toes with the heel up counts as planted.
   - Flat feet (`--flat-feet`, on by default): from landing to mid-contact the foot takes its rest angle (the sole flat on the ground) turned to the captured heading, with the ankle at its rest height. From mid-contact on, the heel lifts by the captured toe-down angle, pivoting about the ball of the foot (60% along the `Foot` bone); a contact that lasts to the end of a one-shot has no push-off and stays flat. A foot captured toe-down by more than 15° keeps part of that angle, all of it from 30° (tiptoe in a lunge). It eases in and out over 3 frames. This runs after the loop is closed, so closing it can't tilt or sink the feet.
-  - Ground: the 41 vertices of `C2_Feet` weighted to each `Foot` bone are the sole. On every frame the ankle is raised if the sole's lowest point would go below its rest height. Then, through each contact, the hips sink as much as the planted foot needs to reach the ground (eased over 3 frames), instead of the IK pulling the foot up into the air. A last pass evaluates the finished action and raises any foot target still dipping into the ground.
+  - Ground: the vertices weighted to each `Foot` bone (in `C3_Feet` and `C3_Boots_Simple`) are the sole. On every frame the ankle is raised if the sole's lowest point would go below its rest height. Then, through each contact, the hips sink as much as the planted foot needs to reach the ground (eased over 3 frames), instead of the IK pulling the foot up into the air. A last pass evaluates the finished action and raises any foot target still dipping into the ground.
   - Pose blends (`--start-pose`/`--end-pose`): every channel's difference to the pose at the clip's first or last frame is added back, weighted 1 there and fading to 0 (smootherstep) over the blend, so the captured motion continues underneath. Rotations use a slerped delta. A foot target that must move more than 0.08 rig units lifts in an arc (35% of its move, at most 0.25), and when both feet step, the farther one steps in the first 60% of the blend and the other in the last 60%.
   - Stride (`--stride n`, loops): each planted foot sweeps `n` leg lengths back under the body, at one ground speed for both feet. A cubic swing carries the foot forward again, leaving and landing at 30% of that speed. The heel lifts by up to 30° at push-off (the hips then sink as above). The poles move with half the offset.
   - Flips in the report: a leg or bone turning more than 25° in one frame, and twice as much as in the frames around it. A run's thighs turn about 25° per frame steadily, which is not a flip.
@@ -202,7 +202,7 @@ Current edits: `Unsheathe - Sword` takes the sword at frame 10 of 24 (0.417, whe
 Falls are recorded onto a mattress, so a converted death stops propped at an angle with its feet planted. `lie_down.py` carries the fall through to the floor and keeps the motion before it. Run it with Blender closed, after converting the take:
 ```
 blender -b goblin_review.blend --python DevScripts\Animations\lie_down.py -- --action "Goblin Death" --in-place
-blender -b characters_review.blend --python DevScripts\Animations\lie_down.py -- --action "Player Death" --meshes "C2_Head,C2_Face,C2_Torso,C2_Legs,C2_Feet,Basic_Gloves,C2_Ears_Human,C2_Ears_Elven,C2_Ears_Orcish" --in-place
+blender -b characters_review.blend --python DevScripts\Animations\lie_down.py -- --action "Player Death" --meshes "C3_Head,C3_Face,C3_Torso,C3_Legs,C3_Feet,C3_Top_Gloves,C3_Ears_Human,C3_Ears_Elven,C3_Ears_Orcish" --in-place
 ```
 - **Where the fall begins and lands:** the fall begins where the hips start their drop into the landing, so a lean or a stagger before it is kept as captured: going back from their fastest drop, it is the last frame they sink faster than 0.2 of their height per second. It hits the ground 0.45 s later. Set them with `--fall-start` and `--land` (frames).
 - **The lying pose:** the rig's rest A pose, turned to lie the way the clip falls (face up or down, from the chest on the last frame, or `--face`), with the feet where they were planted. It is relaxed and fitted to the evaluated mesh, so nothing goes through the floor and nothing floats:
@@ -214,9 +214,21 @@ blender -b characters_review.blend --python DevScripts\Animations\lie_down.py --
 - **Modular characters:** the pose is fitted to the shown meshes, or to `--meshes`. For the player, name the body, the gloves and every ear variant, and leave out hair and horns: they vary per character and may touch the floor.
 - **Once per clip:** the action is marked `lie_down`, and a second run is refused. To redo it, convert the take again with `process_take.py --reuse`.
 
+## Straightening twisted legs (`straight_knees.py`)
+
+When a knee points far to the side of its toes, the leg looks twisted, because the mesh turns between the hip, the knee and the ankle. `straight_knees.py` turns the knees of the named clips towards the toes. Only the knee poles (`IK_KneePole.L/R`) change: the hips, feet and arms stay as they are. It also works on a monster file, like `Assets\BlenderFiles\Monsters\Goblin.blend`, where it changes the monster's own clips. Run it with Blender closed:
+```
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\straight_knees.py -- --clips "Idle,Sheathe - Sword" --report
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\straight_knees.py -- --clips "Idle,Sheathe - Sword"
+```
+- **`--report`** only prints the angles. Without it, the file is backed up to `%TEMP%\character_backups` and saved.
+- **Clips that blend into each other** must be changed together. `Idle`, the four `Sheathe` clips, `Unsheathe - Torch`, `Carry Draw - Torch` and `Carry Stow - Torch` share the idle pose and were corrected on 2026-12-27. Every goblin clip except `Goblin Fallen` (already straight) was corrected on 2026-12-28.
+- **Afterwards**, export the FBX and run **Editor Tools > Animations > Build Controllers**.
+- Combat stances turn the knees and the feet outward together. That is natural, so leave them.
+
 ## Checking the key reduction of the character clips (`check_clip_reduction.py`)
 
-Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.5° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Errors add up along a bone chain, so after changing those settings, measure what moved:
+Blender bakes every take with a key on every frame. `Characters.fbx` is imported with Keyframe Reduction (`Assets/Scripts/Editor/CharacterImportSettings.cs`: 0.05° rotation, 0.5% position and scale error, constant scale curves removed), so Unity drops the keys it can rebuild within those errors. Keep the rotation error low: an idle's joints only turn a few degrees, and without those turns the legs don't keep the feet planted while the hips sway, so the whole character slides over the ground. The same happens, before Unity even reads the file, when the FBX is exported from Blender's window with **Simplify** above 0 (see `SOPs/add_new_character_model.md`). Errors add up along a bone chain, so after changing those settings, measure what moved:
 1. Copy `Assets/Resources/AnimationClips/*.anim` to a folder outside `Assets`. Build Controllers deletes that folder and it isn't in git.
 2. Change the settings, let Unity reimport the FBX and run **Editor Tools > Animations > Build Controllers**.
 3. Compare (plain Python, no Blender):

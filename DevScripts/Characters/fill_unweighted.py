@@ -22,7 +22,7 @@ for ob in bpy.data.objects:
 	ws = weights_of(ob)
 	todo = [i for i, w in enumerate(ws) if not w]
 	if not todo:
-		print('[C2] %-24s no unweighted vertices' % ob.name); continue
+		print('[C3] %-24s no unweighted vertices' % ob.name); continue
 	# multi-source Dijkstra from every weighted vertex along the edges: each vertex learns its closest weighted source
 	adj = [[] for _ in me.vertices]
 	for e in me.edges:
@@ -52,9 +52,9 @@ for ob in bpy.data.objects:
 			g.add([i], wt, 'REPLACE')
 	total += len(todo)
 	after = sum(1 for w in weights_of(ob) if not w)
-	print('[C2] %-24s weighted %d vertices (%d through the mesh, %d by distance); still unweighted: %d'
+	print('[C3] %-24s weighted %d vertices (%d through the mesh, %d by distance); still unweighted: %d'
 		% (ob.name, len(todo), len(todo) - via_space, via_space, after))
 
 bpy.context.preferences.filepaths.save_version = 0		# no .blend1 backups inside Assets/
 bpy.ops.wm.save_mainfile()
-print('[C2] done: %d vertices weighted; saved %s' % (total, bpy.data.filepath))
+print('[C3] done: %d vertices weighted; saved %s' % (total, bpy.data.filepath))

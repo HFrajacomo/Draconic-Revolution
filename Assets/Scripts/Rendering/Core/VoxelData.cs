@@ -22,7 +22,7 @@ public class VoxelData {
 	private ChunkPos pos;
 	private ChunkChangeSet changeSet;
 
-	private static ChunkLoader cl; 
+	private static IChunkProvider cl; 
 
 	private byte PROPAGATE_LIGHT_FLAG = 0; // 0 = no, 1 = xm, 2 = xp, 4 = zm, 8 = zp, 16 = ym, 32 = yp
 
@@ -72,8 +72,15 @@ public class VoxelData {
 		this.renderMap = null;
 	}
 
-	public static void SetChunkLoader(ChunkLoader reference){
+	// The chunks whose light is calculated next: the world of the game, or a stage behind a menu (see MenuStage)
+	public static void SetChunkProvider(IChunkProvider reference){
 		VoxelData.cl = reference;
+	}
+
+	// Forgets a provider that is going away, unless another one already took its place
+	public static void ClearChunkProvider(IChunkProvider reference){
+		if(object.ReferenceEquals(VoxelData.cl, reference))
+			VoxelData.cl = null;
 	}
 
 	/*

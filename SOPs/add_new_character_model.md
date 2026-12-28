@@ -2,7 +2,7 @@
 
 Every in-game character model is **one Blender mesh plus one texture**. All meshes, the `CharacterArmature` rig and every character animation live in `Assets/BlenderFiles/Characters.blend`, which is exported to `Assets/Resources/CharacterModels/Characters.fbx`. A model's texture is a 128×128 PNG in `Assets/Resources/CharacterModels/Textures/`. Mesh and texture are linked to each other only by the model's line in its db file.
 
-Exporting from Blender and importing into Unity is where most character problems come from, so this SOP lists every rule that has mattered so far. See `DevScripts/Characters/README.md` for the art style (Pixel-Forged), the body proportions and the Blender scripts.
+Exporting from Blender and importing into Unity is where most character problems come from, so this SOP lists every rule that has mattered so far. See `DevScripts/Characters/README.md` for the art style (blocky), the objects of the file and the Blender scripts.
 
 
 ## Textures: the RGB mask
@@ -15,16 +15,19 @@ A model's texture doesn't hold colours. Each channel says how much of one of the
 | B | Secondary colour of the slot |
 | A | Cut-out: pixels under 0.5 aren't drawn (hair cards, frayed edges) |
 
-`colour = R × skin + G × primary + B × secondary`. Paint pure channels for flat areas, and mix them for shading or blends (for example `(0, 180, 0)` is a darker primary).
+`colour = R × skin + G × primary + B × secondary`. Follow these rules, which `check_characters.py` tests on the generated masks:
+- **Main surfaces are exactly 255** in their channel: `(255,0,0)` for skin, `(0,255,0)` for primary, `(0,0,255)` for secondary. The colour picked by the player then shows as it is.
+- **Only painted details are darker**, such as folds, seams, stitching and laces: `(0,180,0)` is a darker primary.
+- **Use one channel per pixel.** Mixing channels blends two of the character's colours, so do it only when you want that blend.
 
 - **Every model texture is 128×128.** Editor Tools → Characters → Validate Models reports any that isn't.
 - **Paint in Point filtering, on whole pixels.** UVs are laid out at the body's pixel density (about 28.8 px per Blender unit). Don't scale islands, or their pixels won't match the body's.
-- **Textures are shared.** Several models can register the same texture name. The unclothed body parts (head, torso with its hands, legs, feet and ears) all use `C2_Skin`, a full red (255,0,0) texture, so it exists only once. `ModelHandler` loads each texture name once.
+- **Textures are shared.** Several models can register the same texture name. The unclothed body parts (head, torso with its hands, legs, feet and ears) all use `C3_Skin`, so the skin is painted only once. `ModelHandler` loads each texture name once.
 - **The Character Creator only shows the pickers a texture uses.** If no visible pixel has G, the Primary picker is hidden, and the same for B and Secondary.
-- Import settings (Point filtering, no mipmaps, uncompressed RGBA32, Clamp, Read/Write, linear) are applied automatically by `Assets/Scripts/Editor/CharacterImportSettings.cs` to everything in `Resources/CharacterModels/Textures/`, and its model settings to `Characters.fbx`. Don't change them in the Inspector. The character animations (its takes) are imported with Keyframe Reduction (0.5 rotation, position and scale error) and without constant scale curves; to change those errors, follow *Checking the key reduction of the character clips* in `DevScripts/Animations/README.md`.
+- Import settings (Point filtering, no mipmaps, uncompressed RGBA32, Clamp, Read/Write, linear) are applied automatically by `Assets/Scripts/Editor/CharacterImportSettings.cs` to everything in `Resources/CharacterModels/Textures/`, and its model settings to `Characters.fbx`. Don't change them in the Inspector. The character animations (its takes) are imported with Keyframe Reduction (0.05 rotation error, 0.5 position and scale error) and without constant scale curves; to change those errors, follow *Checking the key reduction of the character clips* in `DevScripts/Animations/README.md`.
 
 ### Faces are the exception
-Faces keep the Face shader and its expression animation. A face texture is a **strip of 128×128 frames, one per expression**, side by side (frames 0/1 are open/blink, 2/3 the second pair). It is a colour image, imported as sRGB:
+Faces keep the Face shader and its expression animation. **A face texture's name must start with `C3_Face`**, because that is how `CharacterImportSettings` knows to import it as sRGB. A face texture is a **strip of 128×128 frames, one per expression**, side by side (frames 0/1 are open/blink, 2/3 the second pair). `C3_Face` shows only part of a frame, narrowing towards the chin: rows 13 to 105 from the top, centred on x = 64, 84 px wide at the brows, 83 at the eyes and nose, 75 at the mouth and 62 at the chin:
 | Texel | Drawn as |
 |---|---|
 | Transparent | Skin colour |
@@ -39,18 +42,23 @@ Faces keep the Face shader and its expression animation. A face texture is a **s
 - "Equal" and "0" allow 1 level of slack, so `(200,1,200)` still takes the hair colour. Anything further off is drawn as it is.
 - The Character Creator shows the face's Primary picker only if the strip has an only-blue pixel, and the Secondary picker only if it has an only-green pixel. The hair colour comes from the hair's own picker.
 - The shader code is `FaceMask` in `Assets/Scripts/Rendering/ShaderFunctions/CharacterMask.hlsl`, used by `Face.shadergraph`.
+- **Style:** draw features in squares of 5×5 texels, which are one pixel of the body's textures, so the face matches the skin and clothes. The columns start on multiples of 5 from x = 64, and the rows on 24 from the bottom. The fringe of the hair covers everything above row 24 from the top.
+- The easiest way to make one is to add a drawing to `DevScripts/Characters/paint_faces.py` and run it. Then add its `M` and `F` lines at the end of `faces_db.txt`, and its name in every language (see *Name* below).
 
 Faces also have shape keys, which must be created in Blender.
 
 
 ## Modelling rules
-- **No materials.** Models in `Characters.blend` have no material slots: the builders give every part its own material at runtime. The only exception is hats (see below).
+- **Name it `C3_<Name>`.** `export_characters.py` only exports meshes whose name starts with `C3_`.
+- **At most one material**, used only to preview the colours in Blender. The export leaves it out: the builders give every part its own material at runtime. The only exception is hats (see below).
 - **Apply all transforms.** Position, rotation and scale must be zero/zero/one: Object Mode → `Ctrl + A` → All Transforms.
 - **Parent to `CharacterArmature`** with an Armature modifier, and weight every vertex. `fill_unweighted.py` weights any vertex you added by hand from its nearest weighted neighbour.
 - **At most 4 bones per vertex** ("Limit Total" in Blender), with weights that add up to 1 ("Normalize All"). Unity keeps only the strongest 4, and fewer on the Very Low quality level.
-- **Body parts must meet without seams.** The vertices where two parts meet (neck, shoulders, wrists, waist, ankles) must sit in the same place with the same weights in both parts. The generator's report checks every seam.
-- **Clothing replaces a body part.** A top replaces `C2_Torso`, pants replace `C2_Legs`, boots replace `C2_Feet`, so each clothing model must include the skin it covers and keep the same seams. Paint visible skin red in its texture.
-- **The hands are part of `C2_Torso`.** Every top must include both hands (start from a copy of `C2_Torso`), and gloves are tops too. In first person the arms are the top, hands included.
+- **Build one connected surface.** Every block starts on the polygon where its neighbour ends, sharing its vertices, with no face between them. No edge may belong to a single face, except around the joints with other models. At a joint, put the shared polygon on the bone's pivot and weight it half to each bone. Hair, ears and horns may be separate boxes that overlap.
+- **Models must share the vertices of their joints** (neck: 4, hips: 6, each ankle: 4), with the same positions and weights in both models. The easiest way is to start from a copy of the model you are replacing and never move or re-weight those vertices. They are listed in `DevScripts/Characters/README.md`, and `check_characters.py` checks them, and the open edges, on the generated models.
+- **Never leave two faces on the same plane**, or they flicker. Make one of the boxes slightly bigger. `check_characters.py` finds these faces.
+- **Clothing replaces a body part.** A top replaces `C3_Torso`, pants replace `C3_Legs`, boots replace `C3_Feet`, so each clothing model must include any skin it leaves bare and end on the same rings as the part it replaces. Paint visible skin red in its texture.
+- **The hands are part of `C3_Torso`.** Every top must include both hands (start from a copy of `C3_Torso` or `C3_Top_Gloves`), and gloves are tops too. In first person the arms are the top, hands included.
 - **Male and female use the same mesh.** Each model has one db line per sex, and both can point at the same object. Body shape comes from the `Shape*` bones, not from separate meshes.
 
 ### Hats
@@ -70,7 +78,9 @@ A hat's last submesh is its **hairline**: a 4-vertex plane, and the last 4 verti
    ```
    "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" -b Assets/BlenderFiles/Characters.blend --python DevScripts/Characters/export_characters.py
    ```
-   It writes `Assets/Resources/CharacterModels/Characters.fbx` with the armature, the meshes and every action as a take: Z Forward, Apply Unit, Use Space Transform and Apply Transform on, modifiers not applied, animations baked on every frame without key reduction. It never changes the `.blend`. (`finalize_characters.py` also checks UVs, writes missing base textures and then runs this export.)
+   It writes `Assets/Resources/CharacterModels/Characters.fbx` with the armature, the meshes and every action as a take: Z Forward, Apply Unit, Use Space Transform and Apply Transform on, modifiers not applied, animations baked on every frame without key reduction. It never changes the `.blend`. Run `check_characters.py` the same way first: it checks the weights, UVs, flickering faces, masks and db files, and should end with `RESULT: OK`.
+
+   If you export from Blender's window instead, set **Bake Animation → Simplify to 0**. Its default (1) drops the small changes between frames, so in slow clips like `Idle` the feet no longer stay planted and the whole character slides over the ground.
 3. If animations changed, run **Editor Tools → Animations → Build Controllers** in Unity.
 4. In Unity, run **Editor Tools → Characters → Validate Models**. It reports:
    - Bones that don't exist in `CharacterArmature`
@@ -79,7 +89,7 @@ A hat's last submesh is its **hairline**: a 4-vertex plane, and the last 4 verti
    - Vertices without weights, or with weights that don't add up to 1
    - Textures that aren't 128×128
 
-**Never turn on "Weld Vertices"** in Unity: it merges the seam vertices that keep the parts together. `CharacterImportSettings` already keeps it off.
+**Never turn on "Weld Vertices"** in Unity: it merges vertices that follow different bones. `CharacterImportSettings` already keeps it off.
 
 
 ## Registering models in the db files
@@ -94,13 +104,15 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 
 - **Blender_obj_name**: the object's name in `Characters.fbx`, or `-` for an entry without a model.
 - **Sex**: `M` or `F`. Each model has one line per sex.
-- **Texture**: the texture's file name in `CharacterModels/Textures`, without `.png`, or `-` for an entry without a model. Unclothed body parts use `C2_Skin`.
+- **Texture**: the texture's file name in `CharacterModels/Textures`, without `.png`, or `-` for an entry without a model. Unclothed body parts use `C3_Skin`.
 - **HasModel**: `Y` if the model is drawn, `N` for empty entries such as "No Hair" or "No Hat".
 - **CoverHair**: `N` doesn't hide the hair. `Y` hides it completely. `P` hides it partially, so the hair triggers its shape keys.
-- **Primary**, **Secondary** (addons only): addons have no colour pickers, so these fix the colour that the texture's G (Primary) and B (Secondary) take, as an sRGB hex colour such as `111111`. `-` uses the skin colour. For a part in one fixed colour, use the full-green `C2_Primary` texture and set Primary: the Dragonling horns are `C2_Primary` with Primary `111111`. A fixed colour can't be painted into the mask itself, because the masks are linear textures.
-- **DoubleSided**: `Y` renders the model's back faces. Use it on thin, single-plane geometry such as hair cards, skirts, capes and hat brims.
+- **Primary**, **Secondary** (addons only): addons have no colour pickers, so these fix the colour that the texture's G (Primary) and B (Secondary) take, as an sRGB hex colour such as `111111`. `-` uses the skin colour. For a part in one fixed colour, paint its mask green and set Primary: the Dragonling horns use `C3_Horns` with Primary `111111`. A fixed colour can't be painted into the mask itself, because the masks are linear textures.
+- **DoubleSided**: `Y` renders the model's back faces. Use it on thin, single-plane geometry such as skirts and capes. Models made of closed boxes, hair included, don't need it.
 
 `essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts: the human, elven and orcish ears and the dragonling horns.
+
+Character creation needs nothing else: it takes the model's picture by itself, and shows a color button only for the channels (G and B) that the texture uses. See [Character_Creation.md](../Game%20Details/Character_Creation.md).
 
 A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, or `-` on a drawn model throws an error when loading. The error names the file and line.
 

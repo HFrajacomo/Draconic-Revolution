@@ -45,7 +45,7 @@ public class UIClickSound : MonoBehaviour, IPointerDownHandler, IPointerClickHan
 					AddTo(selectable.gameObject);
 			}
 
-			// Images that work as buttons, like the color previews of the character creation
+			// Images that work as buttons
 			foreach(EventTrigger trigger in root.GetComponentsInChildren<EventTrigger>(true)){
 				if(trigger.triggers.Exists(entry => entry.eventID == EventTriggerType.PointerClick))
 					AddTo(trigger.gameObject);

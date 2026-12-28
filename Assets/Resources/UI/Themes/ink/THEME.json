@@ -10,6 +10,8 @@ The pictures are the PNG files next to this one. How themes work: SOPs/add_new_u
 	"value": "#F0CD8E",				// Numbers of the equipment and the attributes
 	"faded": "#989A9D",				// Things that are empty, such as "Empty hand"
 	"bonus": "#97E0AA",				// The bonus added to a value, such as the Strength bonus of a weapon
+	"points": "#78B8D6",				// Points the player spent on an attribute, in character creation
+	"alert": "#F0CD8E",				// Border that blinks around what is still missing, in character creation
 	"light_text": "#F0E6DB",		// Words on buttons and closed tabs
 	"open_tab_text": "#F0E6DB",		// Word on the open tab, which has the color of the page
 

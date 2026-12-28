@@ -70,6 +70,40 @@ SubWeapons have two extra rules:
 
 At least one of the two fields must be set. Two SubWeapons can never be equipped at the same time, and a SubWeapon can only be carried together with a Weapon whose BattleStyle has `allowsCarry` set.
 
+## Held Model (Weapons and SubWeapons)
+
+The model shown in the hand and on the belt comes from the item's BattleStyle or Carry Style (`fbxName`, see the Battle Style SOP). The item chooses its texture and metal colour, so several items can share one model.
+
+**Model:** the Blender files are in *Assets\BlenderFiles\Items*, and the FBX files in *Assets\Resources\ItemModels*.
+- Build it from chunky, tapered blocks, like the 3.0 characters, with the shape of the item's icon.
+- Put the origin where the hand grips it, with the handle and the blade along Z. Keep the length along Z the longest side, or the automatic slash trail follows the wrong axis.
+- Apply the object's scale before exporting: the game ignores it.
+- Use a single mesh and a single material slot, and export with Z Forward, Y Up and Apply Transform on.
+- In Unity, keep the FBX's **Tangents** (Model tab) on *Calculate Mikktspace*, the default. With *None*, the ambient light of some faces is wrong and flickers as the item moves.
+
+**Texture:** save it in *Assets\Resources\ItemModels\Textures*, named after the item. Its import settings are applied automatically.
+- Paint it at **28.8 pixels per Blender unit** (64 per block in game), the characters' pixel size, using the icon's colours.
+- **Alpha is a mask, not transparency:** 0 marks the metal that the item can colour, and 255 everything else, like wood and leather.
+
+Then add the texture and the colour to the item's file:
+
+```json
+--->Attachment
+{
+    "materials": [
+        {
+            "material": "BasicTextureWithColor",
+            "properties": [
+                {"name": "_Color", "type": "color", "colorValue": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1}},
+                {"name": "_Texture", "type": "texture", "textureValue": "BASE_Bastard_Sword"}
+            ]
+        }
+    ]
+}
+```
+
+`_Color` multiplies the metal, so white shows it as painted. For the same sword in another metal, create another item with the same texture and another `_Color`. If the metal needs its own details, give it its own texture and keep `_Color` white.
+
 ## Registering the Item
 
 Open the *Assets\Resources\Textures\Items\ITEM_LIST.txt* file and append your item's name to the end of the file. This tells Draconic Revolution that this item is registered and ready to be processed in the game. Items that are not registered in this file are considered "work in progress" and will not be imported.

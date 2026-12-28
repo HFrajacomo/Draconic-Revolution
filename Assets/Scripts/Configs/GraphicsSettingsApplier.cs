@@ -140,7 +140,8 @@ public static class GraphicsSettingsApplier{
 		return Mathf.Min(MAX_SHADOW_DISTANCE, (World.renderDistance + 1) * Chunk.chunkWidth);
 	}
 
-	private static void SetShadowLevel(HDAdditionalLightData light, int level){
+	// Shadow map size of a light, by a level of the Shadows option. Also used by the sun of menu stages (see MenuStageHandler)
+	public static void SetShadowLevel(HDAdditionalLightData light, int level){
 		if(light == null)
 			return;
 

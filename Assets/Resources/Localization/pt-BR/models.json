@@ -28,6 +28,8 @@
 	"model.hair.long_straight.name": "Longo Liso",
 
 	// Faces
-	"model.face.face_basic.name": "Rosto Básico",
-	"model.face.face_minimal.name": "Rosto Minimalista"
+	"model.face.gentle_face.name": "Rosto Gentil",
+	"model.face.cheerful_face.name": "Rosto Alegre",
+	"model.face.stern_face.name": "Rosto Severo",
+	"model.face.weary_face.name": "Rosto Cansado"
 }

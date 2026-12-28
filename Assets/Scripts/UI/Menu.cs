@@ -8,6 +8,9 @@ public abstract class Menu : MonoBehaviour{
 	protected MenuManager manager;
 	[SerializeField]
 	protected GameObject mainObject;
+	[SerializeField]
+	[Tooltip("Codename of the stage shown behind this menu (see STAGE_LIST). Empty for none")]
+	protected string stage = "";
 	
 	public virtual void Disable(){
 		DeselectClickedButton();
@@ -24,6 +27,8 @@ public abstract class Menu : MonoBehaviour{
 		if(this.mainObject != null)
 			this.mainObject.SetActive(false);
 	}
+
+	public string GetStage(){return this.stage;}
 
 	public void RequestMenuChange(MenuID id){this.manager.ChangeMenu(id);}
 

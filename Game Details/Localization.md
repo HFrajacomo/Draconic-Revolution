@@ -62,7 +62,7 @@ The language is saved by [Configurations](../Assets/Scripts/Configs/Configuratio
 3. **Showing texts**:
    - Fixed texts in scenes have a `LocalizedText`. It sets its text in `OnEnable` and listens to `LanguageChanged` while enabled. Disabled menus refresh when they open.
    - Code-written texts call `Localization.Get` or `Format` when they write: the death screen, the journal (inventory screen), the item tooltip, the container buttons, the world menus' questions, the defragment progress.
-   - Character-creation descriptions come from `character.json`, found by the hovered row's **GameObject name** (`Alchemy` → `skill.alchemy.description`), never by its label.
+   - Character creation finds its texts in `character.json` by the **enum value** they are about (`SkillType.ALCHEMY` → `skill.alchemy.description`), with `CreationArt.GetKey`. Its pages are built again if the language changed.
 4. **Changing language** (Options > Language): `OptionsMenu.SelectLanguage` → `Configurations.SetLanguage` → `Localization.SetLanguage` fires `LanguageChanged`, and every enabled `LocalizedText` re-reads its key. **Save & Exit** writes it to `config.cfg`.
 
 ## Content names
@@ -75,13 +75,13 @@ Items and character models already have an English name in their own files, so E
 | Block | its item's translation | `block.<codename>.name` only when it differs from its item | `ContainerInventoryManager.GetVoxelName`: an opened chest's title |
 | Character model | first column of `Resources/CharacterModels/*_db.txt` | `model.<type>.<name>.name`, like `model.clothes.no_top.name` | `ModelInfo.GetDisplayName()`: the character creation lists |
 
-They use `Localization.GetOr(key, englishName)`, so a missing translation shows the English name instead of `[key]`. A model's name is also its ID, so its button keeps the name as its GameObject name and only the label is translated (a `LocalizedText` with `fallbackText`, so it follows a language change). `<name>` is made by `Localization.KeyName`: lowercase words joined by `_`, other characters dropped.
+They use `Localization.GetOr(key, englishName)`, so a missing translation shows the English name instead of `[key]`. A model's name is also its ID, so code always uses the name and only the label is translated. `<name>` is made by `Localization.KeyName`: lowercase words joined by `_`, other characters dropped.
 
 The check and review scripts read the English content names from those files, so a new item or model shows up as MISSING in every other language until it is translated.
 
 ### Rule: code never reads a label
 
-A label's text changes with the language, so code must identify things by a GameObject name, an index or an enum, never by the displayed text. For example, the world's "more" dropdown is read by index (`SelectWorldMenu.DROPDOWN_*`), and race and gender buttons by their object name (`HumanButton` → `Human`).
+A label's text changes with the language, so code must identify things by a GameObject name, an index or an enum, never by the displayed text. For example, the world's "more" dropdown is read by index (`SelectWorldMenu.DROPDOWN_*`), and the options of character creation by their enum value.
 
 ## Editor tools
 
@@ -96,7 +96,7 @@ A label's text changes with the language, so code must identify things by a Game
 **Editor Tools > Localization > Bind Scene Texts** (safe to run again)
 - Adds a `LocalizedText` to every fixed text of the Menu scene, from the `SCENE_TEXTS` table (scene path → key).
 - Turns on Best Fit (legacy Text) or Auto Size (TMP), from the current size down to 70% of it, so longer translations shrink. A legacy text whose rect is shorter than one line at 70% is left as it is (Best Fit would make it vanish) and listed in the report.
-- Gives the world dropdown its option keys and the colour pickers their title keys (`ColorPickerPreview.pickerKey`).
+- Gives the world dropdown its option keys.
 - Reports every path of `SCENE_TEXTS` it didn't find: the object was renamed or moved, so its path must be updated.
 
 The Game scene has no fixed texts: everything there is written by code.

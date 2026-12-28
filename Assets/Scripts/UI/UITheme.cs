@@ -7,8 +7,10 @@ Client only. The look of the game's UI, picked in Options > Graphics > UI Theme 
 		THEME.json   its colors, as "name": "#RRGGBB" or "#RRGGBBAA"
 		*.png        its pictures
 	The default theme has everything. A picture or color that another theme doesn't have comes from it, so a theme only holds what it changes
-	Every UI made in this style asks for its pictures and colors here, and never keeps its own: the journal (through JournalArt) and the hotbars
-	A UI takes the theme when it's built. Options can only be opened from the main menu, so entering a world always builds it with the picked theme
+	Every UI made in this style asks for its pictures and colors here, and never keeps its own: the journal (through JournalArt), the hotbars and the
+	color picker of Character Creation
+	A UI takes the theme when it's built. Options can only be opened from the main menu, so entering a world always builds it with the picked theme.
+	A UI of the Menu scene must build itself again if GetCurrent() changed since
 See SOPs/add_new_ui_theme.md
 */
 public static class UITheme{
