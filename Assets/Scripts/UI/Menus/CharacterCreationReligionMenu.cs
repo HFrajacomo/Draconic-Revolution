@@ -1,442 +1,290 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using TMPro;
 
-using Random = UnityEngine.Random;
-using Object = System.Object;
+/*
+Client only. The Religion step of character creation, the last one: the religion on the left page and the alignment on the right page
+	Undead can only be Lawful with Inquisition and Chaotic with Necrocism. What they can't choose stays on the page, dimmed, with a line that says why
+*/
+public class CharacterCreationReligionMenu : CharacterCreationStep{
+	// In the order they're shown
+	private static readonly Religion[] RELIGIONS = new Religion[]{Religion.NONE, Religion.TENEBROCISM, Religion.NATURALISM, Religion.EIHLISM, Religion.VARNACISM,
+		Religion.NECROCISM, Religion.HEREGISM, Religion.CAOLITISM, Religion.PATRONISM, Religion.LIBRETISM, Religion.MONOCENTRISM, Religion.INQUISITION,
+		Religion.REALISM, Religion.SATANISM, Religion.FRATERNISM, Religion.PROFECISM, Religion.CONTIGISM, Religion.ACTOISM, Religion.METALARMISM};
+	private static readonly Alignment[] ALIGNMENTS = new Alignment[]{Alignment.LAWFUL_GOOD, Alignment.NEUTRAL_GOOD, Alignment.CHAOTIC_GOOD, Alignment.LAWFUL_NEUTRAL,
+		Alignment.TRUE_NEUTRAL, Alignment.CHAOTIC_NEUTRAL, Alignment.LAWFUL_EVIL, Alignment.NEUTRAL_EVIL, Alignment.CHAOTIC_EVIL};
+	private static readonly int RELIGION_ROWS = 7;
 
-public class CharacterCreationReligionMenu : Menu{
-	[Header("Material")]
-	public Material borderMaterial;
-	public Material toggleMaterial;
+	// What the player chose
+	private Religion? religion = null;
+	private Alignment? alignment = null;
+	private bool isUndead = false;
 
-	[Header("Objects")]
-	public Text descriptionText;
+	private Religion? hoveredReligion = null;
+	private Alignment? hoveredAlignment = null;
 
-	[Header("Divs")]
-	public Image religionsDiv;
-	public Image topDiv;
-	public Image alignmentDiv;
-	public Image descriptionDiv;
-
-	[Header("Toggles")]
-	public Toggle[] allToggles;
-	public Button[] allAlignmentButtons;
-
-	[Header("Exclusion Nodes")]
-	public GameObject inquisitionGO;
-	public GameObject necrocismGO;
-	public Button[] lawfulsGO;
-	public Button[] neutralsGO;
-	public Button[] chaoticsGO;
-
-	[Header("Menus to Reset")]
-	public CharacterCreationMenu charCreationMenu;
-	public CharacterCreationStatusMenu charCreationStatusMenu;
-
-	private GameObject selectedReligionToggle;
-	private GameObject selectedAlignmentButton;
-	
-	private Religion? selectedReligion = null;
-	private Alignment? selectedAlignment = null;
-
-	private bool INIT = false;
-	private bool SHOWN_ONCE = false;
-	private bool WAS_UNDEAD = false;
-	private bool CREATE = false;
-	private ColorBlock colorBlock = new ColorBlock();
-
-	private static readonly Dictionary<string, Alignment> NAME_TO_ALIGNMENT = new Dictionary<string, Alignment>(){
-		{"Lawful Good", Alignment.LAWFUL_GOOD},
-		{"Lawful Neutral", Alignment.LAWFUL_NEUTRAL},
-		{"Lawful Evil", Alignment.LAWFUL_EVIL},
-		{"Neutral Good", Alignment.NEUTRAL_GOOD},
-		{"True Neutral", Alignment.TRUE_NEUTRAL},
-		{"Neutral Evil", Alignment.NEUTRAL_EVIL},
-		{"Chaotic Good", Alignment.CHAOTIC_GOOD},
-		{"Chaotic Neutral", Alignment.CHAOTIC_NEUTRAL},
-		{"Chaotic Evil", Alignment.CHAOTIC_EVIL}
-	};
-
-	private static readonly Dictionary<string, Religion> NAME_TO_RELIGION = new Dictionary<string, Religion>(){
-		{"No Religion", Religion.NONE},
-		{"Tenebrocism", Religion.TENEBROCISM},
-		{"Naturalism", Religion.NATURALISM},
-		{"Eihlism", Religion.EIHLISM},
-		{"Varnacism", Religion.VARNACISM},
-		{"Necrocism", Religion.NECROCISM},
-		{"Heregism", Religion.HEREGISM},
-		{"Caolitism", Religion.CAOLITISM},
-		{"Patronism", Religion.PATRONISM},
-		{"Libretism", Religion.LIBRETISM},
-		{"Monocentrism", Religion.MONOCENTRISM},
-		{"Inquisition", Religion.INQUISITION},
-		{"Realism", Religion.REALISM},
-		{"Satanism", Religion.SATANISM},
-		{"Fraternism", Religion.FRATERNISM},
-		{"Profecism", Religion.PROFECISM},
-		{"Contigism", Religion.CONTIGISM},
-		{"Actoism", Religion.ACTOISM},
-		{"Metalarmism", Religion.METALARMISM}
-	};
+	private CreationOption[] religionOptions;
+	private CreationOption[] alignmentOptions;
+	private RectTransform religionArea;
+	private RectTransform alignmentArea;
+	private TextMeshProUGUI undeadNote;
+	private TextMeshProUGUI religionName;
+	private TextMeshProUGUI alignmentName;
+	private CreationDescription religionDescription;
+	private CreationDescription alignmentDescription;
 
 
-	private static readonly float HORIZONTAL_ADJUSTMENT = 1f;
-	private static readonly float BORDER_SIZE_SKILLS = 0.001f;
-	private static readonly float BORDER_SIZE_DESC_ATT = 0.002f;
-	private static readonly float BORDER_SIZE_TOP = 0.016f;
-	private static readonly Color BORDER_ENABLED = new Color(.43f, .9f, .68f);
+	public override string GetTitleKey(){return "character.religion.religion";}
+	public override MenuID GetMenuID(){return MenuID.CHARACTER_CREATION_RELIGION;}
+	protected override bool HasOpenBook(){return true;}
+	protected override string GetNextKey(){return "menu.create_world.create";}
+	protected override RectTransform GetMissingArea(){return this.religion == null ? this.religionArea : this.alignmentArea;}
 
-	private static readonly Color BUTTON_DEFAULT_COLOR = new Color(.14f, .35f, .45f);
-	private static readonly Color BUTTON_SELECTED_COLOR = new Color(.05f, .05f, .34f);
-	private static readonly Color BUTTON_HIGHLIGHTED_COLOR = new Color(.02f, .22f, .42f);
-	private static readonly Color BUTTON_DISABLED_COLOR = new Color(.3f, .3f, .3f);
-	private static readonly Color DARKER_GREY = new Color(.27f, .27f, .27f);
-
-	void Start(){
-		Init();
-		SetupShaders();
-	}
-
-	public override void Enable(){
-		this.SHOWN_ONCE = true;
-		this.mainObject.SetActive(true);
-		SetDisabilities();
-	}
-
-	public override void Disable(){
-		this.mainObject.SetActive(false);
-
-		this.WAS_UNDEAD = CharacterCreationData.GetRace() == Race.UNDEAD;
-
-		if(this.CREATE){
-        	CharacterCreationData.Reset();
-        	this.CREATE = false;
-		}
-	}
-
-	public void Reset(){
-		if(!this.SHOWN_ONCE)
-			return;
-
-		this.selectedReligion = null;
-		this.selectedAlignment = null;
-
-		if(this.selectedReligionToggle != null)
-			this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;
-
-		this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-		this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-		this.selectedAlignmentButton = null;
-		this.SHOWN_ONCE = false;
-	}
-
-	public void SelectReligion(GameObject go){
-		if(!INIT)
-			return;
-
-		bool current = go.GetComponent<Toggle>().isOn;
-
-		// If has been toggled off
-		if(!current){
-			this.selectedReligion = null;
-			this.selectedReligionToggle = null;
-			SetDisabilities();
-			return;
-		}
-
-		if(this.selectedReligionToggle != null)
-			this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;
-
-		this.selectedReligionToggle = go;
-		this.selectedReligion = NAME_TO_RELIGION[go.transform.parent.name];
-
-		SetDisabilities();
-	}
-
-	public void SelectAlignment(GameObject go){
-		if(!INIT)
-			return;
-
-		if(go == this.selectedAlignmentButton){
-			this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-			this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-
-			this.selectedAlignment = null;
-			this.selectedAlignmentButton = null;
-			DeselectClickedButton();
-			SetDisabilities();
-			return;
-		}
-
-		if(this.selectedAlignmentButton != null){
-			this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-			this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-		}
-
-		this.selectedAlignmentButton = go;
-		this.colorBlock.normalColor = BUTTON_SELECTED_COLOR;
-		this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-		this.selectedAlignment = NAME_TO_ALIGNMENT[go.transform.name];
-
-		SetDisabilities();
-	}
-
-	/*
-	Descriptions are found by the GameObject's name ("No Religion", "Chaotic Evil"), never by
-	its label, because the label changes with the language. "No Religion" reads the text key
-	religion.no_religion.description from the character.json translation table
-	*/
-	public void HoverIn(GameObject go){
-		string name = FindRowName(go, NAME_TO_RELIGION);
-
-		if(name != null)
-			this.descriptionText.text = Localization.Get("religion." + Localization.KeyName(name) + ".description");
-	}
-
-	public void HoverOut(){
-		this.descriptionText.text = "";
-	}
-
-	public void HoverInAlignment(GameObject go){
-		string name = FindRowName(go, NAME_TO_ALIGNMENT);
-
-		if(name != null)
-			this.descriptionText.text = Localization.Get("alignment." + Localization.KeyName(name) + ".description");
-	}
-
-	// The hovered object or its parent is the row named after the religion or alignment
-	private string FindRowName<T>(GameObject go, Dictionary<string, T> names){
-		string name = go.name.Trim();
-
-		if(names.ContainsKey(name))
-			return name;
-
-		if(go.transform.parent != null){
-			name = go.transform.parent.name.Trim();
-
-			if(names.ContainsKey(name))
-				return name;
-		}
+	public override string GetMissing(){
+		if(this.religion == null)
+			return Localization.Get("character.missing.religion");
+		if(this.alignment == null)
+			return Localization.Get("character.missing.alignment");
 
 		return null;
 	}
 
-	public void OpenCharacterCreationDataMenu(){
-		if(this.selectedAlignment == null || this.selectedReligion == null)
-			return;
-
-		DeselectClickedButton();
-
-		CharacterCreationData.SetAlignment((Alignment)this.selectedAlignment);
-		CharacterCreationData.SetReligion((Religion)this.selectedReligion);
-
-		this.RequestMenuChange(MenuID.CHARACTER_CREATION_DATA);
+	public override void ResetStep(){
+		this.religion = null;
+		this.alignment = null;
+		this.isUndead = false;
 	}
 
-	public void CreateCharacterSheet(){
-		if(this.selectedAlignment == null || this.selectedReligion == null){
-			return;
-		}
+	protected override void Save(){
+		if(this.religion != null)
+			CharacterCreationData.SetReligion((Religion)this.religion);
+		if(this.alignment != null)
+			CharacterCreationData.SetAlignment((Alignment)this.alignment);
+	}
 
-		CharacterCreationData.SetAlignment((Alignment)this.selectedAlignment);
-		CharacterCreationData.SetReligion((Religion)this.selectedReligion);
-
+	// Creates the character
+	protected override void Finish(){
+		Save();
 		CharacterCreationData.CommitCharacter();
 
-        if(this.selectedReligionToggle != null)
-        	this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;
+		for(int i=0; i < GetStepCount(); i++)
+			GetStep(i).ResetStep();
 
-        // Resets buttons
-		SelectAlignment(this.selectedAlignmentButton);
-		SetDisabilities();
+		// Keeps the created CharacterSheet, which InfoClient sends when preloading into a Multiplayer server
+		CharacterCreationData.Reset();
 
-        this.selectedAlignmentButton = null;
-        this.selectedReligionToggle = null;
-
-        this.charCreationMenu.Reset();
-        this.charCreationStatusMenu.Reset();
-
-        this.CREATE = true;
-        this.SHOWN_ONCE = false;
-
-        if(PlayerAppearanceData.GetPreloadFlag()){
-        	// Disable() won't run before the scene change, so its deferred reset is done here
-        	CharacterCreationData.Reset();
-        	this.CREATE = false;
-        	SceneManager.LoadScene("Blank");
-        }
-       	else
-			this.RequestMenuChange(MenuID.SELECT_WORLD);
+		if(PlayerAppearanceData.GetPreloadFlag())
+			SceneManager.LoadScene("Blank");
+		else
+			RequestMenuChange(MenuID.SELECT_WORLD);
 	}
 
+	// Called by the Appearance step
+	public void OnRaceChanged(Race race){
+		this.isUndead = race == Race.UNDEAD;
 
-	private void Init(){
-		if(!INIT){
-			foreach(Toggle t in allToggles){
-				t.GetComponent<Image>().material = Instantiate(this.toggleMaterial);
-				t.isOn = false;
-				t.GetComponent<ShaderBorderFillToggle>().RefreshToggle(false);
-			}	
-		}
-
-		INIT = true;
-	}
-
-	private void SetupShaders(){
-		this.colorBlock.colorMultiplier = 1f;
-		this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-		this.colorBlock.selectedColor = BUTTON_SELECTED_COLOR;
-		this.colorBlock.highlightedColor = BUTTON_HIGHLIGHTED_COLOR;
-		this.colorBlock.disabledColor = BUTTON_DISABLED_COLOR;
-
-		foreach(Button b in allAlignmentButtons){
-			b.colors = this.colorBlock;
-		}
-
-		this.religionsDiv.material = Instantiate(this.borderMaterial);
-		this.topDiv.material = Instantiate(this.borderMaterial);
-		this.alignmentDiv.material = Instantiate(this.borderMaterial);
-		this.descriptionDiv.material = Instantiate(this.borderMaterial);
-
-		this.religionsDiv.material.SetFloat("_BorderSize", BORDER_SIZE_SKILLS);
-		this.religionsDiv.material.SetFloat("_HorizontalAdjustment", HORIZONTAL_ADJUSTMENT);
-		this.topDiv.material.SetFloat("_BorderSize", BORDER_SIZE_TOP);
-		this.topDiv.material.SetFloat("_HorizontalAdjustment", HORIZONTAL_ADJUSTMENT);
-		this.descriptionDiv.material.SetFloat("_BorderSize", BORDER_SIZE_DESC_ATT);
-		this.descriptionDiv.material.SetFloat("_HorizontalAdjustment", HORIZONTAL_ADJUSTMENT);
-		this.alignmentDiv.material.SetFloat("_BorderSize", BORDER_SIZE_DESC_ATT);
-		this.alignmentDiv.material.SetFloat("_HorizontalAdjustment", HORIZONTAL_ADJUSTMENT);
-	}
-
-	private void SetDisabilities(){
-		if(CharacterCreationData.GetRace() == null)
+		if(IsMatch())
 			return;
 
-		if(CharacterCreationData.GetRace() != Race.UNDEAD){
-			if(this.WAS_UNDEAD){
-				ToggleButtons(this.lawfulsGO, true);
-				ToggleButtons(this.neutralsGO, true);
-				ToggleButtons(this.chaoticsGO, true);
-				RunToggles(null);		
-			}
+		// Undead with one of the two religions keep it, and choose the alignment again
+		if(this.religion == Religion.INQUISITION || this.religion == Religion.NECROCISM)
+			this.alignment = null;
+		else
+			this.religion = null;
+	}
 
+
+	/*
+	=========================================================================
+	Choosing
+	*/
+
+	private void ClickReligion(Religion clicked){
+		Changed();
+
+		if(this.religion == clicked){
+			this.religion = null;
 			return;
 		}
 
-		bool isExclusion = false;
-
-		if(this.selectedAlignment != null){
-			if(AlignmentTools.IsChaotic((Alignment)this.selectedAlignment)){
-				if(this.selectedReligion != Religion.NECROCISM){
-					this.selectedReligion = null;
-
-					if(this.selectedReligionToggle != null)
-						this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;
-
-					this.selectedReligionToggle = null;
-				}
-
-				isExclusion = true;
-
-				RunToggles(this.necrocismGO);
-			}
-			else if(AlignmentTools.IsLawful((Alignment)this.selectedAlignment)){
-				if(this.selectedReligion != Religion.INQUISITION){
-					this.selectedReligion = null;
-
-					if(this.selectedReligionToggle != null)
-						this.selectedReligionToggle.GetComponent<Toggle>().isOn = false;
-
-					this.selectedReligionToggle = null;
-				}
-
-				isExclusion = true;
-
-				RunToggles(this.inquisitionGO);
-			}
-		}
-		if(this.selectedReligion != null){
-			if(this.selectedReligion == Religion.INQUISITION){
-				if(this.selectedAlignment != null){
-					if(!AlignmentTools.IsLawful((Alignment)this.selectedAlignment)){
-						this.selectedAlignment = null;
-						this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-						this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-						this.selectedAlignmentButton = null;					
-					}
-				}
-
-				isExclusion = true;
-
-				ToggleButtons(this.lawfulsGO, true);
-				ToggleButtons(this.neutralsGO, false);
-				ToggleButtons(this.chaoticsGO, false);
-			}
-			else if(this.selectedReligion == Religion.NECROCISM){
-				if(this.selectedAlignment != null){
-					if(!AlignmentTools.IsChaotic((Alignment)this.selectedAlignment)){
-						this.selectedAlignment = null;
-						this.colorBlock.normalColor = BUTTON_DEFAULT_COLOR;
-						this.selectedAlignmentButton.GetComponent<Button>().colors = this.colorBlock;
-						this.selectedAlignmentButton = null;					
-					}
-				}
-
-				isExclusion = true;
-
-				ToggleButtons(this.chaoticsGO, true);
-				ToggleButtons(this.neutralsGO, false);
-				ToggleButtons(this.lawfulsGO, false);				
-			}
+		if(!IsAllowed(clicked)){
+			this.shell.Flash(this.undeadNote.rectTransform);
+			return;
 		}
 
-		if(!isExclusion){
-			RunToggles(null);
+		this.religion = clicked;
 
-			ToggleButtons(this.neutralsGO, true);
-			ToggleButtons(this.lawfulsGO, true);
-			ToggleButtons(this.chaoticsGO, true);
-		}
+		if(!IsMatch())
+			this.alignment = null;
 	}
 
-	private void ToggleButtons(Button[] array, bool toggle){
-		foreach(Button b in array){
-			b.interactable = toggle;
+	private void ClickAlignment(Alignment clicked){
+		Changed();
 
-			if(toggle)
-				b.GetComponentInChildren<Text>().color = Color.white;
-			else
-				b.GetComponentInChildren<Text>().color = DARKER_GREY;	
+		if(this.alignment == clicked){
+			this.alignment = null;
+			return;
 		}
+
+		if(!IsAllowed(clicked)){
+			this.shell.Flash(this.undeadNote.rectTransform);
+			return;
+		}
+
+		this.alignment = clicked;
+
+		if(!IsMatch())
+			this.religion = null;
 	}
 
-	#nullable enable
-	private void RunToggles(GameObject? excluded){
-		if(excluded == null){
-			foreach(Toggle t in allToggles){
-				t.interactable = true;
-				t.GetComponent<Image>().material.SetColor("_BorderColor", BORDER_ENABLED);
-				t.transform.parent.gameObject.GetComponentInChildren<Text>().color = Color.white;
-			}
-		}
-		else{
-			foreach(Toggle t in allToggles){
-				if(t.transform.parent.name != excluded.name){
-					t.interactable = false;
-					t.GetComponent<Image>().material.SetColor("_BorderColor", DARKER_GREY);
-					t.transform.parent.gameObject.GetComponentInChildren<Text>().color = DARKER_GREY;
-				}
-				else{
-					t.interactable = true;
-					t.GetComponent<Image>().material.SetColor("_BorderColor", BORDER_ENABLED);
-					t.transform.parent.gameObject.GetComponentInChildren<Text>().color = Color.white;
-				}
-			}
-		}
+	// If the chosen religion and alignment can be together
+	private bool IsMatch(){
+		if(!this.isUndead || this.religion == null || this.alignment == null)
+			return true;
+
+		return AlignmentTools.IsLawful((Alignment)this.alignment) == (this.religion == Religion.INQUISITION) &&
+			AlignmentTools.IsChaotic((Alignment)this.alignment) == (this.religion == Religion.NECROCISM);
 	}
-	#nullable disable
+
+	// Lawful and Chaotic Undead have a single religion
+	private bool IsAllowed(Religion other){
+		if(!this.isUndead || this.alignment == null)
+			return true;
+		if(AlignmentTools.IsLawful((Alignment)this.alignment))
+			return other == Religion.INQUISITION;
+		if(AlignmentTools.IsChaotic((Alignment)this.alignment))
+			return other == Religion.NECROCISM;
+
+		return true;
+	}
+
+	// And those religions have no other alignment for them
+	private bool IsAllowed(Alignment other){
+		if(!this.isUndead)
+			return true;
+		if(this.religion == Religion.INQUISITION)
+			return AlignmentTools.IsLawful(other);
+		if(this.religion == Religion.NECROCISM)
+			return AlignmentTools.IsChaotic(other);
+
+		return true;
+	}
+
+	private void HoverReligion(Religion other, bool entered){
+		if(entered)
+			this.hoveredReligion = other;
+		else if(this.hoveredReligion == other)
+			this.hoveredReligion = null;
+
+		MarkDirty();
+	}
+
+	private void HoverAlignment(Alignment other, bool entered){
+		if(entered)
+			this.hoveredAlignment = other;
+		else if(this.hoveredAlignment == other)
+			this.hoveredAlignment = null;
+
+		MarkDirty();
+	}
+
+
+	/*
+	=========================================================================
+	Writing on the pages
+	*/
+
+	protected override void Refresh(){
+		Religion? readReligion = this.hoveredReligion ?? this.religion;
+		Alignment? readAlignment = this.hoveredAlignment ?? this.alignment;
+
+		for(int i=0; i < RELIGIONS.Length; i++){
+			this.religionOptions[i].SetStyle(RELIGIONS[i] == this.religion ? CreationOptionStyle.BUTTON : CreationOptionStyle.ROW);
+			this.religionOptions[i].SetDimmed(!IsAllowed(RELIGIONS[i]));
+		}
+
+		for(int i=0; i < ALIGNMENTS.Length; i++){
+			this.alignmentOptions[i].SetStyle(ALIGNMENTS[i] == this.alignment ? CreationOptionStyle.BUTTON : CreationOptionStyle.TAB);
+			this.alignmentOptions[i].SetDimmed(!IsAllowed(ALIGNMENTS[i]));
+		}
+
+		this.undeadNote.gameObject.SetActive(this.isUndead);
+
+		ShowDescription(this.religionName, this.religionDescription, readReligion != null ? GetKey((Religion)readReligion) : null, "character.religion.pick_religion");
+		ShowDescription(this.alignmentName, this.alignmentDescription, readAlignment != null ? CreationArt.GetKey("alignment.", readAlignment) : null, "character.religion.pick_alignment");
+	}
+
+	private static void ShowDescription(TextMeshProUGUI nameText, CreationDescription description, string key, string hintKey){
+		nameText.text = key != null ? Localization.Get(key + ".name") : "";
+		description.SetTop(key != null ? 60f : 20f);
+
+		if(key != null)
+			description.Show(Localization.Get(key + ".description"));
+		else
+			description.Show(Localization.Get(hintKey), isHint:true);
+	}
+
+	private static string GetKey(Religion other){
+		return other == Religion.NONE ? "religion.no_religion" : CreationArt.GetKey("religion.", other);
+	}
+
+
+	/*
+	=========================================================================
+	Building
+	*/
+
+	protected override void Build(){
+		RectTransform left = this.shell.CreateLeftPage();
+		RectTransform right = this.shell.CreateRightPage();
+
+		// The options of the pages before this one are gone, and never told that the cursor left them
+		this.hoveredReligion = null;
+		this.hoveredAlignment = null;
+
+		BuildReligions(left);
+		BuildAlignments(right);
+		CreateDescriptionBox(left, out this.religionName, out this.religionDescription);
+		CreateDescriptionBox(right, out this.alignmentName, out this.alignmentDescription);
+	}
+
+	private void BuildReligions(RectTransform page){
+		CreationArt.CreateTitle(page, 0f, 0f, CreationArt.PAGE_WIDTH, "character.religion.religion");
+		this.religionOptions = new CreationOption[RELIGIONS.Length];
+
+		for(int i=0; i < RELIGIONS.Length; i++){
+			Religion other = RELIGIONS[i]; // Each listener keeps its own
+
+			this.religionOptions[i] = CreationOption.Create(page, "ReligionOption", CreationOptionStyle.ROW, i/RELIGION_ROWS * CreationArt.COLUMN_STEP, 62f + i%RELIGION_ROWS * 44f,
+				CreationArt.COLUMN_WIDTH, 42f, () => ClickReligion(other), entered => HoverReligion(other, entered)).AddLabel(Localization.Get(GetKey(other) + ".name"), 30f, TextAlignmentOptions.Left).AddLine();
+		}
+
+		this.religionArea = JournalArt.CreateRect(page, "ReligionArea", 0f, 64f, CreationArt.PAGE_WIDTH, 304f);
+	}
+
+	private void BuildAlignments(RectTransform page){
+		CreationArt.CreateTitle(page, 0f, 0f, CreationArt.PAGE_WIDTH, "character.religion.alignment");
+		this.alignmentOptions = new CreationOption[ALIGNMENTS.Length];
+
+		for(int i=0; i < ALIGNMENTS.Length; i++){
+			Alignment other = ALIGNMENTS[i];
+
+			this.alignmentOptions[i] = CreationOption.Create(page, "AlignmentOption", CreationOptionStyle.TAB, i%CreationArt.COLUMNS * CreationArt.COLUMN_STEP, 64f + i/CreationArt.COLUMNS * 90f,
+				CreationArt.COLUMN_WIDTH, 82f, () => ClickAlignment(other), entered => HoverAlignment(other, entered))
+				.AddLabel(Localization.Get(CreationArt.GetKey("alignment.", other) + ".name"), 30f, TextAlignmentOptions.Center, margin:14f, wrap:true);
+		}
+
+		this.alignmentArea = JournalArt.CreateRect(page, "AlignmentArea", 0f, 64f, CreationArt.PAGE_WIDTH, 262f);
+
+		this.undeadNote = CreationArt.Wrap(JournalArt.CreateText(page, "UndeadNote", 0f, 336f, CreationArt.PAGE_WIDTH, 46f, 26f, JournalArt.VALUE, TextAlignmentOptions.Center));
+		this.undeadNote.text = Localization.Format("character.religion.undead_rule", Localization.Get(CreationArt.GetKey("race.", Race.UNDEAD)),
+			Localization.Get(GetKey(Religion.INQUISITION) + ".name"), Localization.Get(GetKey(Religion.NECROCISM) + ".name"));
+	}
+
+	private static void CreateDescriptionBox(RectTransform page, out TextMeshProUGUI nameText, out CreationDescription description){
+		RectTransform box = CreationArt.CreateBox(page, "DescriptionBox", 0f, 388f, CreationArt.PAGE_WIDTH, 306f);
+
+		nameText = JournalArt.CreateText(box, "Name", 20f, 10f, 644f, 46f, 40f, JournalArt.LIGHT_TEXT, TextAlignmentOptions.Left);
+		description = new CreationDescription(box, 20f, 60f, 644f, 236f, 27f);
+	}
 }

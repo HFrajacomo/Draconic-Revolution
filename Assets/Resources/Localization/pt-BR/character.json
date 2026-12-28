@@ -10,6 +10,18 @@
 	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
 */
 {
+	// Character creation: names of the steps, on their tabs. The third one is character.religion.religion
+	"character.step.appearance": "Aparência",
+	"character.step.skills": "Habilidades",
+
+	// Character creation: what Next says when something is missing. {0} is a number
+	"character.missing.name": "Escreva um nome para o seu personagem",
+	"character.missing.main": "Escolha uma habilidade Principal",
+	"character.missing.secondary": "Escolha uma habilidade Secundária",
+	"character.missing.points": "Pontos que faltam gastar: {0}",
+	"character.missing.religion": "Escolha uma religião",
+	"character.missing.alignment": "Escolha um alinhamento",
+
 	// Character creation, Appearance screen: tabs
 	"character.appearance.tab.general": "Geral",
 	"character.appearance.tab.clothes": "Roupas",
@@ -28,6 +40,8 @@
 	"character.appearance.primary_color": "Cor Primária",
 	"character.appearance.secondary_color": "Cor Secundária",
 	"character.appearance.skin_color": "Cor da Pele",
+	// Title of the list of attributes the chosen race changes
+	"character.appearance.race_bonus": "O que esta raça adiciona",
 	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Matiz",
 	"character.color.saturation": "Saturação",
@@ -56,12 +70,14 @@
 	"race.dragonling": "Dragonete",
 
 	// Character creation, Status screen
-	"character.status.title": "Status do Personagem",
-	// Headers of the skill list: the skill, then whether it is the Main or the Secondary one
-	"character.status.skill": "Habilidade",
+	// The two skills the player chooses. "none" is shown in their place until then
 	"character.status.main": "Principal",
 	"character.status.secondary": "Secundária",
 	"character.status.points_left": "Pontos Restantes:",
+	"character.status.none": "Ainda não escolhida",
+	// Shown where the descriptions go, until something is clicked
+	"character.status.pick_skill": "Clique em uma habilidade para ler sobre ela e depois escolha-a como Principal ou Secundária.",
+	"character.status.pick_attribute": "Clique em um atributo para ver o que ele faz.",
 
 	// Skills: name, then the description shown when hovering it
 	"skill.alchemy.name": "Alquimia",
@@ -69,7 +85,7 @@
 	"skill.artificing.name": "Artificismo",
 	"skill.artificing.description": "Artificismo é uma habilidade mágica que consiste em pesquisar e desenvolver itens e engenhocas mágicas. As engenhocas dos artífices precisam de <color=#9042f5>Aura</color> para funcionar",
 	"skill.bloodmancy.name": "Sanguinarismo",
-	"skill.bloodmancy.description": "Sanguinarismo é uma habilidade mágica que usa a aura viva extraída das criaturas para lançar feitiços. Feitiços de sanguinarismo precisam de <color=red>Sangue</color> para serem lançados. Níveis mais altos de sanguinarismo permitem escolher uma subclasse: <i>Cultista, Vampiro, Cavaleiro do Caos</i> ou <i>Condenado</i>",
+	"skill.bloodmancy.description": "Sanguinarismo é uma habilidade mágica que usa a aura viva extraída das criaturas para lançar feitiços. Feitiços de sanguinarismo precisam de <color=#FF6656>Sangue</color> para serem lançados. Níveis mais altos de sanguinarismo permitem escolher uma subclasse: <i>Cultista, Vampiro, Cavaleiro do Caos</i> ou <i>Condenado</i>",
 	"skill.combat.name": "Combate",
 	"skill.combat.description": "Combate é a destreza no combate físico, corpo a corpo ou à distância. Níveis mais altos de combate permitem usar armas e armaduras mais fortes",
 	"skill.construction.name": "Construção",
@@ -97,7 +113,7 @@
 	"skill.smithing.name": "Forja",
 	"skill.smithing.description": "Forja é a arte de trabalhar o metal e o vidro, seja para criar armas, armaduras ou outros componentes",
 	"skill.sorcery.name": "Feitiçaria",
-	"skill.sorcery.description": "Feitiçaria se concentra em dominar o fluxo mágico bruto interior do usuário e transformá-lo em feitiços criados por ele mesmo. Feitiços de feitiçaria precisam de <color=#036bfc>Mana</color> para serem lançados. Sabe-se que o uso constante da feitiçaria pode sintonizar o fluxo interior do usuário com um certo elemento, causando uma grande variedade de efeitos nele.",
+	"skill.sorcery.description": "Feitiçaria se concentra em dominar o fluxo mágico bruto interior do usuário e transformá-lo em feitiços criados por ele mesmo. Feitiços de feitiçaria precisam de <color=#62A5FF>Mana</color> para serem lançados. Sabe-se que o uso constante da feitiçaria pode sintonizar o fluxo interior do usuário com um certo elemento, causando uma grande variedade de efeitos nele.",
 	"skill.thievery.name": "Ladinagem",
 	"skill.thievery.description": "Ladinagem consiste em se esconder nas sombras, arrombar fechaduras, armar armadilhas, escalar e roubar",
 	"skill.technology.name": "Tecnologia",
@@ -105,7 +121,7 @@
 	"skill.transmuting.name": "Transmutação",
 	"skill.transmuting.description": "Transmutação é uma habilidade mágica focada em manipular a matéria do mundo, desde que haja um círculo de transmutação por perto",
 	"skill.witchcraft.name": "Bruxaria",
-	"skill.witchcraft.description": "Bruxaria é uma habilidade mágica baseada em feitos mágicos muito poderosos, a um alto custo e risco. Feitiços de bruxaria precisam de <color=#8600b3>Poder</color> para serem lançados. Esta habilidade permite que usuários de nível alto escolham entre 3 subclasses: <i>Elementalista, Essencialista</i> e <i>Mentalista</i>",
+	"skill.witchcraft.description": "Bruxaria é uma habilidade mágica baseada em feitos mágicos muito poderosos, a um alto custo e risco. Feitiços de bruxaria precisam de <color=#C877F0>Poder</color> para serem lançados. Esta habilidade permite que usuários de nível alto escolham entre 3 subclasses: <i>Elementalista, Essencialista</i> e <i>Mentalista</i>",
 
 	// Attributes: name, then the description shown when hovering it
 	"attribute.strength.name": "Força",
@@ -132,9 +148,13 @@
 	"attribute.resistance.description": "Este atributo representa a porcentagem do dano bloqueado de um determinado elemento.",
 
 	// Character creation, Religion and Alignment screen
-	"character.religion.title": "Religião e Alinhamento do Personagem",
 	"character.religion.religion": "Religião",
 	"character.religion.alignment": "Alinhamento",
+	// Shown where the descriptions go, until something is clicked
+	"character.religion.pick_religion": "Clique em uma religião para escolhê-la.",
+	"character.religion.pick_alignment": "Clique em um alinhamento para escolhê-lo.",
+	// Why some options are dimmed for Undead. {0} is Undead, {1} is Inquisition and {2} is Necrocism
+	"character.religion.undead_rule": "{0}: Leal só combina com {1}, e Caótico só com {2}.",
 
 	// Religions: name, then the description shown when hovering it. God names are never translated
 	"religion.no_religion.name": "Sem Religião",

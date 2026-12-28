@@ -21,6 +21,8 @@ public class MenuStageHandler : MonoBehaviour{
 	private static readonly string VOLUME_NAME = "Menu Stage Volume";
 	// Above the volume of the Menu scene (priority 0)
 	private static readonly float VOLUME_PRIORITY = 10f;
+	private static readonly float ZOOM_SPEED = 7f; // How fast the camera goes to a view. Higher is faster
+	private static readonly float ZOOM_END = 0.002f; // Blocks from the view where it stops
 	private static readonly int FLOOR_LIGHT_ID = Shader.PropertyToID("_SkyLightMultiplier");
 	private static readonly int LIGHT_FLOOR_ID = Shader.PropertyToID("_VoxelLightFloor");
 	private static readonly int LIGHT_AMBIENT_ID = Shader.PropertyToID("_VoxelLightAmbient");
@@ -42,6 +44,12 @@ public class MenuStageHandler : MonoBehaviour{
 	private Quaternion sceneRotation;
 	private float sceneFieldOfView;
 	private float framedAspect;
+
+	// Where the camera is and where it's going to: the point it frames, and its distance to it
+	private Vector3 focus;
+	private Vector3 goalFocus;
+	private float distance;
+	private float goalDistance;
 
 
 	// Shows a stage by its codename. An empty name shows none
@@ -75,7 +83,36 @@ public class MenuStageHandler : MonoBehaviour{
 		this.current.SetActive(true);
 
 		ApplyLight(this.current.GetProfile().light);
-		FrameCamera(this.current.GetProfile().camera);
+		SetView("");
+		this.focus = this.goalFocus;
+		this.distance = this.goalDistance;
+		FrameCamera();
+	}
+
+	/*
+	Moves the camera to one of the stage's views, or to its normal place if the stage has no view with that name
+		actorHeight is the height of the actor compared to the one the views were made for, so they also fit short races
+	*/
+	public void SetView(string viewName, float actorHeight=1f){
+		MenuStageProfile profile;
+
+		if(this.current == null)
+			return;
+
+		profile = this.current.GetProfile();
+		this.goalFocus = MenuStage.ToScene(profile.camera.target);
+		this.goalDistance = profile.camera.distance;
+
+		if(profile.views == null)
+			return;
+
+		foreach(MenuStageView view in profile.views){
+			if(view.name == viewName){
+				this.goalFocus.y = MenuStage.ToScene(profile.actor).y + view.height * actorHeight;
+				this.goalDistance = view.distance;
+				return;
+			}
+		}
 	}
 
 	public void Hide(){
@@ -100,10 +137,32 @@ public class MenuStageHandler : MonoBehaviour{
 		return MenuStage.ToScene(this.current.GetProfile().actor);
 	}
 
-	// The window may be resized while a stage is shown
+	// The camera goes to its view, and the window may be resized while a stage is shown
 	void LateUpdate(){
-		if(this.current != null && this.menuCamera.aspect != this.framedAspect)
-			FrameCamera(this.current.GetProfile().camera);
+		if(this.current == null)
+			return;
+
+		if(MoveToView() || this.menuCamera.aspect != this.framedAspect)
+			FrameCamera();
+	}
+
+	// False if the camera is already there
+	private bool MoveToView(){
+		float step;
+
+		if(this.focus == this.goalFocus && this.distance == this.goalDistance)
+			return false;
+
+		if((this.goalFocus - this.focus).magnitude + Mathf.Abs(this.goalDistance - this.distance) < ZOOM_END){
+			this.focus = this.goalFocus;
+			this.distance = this.goalDistance;
+			return true;
+		}
+
+		step = 1f - Mathf.Exp(-ZOOM_SPEED * Time.unscaledDeltaTime);
+		this.focus = Vector3.Lerp(this.focus, this.goalFocus, step);
+		this.distance = Mathf.Lerp(this.distance, this.goalDistance, step);
+		return true;
 	}
 
 	void OnDestroy(){
@@ -167,17 +226,18 @@ public class MenuStageHandler : MonoBehaviour{
 	}
 
 	/*
-	Places the camera so the target is drawn at targetScreen, whatever the aspect ratio is. The camera is moved sideways instead of turned, so vertical lines
-	stay vertical and the target keeps the same distance and size
+	Places the camera so its focus is drawn at targetScreen, whatever the aspect ratio is. The camera is moved sideways instead of turned, so vertical lines
+	stay vertical and the focus keeps the same distance and size
 	*/
-	private void FrameCamera(MenuStageCamera view){
+	private void FrameCamera(){
+		MenuStageCamera view = this.current.GetProfile().camera;
 		Quaternion rotation = Quaternion.Euler(view.pitch, view.yaw, 0f);
-		float halfHeight = view.distance * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
+		float halfHeight = this.distance * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
 		float halfWidth = halfHeight * this.menuCamera.aspect;
-		Vector3 offset = new Vector3((view.targetScreen[0] * 2f - 1f) * halfWidth, (view.targetScreen[1] * 2f - 1f) * halfHeight, view.distance);
+		Vector3 offset = new Vector3((view.targetScreen[0] * 2f - 1f) * halfWidth, (view.targetScreen[1] * 2f - 1f) * halfHeight, this.distance);
 
 		this.menuCamera.fieldOfView = view.fieldOfView;
-		this.menuCamera.transform.SetPositionAndRotation(MenuStage.ToScene(view.target) - rotation * offset, rotation);
+		this.menuCamera.transform.SetPositionAndRotation(this.focus - rotation * offset, rotation);
 		this.framedAspect = this.menuCamera.aspect;
 	}
 }

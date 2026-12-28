@@ -2,7 +2,7 @@
 
 ## Overview
 
-A **UI theme** is the look of the game's UI: its pictures and its colors. Players pick it in **Options > Graphics > UI Theme**, and it's used the next time they enter a world. Today it dresses the journal, its tooltip and containers, the two hotbars, and the color picker of Character Creation (which uses it as soon as it's opened). Every new UI should use it too. Themes only exist on the Client.
+A **UI theme** is the look of the game's UI: its pictures and its colors. Players pick it in **Options > Graphics > UI Theme**, and it's used the next time they enter a world. Today it dresses the journal, its tooltip and containers, the two hotbars, and Character Creation (which uses it as soon as it's opened). Every new UI should use it too. Themes only exist on the Client.
 
 ```
 Assets/Resources/UI/Themes/
@@ -59,6 +59,7 @@ You need a new Client build. In the game, check:
 2. A chest and the item tooltip
 3. A slot under the cursor, and an action slot refusing an item
 4. Both hotbars while playing
+5. The three steps of Character Creation, with the color picker open too. Click Next with something missing, to see the `alert` border
 
 ---
 
@@ -72,4 +73,4 @@ You need a new Client build. In the game, check:
 
 - Ask for them when the UI is built. Never write a color or load a picture of the UI by yourself.
 - A new picture or color must be added to `wood`. The other themes only need it if theirs is different.
-- The Menu scene stays open while the theme changes, so a themed UI there would also have to be redrawn in `OptionsMenu.SelectUITheme`.
+- The Menu scene stays open while the theme changes, so a themed UI there must check `UITheme.GetCurrent()` when it's opened, and build itself again if it changed. `CharacterCreationStep.Enable` does it.

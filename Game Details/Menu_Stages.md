@@ -29,6 +29,8 @@ There is a single camera, the menu's. The menus' canvases are Screen Space - Cam
 
 `FrameCamera` moves the camera sideways until the target is drawn at `targetScreen`. It's calculated from the aspect ratio, and again when the window changes, so the character stays beside the panel on any monitor. Hiding the stage puts the camera back where the scene has it.
 
+**Views** are closer looks at the actor, in the optional `views` of the stage. `MenuStageHandler.SetView(name)` moves the camera to one smoothly, and to its normal place if the stage has no view with that name. Character Creation asks for the view of the open part (`face`, `footgear`...).
+
 ## Light
 
 - The colors of the sky and the color and brightness of the sun come from an **ambient profile**, like in game. The stage places the sun itself, so it can light the character from the front.

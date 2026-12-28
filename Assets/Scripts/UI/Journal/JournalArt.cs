@@ -54,6 +54,8 @@ public static class JournalArt{
 	public static Color BAR_FRAME => UITheme.GetColor("bar_frame");
 	public static Color BAR_BACKGROUND => UITheme.GetColor("bar_background");
 	public static Color SHADOW => UITheme.GetColor("shadow");
+	public static Color POINTS => UITheme.GetColor("points");
+	public static Color ALERT => UITheme.GetColor("alert");
 
 	// The same in every theme
 	private static readonly Color32 AMOUNT_OUTLINE = new Color32(0x20, 0x20, 0x20, 0xff);
@@ -183,6 +185,53 @@ public static class JournalArt{
 		state.highlightedSprite = GetSprite(hoverSprite);
 		state.pressedSprite = GetSprite(pressedSprite);
 		button.spriteState = state;
+	}
+
+	// A dark box to type in. margin is the space at the sides of the text
+	public static TMP_InputField CreateInputField(Transform parent, string name, float x, float y, float width, float height, float size, TextAlignmentOptions alignment, float margin){
+		RectTransform rect = CreateRect(parent, name, x, y, width, height);
+		Navigation navigation = new Navigation();
+		Color selection = LIGHT_TEXT;
+		RectTransform viewport;
+		TextMeshProUGUI text;
+		TMP_InputField field;
+		Image background;
+
+		// Input fields set themselves up when they're enabled, so they need all of their parts before that
+		rect.gameObject.SetActive(false);
+
+		background = rect.gameObject.AddComponent<Image>();
+		background.sprite = GetSprite(TOOLTIP);
+		background.type = Image.Type.Sliced;
+
+		viewport = CreateRect(rect, "Viewport");
+		viewport.offsetMin = new Vector2(margin, 6f);
+		viewport.offsetMax = new Vector2(-margin, -6f);
+		viewport.gameObject.AddComponent<RectMask2D>();
+
+		text = CreateText(viewport, "Text", size, LIGHT_TEXT, alignment);
+		text.enableAutoSizing = false;
+		text.overflowMode = TextOverflowModes.Overflow;
+
+		selection.a = 0.35f;
+		navigation.mode = Navigation.Mode.None;
+
+		field = rect.gameObject.AddComponent<TMP_InputField>();
+		field.textViewport = viewport;
+		field.textComponent = text;
+		field.fontAsset = text.font;
+		field.pointSize = text.fontSize;
+		field.targetGraphic = background;
+		field.transition = Selectable.Transition.None;
+		field.navigation = navigation;
+		field.lineType = TMP_InputField.LineType.SingleLine;
+		field.richText = false;
+		field.customCaretColor = true;
+		field.caretColor = LIGHT_TEXT;
+		field.selectionColor = selection;
+
+		rect.gameObject.SetActive(true);
+		return field;
 	}
 
 	// A list of slot grids on a page that scrolls when it doesn't fit. Grids are added to its content

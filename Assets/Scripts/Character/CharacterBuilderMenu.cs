@@ -117,7 +117,7 @@ public class CharacterBuilderMenu{
 		GameObject obj = ModelHandler.GetModelObject(type, name);
 
 		if(this.bodyParts.ContainsKey(type)){
-			GameObject.DestroyImmediate(this.bodyParts[type]);
+			Discard(this.bodyParts[type]);
 		}
 
 		this.bodyPartName[type] = name;
@@ -251,6 +251,44 @@ public class CharacterBuilderMenu{
 		return mat;
 	}
 
+	// Destroys a part with the mesh and the material that were made for it, which nothing else uses
+	private static void Discard(GameObject part){
+		SkinnedMeshRenderer renderer = part.GetComponent<SkinnedMeshRenderer>();
+		Mesh mesh = null;
+		Material material = null;
+
+		if(renderer != null){
+			mesh = renderer.sharedMesh;
+			material = renderer.sharedMaterial;
+		}
+
+		GameObject.DestroyImmediate(part);
+
+		if(mesh != null)
+			UnityEngine.Object.Destroy(mesh);
+		if(material != null)
+			UnityEngine.Object.Destroy(material);
+	}
+
+	/*
+	Draws only the parts of some slots, for the pictures of the models (CharacterPictures). ESSENTIAL is the head, ADDON the ears or horns
+		Parts added later are drawn, whatever their slot is
+	*/
+	public void DrawOnly(ModelType[] types){
+		foreach(KeyValuePair<ModelType, GameObject> pair in this.bodyParts)
+			SetDrawn(pair.Value, System.Array.IndexOf(types, pair.Key) >= 0);
+
+		foreach(GameObject part in this.essentialParts)
+			SetDrawn(part, System.Array.IndexOf(types, ModelType.ESSENTIAL) >= 0);
+	}
+
+	private static void SetDrawn(GameObject part, bool drawn){
+		Renderer renderer = part.GetComponent<Renderer>();
+
+		if(renderer != null)
+			renderer.enabled = drawn;
+	}
+
 	// One material for every submesh of the part
 	private void SetMaterial(SkinnedMeshRenderer smr, Material mat){
 		Material[] materials = new Material[Mathf.Max(1, smr.sharedMesh.subMeshCount)];
@@ -367,7 +405,7 @@ public class CharacterBuilderMenu{
 	// The head: always there, coloured by the skin only
 	private void AddEssentials(bool isMale){
 		foreach(GameObject go in this.essentialParts){
-			GameObject.DestroyImmediate(go);
+			Discard(go);
 		}
 
 		this.essentialParts.Clear();
@@ -394,7 +432,7 @@ public class CharacterBuilderMenu{
 	// Race addon (ears, horns). No colour pickers: coloured by the skin and its fixed colours from addons_db (the Dragonling horns are always 111111)
 	private void PutAddon(Race race, bool isMale){
 		if(this.bodyParts.ContainsKey(ModelType.ADDON)){
-			GameObject.DestroyImmediate(this.bodyParts[ModelType.ADDON]);
+			Discard(this.bodyParts[ModelType.ADDON]);
 			this.bodyParts.Remove(ModelType.ADDON);
 		}
 

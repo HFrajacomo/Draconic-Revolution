@@ -87,6 +87,8 @@ public class MenuStageLoader : BaseLoader{
 				errors.Add("camera.fieldOfView: must be between 0 and 180");
 		}
 
+		ValidateViews(p, errors);
+
 		if(p.light == null)
 			errors.Add("light: is missing");
 		else{
@@ -102,6 +104,23 @@ public class MenuStageLoader : BaseLoader{
 			Error(name, error);
 
 		return errors.Count == 0;
+	}
+
+	private void ValidateViews(MenuStageProfile p, List<string> errors){
+		HashSet<string> names = new HashSet<string>();
+
+		if(p.views == null)
+			return;
+
+		for(int i=0; i < p.views.Length; i++){
+			if(string.IsNullOrEmpty(p.views[i].name))
+				errors.Add($"views[{i}].name: is missing");
+			else if(!names.Add(p.views[i].name))
+				errors.Add($"views[{i}].name: '{p.views[i].name}' is repeated");
+
+			if(p.views[i].distance <= CANVAS_DISTANCE)
+				errors.Add($"views[{i}].distance: must be more than {CANVAS_DISTANCE}, where the menu is drawn");
+		}
 	}
 
 	private void ValidateBox(MenuStageBox box, string field, List<string> errors){

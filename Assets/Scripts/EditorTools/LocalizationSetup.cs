@@ -19,10 +19,10 @@ Puts the Menu scene's texts in the hands of Localization. Both tools are safe to
 		(so its hover arrow stops when another tab is hovered), fits all the tab buttons inside MenuDIV's border (shorter buttons,
 		smaller gaps) and gives the dropdown the dark look of the Account ID field (OptionsMenu gives it the field's material when it runs)
 	Editor Tools/Localization/Bind Scene Texts
-		Gives every fixed text of the Menu scene a LocalizedText with its key (SCENE_TEXTS below), the world dropdown its option keys
-		and the colour pickers their title keys. Turns on Best Fit (legacy Text) or Auto Size (TMP) on the bound texts, from their
+		Gives every fixed text of the Menu scene a LocalizedText with its key (SCENE_TEXTS below), and the world dropdown its option
+		keys. Turns on Best Fit (legacy Text) or Auto Size (TMP) on the bound texts, from their
 		size down to 70% of it, so longer translations shrink instead of overflowing
-		Texts that code writes (world names, numbers, the confirm messages...) are not bound: their code asks Localization itself
+		Texts that code writes (character creation, world names, numbers, the confirm messages...) are not bound: their code asks Localization itself
 	Each run ends with a report (dialog and Console). A WARNING means a path of SCENE_TEXTS was not found: the object was renamed
 	or moved, so update its path here
 	The Game scene has no fixed texts: everything shown there is written by code
@@ -56,24 +56,8 @@ public static class LocalizationSetup{
 	private static readonly string WORLD_DROPDOWN = "======== PREFABS ========/WorldItem/MoreDD";
 	private static readonly string[] WORLD_DROPDOWN_KEYS = {"menu.select_world.rename", "menu.select_world.reset", "menu.select_world.defragment", "menu.select_world.delete"};
 
-	// ColorPickerPreview.pickerText -> the key of the title it shows on the colour picker
-	private static readonly Dictionary<string, string> PICKER_KEYS = new Dictionary<string, string>{
-		{"Primary Color", "character.appearance.primary_color"},
-		{"Secondary Color", "character.appearance.secondary_color"},
-		{"Skin Color", "character.appearance.skin_color"},
-	};
-
 	internal const string OPTIONS_TABS = "OptionsMenu/Content/MainLayout/HorizontalBar/MenuDIV/";
 	internal const string OPTIONS_CONTENT = "OptionsMenu/Content/MainLayout/HorizontalBar/OptionsDIV/Scroll View/Viewport/";
-	private const string APPEARANCE = "CharacterCreationMenu/Content/CharacterAppearanceMenu/";
-	private const string APPEARANCE_UI = "CharacterCreationMenu/Content/CharacterAppearanceMenu/MenuUI/VerticalGroup/";
-	private const string STATUS = "CharacterStatusMenu/Content/TopGroup/";
-	private const string STATUS_SKILLS = "CharacterStatusMenu/Content/TopGroup/HorizontalGroup/SkillsGroup/";
-	private const string STATUS_ATTRIBUTES = "CharacterStatusMenu/Content/TopGroup/HorizontalGroup/RightMenu/AttributesTab/";
-	private const string RELIGION = "CharacterReligionMenu/Content/TopGroup/";
-	private const string RELIGION_LIST = "CharacterReligionMenu/Content/TopGroup/HorizontalGroup/ReligionGroup/ReligionList/";
-	private const string ALIGNMENT_GRID = "CharacterReligionMenu/Content/TopGroup/HorizontalGroup/RightMenu/AlignmentTab/Grid/";
-
 	// Scene path of a text (root/child/..., names trimmed) -> its key in Resources/Localization/<code>/*.json
 	private static readonly Dictionary<string, string> SCENE_TEXTS = BuildSceneTexts();
 
@@ -152,69 +136,7 @@ public static class LocalizationSetup{
 			{OPTIONS_CONTENT + "Content (Audio Tab)/Ambience_label", "options.audio.ambience"},
 			{OPTIONS_CONTENT + "Content (Admin Tab)/Fullbright_label", "options.admin.fullbright"},
 			{OPTIONS_CONTENT + "Content (Admin Tab)/debugMode_label", "options.admin.debug_mode"},
-
-			// Character creation: Appearance screen (the Debug button and the skin presets P1-P3 stay as they are)
-			{APPEARANCE + "BackButton/Text (Legacy)", "common.back"},
-			{APPEARANCE + "NextButton/Text (Legacy)", "common.next"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/GeneralDivButton/Text (Legacy)", "character.appearance.tab.general"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/ClothesDivButton/Text (Legacy)", "character.appearance.tab.clothes"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/LegsDivButton/Text (Legacy)", "character.appearance.tab.legs"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/BootsDivButton/Text (Legacy)", "character.appearance.tab.boots"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/HatDivButton/Text (Legacy)", "character.appearance.tab.hat"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/HairDivButton/Text (Legacy)", "character.appearance.tab.hair"},
-			{APPEARANCE_UI + "HorizontalButtonsGroup/FaceDivButton/Text (Legacy)", "character.appearance.tab.face"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/Race", "character.appearance.race"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/Name", "character.appearance.name"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/Gender", "character.appearance.gender"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/GenderGroup/MaleButton/Text (Legacy)", "character.sex.male"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/GenderGroup/FemaleButton/Text (Legacy)", "character.sex.female"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/HumanButton/Text (Legacy)", "race.human"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/ElfButton/Text (Legacy)", "race.elf"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/DwarfButton/Text (Legacy)", "race.dwarf"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/OrcButton/Text (Legacy)", "race.orc"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/HalflingButton/Text (Legacy)", "race.halfling"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/UndeadButton/Text (Legacy)", "race.undead"},
-			{APPEARANCE_UI + "ItemsView/GeneralTab/RacesGroup/DragonlingButton/Text (Legacy)", "race.dragonling"},
-			{APPEARANCE_UI + "DetailsBar/PrimaryColor/Text (Legacy)", "character.appearance.primary_color"},
-			{APPEARANCE_UI + "DetailsBar/SecondaryColor/Text (Legacy)", "character.appearance.secondary_color"},
-			{APPEARANCE_UI + "DetailsBar/SkinColorGroup/SkinColorLabel", "character.appearance.skin_color"},
-
-			// Character creation: Status screen
-			{STATUS + "TopDiv/Label", "character.status.title"},
-			{STATUS + "TopDiv/BackButton/Text (Legacy)", "common.back"},
-			{STATUS + "TopDiv/NextButton/Text (Legacy)", "common.next"},
-			{STATUS_SKILLS + "Header/Label", "character.status.skill"},
-			{STATUS_SKILLS + "Header/Label (1)", "character.status.main"},
-			{STATUS_SKILLS + "Header/Label (2)", "character.status.secondary"},
-			{STATUS_ATTRIBUTES + "LeftAtts/Points/Text (Legacy)", "character.status.points_left"},
-
-			// Character creation: Religion and Alignment screen
-			{RELIGION + "TopDiv/Label", "character.religion.title"},
-			{RELIGION + "TopDiv/BackButton/Text (Legacy)", "common.back"},
-			{RELIGION + "TopDiv/NextButton/Text (Legacy)", "common.next"},
-			{RELIGION + "HorizontalGroup/ReligionGroup/Header/Label", "character.religion.religion"},
-			{RELIGION + "HorizontalGroup/RightMenu/AlignmentTab/Header/Label", "character.religion.alignment"},
 		};
-
-		// The rows are named after what they show, and their keys come from the same name ("Chaotic Evil" -> alignment.chaotic_evil.name)
-		string[] skills = {"Alchemy", "Artificing", "Bloodmancy", "Combat", "Construction", "Cooking", "Crafting", "Enchanting", "Farming", "Fishing", "Leadership",
-			"Mining", "Mounting", "Musicality", "Naturalism", "Smithing", "Sorcery", "Technology", "Thievery", "Transmuting", "Witchcraft"};
-		string[] leftAttributes = {"Strength", "Precision", "Vitality", "Evasion", "Magic", "Charisma"};
-		string[] rightAttributes = {"Fire Resistance", "Ice Resistance", "Lightning Resistance", "Poison Resistance", "Curse Resistance", "Speed"};
-		string[] religions = {"No Religion", "Tenebrocism", "Naturalism", "Eihlism", "Varnacism", "Necrocism", "Heregism", "Caolitism", "Patronism", "Libretism",
-			"Monocentrism", "Inquisition", "Realism", "Satanism", "Fraternism", "Profecism", "Contigism", "Actoism", "Metalarmism"};
-		string[] alignments = {"Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good", "True Neutral", "Neutral Evil", "Chaotic Good", "Chaotic Neutral", "Chaotic Evil"};
-
-		foreach(string name in skills)
-			texts.Add(STATUS_SKILLS + name + "/Label", "skill." + KeyName(name) + ".name");
-		foreach(string name in leftAttributes)
-			texts.Add(STATUS_ATTRIBUTES + "LeftAtts/" + name + "/Text (Legacy)", "attribute." + KeyName(name) + ".name");
-		foreach(string name in rightAttributes)
-			texts.Add(STATUS_ATTRIBUTES + "RightAtts/" + name + "/Text (Legacy)", "attribute." + KeyName(name) + ".name");
-		foreach(string name in religions)
-			texts.Add(RELIGION_LIST + name + "/Label", "religion." + KeyName(name) + ".name");
-		foreach(string name in alignments)
-			texts.Add(ALIGNMENT_GRID + name + "/Text (Legacy)", "alignment." + KeyName(name) + ".name");
 
 		return texts;
 	}
@@ -259,7 +181,6 @@ public static class LocalizationSetup{
 		try{
 			BindTexts(scene, report);
 			BindWorldDropdown(scene, report);
-			BindColorPickers(scene, report);
 
 			EditorSceneManager.MarkSceneDirty(scene);
 			EditorSceneManager.SaveScene(scene);
@@ -738,27 +659,6 @@ public static class LocalizationSetup{
 		report.AppendLine($"World dropdown: keys {string.Join(", ", WORLD_DROPDOWN_KEYS)}");
 	}
 
-	private static void BindColorPickers(Scene scene, StringBuilder report){
-		int count = 0;
-
-		foreach(GameObject root in scene.GetRootGameObjects()){
-			foreach(ColorPickerPreview preview in root.GetComponentsInChildren<ColorPickerPreview>(true)){
-				string key;
-
-				if(preview.pickerText == null || !PICKER_KEYS.TryGetValue(preview.pickerText.Trim(), out key)){
-					report.AppendLine($"WARNING: colour picker {GetPath(preview.transform)} shows \"{preview.pickerText}\", which has no key in PICKER_KEYS");
-					continue;
-				}
-
-				preview.pickerKey = key;
-				MarkChanged(preview);
-				count++;
-			}
-		}
-
-		report.AppendLine($"Colour pickers: {count} got a title key");
-	}
-
 	// Adds or updates the LocalizedText of a text. True if it was added
 	internal static bool Bind(Component text, string key){
 		LocalizedText localized = text.GetComponent<LocalizedText>();
@@ -815,11 +715,6 @@ public static class LocalizationSetup{
 
 
 	/////////////////////////////////////////////////////// Helpers
-
-	// "Chaotic Evil" -> "chaotic_evil", the same as the menus that read these keys
-	private static string KeyName(string name){
-		return Localization.KeyName(name);
-	}
 
 	internal static bool OpenMenuScene(out Scene scene, out SceneSetup[] sceneSetup){
 		scene = default;

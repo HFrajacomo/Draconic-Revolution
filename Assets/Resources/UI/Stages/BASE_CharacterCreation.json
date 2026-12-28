@@ -48,6 +48,17 @@ The camera looks towards +Z. The menu panel covers the left half of the screen, 
         "fieldOfView": 60               // Vertical field of view, in degrees
     },
 
+    // Optional. Closer looks at the character: the camera moves to one when its part is open in the menu. A part with no view here uses the camera above.
+    //   name: face, hair, headgear, clothes, legs or footgear
+    //   height: blocks from the character's feet to the point that is framed, for a race of normal height. Shorter races scale it
+    //   distance: blocks between the camera and that point. More than 1, where the menu itself is drawn
+    "views": [
+        {"name": "face", "height": 1.67, "distance": 1.15},
+        {"name": "hair", "height": 1.67, "distance": 1.3},
+        {"name": "headgear", "height": 1.71, "distance": 1.3},
+        {"name": "footgear", "height": 0.32, "distance": 1.1}
+    ],
+
     "light": {
         "ambience": "BASE_Plains",      // Ambient profile that gives the colors of the sky and the color and brightness of the sun (see AMBIENT_LIST)
         "time": 600,                    // Minute of the day read from the ambience: 600 is 10:00. Doesn't move the sun

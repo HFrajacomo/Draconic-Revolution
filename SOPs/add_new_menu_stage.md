@@ -27,6 +27,7 @@ Copy `Assets/Resources/UI/Stages/BASE_CharacterCreation.json` to `<codename>.jso
 - `distance` must be more than 1.
 - Make sure the edge of the chunk never shows: walls and hills behind the subject should be taller than the camera.
 - A stage with the character needs `yaw` 0, since the character always faces -Z.
+- `views` are optional closer looks at the character, for menus that ask for them. In Character Creation, name them after the parts: `face`, `hair`, `headgear`, `clothes`, `legs` or `footgear`.
 
 ### Step 4: Light it
 

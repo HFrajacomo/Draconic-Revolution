@@ -9,6 +9,7 @@ public class MenuStageProfile{
 	public MenuStageBox[] blocks;
 	public float[] actor;
 	public MenuStageCamera camera;
+	public MenuStageView[] views; // Optional
 	public MenuStageLight light;
 }
 
@@ -28,6 +29,14 @@ public class MenuStageCamera{
 	public float pitch;
 	public float yaw;
 	public float fieldOfView;
+}
+
+// A closer look at the actor. Everything else is as in the MenuStageCamera
+[Serializable]
+public class MenuStageView{
+	public string name;
+	public float height;
+	public float distance;
 }
 
 [Serializable]

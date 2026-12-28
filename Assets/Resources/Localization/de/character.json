@@ -10,6 +10,18 @@
 	  Run python DevScripts/Localization/localization_check.py after editing, and localization_review.py next to it to proofread
 */
 {
+	// Character creation: names of the steps, on their tabs. The third one is character.religion.religion
+	"character.step.appearance": "Aussehen",
+	"character.step.skills": "Fertigkeiten",
+
+	// Character creation: what Next says when something is missing. {0} is a number
+	"character.missing.name": "Gib deiner Figur einen Namen",
+	"character.missing.main": "Wähle eine Hauptfertigkeit",
+	"character.missing.secondary": "Wähle eine Nebenfertigkeit",
+	"character.missing.points": "Noch zu verteilende Punkte: {0}",
+	"character.missing.religion": "Wähle eine Religion",
+	"character.missing.alignment": "Wähle eine Gesinnung",
+
 	// Character creation, Appearance screen: tabs
 	"character.appearance.tab.general": "Allgemein",
 	"character.appearance.tab.clothes": "Kleidung",
@@ -28,6 +40,8 @@
 	"character.appearance.primary_color": "Primärfarbe",
 	"character.appearance.secondary_color": "Sekundärfarbe",
 	"character.appearance.skin_color": "Hautfarbe",
+	// Title of the list of attributes the chosen race changes
+	"character.appearance.race_bonus": "Was dieses Volk mitbringt",
 	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Farbton",
 	"character.color.saturation": "Sättigung",
@@ -56,12 +70,14 @@
 	"race.dragonling": "Drachenling",
 
 	// Character creation, Status screen
-	"character.status.title": "Charakterstatus",
-	// Headers of the skill list: the skill, then whether it is the Main or the Secondary one
-	"character.status.skill": "Fertigkeit",
+	// The two skills the player chooses. "none" is shown in their place until then
 	"character.status.main": "Haupt",
 	"character.status.secondary": "Neben",
 	"character.status.points_left": "Verbleibende Punkte:",
+	"character.status.none": "Noch nicht gewählt",
+	// Shown where the descriptions go, until something is clicked
+	"character.status.pick_skill": "Klicke auf eine Fertigkeit, um sie kennenzulernen, und wähle sie dann als Haupt- oder Nebenfertigkeit.",
+	"character.status.pick_attribute": "Klicke auf ein Attribut, um zu sehen, was es bewirkt.",
 
 	// Skills: name, then the description shown when hovering it
 	"skill.alchemy.name": "Alchemie",
@@ -69,7 +85,7 @@
 	"skill.artificing.name": "Artefaktismus",
 	"skill.artificing.description": "Artefaktismus ist eine magische Fertigkeit, bei der magische Gegenstände und Apparate erforscht und entwickelt werden. Die Apparate der Artefaktmeister benötigen <color=#9042f5>Aura</color>, um zu funktionieren",
 	"skill.bloodmancy.name": "Blutmagie",
-	"skill.bloodmancy.description": "Blutmagie ist eine magische Fertigkeit, die die lebendige Aura von Kreaturen nutzt, um Zauber zu wirken. Blutzauber benötigen <color=red>Blut</color>, um gewirkt zu werden. Höhere Stufen der Blutmagie erlauben die Wahl einer Unterklasse: <i>Kultist, Vampir, Chaosritter</i> oder <i>Höllengebundener</i>",
+	"skill.bloodmancy.description": "Blutmagie ist eine magische Fertigkeit, die die lebendige Aura von Kreaturen nutzt, um Zauber zu wirken. Blutzauber benötigen <color=#FF6656>Blut</color>, um gewirkt zu werden. Höhere Stufen der Blutmagie erlauben die Wahl einer Unterklasse: <i>Kultist, Vampir, Chaosritter</i> oder <i>Höllengebundener</i>",
 	"skill.combat.name": "Kampf",
 	"skill.combat.description": "Kampf ist das Geschick im körperlichen Kampf, ob im Nahkampf oder auf Distanz. Höhere Kampfstufen erlauben stärkere Waffen und Rüstungen",
 	"skill.construction.name": "Bauwesen",
@@ -97,7 +113,7 @@
 	"skill.smithing.name": "Schmiedekunst",
 	"skill.smithing.description": "Schmiedekunst ist die Kunst, Metall und Glas zu bearbeiten, um Waffen, Rüstungen oder andere Bauteile herzustellen",
 	"skill.sorcery.name": "Zauberei",
-	"skill.sorcery.description": "Zauberei konzentriert sich darauf, den inneren rohen Magiefluss des Anwenders zu bändigen und in selbst erschaffene Zauber zu verwandeln. Zaubereien benötigen <color=#036bfc>Mana</color>, um gewirkt zu werden. Es heißt, dass ständiges Zaubern den inneren Fluss auf ein bestimmtes Element einstimmen kann, was beim Anwender ein breites Spektrum an Wirkungen hervorruft.",
+	"skill.sorcery.description": "Zauberei konzentriert sich darauf, den inneren rohen Magiefluss des Anwenders zu bändigen und in selbst erschaffene Zauber zu verwandeln. Zaubereien benötigen <color=#62A5FF>Mana</color>, um gewirkt zu werden. Es heißt, dass ständiges Zaubern den inneren Fluss auf ein bestimmtes Element einstimmen kann, was beim Anwender ein breites Spektrum an Wirkungen hervorruft.",
 	"skill.thievery.name": "Diebeskunst",
 	"skill.thievery.description": "Diebeskunst umfasst das Verstecken in den Schatten, Schlossknacken, Fallenstellen, Klettern und Stehlen",
 	"skill.technology.name": "Technologie",
@@ -105,7 +121,7 @@
 	"skill.transmuting.name": "Transmutation",
 	"skill.transmuting.description": "Transmutation ist eine magische Fertigkeit, die Materie in der Welt verändert, solange ein Transmutationskreis in der Nähe ist",
 	"skill.witchcraft.name": "Hexerei",
-	"skill.witchcraft.description": "Hexerei ist eine magische Fertigkeit, die auf sehr mächtige magische Taten zu hohen Kosten und Risiken setzt. Hexereien benötigen <color=#8600b3>Macht</color>, um gewirkt zu werden. Diese Fertigkeit erlaubt Anwendern hoher Stufe die Wahl zwischen 3 Unterklassen: <i>Elementalist, Essenzialist</i> und <i>Mentalist</i>",
+	"skill.witchcraft.description": "Hexerei ist eine magische Fertigkeit, die auf sehr mächtige magische Taten zu hohen Kosten und Risiken setzt. Hexereien benötigen <color=#C877F0>Macht</color>, um gewirkt zu werden. Diese Fertigkeit erlaubt Anwendern hoher Stufe die Wahl zwischen 3 Unterklassen: <i>Elementalist, Essenzialist</i> und <i>Mentalist</i>",
 
 	// Attributes: name, then the description shown when hovering it
 	"attribute.strength.name": "Stärke",
@@ -132,9 +148,13 @@
 	"attribute.resistance.description": "Dieses Attribut gibt an, wie viel Prozent des Schadens eines bestimmten Elements abgeblockt werden.",
 
 	// Character creation, Religion and Alignment screen
-	"character.religion.title": "Religion und Gesinnung",
 	"character.religion.religion": "Religion",
 	"character.religion.alignment": "Gesinnung",
+	// Shown where the descriptions go, until something is clicked
+	"character.religion.pick_religion": "Klicke auf eine Religion, um sie zu wählen.",
+	"character.religion.pick_alignment": "Klicke auf eine Gesinnung, um sie zu wählen.",
+	// Why some options are dimmed for Undead. {0} is Undead, {1} is Inquisition and {2} is Necrocism
+	"character.religion.undead_rule": "{0}: Rechtschaffen geht nur mit {1}, Chaotisch nur mit {2}.",
 
 	// Religions: name, then the description shown when hovering it. God names are never translated
 	"religion.no_religion.name": "Keine Religion",

@@ -110,6 +110,8 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 
 `essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts: the human, elven and orcish ears and the dragonling horns.
 
+Character creation needs nothing else: it takes the model's picture by itself, and shows a color button only for the channels (G and B) that the texture uses. See [Character_Creation.md](../Game%20Details/Character_Creation.md).
+
 A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, or `-` on a drawn model throws an error when loading. The error names the file and line.
 
 ## Translating the name (Optional)
