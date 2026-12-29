@@ -76,3 +76,5 @@ DevScripts/AIEditor/.backups/
 __pycache__/
 # Localization review page (DevScripts/Localization/localization_review.py), generated
 DevScripts/Localization/LocalizationReview.html
+# Blender's automatic backups of the previous save
+*.blend1

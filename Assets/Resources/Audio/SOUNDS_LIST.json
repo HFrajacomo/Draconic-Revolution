@@ -8,29 +8,6 @@
             "serializedType": "MUSIC_CLIP"
         },
         {
-            "name": "SurpriseMotafaka",
-            "description": "Meme|REMOVE LATER",
-            "filename": "surprisemotafaka.ogg",
-            "author": "",
-            "serializedType": "SFX_CLIP"
-        },
-        {
-            "name": "Hat",
-            "description": "REMOVE LATER",
-            "filename": "hat.ogg",
-            "author": "",
-            "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
-        },
-        {
-            "name": "Bzzt",
-            "description": "REMOVE LATER",
-            "filename": "bzzt.ogg",
-            "author": "",
-            "serializedType": "SFX_3D_LOOP",
-            "serializedVolume": "STEALTH"
-        },
-        {
             "name": "Torchfire",
             "description": "Sound from small fire source",
             "filename": "torchfire.ogg",

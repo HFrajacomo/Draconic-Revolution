@@ -63,7 +63,8 @@ public class ServerBuildRenamer : IPreprocessBuildWithReport, IProcessSceneWithR
 		}
 	}
 
-	private static bool IsServerBuild(){
+	// Also used by ServerBuildDebloater
+	public static bool IsServerBuild(){
 		List<string> scenes = builtScenes;
 
 		// Fallback, in case no scene went through OnProcessScene

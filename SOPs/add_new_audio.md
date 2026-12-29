@@ -60,6 +60,20 @@ DynamicMusic have a slightly different way of being registered. First, register 
 ### Register a Voice
 Voices have the same idea to be registered, but should be added to the **Resources/Audio/VOICES_LIST.json** file. 3D Voices have the **AudioVolume** property to be set.
 
+```json
+{
+	"name": "Guard_Greeting",
+	"description": "Guard greeting the player",
+	"filename": "guard_greeting.ogg",
+	"transcriptFilename": "guard_greeting.tsc",
+	"serializedType": "VOICE_3D",
+	"serializedVolume": "MID",
+	"voiceActor": "Name"
+}
+```
+
+The files go in `voice_3d` or `voice_clip`. Create the folder if it does not exist yet.
+
 
 ### Register a Voxel Sound Profile
 A profile holds the sounds of voxels of a material: walking on them, hitting, breaking and placing them.
