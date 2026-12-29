@@ -72,7 +72,6 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 	private static Dictionary<ushort?, List<int>> spawnDirections = new Dictionary<ushort?, List<int>>();
 	private static Dictionary<ushort, List<ushort>> spawnStateAdjascents = new Dictionary<ushort, List<ushort>>();
 	private static Dictionary<ushort, int> stateDirection = new Dictionary<ushort, int>();
-	private static Dictionary<ushort, byte> statePriority = new Dictionary<ushort, byte>();
 	private static Dictionary<ushort, int3> cameFromDir = new Dictionary<ushort, int3>();
 	private static Dictionary<ushort, HashSet<ushort>> cameFromState = new Dictionary<ushort, HashSet<ushort>>();
 
@@ -92,12 +91,6 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 				if(directions.Count > 0)
 					spawnDirections.Add(state, directions);
 			}
-		}
-
-		// Water states priority
-		if(statePriority.Count == 0){
-			for(ushort state=0; state < LiquidStateRules.STATE_COUNT; state++)
-				statePriority.Add(state, LiquidStateRules.PRIORITY[state]);
 		}
 
 		// Adds to CameFrom dictionary
@@ -253,7 +246,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		// Horizontal neighbors
 		for(int i=0; i<8; i++){
 			if(aroundCodes[i] == this.liquidCode){
-				cachedCoord = new CastCoord(this.GetNeighborBlock(i, myX, myY, myZ));
+				cachedCoord = GetNeighborBlock(i, myX, myY, myZ);
 				cachedBUD = new BUDSignal(BUDCode.CHANGE, cachedCoord.GetWorldX(), cachedCoord.GetWorldY(), cachedCoord.GetWorldZ(), cachedCoord.GetWorldX(), cachedCoord.GetWorldY(), cachedCoord.GetWorldZ(), -1);
 				cl.budscheduler.ScheduleBUD(cachedBUD, this.viscosityDelay);
 			}
@@ -273,36 +266,36 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 	}
 
 	// Translates around dir to block coordinates in World Space
-	private Vector3 GetNeighborBlock(int dir, int myX, int myY, int myZ){
+	private CastCoord GetNeighborBlock(int dir, int myX, int myY, int myZ){
 		if(dir == 0)
-			return new Vector3(myX, myY, myZ+1);
+			return new CastCoord(myX, myY, myZ+1);
 		else if(dir == 1)
-			return new Vector3(myX+1, myY, myZ+1);
+			return new CastCoord(myX+1, myY, myZ+1);
 		else if(dir == 2)
-			return new Vector3(myX+1, myY, myZ);
+			return new CastCoord(myX+1, myY, myZ);
 		else if(dir == 3)
-			return new Vector3(myX+1, myY, myZ-1);
+			return new CastCoord(myX+1, myY, myZ-1);
 		else if(dir == 4)
-			return new Vector3(myX, myY, myZ-1);
+			return new CastCoord(myX, myY, myZ-1);
 		else if(dir == 5)
-			return new Vector3(myX-1, myY, myZ-1);
+			return new CastCoord(myX-1, myY, myZ-1);
 		else if(dir == 6)
-			return new Vector3(myX-1, myY, myZ);
+			return new CastCoord(myX-1, myY, myZ);
 		else if(dir == 7)
-			return new Vector3(myX-1, myY, myZ+1);
+			return new CastCoord(myX-1, myY, myZ+1);
 		else if(dir == 8)
-			return new Vector3(myX, myY-1, myZ);
+			return new CastCoord(myX, myY-1, myZ);
 		else if(dir == 9)
-			return new Vector3(myX, myY+1, myZ);
+			return new CastCoord(myX, myY+1, myZ);
 		else{
-			return new Vector3(myX, myY, myZ);
+			return new CastCoord(myX, myY, myZ);
 		}
 	}
 
 	// Applies Water Movement
 	public override void OnBlockUpdate(BUDCode type, int myX, int myY, int myZ, int budX, int budY, int budZ, int facing, ChunkLoader_Server cl){
 		if(type == BUDCode.BREAK || type == BUDCode.CHANGE){
-			CastCoord thisPos = new CastCoord(new Vector3(myX, myY, myZ));
+			CastCoord thisPos = new CastCoord(myX, myY, myZ);
 			ushort state = cl.GetChunk(thisPos.GetChunkPos()).metadata.GetState(thisPos.blockX, thisPos.blockY, thisPos.blockZ);
 
 			/*
@@ -323,7 +316,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should expand downwards
 				if(below == 0 || (below == this.liquidCode && ShouldStateOverpower(state, belowState)) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// If there are at least one adjascent Still Water 3 -> Expand falling blocks
 					if(GetSameLevelAroundCount(myX, myY, myZ, 3, cl) > 0){
@@ -417,7 +410,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should upgrade to Still Level 3
 				if(below == this.liquidCode && belowState == 1){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					this.OnBreak(thisPos.GetChunkPos(), thisPos.blockX, thisPos.blockY, thisPos.blockZ, cl);
 					cl.GetChunk(newPos.GetChunkPos()).data.SetCell(newPos.blockX, newPos.blockY, newPos.blockZ, this.liquidCode);
@@ -428,7 +421,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should expand downwards
 				if(below == 0 || (below == this.liquidCode && ShouldStateOverpower(state, belowState)) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// If there are at least one adjascent Still Water 2 -> Expand falling blocks
 					if(GetSameLevelAroundCount(myX, myY, myZ, 2, cl) > 0){
@@ -519,7 +512,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should upgrade to Still Level 2
 				if(below == this.liquidCode && belowState == 2){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					this.OnBreak(thisPos.GetChunkPos(), thisPos.blockX, thisPos.blockY, thisPos.blockZ, cl);
 					cl.GetChunk(newPos.GetChunkPos()).data.SetCell(newPos.blockX, newPos.blockY, newPos.blockZ, this.liquidCode);
@@ -530,7 +523,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should fall
 				if(below == 0 || (below == this.liquidCode && ShouldStateOverpower(state, belowState)) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -589,7 +582,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create falling blocks
 				if(below == 0 || below == this.liquidCode && ShouldStateOverpower(20, belowState) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -674,7 +667,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create falling blocks
 				if(below == 0 || below == this.liquidCode && ShouldStateOverpower(20, belowState) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -768,7 +761,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create falling blocks
 				if(below == 0 || below == this.liquidCode && ShouldStateOverpower(21, belowState) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -853,7 +846,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create falling blocks
 				if(below == 0 || below == this.liquidCode && ShouldStateOverpower(21, belowState) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -892,7 +885,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create new falling 3s
 				if(below == 0 || below == this.liquidCode && ShouldStateOverpower(19, belowState) || IsWashable(below, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					// Should break washable block below
 					if(IsWashable(below, cl)){
@@ -911,7 +904,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 				// If should upgrade
 				if(GetHighestDoubleLevelAround(myX, myY, myZ, cl) == 3){
 					int highestLevel = GetHighestDoubleLevelAround(myX, myY, myZ, cl);
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY, myZ));
+					CastCoord newPos = new CastCoord(myX, myY, myZ);
 
 					cl.GetChunk(newPos.GetChunkPos()).metadata.SetState(newPos.blockX, newPos.blockY, newPos.blockZ, 0);
 					this.OnPlace(newPos.GetChunkPos(), newPos.blockX, newPos.blockY, newPos.blockZ, -1, cl);
@@ -987,7 +980,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create new falling 2s
 				if(IsFallable(below, belowState, 20, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					BreakWashable(below, newPos, cl);
 					PlaceFalling(newPos, 2, cl);
@@ -1031,7 +1024,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 				// If should create new falling 1s
 				if(IsFallable(below, belowState, 21, cl)){
-					CastCoord newPos = new CastCoord(new Vector3(myX, myY-1, myZ));
+					CastCoord newPos = new CastCoord(myX, myY-1, myZ);
 
 					BreakWashable(below, newPos, cl);
 					PlaceFalling(newPos, 1, cl);
@@ -1132,28 +1125,28 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 	private void GetDirectionPos(int x, int y, int z, int dir){
 		switch(dir){
 			case 0:
-				cachedPos = new CastCoord(new Vector3(x, y, z+1));
+				cachedPos = new CastCoord(x, y, z+1);
 				break;
 			case 1:
-				cachedPos = new CastCoord(new Vector3(x+1, y, z+1));
+				cachedPos = new CastCoord(x+1, y, z+1);
 				break;
 			case 2:
-				cachedPos = new CastCoord(new Vector3(x+1, y, z));
+				cachedPos = new CastCoord(x+1, y, z);
 				break;
 			case 3:
-				cachedPos = new CastCoord(new Vector3(x+1, y, z-1));
+				cachedPos = new CastCoord(x+1, y, z-1);
 				break;
 			case 4:
-				cachedPos = new CastCoord(new Vector3(x, y, z-1));
+				cachedPos = new CastCoord(x, y, z-1);
 				break;
 			case 5:
-				cachedPos = new CastCoord(new Vector3(x-1, y, z-1));
+				cachedPos = new CastCoord(x-1, y, z-1);
 				break;
 			case 6:
-				cachedPos = new CastCoord(new Vector3(x-1, y, z));
+				cachedPos = new CastCoord(x-1, y, z);
 				break;
 			case 7:
-				cachedPos = new CastCoord(new Vector3(x-1, y, z+1));
+				cachedPos = new CastCoord(x-1, y, z+1);
 				break;
 			default:
 				break;
@@ -1166,7 +1159,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		if(IsOutOfWorldY(myY-1))
 			return (ushort)(ushort.MaxValue/2);
 
-		CastCoord cord = new CastCoord(new Vector3(myX, myY-1, myZ));
+		CastCoord cord = new CastCoord(myX, myY-1, myZ);
 		if(!cl.Contains(cord.GetChunkPos()))
 			return (ushort)(ushort.MaxValue/2);
 
@@ -1181,7 +1174,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		if(IsOutOfWorldY(myY-1))
 			return (ushort)(ushort.MaxValue/2);
 
-		CastCoord cord = new CastCoord(new Vector3(myX, myY-1, myZ));
+		CastCoord cord = new CastCoord(myX, myY-1, myZ);
 		if(!cl.Contains(cord.GetChunkPos()))
 			return (ushort)(ushort.MaxValue/2);
 
@@ -1196,7 +1189,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		if(IsOutOfWorldY(myY+1))
 			return (ushort)(ushort.MaxValue/2);
 
-		CastCoord cord = new CastCoord(new Vector3(myX, myY+1, myZ));
+		CastCoord cord = new CastCoord(myX, myY+1, myZ);
 		if(!cl.Contains(cord.GetChunkPos()))
 			return (ushort)(ushort.MaxValue/2);
 
@@ -1211,7 +1204,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		if(IsOutOfWorldY(myY+1))
 			return (ushort)(ushort.MaxValue/2);
 
-		CastCoord cord = new CastCoord(new Vector3(myX, myY+1, myZ));
+		CastCoord cord = new CastCoord(myX, myY+1, myZ);
 		if(!cl.Contains(cord.GetChunkPos()))
 			return (ushort)(ushort.MaxValue/2);
 
@@ -1234,56 +1227,56 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 		else
 			selectedArray = aroundCodes;
 
-		cord = new CastCoord(new Vector3(myX, myY, myZ+1)); // North
+		cord = new CastCoord(myX, myY, myZ+1); // North
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[0] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[0] = (ushort)(ushort.MaxValue/2);
 		
 
-		cord = new CastCoord(new Vector3(myX+1, myY, myZ+1)); // NE
+		cord = new CastCoord(myX+1, myY, myZ+1); // NE
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[1] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[1] = (ushort)(ushort.MaxValue/2);
 		
 
-		cord = new CastCoord(new Vector3(myX+1, myY, myZ)); // East
+		cord = new CastCoord(myX+1, myY, myZ); // East
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[2] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[2] = (ushort)(ushort.MaxValue/2);
 		
 		
-		cord = new CastCoord(new Vector3(myX+1, myY, myZ-1)); // SE
+		cord = new CastCoord(myX+1, myY, myZ-1); // SE
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[3] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[3] = (ushort)(ushort.MaxValue/2);
 		
 		
-		cord = new CastCoord(new Vector3(myX, myY, myZ-1)); // South
+		cord = new CastCoord(myX, myY, myZ-1); // South
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[4] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[4] = (ushort)(ushort.MaxValue/2);
 		
 
-		cord = new CastCoord(new Vector3(myX-1, myY, myZ-1)); // SW
+		cord = new CastCoord(myX-1, myY, myZ-1); // SW
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[5] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[5] = (ushort)(ushort.MaxValue/2);
 		
 
-		cord = new CastCoord(new Vector3(myX-1, myY, myZ)); // West
+		cord = new CastCoord(myX-1, myY, myZ); // West
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[6] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
 			selectedArray[6] = (ushort)(ushort.MaxValue/2);
 		
 
-		cord = new CastCoord(new Vector3(myX-1, myY, myZ+1)); // NW
+		cord = new CastCoord(myX-1, myY, myZ+1); // NW
 		if(cl.Contains(cord.GetChunkPos()))
 			selectedArray[7] = cl.GetChunk(cord.GetChunkPos()).data.GetCell(cord.blockX, cord.blockY, cord.blockZ);
 		else
@@ -1313,7 +1306,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 				continue;
 			}
 
-			cast = new CastCoord(GetNeighborBlock(i, myX, myY, myZ));
+			cast = GetNeighborBlock(i, myX, myY, myZ);
 			selectedArray[i] = cl.GetChunk(cast.GetChunkPos()).metadata.GetState(cast.blockX, cast.blockY, cast.blockZ);
 		}
 	}
@@ -1459,10 +1452,7 @@ public class VX_LiquidBehaviour : VoxelBehaviour{
 
 	// Checks if current state overpowers the priority of target state
 	private bool ShouldStateOverpower(ushort current, ushort target){
-		if(!statePriority.ContainsKey(current) || !statePriority.ContainsKey(target))
-			return false;
-
-		return statePriority[current] > statePriority[target];
+		return LiquidStateRules.Overpowers(current, target);
 	}
 
 	// Checks if Water Update is out of bounds

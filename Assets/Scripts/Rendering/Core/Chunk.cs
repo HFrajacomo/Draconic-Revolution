@@ -226,14 +226,8 @@ public class Chunk
 	Always 0 after the first calculation, since neighbors built before it are rebuilt by their own paths
 	*/
 	public int UpdateBorderLight(){
-		byte[] lightMap = this.data.GetLightMap();
 		uint[] swap;
 		int changed = 0;
-
-		if(lightMap == null)
-			return 0;
-
-		ChunkBorderLight.Hash(lightMap, this.newBorderLight);
 
 		if(this.hasBorderLight){
 			for(int i=0; i < this.borderLight.Length; i++){
@@ -248,6 +242,11 @@ public class Chunk
 		this.hasBorderLight = true;
 
 		return changed;
+	}
+
+	// Hashes of the light just calculated (HashBorderLightJob). UpdateBorderLight then compares them with the last ones
+	public void SetNewBorderLight(NativeArray<uint> hashes){
+		hashes.CopyTo(this.newBorderLight);
 	}
 
 	// Meshes a build writes into, in the order of WriteChunkMeshJob

@@ -44,6 +44,9 @@ public static class Constants
     public static readonly int SERVER_RIVER_WALK_CACHE_CELLS = 384; // Cells of river grids whose walked rivers are kept, which every river that may flow into them reads to find where it joins them (tens of KB each)
     public static readonly int SERVER_RIVER_SHAPE_CACHE_RIVERS = 1024; // Shaped rivers kept, which the rivers flowing into them read for their surface (about 30 KB each)
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
+    public static readonly float SERVER_WORLD_SAVE_INTERVAL_SECONDS = 1f; // Time between saves of the World Data File (world.wdat)
+    public static readonly float SERVER_BLOCK_UPDATE_BUDGET_MS = 8f; // Time spent running block updates per frame. What is left runs in the next frames, in the same order
+    public static readonly float SERVER_LOCAL_WORKER_SHARE = 0.5f; // Share of its job workers a local Server keeps once its player is in the world, since the client runs on the same CPU
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
     public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin, or from the starting biome's chunk, in which the world spawn is searched for solid ground (SpawnFinder)
@@ -53,13 +56,15 @@ public static class Constants
     public static readonly float CLIENT_CHUNK_LOAD_BUDGET_MS = 4f;
     public static readonly float CLIENT_CHUNK_UNLOAD_BUDGET_MS = 2f;
     public static readonly float CLIENT_DRAW_FINISH_BUDGET_MS = 4f;
+    public static readonly float CLIENT_DRAW_START_BUDGET_MS = 2f; // Time spent checking the light of new chunks and starting their builds per frame
+    public static readonly float CLIENT_LIGHT_BUDGET_MS = 1f; // Time spent starting and finishing light calculations per LightingSystem.Update(), which runs twice a frame
     // Maximum amount of jobs of each kind running at the same time. The actual amounts are limited by the job workers of the process (ChunkLoader.CalculateJobSlots)
     public static readonly int CLIENT_DRAW_BUILD_SLOTS = 3; // Chunk mesh builds of new chunks
     public static readonly int CLIENT_UPDATE_BUILD_SLOTS = 2; // Chunk mesh builds of changed chunks
     public static readonly int CLIENT_LIGHT_SLOTS = 12; // Chunk light calculations
     public static readonly int CLIENT_ANIMATED_BUILD_SLOTS = 2; // Animated Objects mesh builds (AnimatedObjectHandler)
     public static readonly float CLIENT_ANIMATED_FINISH_BUDGET_MS = 2f;
-    public static readonly float CLIENT_UNLOAD_ASSETS_INTERVAL_SECONDS = 20f; // Resources.UnloadUnusedAssets
+    public static readonly float CLIENT_UNLOAD_ASSETS_INTERVAL_SECONDS = 60f; // Resources.UnloadUnusedAssets
     public static readonly float CLIENT_FORCE_UNLOAD_INTERVAL_SECONDS = 30f; // Unloads chunks left outside the render distance
     public static readonly float CHUNK_RESYNC_IDLE_SECONDS = 2f; // Time without receiving streamed chunks before looking for missing ones
     public static readonly float CHUNK_RESYNC_INTERVAL_SECONDS = 5f; // Pause after a full clean scan of the window

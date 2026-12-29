@@ -70,6 +70,7 @@ public class ChunkLoader_Server : MonoBehaviour
     public bool INITIALIZEDWORLD = false;
 
     // Cache Data
+    // Last chunk found. Consecutive lookups are usually for the same chunk, so they skip the dictionary. Null when there is none
     private ChunkPos cachePos = new ChunkPos(0,0,0);
     private Chunk cacheChunk;
 
@@ -83,6 +84,10 @@ public class ChunkLoader_Server : MonoBehaviour
             this.chunkReader.Stop();
             this.chunkReader = null;
         }
+
+        // Saves scheduled to the next ticks are written with the others
+        if(this.budscheduler != null)
+            this.budscheduler.FlushAllSaves();
 
         if(regionHandler != null)
             regionHandler.CloseAll();
@@ -512,9 +517,34 @@ public class ChunkLoader_Server : MonoBehaviour
     }
 
     // Getter for Chunks
-    public Chunk GetChunk(ChunkPos pos){return this.chunks[pos];}
-    public bool TryGetChunk(ChunkPos pos, out Chunk chunk){return this.chunks.TryGetValue(pos, out chunk);}
-    public bool Contains(ChunkPos pos){return this.chunks.ContainsKey(pos);}
+    public Chunk GetChunk(ChunkPos pos){
+        Chunk chunk;
+
+        if(TryGetChunk(pos, out chunk))
+            return chunk;
+
+        throw new KeyNotFoundException($"Chunk {pos} isn't loaded");
+    }
+
+    public bool TryGetChunk(ChunkPos pos, out Chunk chunk){
+        if(this.cacheChunk != null && this.cachePos == pos){
+            chunk = this.cacheChunk;
+            return true;
+        }
+
+        if(!this.chunks.TryGetValue(pos, out chunk))
+            return false;
+
+        this.cachePos = pos;
+        this.cacheChunk = chunk;
+        return true;
+    }
+
+    public bool Contains(ChunkPos pos){
+        Chunk chunk;
+
+        return TryGetChunk(pos, out chunk);
+    }
 
     // Loads or generates a chunk right away if it isn't loaded
     public void EnsureLoaded(ChunkPos pos){
@@ -544,9 +574,26 @@ public class ChunkLoader_Server : MonoBehaviour
             this.chunks[pos] = c;
         else
             this.chunks.Add(pos, c);
+
+        this.cacheChunk = null;
     }
+
+    /*
+    Forgets a loaded chunk. Its HP and State arrays go back to the MetadataPool, but only after its last save is written:
+        the RegionFileHandler returns them if the chunk still waits to be saved
+    */
     private void RemoveChunk(ChunkPos pos){
-        this.chunks.Remove(pos);
+        Chunk chunk;
+
+        if(this.chunks.TryGetValue(pos, out chunk)){
+            this.budscheduler.FlushSaves(pos);
+            this.chunks.Remove(pos);
+            this.cacheChunk = null;
+
+            if(!this.regionHandler.RetireChunk(chunk))
+                chunk.metadata.Destroy();
+        }
+
         this.server.chunkPayloadCache.Remove(pos);
     }
 
@@ -575,8 +622,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetBlock(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].data.GetCell(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.data.GetCell(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return 0;
@@ -585,8 +634,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetState(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].metadata.GetState(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.metadata.GetState(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code
@@ -595,8 +646,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetHP(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].metadata.GetHP(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.metadata.GetHP(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code

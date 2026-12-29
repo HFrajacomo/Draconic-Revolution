@@ -115,6 +115,9 @@ public static class AttachmentInstantiator {
 
 			renderer.SetPropertyBlock(propertyBlock, i);
 		}
+
+		// The entity's light was in the blocks that were replaced
+		EntityVoxelLight.MarkDirty(go);
 	}
 
 	// Removes the texture references added by ApplySkin

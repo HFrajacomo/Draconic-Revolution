@@ -1108,10 +1108,17 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         Then their light propagation with their neighbors is verified and applied before building
     */
     private void DrawChunk(){
+        long budget = GetBudgetTicks(Constants.CLIENT_DRAW_START_BUDGET_MS);
+        bool startedAny = false;
         ChunkPos pos;
+
+        this.budgetStopwatch.Restart();
 
         for(int i=0; i < this.drawSlots.Length; i++){
             if(this.drawPriorityQueue.GetSize() == 0)
+                break;
+            // The light checks of each chunk run in the main thread
+            if(startedAny && this.budgetStopwatch.ElapsedTicks >= budget)
                 break;
             if(!this.drawSlots[i].IsFree())
                 continue;
@@ -1126,6 +1133,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
                 CheckLightPropagation(pos);
 
                 ScheduleBuild(this.drawSlots[i], this.chunks[pos], isDraw:true);
+                startedAny = true;
                 break;
             }
         }

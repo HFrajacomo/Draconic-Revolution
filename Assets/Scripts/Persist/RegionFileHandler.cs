@@ -49,6 +49,7 @@ public class RegionFileHandler{
 	// Saved chunks are written to disk over the next ticks. Reading a chunk that wasn't written yet writes it first
 	private Dictionary<ChunkPos, Chunk> pendingSaves = new Dictionary<ChunkPos, Chunk>();
 	private Queue<ChunkPos> pendingSaveOrder = new Queue<ChunkPos>();
+	private HashSet<Chunk> retiredChunks = new HashSet<Chunk>(); // Unloaded chunks that still wait to be written (see RetireChunk)
 	private HashSet<ChunkPos> dirtyHoles = new HashSet<ChunkPos>(); // Regions whose hole file must be rewritten
 	private HashSet<ChunkPos> dirtyIndex = new HashSet<ChunkPos>(); // Regions whose index file must be rewritten
 	private System.Diagnostics.Stopwatch saveStopwatch = new System.Diagnostics.Stopwatch();
@@ -64,6 +65,7 @@ public class RegionFileHandler{
 	public static int chunkSize = Chunk.chunkWidth * Chunk.chunkWidth * Chunk.chunkDepth * 8; // Size in bytes of Chunk payload
 	public static int pdatEntrySize = 32;
 	private static readonly int WEATHER_BLOCK_SIZE = 18; // HASWEATHER, WEATHERSTATE, WEATHERSTART and WEATHEREND of the World Data File
+	private static readonly int WORLD_FILE_SIZE = 46; // Size in bytes of the World Data File (see SaveWorld)
 
 	// Cache
 	private byte[] byteArray = new byte[1];
@@ -72,6 +74,7 @@ public class RegionFileHandler{
 	private byte[] spawnArray = new byte[9];
 	private byte[] weatherArray = new byte[WEATHER_BLOCK_SIZE];
 	private byte[] longArray = new byte[8];
+	private byte[] worldBuffer = new byte[WORLD_FILE_SIZE];
 	private byte[] indexArray = new byte[16];
 	private byte[] headerBuffer = new byte[RegionFileHandler.chunkHeaderSize];
 	private byte[] nameBuffer = new byte[256];
@@ -176,39 +179,32 @@ public class RegionFileHandler{
 	WEATHEREND(8): long, world minute the forced weather ends
 	CLOCKSHIFT(8): long, sum of every clock jump in ticks (see TimeOfDay.clockShiftTicks)
 	Worlds created before the spawn existed (and by CreateWorldFile) only have SEED and TIME. Blocks missing at the end of older files keep their defaults
+	Saved every SERVER_WORLD_SAVE_INTERVAL_SECONDS by the BUDScheduler. Always the same size and written over the last save, never emptying the file first, so a crash can't lose the world's data
 	*/
 	public void SaveWorld(){
-		intArray[0] = (byte)(this.seed >> 24);
-		intArray[1] = (byte)(this.seed >> 16);
-		intArray[2] = (byte)(this.seed >> 8);
-		intArray[3] = (byte)this.seed;
-
-		this.worldFile.SetLength(0);
-		this.worldFile.Write(intArray, 0, 4);
-
-		globalTime.TimeHeader(timeArray);
-
-		this.worldFile.Write(timeArray, 0, 7);
-
-		spawnArray[0] = (byte)(this.hasWorldSpawn ? 1 : 0);
-		WriteInt(spawnArray, 1, this.worldSpawn.x);
-		WriteInt(spawnArray, 5, this.worldSpawn.y);
-
-		this.worldFile.Write(spawnArray, 0, 9);
-
 		// A forced weather that already eased out is forgotten
 		if(this.cl.weatherOverride.IsExpired(globalTime.GetWorldMinute()))
 			this.cl.weatherOverride = default(WeatherOverride);
 
-		weatherArray[0] = (byte)(this.cl.weatherOverride.active ? 1 : 0);
-		weatherArray[1] = (byte)this.cl.weatherOverride.state;
-		NetDecoder.WriteLong(this.cl.weatherOverride.startMinute, weatherArray, 2);
-		NetDecoder.WriteLong(this.cl.weatherOverride.endMinute, weatherArray, 10);
+		WriteInt(this.worldBuffer, 0, this.seed);
 
-		this.worldFile.Write(weatherArray, 0, WEATHER_BLOCK_SIZE);
+		globalTime.TimeHeader(timeArray);
+		Array.Copy(timeArray, 0, this.worldBuffer, 4, 7);
 
-		NetDecoder.WriteLong(globalTime.GetClockShift(), longArray, 0);
-		this.worldFile.Write(longArray, 0, 8);
+		this.worldBuffer[11] = (byte)(this.hasWorldSpawn ? 1 : 0);
+		WriteInt(this.worldBuffer, 12, this.worldSpawn.x);
+		WriteInt(this.worldBuffer, 16, this.worldSpawn.y);
+
+		this.worldBuffer[20] = (byte)(this.cl.weatherOverride.active ? 1 : 0);
+		this.worldBuffer[21] = (byte)this.cl.weatherOverride.state;
+		NetDecoder.WriteLong(this.cl.weatherOverride.startMinute, this.worldBuffer, 22);
+		NetDecoder.WriteLong(this.cl.weatherOverride.endMinute, this.worldBuffer, 30);
+
+		NetDecoder.WriteLong(globalTime.GetClockShift(), this.worldBuffer, 38);
+
+		this.worldFile.Seek(0, SeekOrigin.Begin);
+		this.worldFile.Write(this.worldBuffer, 0, WORLD_FILE_SIZE);
+		this.worldFile.Flush();
 	}
 
 	// Loads data from WDAT file
@@ -409,6 +405,7 @@ public class RegionFileHandler{
 			this.pool[pos].Close();
 		}
 
+		SaveWorld();
 		SavePlayers();
 		this.playerFile.Close();
 		this.worldFile.Close();
@@ -467,6 +464,20 @@ public class RegionFileHandler{
 			this.pendingSaveOrder.Enqueue(c.pos);
 
 		this.pendingSaves[c.pos] = c;
+	}
+
+	/*
+	Takes a chunk that left the loaded chunks. If it still waits to be written, its metadata arrays go back to the MetadataPool once it is.
+		Returns false if it doesn't wait, so nothing here needs its data
+	*/
+	public bool RetireChunk(Chunk c){
+		Chunk pending;
+
+		if(!this.pendingSaves.TryGetValue(c.pos, out pending) || pending != c)
+			return false;
+
+		this.retiredChunks.Add(c);
+		return true;
 	}
 
 	// Writes queued chunks to disk until the time budget is spent (at least one per call)
@@ -660,6 +671,9 @@ public class RegionFileHandler{
 		// Saves Chunk
 		this.pool[regionPos].Write(seekPosition, headerBuffer, chunkHeaderSize);
 		this.pool[regionPos].Write(seekPosition+chunkHeaderSize, storedData, header.storedSize);
+
+		if(this.retiredChunks.Remove(c))
+			c.metadata.Destroy();
 	}
 
 	// Reads the header of a chunk, which also stays in headerBuffer

@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Sockets;
 using UnityEngine;
 using Unity.Mathematics;
+using Unity.Jobs.LowLevel.Unsafe;
 
 using Random = UnityEngine.Random;
 
@@ -20,6 +21,7 @@ Authoritative side of the game
 public class Server {
 	public int port = 33000;
 	private bool isLocal = false;
+	private bool workersLimited = false;
 	public bool applicationClose = false;
 	public Socket masterSocket;
 	private IPEndPoint serverIP;
@@ -1582,6 +1584,23 @@ public class Server {
 		this.entityHandler.SetPlayerPosition(id, pos, dir);
 
 		this.movedPlayers.Add(id);
+
+		if(this.isLocal && !this.workersLimited)
+			LimitWorkers();
+	}
+
+	/*
+	A local Server runs on the same CPU as the client, and each of them has job workers for all of it. Once the player is in the world, the Server keeps
+		only a share of its workers, so generating land doesn't take the cores that build the client's chunks. The first world load uses all of them
+	*/
+	private void LimitWorkers(){
+		this.workersLimited = true;
+
+		// The Editor shares its workers with the running game
+		if(Application.isEditor)
+			return;
+
+		JobsUtility.JobWorkerCount = Mathf.Max(1, Mathf.RoundToInt(JobsUtility.JobWorkerCount * Constants.SERVER_LOCAL_WORKER_SHARE));
 	}
 
 	/*

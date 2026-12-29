@@ -211,6 +211,8 @@ public class CharacterBuilder{
 			this.fpRenderer.localBounds = bounds;
 			this.meshMat.Clear();
 		}
+
+		EntityVoxelLight.MarkDirty(this.tpRenderer.gameObject);
 	}
 
 	// Adds the appearance's model of a slot, coloured by its ClothingInfo. Slots without a model (no hat, no hair) add nothing

@@ -27,6 +27,7 @@ public class LightSlot{
 	private NativeArray<byte> heightMap;
 	private NativeArray<bool> ceilingMap;
 	private NativeArray<bool> skyFromAbove;
+	private NativeArray<uint> borderLight; // Result of HashBorderLightJob
 
 	// Scratch
 	private NativeList<int4> lightSources;
@@ -47,6 +48,7 @@ public class LightSlot{
 		this.heightMap = new NativeArray<byte>(MAP_SIZE, Allocator.Persistent);
 		this.ceilingMap = new NativeArray<bool>(MAP_SIZE, Allocator.Persistent);
 		this.skyFromAbove = new NativeArray<bool>(MAP_SIZE, Allocator.Persistent);
+		this.borderLight = new NativeArray<uint>(ChunkBorderLight.COUNT, Allocator.Persistent);
 
 		this.lightSources = new NativeList<int4>(INITIAL_CAPACITY, Allocator.Persistent);
 		this.auxLightSources = new NativeList<int4>(INITIAL_CAPACITY, Allocator.Persistent);
@@ -141,7 +143,12 @@ public class LightSlot{
 			cpos = pos
 		};
 
-		this.handle = clmJob.Schedule(csmJob.Schedule());
+		HashBorderLightJob hblJob = new HashBorderLightJob{
+			light = this.light,
+			hashes = this.borderLight
+		};
+
+		this.handle = hblJob.Schedule(clmJob.Schedule(csmJob.Schedule()));
 		return true;
 	}
 
@@ -159,6 +166,7 @@ public class LightSlot{
 		data.EnsureLightMaps();
 		this.light.CopyTo(data.GetLightMap());
 		this.shadow.CopyTo(data.GetShadowMap());
+		this.chunk.SetNewBorderLight(this.borderLight);
 
 		return true;
 	}
@@ -183,6 +191,7 @@ public class LightSlot{
 		this.heightMap.Dispose();
 		this.ceilingMap.Dispose();
 		this.skyFromAbove.Dispose();
+		this.borderLight.Dispose();
 
 		this.lightSources.Dispose();
 		this.auxLightSources.Dispose();

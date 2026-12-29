@@ -1,10 +1,14 @@
 using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.Collections;
 using Unity.Jobs;
 
 /*
 Calculates the light of loaded chunks in worker threads, nearest to the player first.
 Every chunk has at most one calculation queued or running. Chunk data is read when a calculation starts and written back once it ends.
 Anything that needs the light of a chunk right away calls EnsureLit, which finishes its calculation in the main thread.
+Starting and finishing calculations copies chunk data in the main thread, so Update stops once its time budget is spent. EnsureLit and RecalcNow have no
+budget, so changes the player makes are lit at once
 
 Direct sunlight enters a chunk through the columns where it leaves the bottom of the chunk above (its SunExitMask).
 The last mask of every lit chunk position is kept, even after the chunk is unloaded, so chunks whose upper layer isn't loaded
@@ -20,6 +24,9 @@ public class LightingSystem{
 	private HashSet<ChunkPos> rerun = new HashSet<ChunkPos>(); // Running chunks requested again, which are calculated again once done
 	private Dictionary<ChunkPos, SunExitMask> sunExits = new Dictionary<ChunkPos, SunExitMask>(); // Last known SunExitMask of every lit chunk position
 	private HashSet<ChunkPos> waitingAbove = new HashSet<ChunkPos>(); // Chunks popped in this Update that wait for the light of the chunk above
+	private NativeArray<uint> borderLight; // Result of the HashBorderLightJob of calculations made in the main thread
+	private Stopwatch budgetStopwatch = new Stopwatch();
+	private int firstSlot = 0; // Slot every Update starts from. It changes every time, so the budget never leaves the same slots waiting
 
 
 	// slotCount is the amount of light calculations running at the same time
@@ -29,6 +36,8 @@ public class LightingSystem{
 
 		for(int i=0; i < this.slots.Length; i++)
 			this.slots[i] = new LightSlot();
+
+		this.borderLight = new NativeArray<uint>(ChunkBorderLight.COUNT, Allocator.Persistent);
 	}
 
 	public void SetPlayerPosition(ChunkPos pos){
@@ -67,23 +76,36 @@ public class LightingSystem{
 		return SunExitMask.NONE;
 	}
 
-	// Applies finished calculations and starts queued ones
+	// Applies finished calculations and starts queued ones, until the time budget is spent (at least one of each per call)
 	public void Update(){
+		long budget = (long)(Constants.CLIENT_LIGHT_BUDGET_MS * Stopwatch.Frequency / 1000f);
+		bool finishedAny = false;
+		bool startedAny = false;
 		LightSlot slot;
 		ChunkPos pos;
 
-		for(int i=0; i < this.slots.Length; i++){
-			slot = this.slots[i];
+		this.budgetStopwatch.Restart();
+		this.firstSlot = (this.firstSlot + 1) % this.slots.Length;
 
-			if(slot.IsBusy() && slot.IsDone())
-				Finish(slot);
+		for(int i=0; i < this.slots.Length; i++){
+			slot = this.slots[(this.firstSlot + i) % this.slots.Length];
+
+			if(!slot.IsBusy() || !slot.IsDone())
+				continue;
+			if(finishedAny && this.budgetStopwatch.ElapsedTicks >= budget)
+				break;
+
+			Finish(slot);
+			finishedAny = true;
 		}
 
 		for(int i=0; i < this.slots.Length; i++){
-			slot = this.slots[i];
+			slot = this.slots[(this.firstSlot + i) % this.slots.Length];
 
 			if(slot.IsBusy())
 				continue;
+			if(startedAny && this.budgetStopwatch.ElapsedTicks >= budget)
+				break;
 
 			while(this.queue.GetSize() > 0){
 				pos = this.queue.Pop();
@@ -96,6 +118,7 @@ public class LightingSystem{
 
 				if(slot.Start(pos, GetSkyFromAbove(pos), this.loader)){
 					this.running.Add(pos, slot);
+					startedAny = true;
 					break;
 				}
 			}
@@ -178,6 +201,9 @@ public class LightingSystem{
 
 		for(int i=0; i < this.slots.Length; i++)
 			this.slots[i].Dispose();
+
+		if(this.borderLight.IsCreated)
+			this.borderLight.Dispose();
 	}
 
 	private void Finish(LightSlot slot){
@@ -203,6 +229,16 @@ public class LightingSystem{
 
 		Chunk c = this.loader.Get(pos);
 		c.data.CalculateLightMap(c.metadata);
+
+		PinnedArray<byte> lightMap = PinnedArray<byte>.Pin(c.data.GetLightMap());
+
+		new HashBorderLightJob{
+			light = lightMap.array,
+			hashes = this.borderLight
+		}.Run();
+
+		lightMap.Release();
+		c.SetNewBorderLight(this.borderLight);
 
 		OnLit(pos);
 	}

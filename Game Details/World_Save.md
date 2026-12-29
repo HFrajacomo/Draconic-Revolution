@@ -93,6 +93,8 @@ Measured in 2,766 chunks of two worlds (Surface only), chunks take 21% of what t
 
 Saving a chunk (`RegionFileHandler.SaveChunk`) doesn't write it to disk right away. The chunk is queued and the Server writes queued chunks every tick, under the `SERVER_CHUNK_SAVE_BUDGET_MS` time budget. A chunk saved many times before being written is only written once, with its latest data, since it's only compressed when written.
 
+A chunk that is unloaded before being written stays in the queue. Its HP and State arrays go back to the `MetadataPool` once it's written, or right away if it wasn't queued (`RegionFileHandler.RetireChunk`).
+
 The game always sees saved data, as if it was written immediately:
 
 - Reading a chunk from disk (`LoadChunk`, `IsIndexed`, `GetsNeedGeneration`) writes the queued save of that chunk first.
@@ -144,6 +146,8 @@ Index files of Regions are read and written in batches, so a Region can have any
 Every world has a **World Data File (world.wdat)** with its seed, the in-game time, the **world spawn**, the forced weather and the clock shift:
 
 `[Seed 4][Day 4][Hour 1][Minute 1][Tick 1][HasSpawn 1][SpawnX 4][SpawnZ 4][HasWeather 1][WeatherState 1][WeatherStart 8][WeatherEnd 8][ClockShift 8]`
+
+The file is saved every `SERVER_WORLD_SAVE_INTERVAL_SECONDS` (1 second), when the Server closes, and right after the world spawn is found or a command changes the time or the weather. It always has the same size and is written over the last save. It must never be emptied first: a Server that is killed at that moment would leave a world without its seed.
 
 Worlds created by the menu (`CreateWorldFile`) only have the seed and the time. Older files may end after the time or after the spawn. Missing blocks are read only when present, keep their defaults (no spawn, no forced weather, a clock shift of 0) and are written the next time the file is saved.
 

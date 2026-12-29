@@ -59,6 +59,8 @@ public struct EntityVFXData{
 		if(firstPerson)
 			visualEffect.layer = 12;
 
+		EntityVoxelLight.MarkDirty(visualEffect);
+
 		return visualEffect;
 	}
 
