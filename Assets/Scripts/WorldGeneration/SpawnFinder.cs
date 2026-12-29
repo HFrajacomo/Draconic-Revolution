@@ -1,15 +1,19 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 
 /*
-Finds where new players spawn: the column closest to the world origin, within SPAWN_SEARCH_RADIUS blocks, whose top is solid ground.
+Finds where new players spawn: the column closest to the search origin, within SPAWN_SEARCH_RADIUS blocks, whose top is solid ground.
+The search origin is the world origin, or a chunk of the biome picked when the world was created (the startingBiome rule, see WorldRules). Then only
+chunks of that biome are searched, and the others only if it has no solid ground there. The terrain is the same whatever biome is picked.
+
 Columns are scanned from the top down: air and voxels that don't add to the collider (grass, flowers, leaves) are skipped,
 the column is rejected if a liquid comes first and accepted on the first voxel that adds to the collider. Columns within WATER_MARGIN blocks of
 river or lake water are rejected too, so players never start on a bank or on frozen water (see WorldGenerator.IsNearWater).
 
 The column found is the world spawn. It's kept in world.wdat and checked again whenever a new player is created, searching again if it
-stopped being solid ground. If no column is found, players spawn over the topmost voxel of the world origin.
+stopped being solid ground. If no column is found, players spawn over the topmost voxel of the search origin.
 
 Chunks that weren't generated yet only get generated if their predicted terrain has dry land (or a biome that can freeze the sea),
 so the search doesn't generate whole oceans
@@ -19,7 +23,14 @@ public class SpawnFinder{
 
 	private ChunkLoader_Server cl;
 
-	// Surface chunks that have a column inside the search radius, closest first
+	private static readonly int ANY_BIOME = -1;
+
+	// Search origin and biome of the startingBiome rule. Only found when a spawn is searched (see FindOrigin)
+	private string originRule; // Value of the rule they were found for. null before the first search
+	private ChunkPos origin = new ChunkPos(0, 0, ChunkDepthID.SURFACE);
+	private int startingBiome = ANY_BIOME;
+
+	// Surface chunks that have a column inside the search radius, closest first, as if the search origin was (0, 0)
 	private List<SearchChunk> searchOrder = new List<SearchChunk>();
 
 	// Chunks loaded by the search, released when it ends
@@ -28,7 +39,7 @@ public class SpawnFinder{
 	private struct SearchChunk{
 		public int x;
 		public int z;
-		public int minDistance; // Squared distance from the origin to the closest column of the chunk
+		public int minDistance; // Squared distance from the search origin to the closest column of the chunk
 	}
 
 
@@ -44,12 +55,14 @@ public class SpawnFinder{
 		int topY;
 
 		if(!this.cl.regionHandler.TryGetWorldSpawn(out spawn) || !IsSolidColumn(spawn, out topY)){
-			if(Search(out spawn, out topY)){
+			FindOrigin();
+
+			if((this.startingBiome != ANY_BIOME && Search(this.startingBiome, out spawn, out topY)) || Search(ANY_BIOME, out spawn, out topY)){
 				this.cl.regionHandler.SetWorldSpawn(spawn);
 			}
 			else{
-				spawn = new int2(0, 0);
-				topY = TopVoxel(LoadChunk(GetChunkPos(spawn)), 0, 0);
+				spawn = new int2(this.origin.x*Chunk.chunkWidth, this.origin.z*Chunk.chunkWidth);
+				topY = TopVoxel(LoadChunk(this.origin), 0, 0);
 			}
 		}
 
@@ -58,11 +71,37 @@ public class SpawnFinder{
 		return new float3(spawn.x, topY + 2 + Chunk.chunkDepth*(int)ChunkDepthID.SURFACE, spawn.y);
 	}
 
-	// Closest column to the origin with solid ground on top, within the search radius
-	private bool Search(out int2 spawn, out int topY){
+	// Finds where the search starts, for the world's startingBiome rule
+	private void FindOrigin(){
+		string rule = this.cl.worldRules.startingBiome;
+		int2 chunk;
+
+		if(this.originRule == rule)
+			return;
+
+		this.originRule = rule;
+		this.origin = new ChunkPos(0, 0, ChunkDepthID.SURFACE);
+		this.startingBiome = ANY_BIOME;
+
+		if(rule == WorldRules.NO_BIOME)
+			return;
+
+		if(!this.cl.worldGen.TryFindBiome(BiomeLoader.GetCode(rule), out chunk)){
+			Debug.LogWarning($"[SpawnFinder] There is no {rule} within {Constants.STARTING_BIOME_SEARCH_RADIUS} chunks of the world origin. Players will start around the origin");
+			return;
+		}
+
+		this.origin = new ChunkPos(chunk.x, chunk.y, ChunkDepthID.SURFACE);
+		this.startingBiome = BiomeLoader.GetCode(rule);
+	}
+
+	// Closest column to the search origin with solid ground on top, within the search radius. biome: only in its chunks, or ANY_BIOME
+	private bool Search(int biome, out int2 spawn, out int topY){
 		int radiusSqr = Constants.SPAWN_SEARCH_RADIUS*Constants.SPAWN_SEARCH_RADIUS;
 		int best = int.MaxValue;
 		int worldX, worldZ, distance, y;
+		int originX = this.origin.x*Chunk.chunkWidth;
+		int originZ = this.origin.z*Chunk.chunkWidth;
 		SearchChunk candidate;
 		ChunkPos pos;
 		Chunk chunk;
@@ -77,9 +116,11 @@ public class SpawnFinder{
 			if(candidate.minDistance >= best)
 				break;
 
-			pos = new ChunkPos(candidate.x, candidate.z, ChunkDepthID.SURFACE);
+			pos = new ChunkPos(this.origin.x + candidate.x, this.origin.z + candidate.z, ChunkDepthID.SURFACE);
 
-			if(!IsStored(pos) && !MayHaveGround(candidate, radiusSqr, best))
+			if(biome != ANY_BIOME && !this.cl.worldGen.IsSurfaceBiome(pos.x, pos.z, (byte)biome))
+				continue;
+			if(!IsStored(pos) && !MayHaveGround(candidate, pos, radiusSqr, best))
 				continue;
 
 			chunk = LoadChunk(pos);
@@ -89,9 +130,9 @@ public class SpawnFinder{
 
 			for(int x=0; x < Chunk.chunkWidth; x++){
 				for(int z=0; z < Chunk.chunkWidth; z++){
-					worldX = candidate.x*Chunk.chunkWidth + x;
-					worldZ = candidate.z*Chunk.chunkWidth + z;
-					distance = worldX*worldX + worldZ*worldZ;
+					worldX = pos.x*Chunk.chunkWidth + x;
+					worldZ = pos.z*Chunk.chunkWidth + z;
+					distance = (worldX-originX)*(worldX-originX) + (worldZ-originZ)*(worldZ-originZ);
 
 					if(distance > radiusSqr || distance >= best)
 						continue;
@@ -112,21 +153,21 @@ public class SpawnFinder{
 	}
 
 	// Whether a chunk that wasn't generated may have a column closer than the best one with solid ground on top, from its predicted terrain
-	private bool MayHaveGround(SearchChunk candidate, int radiusSqr, int best){
+	private bool MayHaveGround(SearchChunk candidate, ChunkPos pos, int radiusSqr, int best){
 		int seaLevel = WorldGenerationLoader.surface.seaLevel;
-		int worldX, worldZ, distance;
+		int offsetX, offsetZ, distance;
 		NativeArray<float> heightMap;
 
-		if(this.cl.worldGen.CanCoverSea(candidate.x, candidate.z))
+		if(this.cl.worldGen.CanCoverSea(pos.x, pos.z))
 			return true;
 
-		heightMap = this.cl.worldGen.PredictSurfaceHeightMap(candidate.x, candidate.z);
+		heightMap = this.cl.worldGen.PredictSurfaceHeightMap(pos.x, pos.z);
 
 		for(int x=0; x < Chunk.chunkWidth; x++){
 			for(int z=0; z < Chunk.chunkWidth; z++){
-				worldX = candidate.x*Chunk.chunkWidth + x;
-				worldZ = candidate.z*Chunk.chunkWidth + z;
-				distance = worldX*worldX + worldZ*worldZ;
+				offsetX = candidate.x*Chunk.chunkWidth + x;
+				offsetZ = candidate.z*Chunk.chunkWidth + z;
+				distance = offsetX*offsetX + offsetZ*offsetZ;
 
 				if(distance > radiusSqr || distance >= best)
 					continue;

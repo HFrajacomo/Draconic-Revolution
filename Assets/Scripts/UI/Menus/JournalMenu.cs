@@ -13,6 +13,7 @@ public abstract class JournalMenu : Menu{
 	protected static readonly float TEXT_SIZE = 32f;
 	protected static readonly float FIELD_SIZE = 40f;
 	protected static readonly float FIELD_HEIGHT = 60f;
+	protected static readonly float LABEL_SPACE = 34f; // From the top of a field's name to the field
 
 	protected JournalShell shell; // null until it's built
 	private string builtLook = ""; // Theme and language it was built with
@@ -80,10 +81,15 @@ public abstract class JournalMenu : Menu{
 
 	// A field as wide as the page, with its name over it. Enter does the same as the menu's right button
 	protected TMP_InputField CreateField(Transform parent, string name, float y, string labelKey, int limit, TMP_InputField.OnValidateInput validate, UnityAction submit){
+		return CreateField(parent, name, 0f, y, CreationArt.PAGE_WIDTH, labelKey, limit, validate, submit);
+	}
+
+	// A field that shares its row with something else
+	protected TMP_InputField CreateField(Transform parent, string name, float x, float y, float width, string labelKey, int limit, TMP_InputField.OnValidateInput validate, UnityAction submit){
 		TMP_InputField field;
 
-		CreationArt.CreateLabel(parent, 0f, y, CreationArt.PAGE_WIDTH, 32f, LABEL_SIZE, labelKey);
-		field = JournalArt.CreateInputField(parent, name, 0f, y + 34f, CreationArt.PAGE_WIDTH, FIELD_HEIGHT, FIELD_SIZE, TextAlignmentOptions.Left, 20f);
+		CreationArt.CreateLabel(parent, x, y, width, 32f, LABEL_SIZE, labelKey);
+		field = JournalArt.CreateInputField(parent, name, x, y + LABEL_SPACE, width, FIELD_HEIGHT, FIELD_SIZE, TextAlignmentOptions.Left, 20f);
 		field.characterLimit = limit;
 		field.onValidateInput = validate;
 		field.onValueChanged.AddListener(_ => this.shell.HideMessage());

@@ -453,6 +453,66 @@ public class WorldGenerator
         }
     }
 
+    // Whether a Surface chunk has a biome
+    public bool IsSurfaceBiome(int chunkX, int chunkZ, byte biome){return GetBiome(chunkX, chunkZ, ChunkDepthID.SURFACE) == biome;}
+
+    /*
+    Finds a Surface chunk of a biome near the world origin, without generating anything: one of every STARTING_BIOME_SEARCH_STEP chunks is tested, in square rings
+    that grow from the origin. The first one with the same biome around it is taken, or the first one of the biome if none has it.
+    False if there is none within STARTING_BIOME_SEARCH_RADIUS
+    */
+    public bool TryFindBiome(byte biome, out int2 chunk){
+        int step = Constants.STARTING_BIOME_SEARCH_STEP;
+        int rings = Constants.STARTING_BIOME_SEARCH_RADIUS/step;
+        bool found = false;
+        int zStep;
+
+        chunk = new int2(0, 0);
+
+        for(int ring=0; ring <= rings; ring++){
+            for(int x=-ring; x <= ring; x++){
+                // Whole sides at both ends of X, and only the 2 borders between them
+                zStep = ring == 0 || Mathf.Abs(x) == ring ? 1 : 2*ring;
+
+                for(int z=-ring; z <= ring; z += zStep){
+                    if(SampleSurfaceBiome(x*step, z*step) != biome)
+                        continue;
+
+                    if(IsInsideBiome(x*step, z*step, biome)){
+                        chunk = new int2(x*step, z*step);
+                        return true;
+                    }
+
+                    if(!found){
+                        chunk = new int2(x*step, z*step);
+                        found = true;
+                    }
+                }
+            }
+        }
+
+        return found;
+    }
+
+    // Whether the chunks STARTING_BIOME_MARGIN away in the 8 directions have the biome
+    private bool IsInsideBiome(int chunkX, int chunkZ, byte biome){
+        int margin = Constants.STARTING_BIOME_MARGIN;
+
+        for(int dx=-margin; dx <= margin; dx += margin){
+            for(int dz=-margin; dz <= margin; dz += margin){
+                if((dx != 0 || dz != 0) && SampleSurfaceBiome(chunkX+dx, chunkZ+dz) != biome)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Biome of a Surface chunk, without keeping it in biomeCache. For searches over more chunks than it holds
+    private byte SampleSurfaceBiome(int chunkX, int chunkZ){
+        return BiomeLoader.SelectBiome(ChunkDepthID.SURFACE, this.BiomeValues(chunkX*Chunk.chunkWidth, chunkZ*Chunk.chunkWidth, ChunkDepthID.SURFACE));
+    }
+
     // Returns the biome of a chunk position, evaluating it only once
     private byte GetBiome(int chunkX, int chunkZ, ChunkDepthID layer){
         int3 key = new int3(chunkX, chunkZ, (int)layer);

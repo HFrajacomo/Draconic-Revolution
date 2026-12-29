@@ -5,6 +5,7 @@ Its biome code is 21, its position in BIOME_LIST. Chunks save and send that code
 {
     "name": "Savannah",                                     // Name shown to the player
     "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "startingBiome": true,                                  // Whether a new world can start in this biome (Starting Biome in Create New World). Surface only, false if missing
     "ambience": "BASE_Desert",                              // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": false,                               // Whether rain falls in this biome
     "compressionPalette": "SAVANNAH",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE

@@ -123,9 +123,17 @@ Worlds created by the menu (`CreateWorldFile`) only have the seed and the time. 
 - **Forced weather**: the `WeatherOverride` of the `SetWeather` command, with its start and end in absolute world minutes. Expired ones are saved as no forced weather.
 - **Clock shift**: the sum of every `SetTime` jump, in ticks (`TimeOfDay.clockShiftTicks`). The clock minus the shift is the simulation time, which never jumps. Block updates and the **Last Saved Time** of chunk headers use it, so a `SetTime` never fast-forwards nor rewinds them. See [Admin Console](Admin_Console.md#settime).
 
-The world spawn is the Surface voxel column where players spawn the first time they join the world. It's found by the `SpawnFinder` when the first new player joins: the closest column to the world origin, within `SPAWN_SEARCH_RADIUS` blocks, whose top is solid ground. Air and voxels that don't add to the collider (grass, flowers, leaves) are skipped, a liquid rejects the column and the first voxel that adds to the collider is its ground. Chunks that weren't generated are only generated for the search if their predicted terrain (`WorldGenerator.PredictSurfaceHeightMap`) has dry land, or if their biomes can freeze the sea (`WorldGenerator.CanCoverSea`), so oceans aren't generated just to be checked.
+The world spawn is the Surface voxel column where players spawn the first time they join the world. It's found by the `SpawnFinder` when the first new player joins: the closest column to the search origin, within `SPAWN_SEARCH_RADIUS` blocks, whose top is solid ground. Air and voxels that don't add to the collider (grass, flowers, leaves) are skipped, a liquid rejects the column and the first voxel that adds to the collider is its ground. Chunks that weren't generated are only generated for the search if their predicted terrain (`WorldGenerator.PredictSurfaceHeightMap`) has dry land, or if their biomes can freeze the sea (`WorldGenerator.CanCoverSea`), so oceans aren't generated just to be checked.
 
-The world spawn is checked again whenever a new player is created, and searched again if it stopped being solid ground (flooded or dug out). If no column is found, players spawn over the topmost voxel of the world origin and nothing is saved.
+The world spawn is checked again whenever a new player is created, and searched again if it stopped being solid ground (flooded or dug out). If no column is found, players spawn over the topmost voxel of the search origin and nothing is saved.
+
+**Search origin:** the world origin (0, 0), unless the world has a **starting biome** (the `startingBiome` rule below, picked in Create New World). The terrain and the coordinates of a seed never change with it, only where the search starts:
+
+1. `WorldGenerator.TryFindBiome` tests one of every `STARTING_BIOME_SEARCH_STEP` chunks, in square rings that grow from (0, 0) up to `STARTING_BIOME_SEARCH_RADIUS` chunks. It only samples the biome noise, so no chunk is generated. The first chunk with the same biome `STARTING_BIOME_MARGIN` chunks around it becomes the search origin, or the first one of the biome if none has it.
+2. Only chunks of that biome are searched for solid ground. If they have none within the radius, every biome is.
+3. If the biome isn't found, a warning is logged and the search starts at (0, 0).
+
+This only runs when a spawn has to be searched, so usually once per world. In a simulation of 11,500 seeds, every land biome of the Surface was found, usually 0.6 to 2.7 km from the origin and at most 13 km.
 
 ## World Rules
 
@@ -134,6 +142,7 @@ Every world has a **`rules.cfg`** in its folder with the rules that change gamep
 | Rule | Default | Effect |
 |---|---|---|
 | `mobVoxelDamage` | `true` | Attacks by non-players (monster slashes, goblin rocks) may damage voxels. With `false`, only players' attacks do (see [Combat.md](Combat.md#voxel-damage)) |
+| `startingBiome` | `none` | Codename of the biome the world spawn is searched in, like `BASE_Desert`: any with `"startingBiome": true` in its JSON. Written by Create New World. It has no effect once the world spawn was found, unless that one stops being solid ground. On a dedicated server, set it in `rules.cfg` before the first player joins |
 
 The `Rules` and `SetRule` admin commands list and change them; `SetRule` saves the file at once. See [Admin Console](Admin_Console.md#commands).
 

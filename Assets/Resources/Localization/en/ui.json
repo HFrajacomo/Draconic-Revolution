@@ -61,6 +61,10 @@
 	"menu.create_world.seed": "Seed",
 	// Shown inside the empty seed field: a seed will be picked by the game
 	"menu.create_world.random_seed": "Random",
+	// List of the biomes where the world can start. Their names are in biomes.json
+	"menu.create_world.starting_biome": "Starting Biome",
+	// First value of that list: the world starts at its usual place, whatever its biome is
+	"menu.create_world.no_biome": "None",
 	"menu.create_world.create": "Create",
 
 	// Rename World menu

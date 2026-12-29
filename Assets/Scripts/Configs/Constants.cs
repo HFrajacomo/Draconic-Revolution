@@ -46,7 +46,10 @@ public static class Constants
     public static readonly float SERVER_CHUNK_SAVE_BUDGET_MS = 4f; // Time spent writing queued chunk saves to disk per tick
     public static readonly int SERVER_MAX_PENDING_READS = 64; // Chunks being read from disk by the ChunkReader thread at the same time
     public static readonly float SERVER_CHUNK_STREAM_BUDGET_MS = 4f;
-    public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin in which the world spawn is searched for solid ground (SpawnFinder)
+    public static readonly int SPAWN_SEARCH_RADIUS = 1000; // Blocks from the world origin, or from the starting biome's chunk, in which the world spawn is searched for solid ground (SpawnFinder)
+    public static readonly int STARTING_BIOME_SEARCH_RADIUS = 1024; // Chunks from the world origin in which the starting biome of a world is searched (WorldGenerator.TryFindBiome)
+    public static readonly int STARTING_BIOME_SEARCH_STEP = 4; // Chunks between the ones tested by that search
+    public static readonly int STARTING_BIOME_MARGIN = 2; // Chunks around the one found that must have the biome too, so players don't start on a sliver of it
     public static readonly float CLIENT_CHUNK_LOAD_BUDGET_MS = 4f;
     public static readonly float CLIENT_CHUNK_UNLOAD_BUDGET_MS = 2f;
     public static readonly float CLIENT_DRAW_FINISH_BUDGET_MS = 4f;

@@ -201,8 +201,13 @@ public class BiomeLoader : BaseLoader{
 	public static byte GetCode(string codename){return codenameToCode[codename];}
 	public static Biome GetBiome(byte code){return biomes[code];}
 	public static string GetName(byte code){return code < biomes.Count ? biomes[code].name : "Unknown";}
+	// Its name in the player's language. Only the Client has the translations. The name itself also finds its music, so it's never translated
+	public static string GetDisplayName(Biome biome){return Localization.GetOr("biome." + biome.codename + ".name", biome.name);}
 	public static bool IsDamp(byte code){return code < biomes.Count && biomes[code].naturalDampness;}
 	public static Pallete GetPalette(byte code){return code < biomes.Count ? biomes[code].palette : Pallete.BASIC;}
+
+	// Biomes a new world can start in, in the order of BIOME_LIST (see SpawnFinder and CreateWorldMenu)
+	public static List<Biome> GetStartingBiomes(){return biomes.FindAll(biome => biome.canStart);}
 
 	// Gradient of the Foliage grass blades of a biome, from their root to their tip
 	public static void GetGrassColors(byte code, out Color baseColor, out Color tipColor){
@@ -301,6 +306,11 @@ public class BiomeLoader : BaseLoader{
 
 		if(builder.ParseEnum(profile.layer, "layer", out layer))
 			biome.layer = layer;
+
+		biome.canStart = profile.startingBiome;
+
+		if(biome.canStart && biome.layer != ChunkDepthID.SURFACE)
+			builder.Error("startingBiome: players can only start in Surface biomes");
 
 		if(builder.ParseEnum(profile.compressionPalette, "compressionPalette", out palette)){
 			if(palette == Pallete.STRUCTUREBLOCKS || palette == Pallete.METADATA)

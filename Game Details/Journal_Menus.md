@@ -6,7 +6,7 @@ The menus of the Menu scene without a stage, drawn as the journal in the middle 
 |---|---|---|
 | Select World (Singleplayer) | `SelectWorldMenu` | The worlds at the left, and the picked one at the right |
 | Multiplayer | `MultiplayerMenu` | The address of a server, and a button for a server on this computer |
-| Create New World | `CreateWorldMenu` | Name and seed. An empty seed is random |
+| Create New World | `CreateWorldMenu` | Name, seed and starting biome. An empty seed is random |
 | Rename World | `RenameWorldMenu` | The world's picture and name, and its new name |
 | Reset World | `ResetWorldMenu` | The question, and what will be lost |
 | Delete World | `DeleteWorldMenu` | The same |
@@ -28,6 +28,12 @@ The menus of the Menu scene without a stage, drawn as the journal in the middle 
 
 - **Files in use:** `WorldInfo` closes every file at once, because the Server can't open a world whose files are open. The Server that was running a world also keeps them for a moment after the player leaves. Until then the menu shows `...` and tries again every half second, and Play says that the world is still in use.
 - **Pictures:** `PlayerRaycast.SaveWorldScreenshot` saves the whole frame when the player leaves through the menu. Pictures from before that are only the middle half of a frame, and are cut at the sides. `WorldImageLoader` keeps only the last picture it loaded.
+
+## Create New World
+
+- **Starting Biome** lists None and every biome with `"startingBiome": true` in its JSON, in the order of `BIOME_LIST`. The menu always opens with None.
+- A picked biome is written to the `startingBiome` rule of the new world's `rules.cfg` ([World_Save.md](World_Save.md#world-rules)). The Client doesn't look for the biome: the Server does, when the first player joins ([world spawn](World_Save.md#world-data-file)). With None, no `rules.cfg` is written, and the Server makes the default one.
+- The list is a [JournalList](../Assets/Scripts/UI/Journal/JournalList.cs), the same one `OptionList` uses. It opens upwards here, because its button is at the bottom of the page.
 
 ## Defragment World
 

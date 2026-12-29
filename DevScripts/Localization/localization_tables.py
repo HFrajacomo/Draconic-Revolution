@@ -11,9 +11,10 @@ A "// comment" after a blank line (or right after the opening {) names a section
 A "// comment" right above an entry is a note about that entry, like "// {0} = seconds left".
 
 Content keeps its English name in its own files, not in an en table, and the game falls back to it (Localization.GetOr).
-So English also gets two tables read from the content:
+So English also gets three tables read from the content:
 	items    item.<codename>.name from Resources/Items/ITEM_LIST.txt and each item's JSON "name"
 	models   model.<type>.<name>.name from the first column of Resources/CharacterModels/*_db.txt
+	biomes   biome.<codename>.name from each JSON "name" of BIOME_LIST.txt, only of the biomes with "startingBiome": true (no other is shown)
 Their entries have .source set to the file the English text comes from.
 '''
 
@@ -279,10 +280,29 @@ def load_model_names():
 	return entries
 
 
+def load_biome_names():
+	'''[Entry] biome.<codename>.name, English from the JSON of every biome where a world can start'''
+	entries = []
+	folder = os.path.join(RESOURCES_DIR, "World Generation", "Biomes")
+	with open(os.path.join(folder, "BIOME_LIST.txt"), encoding="utf-8-sig") as f:
+		codenames = [l.strip() for l in f.read().replace("\r", "").split("\n") if l and l[0] not in "# "]
+	for codename in codenames:
+		path = os.path.join(folder, codename + ".json")
+		if not os.path.isfile(path):
+			continue
+		with open(path, encoding="utf-8-sig") as f:
+			text = f.read()
+		name = re.search(r'"name"\s*:\s*"([^"]*)"', text)
+		if name and re.search(r'"startingBiome"\s*:\s*true', text):
+			entries.append(Entry("biome.%s.name" % codename, name.group(1), 1, "Biomes where a world can start", "", "World Generation/Biomes/%s.json" % codename))
+	return entries
+
+
 def load_languages():
 	languages = [load_language(code) for code in list_codes()]
 	for language in languages:
 		if language.code == ENGLISH:
 			language.tables.setdefault("items", load_item_names())
 			language.tables.setdefault("models", load_model_names())
+			language.tables.setdefault("biomes", load_biome_names())
 	return languages
