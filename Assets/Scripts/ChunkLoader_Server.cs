@@ -165,7 +165,7 @@ public class ChunkLoader_Server : MonoBehaviour
         this.worldRules = new WorldRules(this.regionHandler.GetWorldDir());
         this.entityFileHandler = new EntityFileHandler(this);
         this.containerHandler = new ContainerHandler_Server(this);
-        this.chunkReader = new ChunkReader(deflate:!this.server.IsLocal());
+        this.chunkReader = new ChunkReader();
 
         worldSeed = regionHandler.GetRealSeed();
         this.worldGen = new WorldGenerator(worldSeed);
@@ -340,11 +340,14 @@ public class ChunkLoader_Server : MonoBehaviour
 
         if(regionHandler.IsIndexed(pos)){
             chunk = new Chunk(pos, server:true);
-            regionHandler.LoadChunk(chunk);
-            InstallChunk(chunk, null);
-            return;
+
+            if(regionHandler.LoadChunk(chunk)){
+                InstallChunk(chunk, null);
+                return;
+            }
         }
 
+        // A chunk whose save is damaged is generated again
         QueueGeneration(new Chunk(pos, server:true));
         FinishGenerationBatch();
     }
@@ -384,7 +387,7 @@ public class ChunkLoader_Server : MonoBehaviour
     private void OnReadCompleted(ChunkReader.Result result){
         ChunkPos pos = result.pos;
         Chunk chunk;
-        int blockSize, hpSize, stateSize;
+        ChunkHeader header = result.header;
 
         if(this.chunks.ContainsKey(pos)){
             this.server.chunkStreamer.OnChunkLoaded(pos, true);
@@ -398,22 +401,27 @@ public class ChunkLoader_Server : MonoBehaviour
 
         chunk = new Chunk(pos, server:true);
 
-        // Falls back to reading it in the main thread
+        // Falls back to reading it in the main thread, and to generating it again if its save is damaged
         if(result.failed){
-            regionHandler.LoadChunk(chunk);
-            InstallChunk(chunk, null);
+            if(regionHandler.LoadChunk(chunk))
+                InstallChunk(chunk, null);
+            else
+                QueueGeneration(new Chunk(pos, server:true));
             return;
         }
 
-        this.regionHandler.ApplyHeader(chunk, result.header, out blockSize, out hpSize, out stateSize);
-        Compression.DecompressChunk(chunk, result.chunkData, 0, blockSize, blockSize+hpSize, true);
+        this.regionHandler.ApplyChunkData(chunk, result.headerBytes, header, result.chunkData);
         InstallChunk(chunk, result);
 
-        // The data read from disk is already compressed the way clients receive it
-        if(result.deflatedSize > 0)
-            this.server.SeedChunkPayload(chunk, result.deflatedData, blockSize, hpSize, stateSize, result.deflatedSize);
+        // Clients don't know the format of old saves, so those chunks are compressed again when they're sent
+        if(header.format == ChunkFormat.FIXED_PALETTES)
+            return;
+
+        // The data read from disk is already compressed the way clients receive it. A local Server sends it inflated, so the client doesn't have to inflate it
+        if(header.format == ChunkFormat.DEFLATED_RUNS && !this.server.IsLocal())
+            this.server.SeedChunkPayload(chunk, result.deflatedData, header.blockSize, header.hpSize, header.stateSize, header.storedSize);
         else
-            this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize, 0);
+            this.server.SeedChunkPayload(chunk, result.chunkData, header.blockSize, header.hpSize, header.stateSize, 0);
     }
 
     // Adds a chunk read from disk to the loaded chunks, recreating its entities from a read result or from disk

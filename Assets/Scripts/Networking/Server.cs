@@ -50,7 +50,7 @@ public class Server {
 	private HashSet<ChunkPos> chunksToSend = new HashSet<ChunkPos>();
 	private HashSet<ChunkPos> queuedChunkChanges = new HashSet<ChunkPos>();
 	public ChunkPayloadCache chunkPayloadCache;
-	// Deflates the chunks that weren't deflated by the ChunkReader. Null in a local Server, whose chunks are never deflated
+	// Deflates the chunks that weren't already deflated in the Region Files. Null in a local Server, whose chunks are never deflated
 	private ChunkDeflater chunkDeflater;
 	private byte[] deflatedChunk = new byte[16*1024];
 

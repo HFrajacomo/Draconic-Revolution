@@ -39,7 +39,7 @@ Create *BASE_Mushroom_Fields.json* in the same folder. The JSON can have `//` an
     "startingBiome": true,                  // Whether a new world can start in it (the Starting Biome list of Create New World). Surface only, false if missing
     "ambience": "BASE_Plains",              // Ambient profile, by name (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                // Whether rain falls in this biome
-    "compressionPalette": "GRASSLANDS",     // BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "compressionPalette": "BASIC",          // Only used to read chunks saved before 2026-12-29. New biomes use BASIC
     "structureGroups": ["BASE_Dirt_Patches", "BASE_Surface_Ores"],
 
     "climate": [
@@ -214,7 +214,6 @@ To add a new outcrop, like one made of another voxel:
 1. Copy an entry of the `outcrops` list in *OUTCROPS.json* to the **end** of the list. Give it a new `name`, its voxel in `block` and the `style` that fits it best. Every field is commented in the file.
 2. List its name in the `outcrops` of the biomes that should have it.
 3. The outcrop and its boulders must fit in a cell. The loader checks it.
-4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
 
 Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. Rock deposits of `ROCKS` don't reach above the ground of the terrain, so an outcrop made of the voxel they replace (Stone) stays pure, while the ground under it can still have deposits.
 

@@ -10,10 +10,9 @@ using Random = System.Random;
 /*
 Region Data File Format (.rdf)
 
-| RDF File                                                                      |
-| Chunk Header (20 bytes)  || Chunk Data (compressed)                             |
--> | Biome (1 byte) LastDay(4 bytes) LastHour(1 byte) LastMinute(1 byte) LastTick(1 byte) |     -> | BlockData || HPData || StateData |
--> | BlockDataSize (4 bytes) | HPDataSize (4 bytes) | StateDataSize (4 bytes)
+| RDF File                                      |
+| Chunk Header (20 bytes)  || Chunk Data          |
+-> See ChunkHeader            -> | BlockData || HPData || StateData |, compressed by Compression and then deflated together
 */
 
 public class RegionFileHandler{
@@ -61,8 +60,7 @@ public class RegionFileHandler{
 	private static List<RegionFileHandler> openHandlers = new List<RegionFileHandler>();
 
 	// Sizes
-	public static int chunkHeaderSize = 20; // Size (in bytes) of header
-	private static readonly int HEADER_SIZES_OFFSET = 8; // Position of the compressed data sizes in the header
+	public static int chunkHeaderSize = ChunkHeader.SIZE; // Size (in bytes) of header
 	public static int chunkSize = Chunk.chunkWidth * Chunk.chunkWidth * Chunk.chunkDepth * 8; // Size in bytes of Chunk payload
 	public static int pdatEntrySize = 32;
 	private static readonly int WEATHER_BLOCK_SIZE = 18; // HASWEATHER, WEATHERSTATE, WEATHERSTART and WEATHEREND of the World Data File
@@ -78,6 +76,8 @@ public class RegionFileHandler{
 	private byte[] headerBuffer = new byte[RegionFileHandler.chunkHeaderSize];
 	private byte[] nameBuffer = new byte[256];
 	private byte[] chunkBuffer = new byte[Compression.MAX_COMPRESSED_SIZE * 3]; // Compressed blocks, HP and states of a chunk
+	private byte[] deflatedBuffer = new byte[16*1024]; // The same data as it's stored in the file. Grows if needed
+	private ChunkDeflater deflater = new ChunkDeflater();
 	private byte[] playerBuffer = new byte[RegionFileHandler.pdatEntrySize];
 
 	public RegionFileHandler(ChunkLoader_Server cl){
@@ -414,26 +414,48 @@ public class RegionFileHandler{
 		this.worldFile.Close();
 	}
 
-	// Loads a chunk information from RDF file using Pallete-based Decompression
-	public void LoadChunk(Chunk c){
-		byte biome=0;
-		int blockdata=0;
-		int hpdata=0;
-		int statedata=0;
+	// Loads a chunk information from RDF file. Returns false if its data is damaged
+	public bool LoadChunk(Chunk c){
+		ChunkHeader header;
+		Stream file;
 
 		FlushPendingSave(c.pos);
 		GetCorrectRegion(c.pos);
 
-		ReadHeader(c.pos);
-		InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
+		header = ReadHeader(c.pos);
 
-		c.biome = biome;
-		c.lastVisitedTime = globalTime.DateBytes(timeArray);
+		if(!header.IsValid()){
+			Debug.LogError($"The save of chunk {c.pos} is damaged: it has no valid header");
+			return false;
+		}
 
-		// Blocks, HP and states are stored one after the other
-		this.pool[ConvertToRegion(c.pos)].file.Read(chunkBuffer, 0, blockdata+hpdata+statedata);
+		SetHeaderData(c, header);
+		file = this.pool[ConvertToRegion(c.pos)].file;
 
-		Compression.DecompressChunk(c, chunkBuffer, 0, blockdata, blockdata+hpdata, true);
+		if(header.format == ChunkFormat.DEFLATED_RUNS){
+			if(this.deflatedBuffer.Length < header.storedSize)
+				this.deflatedBuffer = new byte[header.storedSize];
+
+			file.Read(this.deflatedBuffer, 0, header.storedSize);
+
+			// It's read from memory, so any of these means that the data is damaged
+			try{
+				this.deflater.Inflate(this.deflatedBuffer, 0, header.storedSize, ref this.chunkBuffer, header.GetDataSize());
+			}
+			catch(Exception e) when(e is IOException || e is InvalidDataException){
+				Debug.LogError($"The save of chunk {c.pos} is damaged: {e.Message}");
+				return false;
+			}
+		}
+		else{
+			if(this.chunkBuffer.Length < header.storedSize)
+				this.chunkBuffer = new byte[header.storedSize];
+
+			file.Read(this.chunkBuffer, 0, header.storedSize);
+		}
+
+		DecompressChunk(c, header, this.chunkBuffer);
+		return true;
 	}
 
 	// Queues a chunk to be saved. The chunk is compressed when it's written, so it always saves its latest data
@@ -526,22 +548,15 @@ public class RegionFileHandler{
 		this.readLocks.Remove(pos);
 	}
 
-	// Sets the header information of a chunk read by another stream and returns the sizes of its compressed data
-	public void ApplyHeader(Chunk c, byte[] header, out int blockSize, out int hpSize, out int stateSize){
-		byte biome=0;
-		int blockdata=0;
-		int hpdata=0;
-		int statedata=0;
+	// Fills a chunk read by another stream. data has its inflated blocks, HP and states
+	public void ApplyChunkData(Chunk c, byte[] headerBytes, ChunkHeader header, byte[] data){
+		Array.Copy(headerBytes, 0, headerBuffer, 0, chunkHeaderSize);
+		SetHeaderData(c, header);
+		DecompressChunk(c, header, data);
+	}
 
-		Array.Copy(header, 0, headerBuffer, 0, chunkHeaderSize);
-		InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
-
-		c.biome = biome;
-		c.lastVisitedTime = globalTime.DateBytes(timeArray);
-
-		blockSize = blockdata;
-		hpSize = hpdata;
-		stateSize = statedata;
+	private void DecompressChunk(Chunk c, ChunkHeader header, byte[] data){
+		Compression.DecompressChunk(c, data, 0, header.blockSize, header.blockSize + header.hpSize, true, fixedPalettes:header.format == ChunkFormat.FIXED_PALETTES);
 	}
 
 	// Writes a queued chunk before its data on disk is accessed
@@ -576,16 +591,15 @@ public class RegionFileHandler{
 		this.dirtyIndex.Clear();
 	}
 
-	// Saves a chunk to RDF file using Pallete-based Compression
+	// Saves a chunk to RDF file, always in the current format
 	private void WriteChunk(Chunk c){
 		int totalSize = 0;
 		long seekPosition = 0;
-		int blockSize;
-		int hpSize;
-		int stateSize;
 		long chunkCode = GetLinearRegionCoords(c.pos);
 		int lastKnownSize=0;
 		bool isIndexed;
+		ChunkHeader header = new ChunkHeader();
+		byte[] storedData;
 
 		GetCorrectRegion(c.pos);
 
@@ -593,23 +607,31 @@ public class RegionFileHandler{
 		isIndexed = this.pool[regionPos].index.ContainsKey(chunkCode);
 
 		// Reads pre-save size if is already indexed
-		if(isIndexed){
-			byte biome=0;
-			int blockdata=0;
-			int hpdata=0;
-			int statedata=0;
-
-			ReadHeader(c.pos);
-			InterpretHeader(ref biome, ref blockdata, ref hpdata, ref statedata);
-			lastKnownSize = chunkHeaderSize + blockdata + hpdata + statedata;
-		}
+		if(isIndexed)
+			lastKnownSize = chunkHeaderSize + ReadHeader(c.pos).storedSize;
 
 		// Saves data to buffer and gets total size
-		Compression.CompressChunk(c, chunkBuffer, 0, out blockSize, out hpSize, out stateSize);
+		Compression.CompressChunk(c, chunkBuffer, 0, out header.blockSize, out header.hpSize, out header.stateSize);
 
-		InitializeHeader(c, blockSize, hpSize, stateSize);
+		header.biome = c.biome;
+		header.storedSize = this.deflater.Deflate(chunkBuffer, 0, header.GetDataSize(), ref this.deflatedBuffer);
 
-		totalSize = chunkHeaderSize + blockSize + hpSize + stateSize;
+		if(header.storedSize > 0){
+			header.format = ChunkFormat.DEFLATED_RUNS;
+			storedData = this.deflatedBuffer;
+		}
+		// Deflating didn't make it smaller
+		else{
+			header.format = ChunkFormat.RUNS;
+			header.storedSize = header.GetDataSize();
+			storedData = chunkBuffer;
+		}
+
+		// The time of a chunk header is the simulation time, so the age of an unloaded chunk ignores clock jumps (see TimeOfDay.SimulationHeader)
+		globalTime.SimulationHeader(timeArray);
+		header.Write(headerBuffer, timeArray);
+
+		totalSize = chunkHeaderSize + header.storedSize;
 
 		// If Chunk was already saved
 		if(isIndexed){
@@ -637,60 +659,29 @@ public class RegionFileHandler{
 
 		// Saves Chunk
 		this.pool[regionPos].Write(seekPosition, headerBuffer, chunkHeaderSize);
-		this.pool[regionPos].Write(seekPosition+chunkHeaderSize, chunkBuffer, blockSize+hpSize+stateSize);
+		this.pool[regionPos].Write(seekPosition+chunkHeaderSize, storedData, header.storedSize);
 	}
 
-	// Reads header from a chunk
+	// Reads the header of a chunk, which also stays in headerBuffer
 	// leaves rdf file at Seek Position ready to read blockdata
-	private void ReadHeader(ChunkPos pos){
+	private ChunkHeader ReadHeader(ChunkPos pos){
 		long code = GetLinearRegionCoords(pos);
 
 		this.pool[ConvertToRegion(pos)].file.Seek(this.pool[ConvertToRegion(pos)].index[code], SeekOrigin.Begin);
-		this.pool[ConvertToRegion(pos)].file.Read(headerBuffer, 0, chunkHeaderSize);
+
+		// The file ends before the header (like after a crash), so what is left of another header can't be taken for it
+		if(this.pool[ConvertToRegion(pos)].file.Read(headerBuffer, 0, chunkHeaderSize) < chunkHeaderSize)
+			Array.Clear(headerBuffer, 0, chunkHeaderSize);
+
+		return ChunkHeader.Read(headerBuffer);
 	}
 
-	// Interprets header data into ref variables
-	private void InterpretHeader(ref byte biome, ref int blockdata, ref int hpdata, ref int statedata){
-		biome = headerBuffer[0];
+	// Sets what a chunk keeps from its header. The time comes from headerBuffer
+	private void SetHeaderData(Chunk c, ChunkHeader header){
+		ChunkHeader.ReadTime(headerBuffer, timeArray);
 
-		for(int i=0; i < 7; i++)
-			timeArray[i] = headerBuffer[i+1];
-
-		ReadChunkDataSizes(headerBuffer, out blockdata, out hpdata, out statedata);
-	}
-
-	// Reads the sizes of the compressed blocks, HP and states of a chunk from its header
-	public static void ReadChunkDataSizes(byte[] header, out int blockSize, out int hpSize, out int stateSize){
-		blockSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET);
-		hpSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET+4);
-		stateSize = ReadHeaderInt(header, HEADER_SIZES_OFFSET+8);
-	}
-
-	private static int ReadHeaderInt(byte[] header, int pos){
-		return (header[pos] << 24) | (header[pos+1] << 16) | (header[pos+2] << 8) | header[pos+3];
-	}
-
-	private static void WriteHeaderInt(byte[] header, int pos, int value){
-		header[pos] = (byte)(value >> 24);
-		header[pos+1] = (byte)(value >> 16);
-		header[pos+2] = (byte)(value >> 8);
-		header[pos+3] = (byte)value;
-	}
-
-	// Writes Chunk Header to headerBuffer
-	// The time of a chunk header is the simulation time, so the age of an unloaded chunk ignores clock jumps (see TimeOfDay.SimulationHeader)
-	private void InitializeHeader(Chunk c, int blockSize, int hpSize, int stateSize){
-		globalTime.SimulationHeader(timeArray);
-
-		headerBuffer[0] = c.biome;
-
-		for(int i=0; i<7; i++){
-			headerBuffer[i+1] = timeArray[i];
-		}
-
-		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET, blockSize);
-		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET+4, hpSize);
-		WriteHeaderInt(headerBuffer, HEADER_SIZES_OFFSET+8, stateSize);
+		c.biome = header.biome;
+		c.lastVisitedTime = globalTime.DateBytes(timeArray);
 	}
 
 	// Quick Saves a new entry to index file

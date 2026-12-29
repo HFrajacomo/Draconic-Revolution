@@ -2,9 +2,9 @@ using System.IO;
 using System.IO.Compression;
 
 /*
-Deflates and inflates the compressed data of chunk messages (see NetMessage.SendChunk)
-	The runs written by Compression still repeat a lot, so deflating them makes chunks about 4 times smaller
-	Only dedicated Servers deflate: a local Server has no bandwidth to save
+Deflates and inflates the data written by Compression, for the Region Files (see RegionFileHandler) and chunk messages (see NetMessage.SendChunk)
+	The same runs still repeat a lot, so deflating them makes chunks about 30% smaller
+	Region Files are always deflated. Messages only are in dedicated Servers: a local Server has no bandwidth to save
 	Its buffers are reused, so every thread needs its own instance
 */
 public class ChunkDeflater

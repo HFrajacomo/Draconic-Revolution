@@ -137,25 +137,25 @@ public class RegionDefragmenter{
 
 	// Returns false if what is in that position can't be a chunk
 	private bool CopyChunk(KeyValuePair<long, long> chunk){
-		int header = RegionFileHandler.chunkHeaderSize;
-		int blockSize, hpSize, stateSize;
+		int headerSize = RegionFileHandler.chunkHeaderSize;
+		ChunkHeader header;
 		long total;
 
 		// Chunks never overlap
-		if(chunk.Value < this.readEnd || chunk.Value + header > this.size)
+		if(chunk.Value < this.readEnd || chunk.Value + headerSize > this.size)
 			return false;
 
 		this.data.Seek(chunk.Value, SeekOrigin.Begin);
 
-		if(!Read(0, header))
+		if(!Read(0, headerSize))
 			return false;
 
-		RegionFileHandler.ReadChunkDataSizes(this.buffer, out blockSize, out hpSize, out stateSize);
+		header = ChunkHeader.Read(this.buffer);
 
-		if(blockSize <= 0 || hpSize <= 0 || stateSize <= 0)
+		if(!header.IsValid())
 			return false;
 
-		total = (long)header + blockSize + hpSize + stateSize;
+		total = (long)headerSize + header.storedSize;
 
 		if(chunk.Value + total > this.size)
 			return false;
@@ -163,7 +163,7 @@ public class RegionDefragmenter{
 		if(total > this.buffer.Length)
 			Array.Resize(ref this.buffer, (int)total);
 
-		if(!Read(header, (int)total - header))
+		if(!Read(headerSize, header.storedSize))
 			return false;
 
 		// The index has where each chunk starts

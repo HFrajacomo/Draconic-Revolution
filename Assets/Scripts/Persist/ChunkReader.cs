@@ -6,8 +6,8 @@ using System.Collections.Concurrent;
 
 /*
 Reads chunks and their entities from Region Files in a background thread, so loading chunks from disk doesn't stall the Server.
-The main thread finds where the data is (index lookups) and processes the results. This thread does the file reads and,
-in dedicated Servers, deflates the chunks so they're ready to be sent (see ChunkDeflater)
+The main thread finds where the data is (index lookups) and processes the results. This thread does the file reads and inflates the chunks,
+which are deflated in the file (see ChunkDeflater)
 */
 public class ChunkReader{
 	public class Request{
@@ -22,11 +22,10 @@ public class ChunkReader{
 	public class Result{
 		public ChunkPos pos;
 		public bool failed;
-		public byte[] header = new byte[RegionFileHandler.chunkHeaderSize];
-		public byte[] chunkData = new byte[0];
-		public int chunkSize;
-		public byte[] deflatedData = new byte[0];
-		public int deflatedSize; // 0 if the chunk wasn't deflated
+		public byte[] headerBytes = new byte[RegionFileHandler.chunkHeaderSize];
+		public ChunkHeader header;
+		public byte[] chunkData = new byte[0]; // Inflated blocks, HP and states
+		public byte[] deflatedData = new byte[0]; // The same data as it's stored in the file. Not set if the chunk isn't deflated there (see header.format)
 		public bool hasEntities;
 		public byte[] entityData = new byte[0];
 		public int entitySize;
@@ -44,16 +43,13 @@ public class ChunkReader{
 	private ConcurrentQueue<Request> requestPool = new ConcurrentQueue<Request>();
 
 	// Only used by the reader thread
-	private ChunkDeflater deflater; // Null if chunks aren't deflated
+	private ChunkDeflater deflater = new ChunkDeflater();
 	private Dictionary<string, FileStream> streams = new Dictionary<string, FileStream>();
 	private List<string> streamOrder = new List<string>();
 	private byte[] intBuffer = new byte[4];
 
 
-	public ChunkReader(bool deflate){
-		if(deflate)
-			this.deflater = new ChunkDeflater();
-
+	public ChunkReader(){
 		this.thread = new Thread(Run);
 		this.thread.Name = "ChunkReader";
 		this.thread.IsBackground = true;
@@ -122,15 +118,12 @@ public class ChunkReader{
 
 	private Result Read(Request request){
 		Result result;
-		int blockSize, hpSize, stateSize;
 
 		if(!this.resultPool.TryDequeue(out result))
 			result = new Result();
 
 		result.pos = request.pos;
 		result.failed = false;
-		result.chunkSize = 0;
-		result.deflatedSize = 0;
 		result.hasEntities = false;
 		result.entitySize = 0;
 
@@ -138,18 +131,18 @@ public class ChunkReader{
 			FileStream file = GetStream(request.chunkPath);
 
 			file.Seek(request.chunkOffset, SeekOrigin.Begin);
-			ReadFully(file, result.header, RegionFileHandler.chunkHeaderSize);
+			ReadFully(file, result.headerBytes, RegionFileHandler.chunkHeaderSize);
+			result.header = ChunkHeader.Read(result.headerBytes);
 
-			RegionFileHandler.ReadChunkDataSizes(result.header, out blockSize, out hpSize, out stateSize);
-			result.chunkSize = blockSize + hpSize + stateSize;
+			if(!result.header.IsValid())
+				throw new InvalidDataException("Invalid chunk header");
 
-			if(result.chunkData.Length < result.chunkSize)
-				result.chunkData = new byte[result.chunkSize];
-
-			ReadFully(file, result.chunkData, result.chunkSize);
-
-			if(this.deflater != null)
-				result.deflatedSize = this.deflater.Deflate(result.chunkData, 0, result.chunkSize, ref result.deflatedData);
+			if(result.header.format == ChunkFormat.DEFLATED_RUNS){
+				ReadToBuffer(file, ref result.deflatedData, result.header.storedSize);
+				this.deflater.Inflate(result.deflatedData, 0, result.header.storedSize, ref result.chunkData, result.header.GetDataSize());
+			}
+			else
+				ReadToBuffer(file, ref result.chunkData, result.header.storedSize);
 
 			if(request.hasEntities){
 				file = GetStream(request.entityPath);
@@ -159,10 +152,7 @@ public class ChunkReader{
 
 				result.entitySize = NetDecoder.ReadInt(this.intBuffer, 0);
 
-				if(result.entityData.Length < result.entitySize)
-					result.entityData = new byte[result.entitySize];
-
-				ReadFully(file, result.entityData, result.entitySize);
+				ReadToBuffer(file, ref result.entityData, result.entitySize);
 				result.hasEntities = true;
 			}
 		}
@@ -171,6 +161,14 @@ public class ChunkReader{
 		}
 
 		return result;
+	}
+
+	// Reads into a reused buffer, which grows if needed
+	private void ReadToBuffer(Stream stream, ref byte[] buffer, int size){
+		if(buffer.Length < size)
+			buffer = new byte[size];
+
+		ReadFully(stream, buffer, size);
 	}
 
 	// Stream.Read may return less bytes than asked

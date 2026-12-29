@@ -17,7 +17,7 @@ public struct NetMessage
 {
 	public NetCode code;
 	public int size;
-	private static byte[] buffer = new byte[Chunk.chunkWidth * Chunk.chunkDepth * Chunk.chunkWidth * 5]; // 320KB
+	private static byte[] buffer = new byte[Chunk.chunkWidth * Chunk.chunkDepth * Chunk.chunkWidth * 7]; // 448KB. Must fit the worst case of a chunk: CHUNK_HEADER_SIZE + 3 * Compression.MAX_COMPRESSED_SIZE
 	private byte[] data;
 	private NetConnection connection;
 

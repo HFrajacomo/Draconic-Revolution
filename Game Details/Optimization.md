@@ -28,7 +28,7 @@ It's no secret that using a Texture Atlas is a big boost in CPU-to-GPU optimizat
 
 ## Data Compression Algorithm (CPU and Disk)
 
-As mentioned in the *World_Save.md*, our compression algorithm is a Pallete-based Compression. Initially, the World would fully save every single block data and metadata. That would constantly lead to Region Files having >200MB. Not only it pollutes your Hard Drive, but it also makes reading those files a pain to the CPU. The compression algorithm solves both problems. It makes files smaller and read times are faster!
+As mentioned in the *World_Save.md*, our compression algorithm is a Pallete-based Compression, with a pallete per chunk and runs that usually take a single byte, deflated on disk. Initially, the World would fully save every single block data and metadata. That would constantly lead to Region Files having >200MB. Not only it pollutes your Hard Drive, but it also makes reading those files a pain to the CPU. The compression algorithm solves both problems. It makes files smaller and read times are faster!
 
 ## Garbage Collector (GC) Optimization (CPU and RAM)
 
@@ -66,7 +66,7 @@ Most chunks have the same HP in every voxel, and many have the same State in eve
 
 The Server generates chunks in batches of `SERVER_GENERATION_BATCH`. The terrain of the batch and of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
 
-Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background and chunk reads happen in a background thread (see *World_Save.md*).
+Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background, and chunks are read and inflated in a background thread (see *World_Save.md*).
 
 Biomes are stored as byte codes, so saving, sending and building chunks never compares biome names.
 
