@@ -36,6 +36,8 @@ public class AnimationHandler : MonoBehaviour {
 	private static Dictionary<string, Dictionary<int, string>> hashToName;
 
 	private static readonly int EMPTY_STATE_HASH = Animator.StringToHash("Empty");
+	private static readonly int DEATH_STATE_HASH = Animator.StringToHash("Death");
+	private static readonly int FALLEN_STATE_HASH = Animator.StringToHash("Fallen");
 	// The local player's third-person body (see CharacterBuilder), hidden from its own camera
 	private static readonly int THIRD_PERSON_LAYER = 9;
 
@@ -79,6 +81,32 @@ public class AnimationHandler : MonoBehaviour {
 		}
 
 		this.INIT = true;
+	}
+
+	void Update(){
+		if(this.INIT)
+			UpdateRigState();
+	}
+
+	void LateUpdate(){
+		if(this.INIT && this.tpAnimator != null)
+			this.rigControllerTP.LateUpdate(Time.deltaTime);
+	}
+
+	// A dead body doesn't look around: its head and spine stop following the camera and lie as the Death and Fallen clips say
+	// The state is read from the Animator, so it works the same for the local player and for the others
+	private void UpdateRigState(){
+		int baseState;
+
+		if(this.tpAnimator == null || !this.tpAnimator.isInitialized)
+			return;
+
+		baseState = GetTargetHash(0);
+
+		if(baseState == DEATH_STATE_HASH || baseState == FALLEN_STATE_HASH)
+			this.rigControllerTP.ChangeState(ProceduralAnimationRigController.DEAD_STATE);
+		else
+			this.rigControllerTP.ChangeState(ProceduralAnimationRigController.NORMAL_STATE);
 	}
 
 

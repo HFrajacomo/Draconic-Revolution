@@ -212,6 +212,10 @@ blender -b characters_review.blend --python DevScripts\Animations\lie_down.py --
   - the neck bends forward until the head rests on the floor, then the head turns to the side (`--head-turn`) until an ear meets it
 - **The blend:** the body topples over the feet, speeding up like a fall. The feet lift and swing into place, and the arms and the head settle a few frames after the impact. An arm or the head that would go through the floor on the way settles sooner instead (never snapping), and anything else lifts the body on that frame. The held items follow the hands.
 - **Modular characters:** the pose is fitted to the shown meshes, or to `--meshes`. For the player, name the body, the gloves and every ear variant, and leave out hair and horns: they vary per character and may touch the floor.
+- **A big, blocky head** (`--straight-head`): bending the neck to clear the floor leaves such a head propped up and tilted. This mode lines it up with the spine in clips that are already laid down, and changes nothing else. The head straightens during the fall and is flat when the body lands. The back of the head sinks a little into the floor (`head_sink`). It was applied to `Player Death` and `Player Fallen` on 2026-12-28. Run it again if `Player Death` is laid down again:
+```
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\lie_down.py -- --action "Player Death,Player Fallen" --straight-head --in-place
+```
 - **Once per clip:** the action is marked `lie_down`, and a second run is refused. To redo it, convert the take again with `process_take.py --reuse`.
 
 ## Straightening twisted legs (`straight_knees.py`)

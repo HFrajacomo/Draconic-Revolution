@@ -156,6 +156,7 @@ The Water shader follows the global wind (client only). Anything that moves **al
 
 Objects with `"shaderIndex": 4` (`ASSETS_SOLID`, like the Aura Crystals) are part of the chunk mesh and of its collider (`GreedyColliderJob` appends their render triangles). Their material (`SolidObjects.mat`, SolidObjects Shader Graph) is **transparent**:
  - The alpha of the Object's albedo texture is its opacity. 255 is opaque, lower values let the background through, and 0 is cut out (alpha clipping at 0.01). Smoothness still comes from the red channel of its `-PBR` texture.
+ - The alpha of its `-PBR` texture is its **glow**, in the color of the albedo: 255 doesn't glow and 0 glows the most. It's inverted so that a `-PBR` without alpha never glows. The glow doesn't light other blocks. `DevScripts/Art/crystal_glow.py` writes it for the Aura Crystals, with the strength of each one, and `VOXEL_GLOW_INTENSITY` in `ShaderLoader` is the brightness of all of them. Only this shader reads it.
  - Preserve Specular Lighting keeps highlights at full strength on see-through surfaces, so translucent gems still shine.
  - A Transparent Depth Prepass keeps only the front-most surface of an Object visible, so overlapping parts of one model (like the prisms of a crystal cluster) don't flicker depending on triangle order.
 

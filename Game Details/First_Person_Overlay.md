@@ -27,9 +27,25 @@ Why at those points (see the frame order in HDRP's `HDRenderPipeline.RenderGraph
 - **B comes after the colour pyramid** (built just before `BeforeTransparent`), so the pyramid holds the world behind the meshes, never the meshes themselves. **It comes before the transparents**, so water is drawn afterwards and covers the parts of a blade under its surface, as it always did.
 - **B1 restores the depth** because water's depth prepass ran between A and B: on a submerged blade's pixels, the depth is water's. The stencil mark is what lets B1 write only where the meshes really are in front of the world.
 - **SSAO and SSR are replaced with black textures** (no occlusion, no reflection) during B2 because they were computed for the world behind the meshes. The transparent passes bind their own textures again.
+- **B2 uses the clustered light lists**, not the tile ones (see [Light lists](#light-lists)).
 - **Motion vectors** are written in A, so TAA and motion blur stay right on meshes that move with the camera.
 
 Only the player camera runs the passes (`CustomPassVolume.targetCamera`). The Scene view and other cameras are not affected.
+
+## Light lists
+
+HDRP builds two lists of the lights (torches and every other light except the sun and moon) that reach each part of the screen:
+
+| List | How the screen is split | Which lights it keeps |
+|---|---|---|
+| Tile (FPTL) | 16x16 pixel tiles | Only those that reach something in the depth buffer |
+| Clustered | Bigger tiles, also split by depth from the camera | Those that reach each depth slice, with or without a surface there |
+
+Both are built before step A, so they only know the world **behind** the first-person meshes. With the tile list, a torch in the player's hand was dropped wherever that world was sky or out of the torch's range. Those tiles showed up as dark squares on the weapon, which looked like pixelated shadows.
+
+So B2 must use the clustered list, like the transparents do. `DrawRenderersCustomPass` picks the list from its queue type: opaque queues (`AllOpaque`) use the tiles and every other one uses the clusters. That's why `CreateColorPass` sets `All`, even though the `FP-Viewmodel` layer only has opaque meshes.
+
+The clustered list has a fixed amount of memory for the whole screen, shared with water and the other transparents. A room packed with dozens of torches could fill it and lose some lights.
 
 ## Layers
 
@@ -44,7 +60,7 @@ The death camera (`PlayerDeathHandler`) hides layer 12 through the culling mask,
 
 ## Requirement: Lit Shader Mode = Both
 
-B2 uses the opaque materials' **Forward** pass. With `HDRPAsset.asset` Lit Shader Mode set to *Deferred Only*, HDRP strips that pass from builds (`LitShaderPreprocessor`), and the first-person meshes would vanish in a Client build while still showing in the Editor. The asset is set to **Both**. The cameras' Frame Settings still say Deferred, so the world is still rendered deferred. The cost is more shader variants (longer builds, a somewhat bigger build), with no runtime cost.
+B2 uses the opaque materials' **Forward** pass. With `HDRPAsset.asset` Lit Shader Mode set to *Deferred Only*, HDRP strips that pass from builds (`LitShaderPreprocessor`), and the first-person meshes would vanish in a Client build while still showing in the Editor. The asset is set to **Both**. *Both* also keeps the variant with the clustered light list, which *Deferred Only* can strip too. The cameras' Frame Settings still say Deferred, so the world is still rendered deferred. The cost is more shader variants (longer builds, a somewhat bigger build), with no runtime cost.
 
 ## Trade-offs
 

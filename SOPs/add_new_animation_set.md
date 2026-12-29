@@ -302,7 +302,7 @@ This file uses the "data" wrapper that contains AnimationTransitionSettings obje
 | :--: | :--: | :--: |
 | rig_name | str | The name of the rig object to be created |
 | constrained_bone | str | The bone affected by the procedural animation |
-| active_states | list[str] | (Unused at the moment) Define in which states the Rig Controller operates on |
+| active_states | list[str] | The states of the character in which this rig works: `normal` (alive) and `dead` (while `Death` or `Fallen` plays). The rig is off in any other state. Leave `dead` out, or a dead body keeps looking where the camera points |
 | constrainedXAxis | bool | Whether the X rotation axis has constraints |
 | constrainedYAxis | bool | Whether the Y rotation axis has constraints |
 | constrainedZAxis | bool | Whether the Z rotation axis has constraints | 

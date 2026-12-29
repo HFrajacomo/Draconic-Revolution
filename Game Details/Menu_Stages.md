@@ -68,7 +68,7 @@ A stage has **the sky its biome has in a world** (`MenuStageSkybox`). Only the s
 
 ## Light
 
-- **Stages have no lights of their own.** Apart from the sky and the sun, only blocks that give light in a world do it here: lava, Sunstone and torches. Aura crystals don't.
+- **Stages have no lights of their own.** Apart from the sky and the sun, only blocks that give light in a world do it here: lava, Sunstone and torches. Aura crystals glow, but light nothing around them.
 - **Below the Surface no sky light comes in**, and the shaders dim the sun where a voxel has little light, as in game. Those stages need torches or lava, and a torch only lights the 11 blocks around it.
 - **Torches** have their flame and their realtime light. `MenuStage` calls `OnStageBuild` on every object once its chunks are built. `VX_TorchBehaviour` answers with the same flame it has in a world (`MenuStage.AddFlame`), and `MenuStageHandler` gives its light to a `RealtimeLightHandler` that works without a `ChunkLoader` (`SetMenuCamera`). Their templates, `FireVFX_Static` and `Torch`, are copies of the Game scene's under the same names, so **change both scenes together**.
 - **The character** gets the voxel light of the block it stands in (`EntityVoxelLight.SetFixedLight`), so it's as dark as the blocks around it. It needs a torch 1 or 2 blocks away to be seen in a cave.

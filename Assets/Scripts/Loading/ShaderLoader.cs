@@ -20,6 +20,8 @@ public class ShaderLoader : BaseLoader {
 	private static readonly float VOXEL_LIGHT_FLOOR = 0.01f;
 	// Brightness of Extra Lights (light blocks and moving lights), in nits. Their color comes from their realtime Point Lights
 	private static readonly float EXTRA_LIGHT_INTENSITY = 0.6f;
+	// Brightness of the glow of Aura Crystals, in nits. How much each one glows is in the alpha of its -PBR texture (DevScripts/Art/crystal_glow.py)
+	private static readonly float VOXEL_GLOW_INTENSITY = 0.25f;
 
 	// Damage decals of Objects (see DamageDecal.hlsl). Same texture and opacity as the block decals (DecalMaterial)
 	private static readonly string DAMAGE_DECAL_TEXTURE_RESPATH = "decalTest";
@@ -81,6 +83,7 @@ public class ShaderLoader : BaseLoader {
 		Shader.SetGlobalVector("_VoxelShaftDirection", Vector3.up);
 		Shader.SetGlobalVector("_VoxelShaftAmbient", Vector4.zero);
 		Shader.SetGlobalFloat("_ExtraLightIntensity", EXTRA_LIGHT_INTENSITY);
+		Shader.SetGlobalFloat("_VoxelGlowIntensity", VOXEL_GLOW_INTENSITY);
 		// Driven by ChunkLoader from Configurations when the game starts, so the menus are never fullbright
 		Shader.SetGlobalFloat("_VoxelFullbright", 0f);
 	}
