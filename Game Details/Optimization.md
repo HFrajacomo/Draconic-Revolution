@@ -60,13 +60,21 @@ The clips themselves are imported with Keyframe Reduction (`CharacterImportSetti
 
 ## Uniform Metadata (RAM)
 
-Most chunks have the same HP in every voxel, and many have the same State in every voxel too. `VoxelMetadata` keeps each of them as a single value while that's true, and only allocates the full array (128 KB) when a voxel gets a different value. Full arrays come from the `MetadataPool` and go back to it when the chunk is unloaded, in the Client and in the Server (which waits until the chunk's last save is written). Decompression detects uniform data, and the Chunk Builder, Voxel Lighting and Compression read uniform metadata without allocating its array.
+Most chunks have the same HP in every voxel, and many have the same State in every voxel too. `VoxelMetadata` keeps each of them as a single value while that's true, and only allocates the full array (128 KB) when a voxel gets a different value. Full arrays come from the `MetadataPool` and go back to it when the chunk is unloaded, in the Client and in the Server (which waits until the chunk's last save is copied). Decompression detects uniform data, and the Chunk Builder, Voxel Lighting and Compression read uniform metadata without allocating its array.
+
+## Reused Chunks and Near Colliders (CPU and RAM)
+
+The client reuses the GameObjects, meshes and arrays of unloaded chunks (`ChunkPool`), and only chunks around the player cook their colliders. See *Chunk_Renderer.md*.
+
+## Render Scale (GPU)
+
+Options > Graphics can draw the world under the resolution of the screen, and FSR 1 enlarges it. It helps when the graphics card is the limit, not the processor. See *Graphics_Options.md*.
 
 ## Parallel World Generation (CPU)
 
-The Server generates chunks in batches of `SERVER_GENERATION_BATCH`. The terrain of the batch and of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
+The Server generates up to `SERVER_GENERATION_REQUESTS` chunks at a time, over several ticks, so its main thread never waits for terrain. Their terrain and the one of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
 
-Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background, and chunks are read and inflated in a background thread (see *World_Save.md*).
+Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are compressed in worker threads from a copy of the chunk, and chunks are read and inflated in a background thread (see *World_Save.md*).
 
 Biomes are stored as byte codes, so saving, sending and building chunks never compares biome names.
 

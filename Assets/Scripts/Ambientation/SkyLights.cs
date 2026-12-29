@@ -6,6 +6,7 @@ using System.Reflection;
 /*
 The sun and the moon of an ambience: their lights, discs, shadows, volumetrics and lens flares. AmbientHandler drives the ones of the Game scene along the day,
 and MenuStageSkybox places the ones of the stages behind menus, so both skies look the same (see "Day and Night Cycle" in Voxel_Lighting.md)
+	The moon is optional: stages have none, so their moon, hdMoon and nightFlare are null and everything about the moon is skipped
 	It remembers how the lights are in the scene when it's created, since ambiences only change part of them
 */
 public class SkyLights{
@@ -57,15 +58,25 @@ public class SkyLights{
 		this.nightFlare = nightFlare;
 
 		this.sunVolumetricDimmer = hdSun.volumetricDimmer;
-		this.moonVolumetricDimmer = hdMoon.volumetricDimmer;
-		this.defaultMoonLook = CelestialBodyLook.FromLight(hdMoon);
-		this.currentMoonLook = this.defaultMoonLook;
 		this.defaultSunDiscDiameter = hdSun.diameterOverride;
 		this.defaultSunFlare = hdSun.flareMultiplier;
 		this.sunColorTint = BakeColorTemperature(sun);
+
+		if(!HasMoon()){
+			this.moonVolumetricDimmer = this.sunVolumetricDimmer;
+			this.moonColorTint = Color.white;
+			this.moonDiscVisible = false;
+			return;
+		}
+
+		this.moonVolumetricDimmer = hdMoon.volumetricDimmer;
 		this.moonColorTint = BakeColorTemperature(moon);
+		this.defaultMoonLook = CelestialBodyLook.FromLight(hdMoon);
+		this.currentMoonLook = this.defaultMoonLook;
 		ReadMoonShadingLight();
 	}
+
+	private bool HasMoon(){return this.moon != null;}
 
 	/*
 	Writes both lights, with their colours, discs, shadows and volumetrics, in the same frame and from the same minute. Between two presets, step goes from 0 to 1
@@ -76,18 +87,27 @@ public class SkyLights{
 		this.sun.color = Color.Lerp(from.GetSunColor(t), to.GetSunColor(t), step) * Color.Lerp(this.sunColorTint, this.moonColorTint, to.GetGlideBlend(t));
 		this.hdSun.lightDimmer = Mathf.Lerp(from.GetSunDirectDimmer(t), to.GetSunDirectDimmer(t), step);
 		SetSunDisc(to.GetSunDiameter(t), to.IsSunDiscVisible(t));
+		this.sunGlideBlend = to.GetGlideBlend(t);
+
+		if(HasMoon())
+			CommitMoon(from, to, t, step);
+
+		ApplyVolumetrics(caveFactor);
+		EnableShadow(to, t);
+	}
+
+	private void CommitMoon(AmbientPreset from, AmbientPreset to, float t, float step){
 		this.moon.color = Color.Lerp(from.GetMoonColor(t), to.GetMoonColor(t), step) * this.moonColorTint;
 		SetMoon(to, Mathf.Lerp(from.GetMoonIntensity(t), to.GetMoonIntensity(t), step), to.GetMoonDiameter(t), Mathf.Lerp(from.GetMoonDiscIntensity(t), to.GetMoonDiscIntensity(t), step));
 		this.hdMoon.lightDimmer = 1f;
-		this.sunGlideBlend = to.GetGlideBlend(t);
-		ApplyVolumetrics(caveFactor);
-		EnableShadow(to, t);
 	}
 
 	// The camera's world height decides how high an ANCHORED moon hangs (see AmbientPreset.GetMoonOrientation)
 	public void Turn(AmbientPreset preset, float t, Vector3 cameraPosition){
 		this.sun.transform.rotation = preset.GetSunOrientation(t, cameraPosition);
-		this.moon.transform.rotation = preset.GetMoonOrientation(t, cameraPosition);
+
+		if(HasMoon())
+			this.moon.transform.rotation = preset.GetMoonOrientation(t, cameraPosition);
 	}
 
 	// Sun and Moon don't light the fog of caves
@@ -100,7 +120,9 @@ public class SkyLights{
 		float dimmer = this.volumetricDimmer * (1f - caveFactor);
 		// The gliding sun light lights the fog like its direct light, and takes the moon's volumetrics on the way, so the hand-off matches
 		this.hdSun.volumetricDimmer = Mathf.Lerp(this.sunVolumetricDimmer, this.moonVolumetricDimmer, this.sunGlideBlend) * dimmer * this.hdSun.lightDimmer;
-		this.hdMoon.volumetricDimmer = this.moonVolumetricDimmer * dimmer;
+
+		if(HasMoon())
+			this.hdMoon.volumetricDimmer = this.moonVolumetricDimmer * dimmer;
 	}
 
 	/*
@@ -112,7 +134,7 @@ public class SkyLights{
 	*/
 	public void UpdateSkyInteraction(){
 		bool sunLit = this.sun.enabled && this.sun.intensity > 0f;
-		bool moonLit = this.moon.enabled && this.moon.intensity > 0f;
+		bool moonLit = HasMoon() && this.moon.enabled && this.moon.intensity > 0f;
 		bool sunInSky = true;
 		bool moonInSky = true;
 
@@ -131,13 +153,13 @@ public class SkyLights{
 
 		if(this.hdSun.interactsWithSky != sunInSky)
 			this.hdSun.interactsWithSky = sunInSky;
-		if(this.hdMoon.interactsWithSky != moonInSky)
+		if(HasMoon() && this.hdMoon.interactsWithSky != moonInSky)
 			this.hdMoon.interactsWithSky = moonInSky;
 	}
 
 	// Switches how the moon is drawn whenever the active preset changes
 	public void SetMoonLook(AmbientPreset preset){
-		if(preset == this.moonLookPreset)
+		if(!HasMoon() || preset == this.moonLookPreset)
 			return;
 
 		this.moonLookPreset = preset;
@@ -160,11 +182,25 @@ public class SkyLights{
 	public void SetFlares(AmbientPreset preset, int x, float weatherMultiplier){
 		if(!preset.HasFlare()){
 			this.dayFlare.enabled = false;
-			this.nightFlare.enabled = false;
+			if(HasMoon())
+				this.nightFlare.enabled = false;
 			return;
 		}
 
 		this.dayFlare.enabled = AmbientPreset.IsSunUp(x);
+
+		if(x >= 240 && x <= 300)
+			this.dayFlare.intensity = Mathf.Lerp(0.4f, 1f, (x-240)/60f) * weatherMultiplier;
+		else if(x >= 1140 && x < 1200)
+			this.dayFlare.intensity = Mathf.Lerp(1f, 0.4f, (x-1140)/60f) * weatherMultiplier;
+		else
+			this.dayFlare.intensity = weatherMultiplier;
+
+		if(HasMoon())
+			SetMoonFlare(x, weatherMultiplier);
+	}
+
+	private void SetMoonFlare(int x, float weatherMultiplier){
 		this.nightFlare.enabled = x >= 1020 || !AmbientPreset.IsSunUp(x) && x < 720;
 
 		if(x >= 360 && x < 420)
@@ -173,13 +209,6 @@ public class SkyLights{
 			this.nightFlare.intensity = Mathf.Lerp(0.4f, 1f, (x-1020)/60f) * weatherMultiplier;
 		else
 			this.nightFlare.intensity = weatherMultiplier;
-
-		if(x >= 240 && x <= 300)
-			this.dayFlare.intensity = Mathf.Lerp(0.4f, 1f, (x-240)/60f) * weatherMultiplier;
-		else if(x >= 1140 && x < 1200)
-			this.dayFlare.intensity = Mathf.Lerp(1f, 0.4f, (x-1140)/60f) * weatherMultiplier;
-		else
-			this.dayFlare.intensity = weatherMultiplier;
 	}
 
 	// Shadows go to the sun light while it is the lit light (see AmbientPreset.IsSunLightLit), and to the moon otherwise. Written only when they change
@@ -190,7 +219,7 @@ public class SkyLights{
 
 		if((this.sun.shadows != LightShadows.None) != sunShadows)
 			this.hdSun.EnableShadows(sunShadows);
-		if((this.moon.shadows != LightShadows.None) != moonShadows)
+		if(HasMoon() && (this.moon.shadows != LightShadows.None) != moonShadows)
 			this.hdMoon.EnableShadows(moonShadows);
 	}
 

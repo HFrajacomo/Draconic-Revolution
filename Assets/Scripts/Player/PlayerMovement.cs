@@ -43,7 +43,10 @@ public class PlayerMovement : MonoBehaviour
 
     void OnDestroy(){
         this.controller = null;
-        this.movementOrchestrator.Reset();
+
+        // Null if the player left before entering the world, like when the Server closes while it loads
+        if(this.movementOrchestrator != null)
+            this.movementOrchestrator.Reset();
     }
 
     void FixedUpdate(){

@@ -156,6 +156,13 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Chunk Building
     private ChunkBuildSlot[] drawSlots;
     private ChunkBuildSlot[] updateSlots;
+    private ChunkPool chunkPool; // Bodies of unloaded chunks, used by the next ones
+
+    // Chunk Colliders. Only chunks around the player have them (see NeedsColliders)
+    private ColliderBakeSlot[] colliderSlots;
+    private ChunkPos colliderCenter;
+    private HashSet<ChunkPos> colliderChunks = new HashSet<ChunkPos>(); // Chunks that have colliders
+    private Queue<ChunkPos> colliderQueue = new Queue<ChunkPos>(); // Built chunks that entered the area, nearest first
 
     // Amount of jobs of each kind running at the same time (see CalculateJobSlots)
     private int drawSlotCount;
@@ -203,6 +210,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         ChunkBuildResources.Prepare();
         CalculateJobSlots();
         CreateBuildSlots();
+        this.chunkPool = new ChunkPool(this.rend, ChunkStreaming.GetRadius(World.renderDistance));
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
         this.enemyBars = new EnemyHealthBars();
@@ -325,6 +333,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.placementPredictor.Clear();
         ClearAllChunks();
         DisposeBuildSlots();
+        DisposeChunkPool();
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
@@ -345,6 +354,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         ConsoleCommands.SetClient(null);
 
         DisposeBuildSlots();
+        DisposeChunkPool();
         DisposeAnimatedObjects();
         DisposeLighting();
         DisposeItemShadows();
@@ -553,9 +563,9 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             HandleClientCommunication();
         }
         else{
-            // If current chunk is drawn and world is generated
+            // Once the current chunk is drawn and the player can stand on it
         	if(!WORLD_GENERATED){
-                if(this.chunks.ContainsKey(this.currentChunk) && this.chunks[this.currentChunk].drawMain){
+                if(HasColliders(this.currentChunk)){
                     HandleClientCommunication();
             		WORLD_GENERATED = true;
 
@@ -592,6 +602,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             LoadChunk();
             this.lightingSystem.Update();
             FinishBuilds();
+            CookColliders();
             this.placementPredictor.Update();
             DrawChunk();
             UpdateChunk();
@@ -671,6 +682,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Render Distance changed while playing. GetChunks then loads or unloads only the chunks around the edge, and tells the Server
     public void RefreshRenderDistance(){
         this.renderDistance = ChunkStreaming.GetRadius(World.renderDistance);
+        this.chunkPool.SetRadius(this.renderDistance);
         this.lightingSystem.SetEdgeLimit(World.renderDistance);
         this.drawPriorityQueue.SetEdgeLimit(World.renderDistance);
         this.updatePriorityQueue.SetEdgeLimit(World.renderDistance);
@@ -725,6 +737,8 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
 
         chunks.Clear();
         this.deferredBuilds.Clear();
+        this.colliderChunks.Clear();
+        this.colliderQueue.Clear();
     }
 
     // Check if the chunkpos in a given (x,z) position is loaded and drawn
@@ -868,7 +882,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         }
 
         if(!this.chunks.TryGetValue(cp, out chunk)){
-            chunk = new Chunk(cp, this.rend, this);
+            chunk = new Chunk(cp, this.rend, this, this.chunkPool);
             chunk.biome = data[10];
             this.chunks.Add(cp, chunk);
             chunkOverwrite = false;
@@ -936,6 +950,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             this.chunks.Remove(pos);
             this.awaitingNeighbors.Remove(pos);
             this.deferredBuilds.Remove(pos);
+            this.colliderChunks.Remove(pos);
             this.awaitingLight.Remove(pos);
             this.verifyOnUpdate.Remove(pos);
             this.lightingSystem.Cancel(pos);
@@ -1083,6 +1098,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             this.drawSlots[i] = new ChunkBuildSlot();
         for(int i=0; i < this.updateSlots.Length; i++)
             this.updateSlots[i] = new ChunkBuildSlot();
+
+        this.colliderSlots = new ColliderBakeSlot[Constants.CLIENT_COLLIDER_BAKE_SLOTS];
+
+        for(int i=0; i < this.colliderSlots.Length; i++)
+            this.colliderSlots[i] = new ColliderBakeSlot();
     }
 
     // Waits for running builds and frees the native memory of the build slots
@@ -1092,6 +1112,23 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
 
         this.drawSlots = null;
         this.updateSlots = null;
+
+        if(this.colliderSlots == null)
+            return;
+
+        for(int i=0; i < this.colliderSlots.Length; i++)
+            this.colliderSlots[i].Dispose();
+
+        this.colliderSlots = null;
+    }
+
+    // Chunks return their bodies when destroyed, so they must be destroyed first
+    private void DisposeChunkPool(){
+        if(this.chunkPool == null)
+            return;
+
+        this.chunkPool.Dispose();
+        this.chunkPool = null;
     }
 
     private void DisposeBuildSlots(ChunkBuildSlot[] slots){
@@ -1338,6 +1375,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             if(slot.IsBakeDone()){
                 chunk = slot.GetChunk();
                 slot.FinishBake();
+                this.colliderChunks.Add(chunk.pos);
                 chunk.drawMain = true;
                 WakeDeferred(chunk.pos);
                 continue;
@@ -1349,7 +1387,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
                 continue;
 
             chunk = slot.GetChunk();
-            slot.ApplyMeshes();
+            slot.ApplyMeshes(NeedsColliders(chunk));
             RebuildStaleVerticalNeighbors(chunk.pos);
 
             if(slot.IsLoadBuild())
@@ -1359,6 +1397,102 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
                 this.vfx.UpdateLights(chunk.pos);
 
             appliedAny = true;
+
+            // Far from the player, so there are no colliders to wait for
+            if(slot.IsFree()){
+                this.colliderChunks.Remove(chunk.pos);
+                chunk.drawMain = true;
+                WakeDeferred(chunk.pos);
+            }
+        }
+    }
+
+    /*
+    Only the chunks around the player's chunk have colliders. Nothing in the client collides with the others: the player, what they point at, the death
+    camera and the rain around them are all well inside CLIENT_COLLIDER_RADIUS. Entities are moved by the Server, which has no colliders
+    */
+    private bool NeedsColliders(Chunk chunk){
+        return IsInColliderRadius(chunk.pos, chunk.HasColliders() ? Constants.CLIENT_COLLIDER_KEEP_RADIUS : Constants.CLIENT_COLLIDER_RADIUS);
+    }
+
+    private bool IsInColliderRadius(ChunkPos pos, int radius){
+        return Mathf.Abs(pos.x - this.colliderCenter.x) <= radius && Mathf.Abs(pos.z - this.colliderCenter.z) <= radius;
+    }
+
+    /*
+    The player is in another chunk: chunks left behind lose their colliders, and built ones that are now close are queued to get theirs, nearest first.
+    Chunks that are still building aren't queued, since builds check the area once they end (see FinishBuilds)
+    */
+    private void MoveColliderArea(ChunkPos center){
+        ChunkPos pos;
+        Chunk chunk;
+
+        this.colliderCenter = center;
+        this.colliderQueue.Clear();
+        this.cacheRemovedChunks.Clear();
+
+        foreach(ChunkPos owner in this.colliderChunks){
+            if(IsInColliderRadius(owner, Constants.CLIENT_COLLIDER_KEEP_RADIUS))
+                continue;
+
+            // Chunks being cooked are checked again the next time the player changes chunk
+            if(this.chunks.TryGetValue(owner, out chunk)){
+                if(chunk.IsCooking())
+                    continue;
+
+                chunk.ReleaseColliders();
+            }
+
+            this.cacheRemovedChunks.Add(owner);
+        }
+
+        for(int i=0; i < this.cacheRemovedChunks.Count; i++)
+            this.colliderChunks.Remove(this.cacheRemovedChunks[i]);
+
+        this.cacheRemovedChunks.Clear();
+
+        for(int ring=0; ring <= Constants.CLIENT_COLLIDER_RADIUS; ring++){
+            for(int x=-ring; x <= ring; x++){
+                for(int z=-ring; z <= ring; z++){
+                    if(Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) != ring)
+                        continue;
+
+                    for(int y=0; y <= Chunk.chunkMaxY; y++){
+                        pos = new ChunkPos(center.x+x, center.z+z, y);
+
+                        if(this.chunks.TryGetValue(pos, out chunk) && chunk.HasDeferredColliders())
+                            this.colliderQueue.Enqueue(pos);
+                    }
+                }
+            }
+        }
+    }
+
+    // Cooks the colliders of the queued chunks in worker threads. Cooked ones are swapped in first
+    private void CookColliders(){
+        ColliderBakeSlot slot;
+        ChunkPos pos;
+        Chunk chunk;
+
+        for(int i=0; i < this.colliderSlots.Length; i++){
+            slot = this.colliderSlots[i];
+
+            if(slot.IsDone()){
+                chunk = slot.GetChunk();
+                slot.Finish();
+                this.colliderChunks.Add(chunk.pos);
+                WakeDeferred(chunk.pos);
+            }
+
+            while(slot.IsFree() && this.colliderQueue.Count > 0){
+                pos = this.colliderQueue.Dequeue();
+
+                // Unloaded, or a build took over and cooks them itself
+                if(!this.chunks.TryGetValue(pos, out chunk) || !chunk.HasDeferredColliders() || chunk.IsBuilding())
+                    continue;
+
+                slot.Schedule(chunk);
+            }
         }
     }
 
@@ -1503,11 +1637,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.floatingOrigin.Update();
     }
 
-    // Whether a chunk is loaded and drawn (it has its mesh and collider)
-    public bool IsChunkDrawn(ChunkPos pos){
+    // Whether a chunk is loaded, drawn and has its colliders, so the player can stand on it. Only chunks around the player ever do
+    public bool HasColliders(ChunkPos pos){
         Chunk chunk;
 
-        return this.chunks.TryGetValue(pos, out chunk) && chunk.drawMain;
+        return this.chunks.TryGetValue(pos, out chunk) && chunk.HasColliders();
     }
 
     public void GetChunks(bool reload){
@@ -1553,6 +1687,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.streamWindow = window;
         this.hasStreamWindow = true;
         this.currentChunk = window.center;
+        MoveColliderArea(window.center);
 
         // Window changed, so the Server is about to stream again
         this.lastStreamReceiveTime = Time.unscaledTime;

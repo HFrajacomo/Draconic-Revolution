@@ -18,7 +18,7 @@ Menu scene     MenuManager.ChangeMenu -> MenuStageHandler.Show(menu.GetStage()) 
 | `MenuStageBlocks` | Makes the blocks of a stage from its data |
 | `MenuStage` | One built stage: its chunks, their light and meshes, its grass and the flames of its torches |
 | `MenuStageHandler` | In the Menu scene. Shows and hides stages, and owns the camera view |
-| `MenuStageSkybox` | The sky of the stage: a copy of the Game scene's Skybox, Sun and Moon |
+| `MenuStageSkybox` | The sky of the stage: a copy of the Game scene's Skybox and Sun, without a moon |
 
 - **Which stage a menu shows** is the `Stage` field of the menu's Inspector (`Menu.stage`). Empty shows none. The Main Menu overrides `GetStage` to pick the stage of a biome. Two menus with the same stage keep it on screen when going from one to the other.
 - **Building:** the first time a stage is shown, its chunks are built in that same frame, by the same light code and `ChunkBuildSlot` as the chunks of the world. After that it's only turned on and off, until the Menu scene closes. The time is logged.
@@ -58,11 +58,12 @@ A stage has **the sky its biome has in a world** (`MenuStageSkybox`). Only the s
 
 - **The volume is a copy of the Game scene's.** `MenuStageHandler.gameSkybox` is the profile of the `Skybox` object of the Game scene (`Sky and Fog Settings Profile 1`). It's copied when the first stage is shown, and only the copy is written, as `AmbientHandler` leaves the look of the last world in the asset. A change to that profile reaches the stages by itself.
 - **`ShowVolume` writes every value `AmbientHandler` writes**: sky tints, stars, fog, white balance, gain, indirect light and exposure, with the player's Brightness. **A new value driven by `AmbientHandler` must be written there too**, or stages would show the one of the last world.
-- **The sun and the moon** are copies of the Game scene's `Sun` and `Moon`, with their lens flares, under `MenuStage` in the Menu scene. If they change in one scene, change the other. `SkyLights` drives both pairs with the same code. Hell and the Core are lit by both. Over the Surface the stage's sun is at 6.2 lux instead of the 4 of a world (`MenuStageSkybox.SUN_INTENSITY`).
+- **The sun** is a copy of the Game scene's `Sun`, with its lens flare, under `MenuStage` in the Menu scene. If it changes in one scene, change the other. `SkyLights` drives both with the same code. Over the Surface the stage's sun is at 6.2 lux instead of the 4 of a world (`MenuStageSkybox.SUN_INTENSITY`).
+- **There is no moon**, on purpose: `SkyLights` gets none and skips everything about it. In a world, Hell and the Core are lit by the sun and the moon, so their stages are darker than the biome, and the Core's has no eclipse in its sky.
 - **The ambience** is the one of the stage's `biome`. A stage without a biome names it in `light.ambience`, like Character Creation.
 - **Time and weather stand still.** `light.time` is the minute of the day, and it moves the sun: it rises behind the camera, is over the character at noon and sets in front of the camera. All stages are at 10:00, when the sun lights the character from the front and the sky has its day colors. Hell, the Core and the caves have a sun that never moves, as in a world. Stages never have clouds: their weather is `SUNNY`.
 - **ACES and the color adjustments** (contrast and saturation) come from the Game scene's profile, and `TurnOnColorGrading` makes sure they're on. Only stages have them: menus over a stage are overlays, and the menus without one use `MenuVolume`, which has neither.
-- **`light.height`** is how high the character would be in a world, from the bottom of its layer. The game's fog gets thinner with the height, and stages are lower than real land, so without it the fog would be several times denser. It also places the dark moon of the Core.
+- **`light.height`** is how high the character would be in a world, from the bottom of its layer. The game's fog gets thinner with the height, and stages are lower than real land, so without it the fog would be several times denser.
 - **Caves:** the Cave Factor comes from the natural light where the character stands, so caves have the black fog, the limited exposure and the Dark Adaptation they have in a world.
 - **The camera** only sees the volume of the stage, on the `TransparentFX` layer, so the pictures of Character Creation keep the look of the Menu scene. It draws with the Frame Settings of the player's camera and with the options of the Graphics tab (`GraphicsSettingsApplier.ApplyQuality`). Hiding the stage puts everything back.
 

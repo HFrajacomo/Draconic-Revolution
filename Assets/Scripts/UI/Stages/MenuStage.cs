@@ -34,8 +34,8 @@ public class MenuStage : IChunkProvider{
 	private RealtimeLightHandler lightHandler; // The one that has the lights of the flames, or null while they're off
 
 
-	// ChunkBuildResources must be prepared before. camera, sun and moon are the ones the grass is drawn with
-	public MenuStage(string name, MenuStageProfile profile, ChunkRenderer renderer, Camera camera, Light sun, Light moon){
+	// ChunkBuildResources must be prepared before. camera and sun are the ones the grass is drawn with
+	public MenuStage(string name, MenuStageProfile profile, ChunkRenderer renderer, Camera camera, Light sun){
 		Stopwatch watch = Stopwatch.StartNew();
 
 		this.profile = profile;
@@ -47,7 +47,7 @@ public class MenuStage : IChunkProvider{
 		this.air.biome = profile.GetBiome();
 
 		if(profile.HasGrass())
-			this.foliage = new FoliageRenderer(this, () => camera, () => FoliageRenderer.PickShadowLight(sun, moon), FOLIAGE_DISTANCE);
+			this.foliage = new FoliageRenderer(this, () => camera, () => FoliageRenderer.PickShadowLight(sun), FOLIAGE_DISTANCE);
 
 		PlaceBlocks(renderer);
 		CalculateLight();

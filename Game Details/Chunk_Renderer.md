@@ -96,9 +96,25 @@ A build goes through these steps:
 5. **GreedyColliderJob:** builds the collider by merging the marked faces of each layer into the largest possible rectangles (greedy meshing), then appends the geometry of Solid Objects and the hitboxes of solid Animated Objects. A flat 16x16 floor becomes 2 triangles instead of 512, so colliders are much cheaper to cook and to query.
 6. **WriteChunkMeshJob:** writes the render (8 submeshes), collider, decal, raycast and rain meshes straight into a `Mesh.MeshDataArray`, along with their bounds. The rain mesh holds only the Leaves and Water faces. Its collider is on the `RainCollidable` layer (13), which collides with no other layer, so rain particles can splash on leaves and water while players and entities go through them. `CheckLoadEventJob` runs alongside these jobs when the build needs to send load events.
 7. **Apply (main thread):** `ChunkLoader.FinishBuilds` applies finished builds to the chunk's persistent meshes within the frame budget, sends the load events (`BATCHLOADBUD`) and updates the chunk lights. Vertical layers are often streamed after the chunks of the other layer were drawn (for example, digging from the Surface into the Underground). So when a build is applied, an upper or lower chunk that was built without this one in its snapshot gets a no-light update (`ChunkLoader.RebuildStaleVerticalNeighbors`), which draws the faces on their shared border.
-8. **Collider cooking:** `BakeColliderJob` cooks the collider, raycast and rain meshes in worker threads with `Physics.BakeMesh`. Collider meshes are double-buffered, so the MeshColliders keep the previous collision until the new one is cooked and swapped in. Only then is the chunk flagged as drawn (`drawMain`). Every build gets an increasing snapshot id when its snapshot is taken, and the chunk keeps the id of its swapped-in collider (`Chunk.GetColliderSnapshot`), so `PlacementPredictor` knows when the collider contains a voxel received earlier, and nudges the player on top of a block they placed if their feet are inside it.
+8. **Collider cooking:** `BakeColliderJob` cooks the collider, raycast and rain meshes in worker threads with `Physics.BakeMesh`. Collider meshes are double-buffered, so the MeshColliders keep the previous collision until the new one is cooked and swapped in. Only then is the chunk flagged as drawn (`drawMain`). Chunks far from the player skip this step (see [Colliders near the player](#colliders-near-the-player)). Every build gets an increasing snapshot id when its snapshot is taken, and the chunk keeps the id of its swapped-in collider (`Chunk.GetColliderSnapshot`), so `PlacementPredictor` knows when the collider contains a voxel received earlier, and nudges the player on top of a block they placed if their feet are inside it.
 
-When a chunk is unloaded while building, its build is aborted, waiting for its jobs to finish before its meshes are destroyed.
+When a chunk is unloaded while building, its build is aborted, waiting for its jobs to finish before its meshes are cleared.
+
+### Colliders near the player
+
+Only chunks around the player have colliders: they get them within `CLIENT_COLLIDER_RADIUS` chunks (2, a 5x5 area) and lose them past `CLIENT_COLLIDER_KEEP_RADIUS` (3), on both sides counting X and Z only, so every loaded vertical layer is included. That is always at least 32 blocks in every direction, more than the player, block targeting (4 blocks), the death camera and the rain around the player reach. Entities are moved by the Server, which has no colliders.
+
+- **Far chunks** still get their collider meshes written, but not cooked, which is the expensive step. The chunk keeps them (`Chunk.DeferColliders`), its build slot is free right after Apply, and it counts as drawn.
+- **When the player enters another chunk** (`ChunkLoader.MoveColliderArea`), chunks left behind give their colliders back (`Chunk.ReleaseColliders`) and chunks that are now close are queued, nearest first. `ChunkLoader.CookColliders` cooks them over `CLIENT_COLLIDER_BAKE_SLOTS` `ColliderBakeSlot`s, without building the chunk again.
+- **Standing on a chunk:** the first spawn and the respawn wait for `ChunkLoader.HasColliders`, not for `drawMain`, which no longer means that the chunk can be stood on.
+
+Anything new in the client that needs physics farther than 32 blocks from the player needs a bigger radius.
+
+### Reused chunk bodies
+
+A client chunk needs 4 GameObjects with their components, 8 meshes and 256 KB of arrays. `ChunkBody` holds all of that, and `ChunkPool` keeps the bodies of unloaded chunks for the next ones, so travelling doesn't create and destroy them all the time. `Chunk` itself is always a new object, so its flags and versions never come from another chunk. A returned body is emptied: its geometry is freed and its arrays are cleared before the next use.
+
+The pool keeps what unloads when the player crosses into the next chunk, `2 x (2 x radius + 1)` bodies, between `CLIENT_CHUNK_POOL_MIN` and `CLIENT_CHUNK_POOL_MAX`. Bodies over that are destroyed. Stages behind menus don't use a pool.
 
 ### Chunks without a world
 

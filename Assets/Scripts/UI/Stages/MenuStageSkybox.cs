@@ -4,8 +4,8 @@ using UnityEngine.Rendering.HighDefinition;
 
 /*
 Client only. The sky of the stages behind menus: a copy of the Game scene's Skybox, as AmbientHandler shows it in the biome of the stage. It has the same volume
-(sky, stars, fog, exposure, color grading and ACES tonemapping), the same sun and moon (see SkyLights) and the same quality options, but its time stands still and
-it never has clouds.
+(sky, stars, fog, exposure, color grading and ACES tonemapping), the same sun (see SkyLights) and the same quality options, but its time stands still and
+it never has clouds or a moon.
 	The Game scene's profile is copied, and never written: AmbientHandler leaves in it the look of the last world.
 	The menu's camera only sees the volume of the stage while one is shown. Menus over a stage are drawn over the finished image (Screen Space - Overlay), so
 	the exposure and the color grading of a biome don't change their colors
@@ -25,9 +25,7 @@ public class MenuStageSkybox{
 	private static readonly int LIGHT_AMBIENT_ID = Shader.PropertyToID("_VoxelLightAmbient");
 
 	private Light sun;
-	private Light moon;
 	private HDAdditionalLightData hdSun;
-	private HDAdditionalLightData hdMoon;
 	private SkyLights lights;
 	private WeatherCast weather = new WeatherCast();
 
@@ -48,15 +46,13 @@ public class MenuStageSkybox{
 	private HDAdditionalCameraData.AntialiasingMode sceneAntialiasing;
 
 
-	// gameSkybox is the profile of the Game scene's Skybox. The lights are copies of its Sun and Moon, with their lens flares
-	public MenuStageSkybox(Transform parent, VolumeProfile gameSkybox, Camera menuCamera, Light sun, Light moon){
+	// gameSkybox is the profile of the Game scene's Skybox. sun is a copy of its Sun, with its lens flare
+	public MenuStageSkybox(Transform parent, VolumeProfile gameSkybox, Camera menuCamera, Light sun){
 		Volume volume;
 
 		this.sun = sun;
-		this.moon = moon;
 		this.hdSun = sun.GetComponent<HDAdditionalLightData>();
-		this.hdMoon = moon.GetComponent<HDAdditionalLightData>();
-		this.lights = new SkyLights(sun, this.hdSun, moon, this.hdMoon, sun.GetComponent<LensFlareComponentSRP>(), moon.GetComponent<LensFlareComponentSRP>());
+		this.lights = new SkyLights(sun, this.hdSun, null, null, sun.GetComponent<LensFlareComponentSRP>(), null);
 		this.weather.SetSteadyWeather(WEATHER);
 
 		this.camera = menuCamera.GetComponent<HDAdditionalCameraData>();
@@ -95,7 +91,7 @@ public class MenuStageSkybox{
 		AmbientPreset ambience = stage.GetAmbience();
 		float time = stage.light.time;
 		float caveFactor = AmbientHandler.GetCaveFactor(naturalLight) * ambience.GetCaveDarkness();
-		// Stages are lower than the land of their biome, and the fog gets thinner with the height. So the stage gets the fog and the moon of where its land would be
+		// Stages are lower than the land of their biome, and the fog gets thinner with the height. So the stage gets the fog of where its land would be
 		float worldHeight = (int)stage.GetLayer() * Chunk.chunkDepth + stage.light.height;
 
 		ShowVolume(ambience, time, caveFactor, feet.y - worldHeight);
@@ -108,7 +104,6 @@ public class MenuStageSkybox{
 	public void Hide(){
 		this.volumeObject.SetActive(false);
 		this.sun.gameObject.SetActive(false);
-		this.moon.gameObject.SetActive(false);
 
 		this.camera.volumeLayerMask = this.sceneVolumes;
 		this.camera.customRenderingSettings = this.sceneFrameSettings;
@@ -116,7 +111,7 @@ public class MenuStageSkybox{
 		GraphicsSettingsApplier.RemoveQuality();
 	}
 
-	// Only when the scene closes. The volume and the lights go with it
+	// Only when the scene closes. The volume and the sun go with it
 	public void Destroy(){
 		foreach(VolumeComponent component in this.profile.components)
 			Object.Destroy(component);
@@ -176,11 +171,10 @@ public class MenuStageSkybox{
 	}
 
 	private void ShowLights(AmbientPreset ambience, float time, float caveFactor, Vector3 worldPosition){
-		this.lights.SetMoonLook(ambience);
 		this.lights.SetVolumetrics(ambience.GetLightVolumetricDimmer(), caveFactor);
 		this.lights.Commit(ambience, ambience, time, 1f, caveFactor);
 
-		// The lights of Hell, the Core and the caves are the ones of a world
+		// The sun of Hell, the Core and the caves is the one of a world
 		if(ambience.IsSurface() && AmbientPreset.IsSunUp(time))
 			this.sun.intensity = SUN_INTENSITY;
 
@@ -189,7 +183,6 @@ public class MenuStageSkybox{
 		this.lights.SetFlares(ambience, (int)time, this.weather.GetFlareMultiplier());
 
 		this.sun.gameObject.SetActive(true);
-		this.moon.gameObject.SetActive(true);
 	}
 
 	// Values of the voxel shaders. The last game session may have ended in a cave, near moving lights or in the rain
@@ -207,6 +200,6 @@ public class MenuStageSkybox{
 	private void ShowCamera(float shadowDistance){
 		this.camera.volumeLayerMask = 1 << this.volumeObject.layer;
 		this.camera.customRenderingSettings = false;
-		GraphicsSettingsApplier.ApplyQuality(this.hdSun, this.hdMoon, this.camera, shadowDistance, this.volumeObject.layer);
+		GraphicsSettingsApplier.ApplyQuality(this.hdSun, null, this.camera, shadowDistance, this.volumeObject.layer);
 	}
 }

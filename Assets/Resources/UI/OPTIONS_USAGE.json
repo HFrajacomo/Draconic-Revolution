@@ -111,6 +111,16 @@ The Preset is not here: it shows the highest of its six settings
 			]
 		},
 
+		// Render Scale. from: its percentage. The pixels drawn are the square of it: a quarter of them at 50%
+		{
+			"name": "render_scale",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // 50 to 64%: up to 41% of the pixels
+				{"from": 65, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},        // 65 to 84%: up to 71%
+				{"from": 85, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}         // 85 to 100%
+			]
+		},
+
 		// Render Distance. from: its chunks. The client keeps (2 x (distance + 1) + 1) squared columns of chunks: 169 at 5, 4489 at 32
 		{
 			"name": "render_distance",

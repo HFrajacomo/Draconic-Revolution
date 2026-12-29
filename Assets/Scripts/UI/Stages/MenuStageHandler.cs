@@ -20,9 +20,6 @@ public class MenuStageHandler : MonoBehaviour{
 	[SerializeField]
 	[Tooltip("Copy of the Game scene's Sun, with its lens flare")]
 	private Light sun;
-	[SerializeField]
-	[Tooltip("Copy of the Game scene's Moon, with its lens flare")]
-	private Light moon;
 
 	private static readonly float ZOOM_SPEED = 7f; // How fast the camera goes to a view. Higher is faster
 	private static readonly float ZOOM_END = 0.002f; // Blocks from the view where it stops
@@ -73,7 +70,7 @@ public class MenuStageHandler : MonoBehaviour{
 			this.current.SetActive(false);
 
 		if(!this.stages.TryGetValue(stageName, out this.current)){
-			this.current = new MenuStage(stageName, MenuStageLoader.Get(stageName), this.chunkRenderer, this.menuCamera, this.sun, this.moon);
+			this.current = new MenuStage(stageName, MenuStageLoader.Get(stageName), this.chunkRenderer, this.menuCamera, this.sun);
 			this.stages.Add(stageName, this.current);
 		}
 
@@ -193,7 +190,7 @@ public class MenuStageHandler : MonoBehaviour{
 		this.scenePosition = this.menuCamera.transform.position;
 		this.sceneRotation = this.menuCamera.transform.rotation;
 		this.sceneFieldOfView = this.menuCamera.fieldOfView;
-		this.skybox = new MenuStageSkybox(this.transform, this.gameSkybox, this.menuCamera, this.sun, this.moon);
+		this.skybox = new MenuStageSkybox(this.transform, this.gameSkybox, this.menuCamera, this.sun);
 		this.initialized = true;
 	}
 

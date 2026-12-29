@@ -48,7 +48,7 @@ The menus of the Menu scene without a stage, drawn as the journal in the middle 
 |---|---|---|
 | Game | Interface: Language, UI Theme, Subtitles | Player: Account ID |
 | Video | Screen: Window Mode, Resolution, Brightness. Frame Rate: VSync, FPS Limit | Camera: Field of View |
-| Graphics | Quality: Preset, Shadows, Ambient Occlusion, Reflections, Fog Quality, Anti-Aliasing, Post-processing | World: Render Distance, Foliage Fade Distance, Grass Shadows, Particles |
+| Graphics | Quality: Preset, Shadows, Ambient Occlusion, Reflections, Fog Quality, Anti-Aliasing, Post-processing. Resolution: Render Scale | World: Render Distance, Foliage Fade Distance, Grass Shadows, Particles |
 | Audio | Music: 2D, 3D. Sound Effects: 2D, 3D | Voices: 2D, 3D. Ambience: Volume |
 | Controls | The groups of actions, and Restore defaults | The keys of the picked group |
 | Admin | Tools: Fullbright, Debug Mode | |

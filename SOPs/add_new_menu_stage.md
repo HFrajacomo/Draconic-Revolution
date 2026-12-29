@@ -41,7 +41,7 @@ See it in the browser while you change it: run `python DevScripts/MenuStages/pac
 
 ### Step 4: Light it
 
-The sky, sun, moon, fog and color grading are the ones the biome has in a world, so there is nothing to tune. In `light`:
+The sky, sun, fog and color grading are the ones the biome has in a world, so there is nothing to tune. Stages have no moon. In `light`:
 
 - `time` is the minute of the day. 600 (10:00), the one of every stage, lights the character from the front, with the day colors of the sky. Before 06:00 the sky has its sunrise colors, and from 18:00 on the sun sets in front of the camera, with the character against the light.
 - `height` is how high the character's feet would be in a world, from the bottom of the layer. The sea is at 60 on the Surface, and the lava of Hell at 136. It sets how dense the fog is: lower is denser.

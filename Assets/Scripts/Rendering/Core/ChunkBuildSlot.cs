@@ -7,6 +7,7 @@ using Unity.Mathematics;
 /*
 Persistent buffers and state of one chunk build. A build goes through:
 	Snapshot (main thread) -> BuildChunkJob (parallel slices) -> MergeChunkMeshJob -> PrepareAssetsJob -> GreedyColliderJob -> WriteChunkMeshJob -> Apply (main thread) -> BakeColliderJob -> Collider swap (main thread)
+Chunks far from the player stop after Apply: their colliders are cooked later by a ColliderBakeSlot
 Jobs only read the snapshot, so chunk data can be freely changed in the main thread while a build runs
 */
 public class ChunkBuildSlot{
@@ -172,6 +173,7 @@ public class ChunkBuildSlot{
 
 	public bool IsFree(){return this.slotState == SlotState.FREE;}
 	public bool IsBuildDone(){return this.slotState == SlotState.BUILDING && this.buildHandle.IsCompleted;}
+	public bool IsBaking(){return this.slotState == SlotState.BAKING;}
 	public bool IsBakeDone(){return this.slotState == SlotState.BAKING && this.bakeHandle.IsCompleted;}
 	public Chunk GetChunk(){return this.chunk;}
 	public bool IsLoadBuild(){return this.isLoadBuild;}
@@ -395,8 +397,11 @@ public class ChunkBuildSlot{
 		target.SetBuildSlot(this);
 	}
 
-	// Applies the written meshes to the chunk and starts cooking its colliders. Must only be called when IsBuildDone()
-	public void ApplyMeshes(){
+	/*
+	Applies the written meshes to the chunk and starts cooking its colliders. Must only be called when IsBuildDone().
+	Without cookColliders, the chunk keeps its collider meshes for later (see Chunk.DeferColliders) and the slot is already free
+	*/
+	public void ApplyMeshes(bool cookColliders=true){
 		this.buildHandle.Complete();
 
 		Mesh[] targets = this.chunk.GetBuildTargets();
@@ -421,6 +426,12 @@ public class ChunkBuildSlot{
 		this.hasCollider = this.indexCounts[WriteChunkMeshJob.COLLIDER_MESH] > 0;
 		this.hasRaycast = this.indexCounts[WriteChunkMeshJob.RAYCAST_MESH] > 0;
 		this.hasRain = this.indexCounts[WriteChunkMeshJob.RAIN_MESH] > 0;
+
+		if(!cookColliders){
+			this.chunk.DeferColliders(this.hasCollider, this.hasRaycast, this.hasRain, this.hitboxOwners, this.snapshotID);
+			Release();
+			return;
+		}
 
 		this.bakeIDs[0] = this.hasCollider ? targets[WriteChunkMeshJob.COLLIDER_MESH].GetEntityId() : EntityId.None;
 		this.bakeIDs[1] = this.hasRaycast ? targets[WriteChunkMeshJob.RAYCAST_MESH].GetEntityId() : EntityId.None;

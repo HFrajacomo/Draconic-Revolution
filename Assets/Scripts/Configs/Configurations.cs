@@ -57,6 +57,8 @@ public static class Configurations
     public static int antiAliasing;
     // "Post-processing": 0 Low, 1 High
     public static int postProcessing;
+    // "Render Scale": percentage of the resolution the world is drawn at, 50 to 100. Not part of the presets
+    public static int renderScale = GraphicsSettingsApplier.FULL_RENDER_SCALE;
     // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Not part of the presets
     public static string uiTheme = UITheme.DEFAULT_THEME;
 
@@ -103,6 +105,7 @@ public static class Configurations
         Configurations.AddToDictEntry("fog_quality", DATATYPE.INT, (Object)2);
         Configurations.AddToDictEntry("anti_aliasing", DATATYPE.INT, (Object)GraphicsQuality.AA_TAA);
         Configurations.AddToDictEntry("post_processing", DATATYPE.INT, (Object)1);
+        Configurations.AddToDictEntry("render_scale", DATATYPE.INT, (Object)GraphicsSettingsApplier.FULL_RENDER_SCALE);
         Configurations.AddToDictEntry("ui_theme", DATATYPE.STRING, (Object)UITheme.DEFAULT_THEME);
         Configurations.firstRun = false;
     }
@@ -134,6 +137,7 @@ public static class Configurations
     public static void SetFogQuality(int level){Configurations.fogQuality = GraphicsQuality.ClampLevel(level, GraphicsQuality.FOG_LEVELS);}
     public static void SetAntiAliasing(int level){Configurations.antiAliasing = GraphicsQuality.ClampLevel(level, GraphicsQuality.AA_LEVELS);}
     public static void SetPostProcessing(int level){Configurations.postProcessing = GraphicsQuality.ClampLevel(level, GraphicsQuality.POST_LEVELS);}
+    public static void SetRenderScale(int percentage){Configurations.renderScale = Mathf.Clamp(percentage, GraphicsSettingsApplier.MIN_RENDER_SCALE, GraphicsSettingsApplier.FULL_RENDER_SCALE);}
 
     // Shows the game in a language. A code that isn't in LANGUAGE_LIST (a deleted language, a typo in config.cfg) becomes English.
     // Without the Loader (a scene opened directly in the Editor) no language is loaded, so the code is kept as it is
@@ -219,6 +223,7 @@ public static class Configurations
         CreateIntField("fog_quality", fogQuality);
         CreateIntField("anti_aliasing", antiAliasing);
         CreateIntField("post_processing", postProcessing);
+        CreateIntField("render_scale", renderScale);
         CreateStringField("ui_theme", uiTheme);
 
         Configurations.file.Close();
@@ -390,6 +395,9 @@ public static class Configurations
             case "post_processing":
                 Configurations.SetPostProcessing((int)defaults[entry]);
                 break;
+            case "render_scale":
+                Configurations.SetRenderScale((int)defaults[entry]);
+                break;
             case "ui_theme":
                 Configurations.SetUITheme((string)defaults[entry]);
                 break;
@@ -493,6 +501,9 @@ public static class Configurations
                 break;
             case "post_processing":
                 Configurations.SetPostProcessing(ReadIntField(value));
+                break;
+            case "render_scale":
+                Configurations.SetRenderScale(ReadIntField(value));
                 break;
             case "ui_theme":
                 Configurations.SetUITheme(ReadStringField(value).Trim());

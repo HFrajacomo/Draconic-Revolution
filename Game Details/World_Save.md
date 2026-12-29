@@ -91,13 +91,19 @@ Measured in 2,766 chunks of two worlds (Surface only), chunks take 21% of what t
 
 ## Write-Behind Saving
 
-Saving a chunk (`RegionFileHandler.SaveChunk`) doesn't write it to disk right away. The chunk is queued and the Server writes queued chunks every tick, under the `SERVER_CHUNK_SAVE_BUDGET_MS` time budget. A chunk saved many times before being written is only written once, with its latest data, since it's only compressed when written.
+Saving a chunk (`RegionFileHandler.SaveChunk`) doesn't write it to disk right away. Every tick, under the `SERVER_CHUNK_SAVE_BUDGET_MS` time budget, saves go through these steps:
 
-A chunk that is unloaded before being written stays in the queue. Its HP and State arrays go back to the `MetadataPool` once it's written, or right away if it wasn't queued (`RegionFileHandler.RetireChunk`).
+1. **Copy (main thread):** a queued chunk is copied into a free `ChunkSaveSlot` (there are `SERVER_SAVE_SLOTS`). A chunk saved many times while queued is only copied once, with its latest data.
+2. **Compress (worker threads):** jobs turn the copy into runs and deflate it. They only use the buffers of the slot, never the chunk, so the chunk can change or be unloaded meanwhile.
+3. **Write (main thread):** the result is written to the Region File. The main thread is the only one that writes to files and changes the Index and Hole Files.
+
+A chunk is in at most one slot. If it's saved again while it's being compressed, the new save waits in the queue until the first one is written, so an old save never replaces a newer one.
+
+A chunk that is unloaded before being copied stays in the queue. Its HP and State arrays go back to the `MetadataPool` once it's copied, or right away if it wasn't queued (`RegionFileHandler.RetireChunk`).
 
 The game always sees saved data, as if it was written immediately:
 
-- Reading a chunk from disk (`LoadChunk`, `IsIndexed`, `GetsNeedGeneration`) writes the queued save of that chunk first.
+- Reading a chunk from disk (`LoadChunk`, `IsIndexed`, `GetsNeedGeneration`) writes the queued save of that chunk first, waiting for it to be compressed.
 - Hole and Index files of the regions touched by written chunks are rewritten once at the end of every batch of writes, instead of once per chunk.
 - Every queued chunk is written when the RegionFileHandler is closed and when the application quits.
 

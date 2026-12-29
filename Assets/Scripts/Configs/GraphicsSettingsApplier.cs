@@ -12,6 +12,7 @@ Applies the Video options of config.cfg (see Configurations) to the game. Client
 	ApplyQuality: the Graphics tab's quality options (see GraphicsQuality). Called by ChunkLoader when a game starts, by
 		GameSettingsApplier when they change inside a world, and by MenuStageSkybox whenever a stage is shown behind a menu. A global volume above the scene's overrides only quality parameters, so the biome-driven ones
 		(fog colour, exposure...) still come from the scene's volume and AmbientHandler
+	Render Scale is applied with the quality options, only to the camera they're given (see SetRenderScale)
 	Brightness is not applied here: AmbientHandler adds it to the exposure (RefreshBrightness)
 See Game Details/Graphics_Options.md
 */
@@ -23,6 +24,12 @@ public static class GraphicsSettingsApplier{
 
 	// Choices of the FPS Limit, in its order. 0 is no limit
 	public static readonly int[] FPS_CAPS = {0, 30, 60, 120, 144, 165, 240};
+
+
+	// Render Scale, in percentage of the resolution. HDRPAsset.asset must allow the same range (minPercentage and maxPercentage)
+	public static readonly int MIN_RENDER_SCALE = 50;
+	public static readonly int FULL_RENDER_SCALE = 100;
+
 
 	// Application.targetFrameRate's value for "no limit"
 	private static readonly int NO_FRAME_LIMIT = -1;
@@ -40,6 +47,9 @@ public static class GraphicsSettingsApplier{
 	// The settings volume of the current scene, made by CreateSettingsVolume. A new one replaces it, and destroys the old profile
 	private static GameObject settingsHolder;
 	private static VolumeProfile settingsProfile;
+
+	// Render Scale in use. Configurations has the one being picked in Options, which may still be cancelled
+	private static float appliedRenderScale = FULL_RENDER_SCALE;
 
 
 	public static void ApplyDisplay(){
@@ -159,6 +169,7 @@ public static class GraphicsSettingsApplier{
 		bloom.quality.Override(POST_PROCESSING_TIERS[GraphicsQuality.ClampLevel(Configurations.postProcessing, GraphicsQuality.POST_LEVELS)]);
 
 		SetAntiAliasing(camera);
+		SetRenderScale(camera);
 	}
 
 	/*
@@ -193,6 +204,24 @@ public static class GraphicsSettingsApplier{
 		else
 			camera.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
 	}
+
+	/*
+	Render Scale, through HDRP's dynamic resolution (dynamicResolutionSettings of HDRPAsset.asset). Only the camera is scaled: the UI is drawn
+	over its image, at full resolution
+		At 100% dynamic resolution is off, so the game looks as if the option didn't exist
+		Under 100%, FSR 1 enlarges the image. It's the asset's filter (upsampleFilter), and the asset has no other upscaler
+	*/
+	private static void SetRenderScale(HDAdditionalCameraData camera){
+		if(camera == null)
+			return;
+
+		appliedRenderScale = Configurations.renderScale;
+		DynamicResolutionHandler.SetDynamicResScaler(GetAppliedRenderScale, DynamicResScalePolicyType.ReturnsPercentage);
+
+		camera.allowDynamicResolution = Configurations.renderScale < FULL_RENDER_SCALE;
+	}
+
+	private static float GetAppliedRenderScale(){return appliedRenderScale;}
 
 	public static FullScreenMode ToFullScreenMode(int windowMode){
 		if(windowMode == WINDOW_FULLSCREEN)

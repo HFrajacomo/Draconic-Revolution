@@ -4,6 +4,7 @@ using System.IO;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Jobs;
 using Unity.Mathematics;
 using Random = System.Random;
 
@@ -45,11 +46,18 @@ public class RegionFileHandler{
 	// Region Pool
 	private Dictionary<ChunkPos, RegionFile> pool = new Dictionary<ChunkPos, RegionFile>();
 
-	// Write-behind Saves
-	// Saved chunks are written to disk over the next ticks. Reading a chunk that wasn't written yet writes it first
+	/*
+	Write-behind Saves
+		Saved chunks wait in pendingSaves, are compressed in worker threads by a ChunkSaveSlot, and are written to disk by the main thread, the only
+		one that writes to the files. Reading a chunk that wasn't written yet writes it first.
+		A chunk only has one save being compressed at a time. If it's saved again meanwhile, the new save waits for that one to be written, so
+		an old save never replaces a newer one
+	*/
 	private Dictionary<ChunkPos, Chunk> pendingSaves = new Dictionary<ChunkPos, Chunk>();
 	private Queue<ChunkPos> pendingSaveOrder = new Queue<ChunkPos>();
-	private HashSet<Chunk> retiredChunks = new HashSet<Chunk>(); // Unloaded chunks that still wait to be written (see RetireChunk)
+	private ChunkSaveSlot[] saveSlots;
+	private HashSet<ChunkPos> savesInSlots = new HashSet<ChunkPos>(); // Chunks being compressed, or compressed and waiting to be written
+	private HashSet<Chunk> retiredChunks = new HashSet<Chunk>(); // Unloaded chunks that still wait to be compressed (see RetireChunk)
 	private HashSet<ChunkPos> dirtyHoles = new HashSet<ChunkPos>(); // Regions whose hole file must be rewritten
 	private HashSet<ChunkPos> dirtyIndex = new HashSet<ChunkPos>(); // Regions whose index file must be rewritten
 	private System.Diagnostics.Stopwatch saveStopwatch = new System.Diagnostics.Stopwatch();
@@ -78,12 +86,17 @@ public class RegionFileHandler{
 	private byte[] indexArray = new byte[16];
 	private byte[] headerBuffer = new byte[RegionFileHandler.chunkHeaderSize];
 	private byte[] nameBuffer = new byte[256];
-	private byte[] chunkBuffer = new byte[Compression.MAX_COMPRESSED_SIZE * 3]; // Compressed blocks, HP and states of a chunk
+	private byte[] chunkBuffer = new byte[64*1024]; // Compressed blocks, HP and states of a chunk being read. Grows if needed
 	private byte[] deflatedBuffer = new byte[16*1024]; // The same data as it's stored in the file. Grows if needed
 	private ChunkDeflater deflater = new ChunkDeflater();
 	private byte[] playerBuffer = new byte[RegionFileHandler.pdatEntrySize];
 
 	public RegionFileHandler(ChunkLoader_Server cl){
+		this.saveSlots = new ChunkSaveSlot[Constants.SERVER_SAVE_SLOTS];
+
+		for(int i=0; i < this.saveSlots.Length; i++)
+			this.saveSlots[i] = new ChunkSaveSlot();
+
 		InitWorldFiles(cl);
 		openHandlers.Add(this);
 	}
@@ -401,6 +414,9 @@ public class RegionFileHandler{
 		FlushAllSaves();
 		openHandlers.Remove(this);
 
+		for(int i=0; i < this.saveSlots.Length; i++)
+			this.saveSlots[i].Dispose();
+
 		foreach(ChunkPos pos in this.pool.Keys){
 			this.pool[pos].Close();
 		}
@@ -455,7 +471,7 @@ public class RegionFileHandler{
 		return true;
 	}
 
-	// Queues a chunk to be saved. The chunk is compressed when it's written, so it always saves its latest data
+	// Queues a chunk to be saved. Its data is only copied when its turn comes, so it always saves its latest data
 	public void SaveChunk(Chunk c){
 		// Every change worth saving invalidates compressed network copies of the chunk, even the ones made directly in its arrays
 		c.MarkChanged();
@@ -467,7 +483,7 @@ public class RegionFileHandler{
 	}
 
 	/*
-	Takes a chunk that left the loaded chunks. If it still waits to be written, its metadata arrays go back to the MetadataPool once it is.
+	Takes a chunk that left the loaded chunks. If it still waits to be compressed, its metadata arrays go back to the MetadataPool once its data is copied.
 		Returns false if it doesn't wait, so nothing here needs its data
 	*/
 	public bool RetireChunk(Chunk c){
@@ -480,19 +496,48 @@ public class RegionFileHandler{
 		return true;
 	}
 
-	// Writes queued chunks to disk until the time budget is spent (at least one per call)
+	// Writes compressed saves to disk and starts compressing queued ones, until the time budget is spent (at least one of each per call)
 	public void ProcessSaves(float budgetMs){
-		if(this.pendingSaves.Count == 0)
+		if(this.pendingSaves.Count == 0 && this.savesInSlots.Count == 0)
 			return;
 
 		long budget = (long)(budgetMs * System.Diagnostics.Stopwatch.Frequency / 1000f);
-		int attempts = this.pendingSaveOrder.Count;
-		ChunkPos pos;
-		Chunk c;
+		bool wroteAny = false;
 
 		this.saveStopwatch.Restart();
 
-		while(this.pendingSaveOrder.Count > 0 && attempts > 0){
+		for(int i=0; i < this.saveSlots.Length; i++){
+			if(!this.saveSlots[i].IsDone())
+				continue;
+			if(wroteAny && this.saveStopwatch.ElapsedTicks >= budget)
+				break;
+
+			WriteSave(this.saveSlots[i]);
+			wroteAny = true;
+		}
+
+		StartSaves(budget);
+		JobHandle.ScheduleBatchedJobs();
+		FlushRegionMetadata();
+	}
+
+	// Starts compressing queued chunks in the free slots, until the time budget is spent (at least one per call)
+	private void StartSaves(long budget){
+		int attempts = this.pendingSaveOrder.Count;
+		int slot = 0;
+		bool startedAny = false;
+		ChunkPos pos;
+		Chunk c;
+
+		while(attempts > 0){
+			while(slot < this.saveSlots.Length && this.saveSlots[slot].IsBusy())
+				slot++;
+
+			if(slot == this.saveSlots.Length)
+				break;
+			if(startedAny && this.saveStopwatch.ElapsedTicks >= budget)
+				break;
+
 			attempts--;
 			pos = this.pendingSaveOrder.Dequeue();
 
@@ -500,39 +545,56 @@ public class RegionFileHandler{
 			if(!this.pendingSaves.TryGetValue(pos, out c))
 				continue;
 
-			// Being read, so it's written later
-			if(this.readLocks.Contains(pos)){
+			// Being read, or an older save of it wasn't written yet, so it's saved later
+			if(this.readLocks.Contains(pos) || this.savesInSlots.Contains(pos)){
 				this.pendingSaveOrder.Enqueue(pos);
 				continue;
 			}
 
 			this.pendingSaves.Remove(pos);
-			WriteChunk(c);
-
-			if(this.saveStopwatch.ElapsedTicks >= budget)
-				break;
+			StartSave(this.saveSlots[slot], c);
+			startedAny = true;
 		}
+	}
 
-		FlushRegionMetadata();
+	// Copies a chunk into a free slot, which compresses it. The chunk isn't needed after that
+	private void StartSave(ChunkSaveSlot slot, Chunk c){
+		// The time of a chunk header is the simulation time, so the age of an unloaded chunk ignores clock jumps (see TimeOfDay.SimulationHeader)
+		globalTime.SimulationHeader(timeArray);
+		slot.Start(c, timeArray);
+		this.savesInSlots.Add(c.pos);
+
+		if(this.retiredChunks.Remove(c))
+			c.metadata.Destroy();
 	}
 
 	// Writes every queued chunk to disk
 	public void FlushAllSaves(){
-		ChunkPos pos;
-		Chunk c;
+		// Saves being compressed first, since the queued ones may be newer saves of the same chunks
+		WriteAllSlots();
 
-		while(this.pendingSaveOrder.Count > 0){
-			pos = this.pendingSaveOrder.Dequeue();
+		while(this.pendingSaves.Count > 0 && this.pendingSaveOrder.Count > 0){
+			this.saveStopwatch.Restart();
+			StartSaves(long.MaxValue);
 
-			if(!this.pendingSaves.TryGetValue(pos, out c))
-				continue;
+			// Only chunks being read are left. Reads are over when a world closes, and nothing else can move the chunk
+			if(this.savesInSlots.Count == 0)
+				this.readLocks.Clear();
 
-			this.pendingSaves.Remove(pos);
-			WriteChunk(c);
+			JobHandle.ScheduleBatchedJobs();
+			WriteAllSlots();
 		}
 
 		this.pendingSaves.Clear();
+		this.pendingSaveOrder.Clear();
 		FlushRegionMetadata();
+	}
+
+	private void WriteAllSlots(){
+		for(int i=0; i < this.saveSlots.Length; i++){
+			if(this.saveSlots[i].IsBusy())
+				WriteSave(this.saveSlots[i]);
+		}
 	}
 
 	// Finds where a chunk is stored, so it can be read by another stream. Queued saves of the chunk are written first
@@ -570,18 +632,50 @@ public class RegionFileHandler{
 		Compression.DecompressChunk(c, data, 0, header.blockSize, header.blockSize + header.hpSize, true, fixedPalettes:header.format == ChunkFormat.FIXED_PALETTES);
 	}
 
-	// Writes a queued chunk before its data on disk is accessed
+	// Writes a queued chunk before its data on disk is accessed, waiting for it to be compressed
 	private void FlushPendingSave(ChunkPos pos){
 		Chunk c;
+		bool wroteAny = false;
 
-		if(this.pendingSaves.Count == 0)
-			return;
-		if(!this.pendingSaves.TryGetValue(pos, out c))
+		if(this.pendingSaves.Count == 0 && this.savesInSlots.Count == 0)
 			return;
 
-		this.pendingSaves.Remove(pos);
-		WriteChunk(c);
-		FlushRegionMetadata();
+		if(this.savesInSlots.Contains(pos)){
+			WriteSave(GetSlotOf(pos));
+			wroteAny = true;
+		}
+
+		if(this.pendingSaves.TryGetValue(pos, out c)){
+			this.pendingSaves.Remove(pos);
+			ChunkSaveSlot slot = GetFreeSlot();
+
+			StartSave(slot, c);
+			WriteSave(slot);
+			wroteAny = true;
+		}
+
+		if(wroteAny)
+			FlushRegionMetadata();
+	}
+
+	private ChunkSaveSlot GetSlotOf(ChunkPos pos){
+		for(int i=0; i < this.saveSlots.Length; i++){
+			if(this.saveSlots[i].IsBusy() && this.saveSlots[i].GetPos() == pos)
+				return this.saveSlots[i];
+		}
+
+		throw new KeyNotFoundException($"No save slot has chunk {pos}");
+	}
+
+	// A slot that isn't busy, writing the save of the first one if all of them are
+	private ChunkSaveSlot GetFreeSlot(){
+		for(int i=0; i < this.saveSlots.Length; i++){
+			if(!this.saveSlots[i].IsBusy())
+				return this.saveSlots[i];
+		}
+
+		WriteSave(this.saveSlots[0]);
+		return this.saveSlots[0];
 	}
 
 	// Rewrites the hole and index files of regions changed by written chunks
@@ -602,45 +696,29 @@ public class RegionFileHandler{
 		this.dirtyIndex.Clear();
 	}
 
-	// Saves a chunk to RDF file, always in the current format
-	private void WriteChunk(Chunk c){
+	// Writes the compressed save of a slot to the RDF file, always in the current format, and frees the slot. Waits for it if it's still being compressed
+	private void WriteSave(ChunkSaveSlot slot){
+		ChunkPos pos = slot.GetPos();
 		int totalSize = 0;
 		long seekPosition = 0;
-		long chunkCode = GetLinearRegionCoords(c.pos);
+		long chunkCode = GetLinearRegionCoords(pos);
 		int lastKnownSize=0;
 		bool isIndexed;
-		ChunkHeader header = new ChunkHeader();
+		ChunkHeader header;
 		byte[] storedData;
 
-		GetCorrectRegion(c.pos);
+		header = slot.Complete(out storedData);
+		GetCorrectRegion(pos);
 
-		ChunkPos regionPos = ConvertToRegion(c.pos);
+		ChunkPos regionPos = ConvertToRegion(pos);
 		isIndexed = this.pool[regionPos].index.ContainsKey(chunkCode);
 
 		// Reads pre-save size if is already indexed
 		if(isIndexed)
-			lastKnownSize = chunkHeaderSize + ReadHeader(c.pos).storedSize;
+			lastKnownSize = chunkHeaderSize + ReadHeader(pos).storedSize;
 
-		// Saves data to buffer and gets total size
-		Compression.CompressChunk(c, chunkBuffer, 0, out header.blockSize, out header.hpSize, out header.stateSize);
-
-		header.biome = c.biome;
-		header.storedSize = this.deflater.Deflate(chunkBuffer, 0, header.GetDataSize(), ref this.deflatedBuffer);
-
-		if(header.storedSize > 0){
-			header.format = ChunkFormat.DEFLATED_RUNS;
-			storedData = this.deflatedBuffer;
-		}
-		// Deflating didn't make it smaller
-		else{
-			header.format = ChunkFormat.RUNS;
-			header.storedSize = header.GetDataSize();
-			storedData = chunkBuffer;
-		}
-
-		// The time of a chunk header is the simulation time, so the age of an unloaded chunk ignores clock jumps (see TimeOfDay.SimulationHeader)
-		globalTime.SimulationHeader(timeArray);
-		header.Write(headerBuffer, timeArray);
+		// After ReadHeader, which uses the same buffer
+		header.Write(headerBuffer, slot.GetTime());
 
 		totalSize = chunkHeaderSize + header.storedSize;
 
@@ -672,8 +750,8 @@ public class RegionFileHandler{
 		this.pool[regionPos].Write(seekPosition, headerBuffer, chunkHeaderSize);
 		this.pool[regionPos].Write(seekPosition+chunkHeaderSize, storedData, header.storedSize);
 
-		if(this.retiredChunks.Remove(c))
-			c.metadata.Destroy();
+		slot.Release();
+		this.savesInSlots.Remove(pos);
 	}
 
 	// Reads the header of a chunk, which also stays in headerBuffer

@@ -239,6 +239,10 @@ public class OptionsMenu : JournalMenu{
 		AddQuality("options.graphics.anti_aliasing", ANTI_ALIASING, () => Configurations.antiAliasing, Configurations.SetAntiAliasing, "anti_aliasing");
 		AddQuality("options.graphics.post_processing", POST_PROCESSING, () => Configurations.postProcessing, Configurations.SetPostProcessing, "post_processing");
 
+		AddGroup("options.group.resolution");
+		AddSlider("options.graphics.render_scale", GraphicsSettingsApplier.MIN_RENDER_SCALE, GraphicsSettingsApplier.FULL_RENDER_SCALE, GetPercentage, () => Configurations.renderScale, Configurations.SetRenderScale)
+			.WithUsage(() => OptionUsage.Get("render_scale", Configurations.renderScale));
+
 		StartPage(this.rightContent);
 		AddGroup("options.group.world");
 		AddSlider("options.graphics.render_distance", 5, 32, number => number.ToString(), () => this.renderDistance, number => this.renderDistance = number)

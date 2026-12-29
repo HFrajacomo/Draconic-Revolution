@@ -75,7 +75,7 @@ public class GameSettingsApplier{
 
 	private static int[] GetQuality(){
 		return new int[]{Configurations.shadowQuality, Configurations.ambientOcclusion, Configurations.reflections, Configurations.fogQuality,
-			Configurations.antiAliasing, Configurations.postProcessing};
+			Configurations.antiAliasing, Configurations.postProcessing, Configurations.renderScale};
 	}
 
 	private bool HasNewQuality(){

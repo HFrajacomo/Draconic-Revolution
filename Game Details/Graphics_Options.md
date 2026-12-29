@@ -8,6 +8,7 @@ The options come in phases (see the plan in this page's history):
 |---|---|---|
 | 1 | Display: Window Mode, Resolution, VSync, FPS Limit, Brightness | done |
 | 2 | Quality (Graphics tab): Preset, Shadows, Ambient Occlusion, Reflections, Fog Quality, Anti-Aliasing, Post-processing | done |
+| 3 | Resolution (Graphics tab): Render Scale | done |
 
 ## Display options (Phase 1)
 
@@ -55,6 +56,17 @@ They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality
 **Shadow distance.** `HDShadowSettings.maxShadowDistance` is `min(300, (Render Distance + 1) × 16)` at every level (`GraphicsSettingsApplier.GetShadowDistance`). Shadows past the loaded world have nothing to fall on, and spreading the cascades to 300 blocks blurred the shadows near the player. `FoliageRenderer` reads the distance and cascades from the camera's volume stack, so grass shadows follow.
 
 **Memory.** Lower levels save GPU time. Video memory drops for the sun's shadow map (64 MB at Ultra, 4 MB at Low); Reflections and fog buffers stay partly allocated, since `HDRPAsset.asset` still supports them.
+
+## Render Scale (Phase 3)
+
+| Option | `config.cfg` | Values |
+|---|---|---|
+| Render Scale | `render_scale` | 50 to 100, the percentage of the resolution the world is drawn at. 100 (default) turns scaling off completely |
+
+It isn't part of the presets. `GraphicsSettingsApplier.SetRenderScale` applies it with the quality options, to the player's camera and to the menu's camera behind stages. Canvases are overlays, so the UI is always at full resolution. At 75% the graphics card draws 56% of the pixels, and at 50% a quarter of them.
+
+- **Upscaler:** under 100%, FSR 1 always enlarges the image. It works on every graphics card and with every Anti-Aliasing option. There is no option to pick another one, on purpose.
+- **HDRP Asset:** `HDRPAsset.asset` has Dynamic Resolution enabled from 50% to 100%, with FSR 1 as its filter and no advanced upscalers. It's of the Software type, which works the same in DirectX 11 and 12 and suits a scale that doesn't change by itself. Cameras only use it if they ask for it (`allowDynamicResolution`), and only `SetRenderScale` does.
 
 ## UI Theme
 
