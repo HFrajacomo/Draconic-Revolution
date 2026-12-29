@@ -165,7 +165,7 @@ public class ChunkLoader_Server : MonoBehaviour
         this.worldRules = new WorldRules(this.regionHandler.GetWorldDir());
         this.entityFileHandler = new EntityFileHandler(this);
         this.containerHandler = new ContainerHandler_Server(this);
-        this.chunkReader = new ChunkReader();
+        this.chunkReader = new ChunkReader(deflate:!this.server.IsLocal());
 
         worldSeed = regionHandler.GetRealSeed();
         this.worldGen = new WorldGenerator(worldSeed);
@@ -410,7 +410,10 @@ public class ChunkLoader_Server : MonoBehaviour
         InstallChunk(chunk, result);
 
         // The data read from disk is already compressed the way clients receive it
-        this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize);
+        if(result.deflatedSize > 0)
+            this.server.SeedChunkPayload(chunk, result.deflatedData, blockSize, hpSize, stateSize, result.deflatedSize);
+        else
+            this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize, 0);
     }
 
     // Adds a chunk read from disk to the loaded chunks, recreating its entities from a read result or from disk

@@ -19,6 +19,7 @@ public class PlayerPositionHandler : MonoBehaviour
     // Position Stuff
     private CastCoord coord = new CastCoord(false);
     private CastCoord lastCoord = new CastCoord(false);
+    private bool hasSentChunk = false;
     private PlayerVoxelLocation playerVoxelLocation = PlayerVoxelLocation.zero;
     private Vector3 BODY_OFFSET = new Vector3(0f, 0.2f, 0f);
     private string currentBiome = "";
@@ -88,7 +89,9 @@ public class PlayerPositionHandler : MonoBehaviour
         SendPositionIfNeeded();
     }
 
+    // The player got its position in the world, so its chunk is always sent
     public void Activate(){
+        this.hasSentChunk = false;
         RenewPositionalInformation();
     }
 
@@ -259,10 +262,10 @@ public class PlayerPositionHandler : MonoBehaviour
 
 
         // If moved from Chunk
-        if(!CastCoord.Eq(this.lastCoord, coord)){
+        if(!this.hasSentChunk || this.lastCoord.GetChunkPos() != coord.GetChunkPos()){
             NetMessage message = new NetMessage(NetCode.CLIENTCHUNK);
-            message.ClientChunk(this.lastCoord.GetChunkPos(), coord.GetChunkPos());
-            this.cl.client.Send(message);
+            message.ClientChunk(coord.GetChunkPos());
+            this.hasSentChunk = this.cl.client.Send(message);
         }
 
         if(coord.active)

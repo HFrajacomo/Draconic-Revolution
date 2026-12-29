@@ -19,6 +19,7 @@ The local Server is started by `Redirector` through `LocalServerLauncher`, in th
 | [ChunkStreamer](../Assets/Scripts/Networking/ChunkStreamer.cs) | Pushes the chunks of every client's StreamWindow |
 | [ChunkChangeSet](../Assets/Scripts/Networking/ChunkChangeSet.cs) | Voxels of a loaded Server chunk that changed since they were sent |
 | [ChunkPayloadCache](../Assets/Scripts/Networking/ChunkPayloadCache.cs) | Compressed `SENDCHUNK` messages, reused while their chunk doesn't change |
+| [ChunkDeflater](../Assets/Scripts/Networking/ChunkDeflater.cs) | Deflates and inflates chunk messages of dedicated Servers |
 | [EntityUpdateBatcher](../Assets/Scripts/Networking/EntityUpdateBatcher.cs) | Groups the movement of entities into one `ENTITYUPDATES` message per client per frame |
 | [ServerLogForwarder](../Assets/Scripts/Networking/ServerLogForwarder.cs) | Sends the logs of a local Server to the [Admin Console](Admin_Console.md) of its player |
 
@@ -52,7 +53,7 @@ Code that keeps a received array after its handler returns must take it out of t
 **Heartbeats and timeouts:** any received frame counts as activity. A `HEARTBEAT` is only sent when nothing else was sent for `NET_HEARTBEAT_INTERVAL_SECONDS`.
 Clients disconnect after `NET_CLIENT_TIMEOUT_SECONDS` without receiving anything. The Server drops clients after `NET_SERVER_TIMEOUT_SECONDS`, and temporary connections after `NET_TEMPORARY_TIMEOUT_SECONDS`.
 
-**Backpressure:** a connection with more than `NET_MAX_PENDING_BYTES` unsent is closed. The `ChunkStreamer` stops streaming to a client while it has more than `NET_STREAM_MAX_PENDING_BYTES` unsent.
+**Backpressure:** a connection with more than `NET_MAX_PENDING_BYTES` unsent is closed. The `ChunkStreamer` stops streaming to a client while it has more than `NET_STREAM_MAX_PENDING_BYTES` unsent, but in dedicated Servers the limit of bytes in flight (see [Chunk synchronization](#chunk-synchronization)) stops it much sooner.
 
 ## Entity IDs
 
@@ -72,7 +73,7 @@ Since attachment switches and weapon effects come from the events of the owner's
 - The owner keeps every effect its Animation Events created (`OwnedAnimationEffects`, filled by the `AN_*` behaviours). They are removed, sending `DESTROY` for the ones the Server knows of, whenever a style is applied (`ForceUseStyle`) and when a Sheathe ends with the weapon sheathed.
 - `DROPSPAWN` and `MOBSPAWN` are built by the entity itself (`AbstractAI.TryBuildSpawnMessage`). They're sent when the entity is created (`EntityHandler_Server.AddItem`/`SpawnMob`, through `Server.BroadcastEntitySpawn`), when a chunk is sent to a client (`EntityHandler_Server.GetNetworkedEntitiesInChunk`), and to the clients that only see the new chunk of an entity that moved between chunks (`Server.MoveEntityBetweenChunks`, which deletes it for the clients that only see the old one). MOBs loaded from a save aren't broadcast: the chunk they're in isn't sent yet.
 
-**Movement** is not sent right away. Moved players (`CLIENTPLAYERPOSITION`), drops and MOBs (`Server.MarkEntityMoved`) are collected during the frame and sent in `LateTick` as a single `ENTITYUPDATES` message per client. Every entry keeps the timestamp of its movement, used by `SmoothMovement` for snapshot interpolation. A MOB is also sent when only its flags change (it stopped or landed in place, `MobAI.OnTickEnd`).
+**Movement** is not sent right away. Moved players (`CLIENTPLAYERPOSITION`), drops and MOBs (`Server.MarkEntityMoved`) are collected during the frame and sent in `LateTick` as a single `ENTITYUPDATES` message per client. Every entry keeps the timestamp of its movement, used by `SmoothMovement` for snapshot interpolation. Players use the clock of their own client. Drops and MOBs use the time simulated by the entity tick (`TimeOfDay.GetEntityTimestamp`), and not the time of the frame, since a frame runs 0, 1 or more ticks and entities would look faster and slower than they are. `DROPSPAWN` and `MOBSPAWN` must use the same clock, since clients compare them with the movement that follows. A MOB is also sent when only its flags change (it stopped or landed in place, `MobAI.OnTickEnd`).
 
 **MOB brain states.** Clients show a MOB's stance and face from its brain state (see [Entity_AI.md](Entity_AI.md#monster-visuals)). `MOBSPAWN` carries the current state, and `MobAI.OnTickEnd` sends `MOBSTATE` to the clients that see the MOB's chunk (`Server.SendToClients`) only when the state changed since the last one sent. A state index is one byte, so a brain with a model has at most 256 states.
 
@@ -100,8 +101,12 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **Streaming:** see `ChunkStreamer`. Chunks are sent as `STREAMCHUNK` and acknowledged with `CHUNKACK`.
 
+**Bytes in flight (dedicated Servers):** every message shares one ordered connection, so chunks queued in it delay the gameplay messages behind them. `ClientStreamState` keeps the size and send time of every chunk a client didn't acknowledge yet, and measures the delivery rate and round trip of its connection with `CHUNKACK`. The `ChunkStreamer` only sends more chunks while the bytes in flight are below `rate × (round trip + NET_STREAM_TARGET_DELAY_MS)`, or while less than `CHUNK_STREAM_WINDOW_MIN` chunks are in flight. The rest wait in the `ChunkStreamer`, so chunks and their block updates never change order. The extra time is also what makes the limit grow on faster connections, so lowering it makes chunks load slower.
+
+**Deflated chunks (dedicated Servers):** the run-length encoding of `Compression` still repeats a lot, so chunk messages are also deflated (`ChunkDeflater`), which makes them about 4 times smaller. Chunks read from disk are deflated by the `ChunkReader` thread, and the others by `Server.GetChunkPayload`. The client inflates them in `ChunkLoader.LoadChunkData`. `DeflatedSize` is 0 when a chunk isn't deflated: always in a local Server, which has no bandwidth to save, or when it wouldn't be smaller. Save files are never deflated.
+
 **Compressed chunks** are kept in the `ChunkPayloadCache`, so a chunk is compressed once no matter how many times or to how many clients it's sent.
-Chunks read from disk are already compressed the way clients receive them, so their message is built from the disk data (`Server.SeedChunkPayload`) without compressing anything.
+Chunks read from disk are already compressed the way clients receive them, so their message is built from the disk data, deflated or not (`Server.SeedChunkPayload`), without running `Compression` again.
 An entry is valid while its chunk keeps the `ChunkChangeSet` version it was built with.
 
 **Changes:** every loaded Server chunk has a `ChunkChangeSet` (`Chunk.EnableChangeTracking`, called by `ChunkLoader_Server.AddChunk`). It's fed by `VoxelData.SetCell` and the `VoxelMetadata` setters.
@@ -141,7 +146,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | SENDCLIENTINFO | C→S | AccountID 8, RenderDistance 4, Seed 4, WorldName String16 |
 | SENDSERVERINFO | S→C | Pos 12, Dir 12, Day 4, Hour 1, Minute 1, NetID 4 |
 | REQUESTCHUNKLOAD | C→S | ChunkPos 9 |
-| SENDCHUNK / STREAMCHUNK | S→C | ChunkPos 9, Biome 1, BlockSize 4, HPSize 4, StateSize 4, compressed data |
+| SENDCHUNK / STREAMCHUNK | S→C | ChunkPos 9, Biome 1, BlockSize 4, HPSize 4, StateSize 4, DeflatedSize 4 (0: not deflated), compressed data |
 | STREAMCENTER | C→S | ChunkPos 9, VerticalLayer 1, RenderDistance 1 (it can change while playing) |
 | CHUNKACK | C→S | Consumed 2, Backlog 2 |
 | BLOCKUPDATE | S→C | ChunkPos 9, Local 2, BUDCode 1, Block 2, State 2, HP 2 |
@@ -157,7 +162,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | SENDGAMETIME | S→C | Day 4, Hour 1, Minute 1 |
 | SENDNOISE | S→C | Seed 4, Noise |
 | CLIENTPLAYERPOSITION | C→S | Pos 12, Pitch 2, Yaw 2, Timestamp 4 |
-| CLIENTCHUNK | C→S | LastChunkPos 9, NewChunkPos 9 |
+| CLIENTCHUNK | C→S | ChunkPos 9. Sent when the player gets its position in the world and when it changes chunk |
 | PLAYERSPAWN | S→C | NetID 4, AccountID 8, Pos 12, Pitch 2, Yaw 2, Timestamp 4, network CharacterSheet with compact appearance |
 | DROPSPAWN | S→C | ID 4, Pos 12, Standing 1, RotY 2, RotZ 2, ItemID 2, Amount 1, Timestamp 4 |
 | MOBSPAWN | S→C | ID 4, DefinitionID 2 (line in `ENTITY_LIST`), Pos 12 (middle of the feet), Yaw 2, Flags 1 (`MobAI.FLAG_*`: 1 grounded, 2 moving, 4 jumping, 8 dead: clients play its death animation, or show it lying when it arrives dead), State 1 (brain state index), Health 2, MaxHealth 2, Poise 2, MaxPoise 2, Target 8 (AccountID of the targeted player, 0 for none), Timestamp 4 |
@@ -191,7 +196,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | SENDITEMINHAND | S→C | NetID 4, IsItem 1, ItemID 2, ConnectedItem 2, Amount 1 |
 | SENDANIMATIONLAYER | C→S / S→C | (NetID 4), Layer 1, StateHash 4 |
 | SENDBATTLESTYLE | S→C | NetID 4, Style 4, RightHand 2, LeftHand 2 |
-| SENDANIMATORPARAMETER | C→S / S→C | (NetID 4), ParameterHash 4, Value 4 |
+| SENDANIMATORPARAMETER | C→S / S→C | (NetID 4), ParameterHash 4, Value 4. At most one per parameter every `TimeOfDay.timeRate` |
 | EQUIPITEM | C→S / S→C | (NetID 4), previous Item (deep), new Item (deep) |
 | ENTITYSFX | C→S / S→C | (NetID 4), Operation 1, IsLoop 1, HasAnchor 1, Anchor 1, Offset 12, Name String8 |
 | SENDATTACHMENTANCHOR | C→S / S→C | (NetID 4), Origin 1, Target 1, Flip 1, HeightOffset 4 |

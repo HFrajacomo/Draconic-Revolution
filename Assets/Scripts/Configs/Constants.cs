@@ -68,6 +68,7 @@ public static class Constants
     public static readonly int NET_MAX_PENDING_BYTES = 64*1024*1024; // Connections that can't keep up with this much unsent data are closed
     public static readonly int NET_SOCKET_BUFFER_SIZE = 512*1024;
     public static readonly int NET_STREAM_MAX_PENDING_BYTES = 2*1024*1024; // Chunks aren't streamed to a client while it has this much unsent data
+    public static readonly int NET_STREAM_TARGET_DELAY_MS = 50; // Dedicated Servers: most time that streamed chunks may wait in the connection, delaying the messages behind them
     public static readonly float NET_HEARTBEAT_INTERVAL_SECONDS = 1f; // A heartbeat is sent if nothing else was sent for this long
     public static readonly float NET_CLIENT_TIMEOUT_SECONDS = 15f;
     public static readonly float NET_SERVER_TIMEOUT_SECONDS = 15f;

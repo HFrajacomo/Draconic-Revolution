@@ -6,7 +6,8 @@ using System.Collections.Concurrent;
 
 /*
 Reads chunks and their entities from Region Files in a background thread, so loading chunks from disk doesn't stall the Server.
-The main thread finds where the data is (index lookups) and processes the results. This thread only does the file reads
+The main thread finds where the data is (index lookups) and processes the results. This thread does the file reads and,
+in dedicated Servers, deflates the chunks so they're ready to be sent (see ChunkDeflater)
 */
 public class ChunkReader{
 	public class Request{
@@ -24,6 +25,8 @@ public class ChunkReader{
 		public byte[] header = new byte[RegionFileHandler.chunkHeaderSize];
 		public byte[] chunkData = new byte[0];
 		public int chunkSize;
+		public byte[] deflatedData = new byte[0];
+		public int deflatedSize; // 0 if the chunk wasn't deflated
 		public bool hasEntities;
 		public byte[] entityData = new byte[0];
 		public int entitySize;
@@ -41,12 +44,16 @@ public class ChunkReader{
 	private ConcurrentQueue<Request> requestPool = new ConcurrentQueue<Request>();
 
 	// Only used by the reader thread
+	private ChunkDeflater deflater; // Null if chunks aren't deflated
 	private Dictionary<string, FileStream> streams = new Dictionary<string, FileStream>();
 	private List<string> streamOrder = new List<string>();
 	private byte[] intBuffer = new byte[4];
 
 
-	public ChunkReader(){
+	public ChunkReader(bool deflate){
+		if(deflate)
+			this.deflater = new ChunkDeflater();
+
 		this.thread = new Thread(Run);
 		this.thread.Name = "ChunkReader";
 		this.thread.IsBackground = true;
@@ -123,6 +130,7 @@ public class ChunkReader{
 		result.pos = request.pos;
 		result.failed = false;
 		result.chunkSize = 0;
+		result.deflatedSize = 0;
 		result.hasEntities = false;
 		result.entitySize = 0;
 
@@ -139,6 +147,9 @@ public class ChunkReader{
 				result.chunkData = new byte[result.chunkSize];
 
 			ReadFully(file, result.chunkData, result.chunkSize);
+
+			if(this.deflater != null)
+				result.deflatedSize = this.deflater.Deflate(result.chunkData, 0, result.chunkSize, ref result.deflatedData);
 
 			if(request.hasEntities){
 				file = GetStream(request.entityPath);

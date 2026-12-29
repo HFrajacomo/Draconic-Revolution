@@ -8,6 +8,7 @@ using Debug = UnityEngine.Debug;
 Server-side Chunk Streaming
 	Every client reports the center of its StreamWindow (STREAMCENTER) and the Server pushes every chunk inside it, nearest first
 	The amount of chunks sent but not yet consumed by a client is limited by an adaptive send window, fed back by CHUNKACK
+	Dedicated Servers also limit their bytes to what the connection delivers (ClientStreamState), so chunks wait here and never in front of gameplay messages
 	Chunks that aren't loaded are requested to the ChunkLoader_Server generation queue and sent as soon as they are ready
 	Chunks that leave a window are unloaded for that client by the Server itself
 */
@@ -98,7 +99,7 @@ public class ChunkStreamer
 		if(!this.states.TryGetValue(id, out state))
 			return;
 
-		state.inFlight = Math.Max(0, state.inFlight - consumed);
+		state.OnChunksAcknowledged(consumed);
 
 		// Client is receiving faster than it can load: avoid piling chunks on it
 		if(backlog > state.sendWindow/2)
@@ -121,7 +122,7 @@ public class ChunkStreamer
 
 		// The previous send of this chunk will never be acknowledged
 		if(state.sent.Remove(pos))
-			state.inFlight = Math.Max(0, state.inFlight - 1);
+			state.ForgetSentChunk(pos);
 
 		state.front.Enqueue(pos);
 	}
@@ -228,6 +229,10 @@ public class ChunkStreamer
 		if(this.server.GetPendingBytes(state.id) > Constants.NET_STREAM_MAX_PENDING_BYTES)
 			return false;
 
+		// A local Server has no connection to fill up
+		if(!this.server.IsLocal() && state.IsByteLimited())
+			return false;
+
 		while(true){
 			if(state.inFlight >= state.sendWindow){
 				state.windowLimited = true;
@@ -250,9 +255,8 @@ public class ChunkStreamer
 				continue;
 
 			if(this.cl.Contains(pos)){
-				this.server.SendChunkToClient(pos, state.id, stream:true);
+				state.OnChunkSent(pos, this.server.SendChunkToClient(pos, state.id, stream:true));
 				state.sent.Add(pos);
-				state.inFlight++;
 				return true;
 			}
 

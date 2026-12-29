@@ -36,6 +36,9 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     private HashSet<ChunkPos> toUnload = new HashSet<ChunkPos>();
     private Queue<ChunkPos> toUnloadOrder = new Queue<ChunkPos>();
     private int pendingChunkAcks = 0;
+    // Chunks of dedicated Servers arrive deflated
+    private ChunkDeflater chunkInflater = new ChunkDeflater();
+    private byte[] inflatedChunk = new byte[16*1024];
     private float lastStreamReceiveTime = 0f;
     private float nextResyncTime = 0f;
     private int resyncCursor = 0;
@@ -851,10 +854,18 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Decompresses a chunk received from the Server and schedules its drawing
     private void LoadChunkData(ChunkPos cp, byte[] data){
         bool chunkOverwrite = true;
-        int headerSize = NetMessage.CHUNK_HEADER_SIZE;
-        int blockDataSize = NetDecoder.ReadInt(data, 11);
-        int hpDataSize = NetDecoder.ReadInt(data, 15);
+        int dataPos = NetMessage.CHUNK_HEADER_SIZE;
+        int blockDataSize, hpDataSize, stateDataSize, deflatedSize;
+        byte[] chunkData = data;
         Chunk chunk;
+
+        NetMessage.ReadChunkSizes(data, out blockDataSize, out hpDataSize, out stateDataSize, out deflatedSize);
+
+        if(deflatedSize > 0){
+            this.chunkInflater.Inflate(data, dataPos, deflatedSize, ref this.inflatedChunk, blockDataSize + hpDataSize + stateDataSize);
+            chunkData = this.inflatedChunk;
+            dataPos = 0;
+        }
 
         if(!this.chunks.TryGetValue(cp, out chunk)){
             chunk = new Chunk(cp, this.rend, this);
@@ -863,7 +874,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             chunkOverwrite = false;
         }
 
-        Compression.DecompressChunk(chunk, data, headerSize, headerSize+blockDataSize, headerSize+blockDataSize+hpDataSize, false);
+        Compression.DecompressChunk(chunk, chunkData, dataPos, dataPos+blockDataSize, dataPos+blockDataSize+hpDataSize, false);
 
         // Animated Objects are referenced by their in-chunk position, so they're registered as soon as the voxels exist
         this.animatedObjects.OnChunkLoaded(chunk);

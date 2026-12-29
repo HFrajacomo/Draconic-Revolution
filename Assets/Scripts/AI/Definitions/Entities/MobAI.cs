@@ -181,7 +181,7 @@ public class MobAI : AbstractAI
 		message = new NetMessage(NetCode.MOBSPAWN);
 		message.MobSpawn((uint)this.entityCode, this.definition.id, this.position, this.rotation.y, GetNetworkFlags(), GetNetworkState(),
 			this.sheet.GetHealth().GetCurrentValue(), this.sheet.GetHealth().GetMaximumValue(),
-			this.sheet.GetPoise().GetCurrentValue(), this.sheet.GetPoise().GetMaximumValue(), GetTargetAccount(), NetMessage.GetTimestamp());
+			this.sheet.GetPoise().GetCurrentValue(), this.sheet.GetPoise().GetMaximumValue(), GetTargetAccount(), this.cl.time.GetEntityTimestamp());
 		return true;
 	}
 
