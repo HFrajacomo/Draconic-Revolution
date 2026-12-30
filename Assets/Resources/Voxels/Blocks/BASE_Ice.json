@@ -1,7 +1,7 @@
 ﻿{
     "codename": "BASE_Ice",
     "name":  "Ice",
-    "shaderIndex": 6,
+    "shaderIndex": 5,
     "solid":  true,
     "transparent": true,
     "invisible":  false,

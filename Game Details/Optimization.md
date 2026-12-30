@@ -36,6 +36,16 @@ Interestingly enough, the Garbage Collection optimization is meant to decrease t
 
 When working with Native Data Structures, disposing of them correctly and accessing their data as non-Native structures without burdening the GC is a good thing.
 
+### Picking Items Up
+
+The Server sends the whole inventory (`SENDINVENTORY`) after a pickup, even if a single amount changed. The Client compares it with what it has and only touches the slots that are different (`PlayerInventoryManager.LoadFromBytes`), since copying an item creates many small lists:
+
+- A slot with the same item keeps its `ItemStack` and only gets the new amount. Actions connected to that stack are kept too.
+- The journal isn't drawn while it's closed. Opening it draws every slot.
+- The item hotbar remembers what each slot shows, and only draws the slots that changed (`PlayerHotbarHandler.DrawHotbarSlot`).
+
+In the Profiler, the parts of a pickup are `Pickup.LoadInventory`, `Pickup.DrawHotbars`, `Pickup.Sound` and `Pickup.RemoveDrop`. The first two run for every inventory the Server sends, and the last one for every dropped item that disappears.
+
 ## Persistent Native Buffers and Zero-Copy Meshes (CPU and RAM)
 
 The hot paths of the Chunk Renderer and Voxel Lighting don't allocate per call:
@@ -66,9 +76,43 @@ Most chunks have the same HP in every voxel, and many have the same State in eve
 
 The client reuses the GameObjects, meshes and arrays of unloaded chunks (`ChunkPool`), and only chunks around the player cook their colliders. See *Chunk_Renderer.md*.
 
+## Hidden Chunks (CPU and GPU)
+
+Chunks that can't be seen from the camera through open space aren't drawn, like the caves under the ground, and lights at 0 lux cast no shadows. Every chunk costs several draw calls, and more in each shadow cascade, so this matters most near the border of two vertical layers, where both are loaded. See *Chunk Visibility* in *Chunk_Renderer.md*.
+
+The chunks that are drawn only give Unity the pieces that have triangles. A chunk without water, crystals, ice or lava has no submesh or material for them, and its decals are only on while one of its blocks is damaged. Empty pieces draw nothing, but Unity would still handle them on the CPU in every pass and shadow cascade. A new ShaderIndex of the chunk mesh must follow this in `WriteChunkMeshJob`.
+
 ## Render Scale (GPU)
 
 Options > Graphics can draw the world under the resolution of the screen, and FSR 1 enlarges it. It helps when the graphics card is the limit, not the processor. See *Graphics_Options.md*.
+
+## HDRP Features (GPU)
+
+HDRP reserves some textures when the game starts, even if nothing is ever drawn in them. The ones the game doesn't use are kept small in *Assets/HDRPAsset.asset*, which saves about 120 MB of video memory:
+
+| Field | Size | Was | Make it bigger again before adding |
+|---|---|---|---|
+| `reflectionProbeTexCacheSize` | 512 | 4096 | Reflection probes, which are also turned off in the cameras' Frame Settings |
+| `cachedPunctualLightShadowAtlas` | 512 | 4096 | Cached shadows of torches and other point lights (`VFXLoader.EXTRALIGHTSHADOWS`) |
+| `cachedAreaLightShadowAtlas` | 256 | 1024 | Area lights with cached shadows |
+
+The shadows of the sun and the moon, and the reflections of the sky and of water, don't use these textures.
+
+HDRP also runs the passes of some features every frame, even if no material uses them. The ones the game doesn't use are turned off in the same asset:
+
+| Field | In the Inspector | What it saves every frame | Turn it back on before adding |
+|---|---|---|---|
+| `supportDistortion` | Material > Distortion | A second set of blurred copies of the screen, a full-screen buffer and a full-screen pass | Heat haze, or any material with Distortion |
+| `supportSubsurfaceScattering` | Material > Subsurface Scattering | Several full-screen steps and their temporary textures | Any material that light passes through, like soft skin, wax or leaves (Subsurface Scattering or Translucent) |
+| `lowresTransparentSettings.enabled` | Rendering > Low res Transparency > Enable | Clearing a half-resolution buffer and blending it over the screen | Materials drawn at low resolution, a cheap way to draw heavy smoke. Without it they're drawn at full resolution |
+| `supportTransparentDepthPostpass` | Rendering > Transparent Depth Postpass | A pass that draws nothing | Any material with Transparent Depth Postpass |
+| `supportContactShadows` | Lighting > Shadows > Contact Shadows | One texture read per lit pixel | Contact Shadows, for example as a graphics option |
+| `supportLightLayers` | Lighting > Light Layers | A full-screen texture that every solid pixel writes to, and that the lighting reads | Lights that must skip some objects. Without it, every light reaches every object |
+| `supportShadowMask` | Lighting > Shadows > Shadowmask | A full-screen texture attached while solid blocks are drawn. Nothing was written to it, as the game has no baked lights | Baked lights with Shadowmask |
+
+*Transparent Backface* (`supportTransparentBackface`) must stay on: the inside of slimes is drawn with it (see [Entity_AI.md](Entity_AI.md)). Only materials with Back Then Front Rendering cost anything.
+
+The refraction of water and ice, and the reflections, read another set of copies of the screen, which HDRP still makes.
 
 ## Parallel World Generation (CPU)
 

@@ -6,6 +6,7 @@ Some problems only happen while developing in the Unity Editor and look like eng
 
  - Server Profile Active in the Editor
  - Sky Flicker in Standalone Builds (root cause: Graphics Jobs; earlier triggers: the CPU ambient probe, and two lit celestial lights)
+ - Blinking Menu Stages
  - Lens Flare Debug View Errors
  - Missing Buffer Warnings on Previews
 
@@ -304,6 +305,16 @@ They use the same switch and Debug Mode as the capture. Each key turns one suspe
  - **F11: moon mode**, cycling Normal → Forced On → Forced Off (`AmbientHandler.debugMoonMode`, used by `SkyLights.SetMoon`). Tests the moon switching on and off.
 
 A capture records which tests were on in its `testClouds`, `testWindFrozen` and `testMoonMode` columns.
+
+## Blinking Menu Stages
+
+**Symptom:** the stage behind the Main Menu blinks, over and over, although its sun and sky never move. Seen in the Editor on 2026-12-29, with the **Windows** profile active, Graphics Jobs in **Legacy** mode and no moon, so it's neither of the two problems above.
+
+**Cause:** the sky of a stage is a copy of the Game scene's, which rebuilds the sky's lighting every frame (**Update Mode: Realtime**, **Update Period** 0). Changing only the Update Mode to **On Changed** in Play mode stopped the blinking. Why some of those rebuilds go wrong inside HDRP, when nothing changes between them, isn't known.
+
+**Fix:** `MenuStageSkybox.StopSkyRebuilds` sets the stage's copy to **On Changed**. The Game scene's profile keeps **Realtime** with period 0, which it needs (see *Sky Updates* in [Voxel_Lighting.md](Voxel_Lighting.md)).
+
+**How to isolate a blink like this:** in Play mode, select the object with the Volume (**Menu Stage Skybox**, under `MenuStage`) and change one override at a time.
 
 ## Lens Flare Debug View Errors
 

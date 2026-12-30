@@ -332,9 +332,7 @@ public class MainControllerManager : MonoBehaviour {
 
         // Applied like an inventory received from the Server
         this.playerInventoryManager.LoadFromBytes(buffer, 0, length);
-        this.hotbarHandler.SetHotbar(this.playerInventoryManager.GetMainInventory());
-        this.hotbarHandler.SetActionHotbar(this.playerInventoryManager.GetActionInventory());
-        this.hotbarHandler.DrawActionHotbar();
+        this.hotbarHandler.SetHotbars(this.playerInventoryManager.GetMainInventory(), this.playerInventoryManager.GetActionInventory());
 
         this.playerInventoryManager.SendInventoryDataToServer();
 

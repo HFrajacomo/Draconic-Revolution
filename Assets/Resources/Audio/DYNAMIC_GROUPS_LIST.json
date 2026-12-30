@@ -27,6 +27,13 @@
             "soundMid": "Grass_Mountains_Mid",
             "soundHeavy": "Grass_Mountains_Heavy",
             "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Ocean_Group",
+            "soundLight": "Ocean_Soft",
+            "soundMid": "Ocean_Mid",
+            "soundHeavy": "Ocean_Heavy",
+            "serializedType": "MUSIC_CLIP"
         }
     ]
 }

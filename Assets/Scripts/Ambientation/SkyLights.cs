@@ -211,11 +211,15 @@ public class SkyLights{
 			this.nightFlare.intensity = weatherMultiplier;
 	}
 
-	// Shadows go to the sun light while it is the lit light (see AmbientPreset.IsSunLightLit), and to the moon otherwise. Written only when they change
+	/*
+	Shadows go to the sun light while it is the lit light (see AmbientPreset.IsSunLightLit), and to the moon otherwise. Written only when they change
+	A light at 0 lux (caves) gives no light to block, but HDRP would still draw every chunk into its shadow map, so its shadows are off.
+	Must be called after both intensities are set, so a lit light always has its shadows, also while an ambience fades into another
+	*/
 	private void EnableShadow(AmbientPreset preset, float t){
 		bool allowed = preset.HasCelestialShadows();
-		bool sunShadows = allowed && AmbientPreset.IsSunLightLit(t);
-		bool moonShadows = allowed && !AmbientPreset.IsSunLightLit(t);
+		bool sunShadows = allowed && AmbientPreset.IsSunLightLit(t) && this.sun.intensity > 0f;
+		bool moonShadows = allowed && !AmbientPreset.IsSunLightLit(t) && HasMoon() && this.moon.intensity > 0f;
 
 		if((this.sun.shadows != LightShadows.None) != sunShadows)
 			this.hdSun.EnableShadows(sunShadows);

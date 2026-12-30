@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 /*
 Writes the geometry built by BuildChunkJob and PrepareAssetsJob directly into writable Mesh data, avoiding managed copies.
@@ -16,8 +17,8 @@ public struct WriteChunkMeshJob : IJob{
 	public const int RAYCAST_MESH = 3;
 	public const int RAIN_MESH = 4;
 	public const int MESH_COUNT = 5;
-	// Submeshes of the render mesh, one per ShaderIndex drawn by the chunk mesh (OPAQUE to LAVA)
-	public const int SUBMESH_COUNT = 8;
+	// How many ShaderIndexes the render mesh can have (OPAQUE to LAVA). Only the ones with triangles get a submesh
+	public const int SHADER_COUNT = 7;
 
 	public Mesh.MeshDataArray meshes;
 	[ReadOnly]
@@ -48,8 +49,6 @@ public struct WriteChunkMeshJob : IJob{
 	public NativeList<Vector4> tangents;
 	[ReadOnly]
 	public NativeList<int> normalTris;
-	[ReadOnly]
-	public NativeList<int> specularTris;
 	[ReadOnly]
 	public NativeList<int> liquidTris;
 	[ReadOnly]
@@ -90,6 +89,7 @@ public struct WriteChunkMeshJob : IJob{
 	// Output
 	public NativeArray<Bounds> bounds;
 	public NativeArray<int> indexCounts;
+	public NativeArray<int> shaderMask; // One bit per ShaderIndex with a submesh in the render mesh
 
 	public void Execute(){
 		WriteRenderMesh(meshes[RENDER_MESH], CalculateBounds(verts));
@@ -99,10 +99,13 @@ public struct WriteChunkMeshJob : IJob{
 		WriteRainMesh(meshes[RAIN_MESH]);
 	}
 
-	// Submeshes follow the material order of the ChunkRenderer
+	/*
+	Only writes the submeshes that have triangles, in the order of ShaderIndex. Empty ones would still be handed to the renderer, in every pass
+	and shadow map of every chunk. ChunkRenderer.GetChunkMaterials gives the materials that match them
+	*/
 	private void WriteRenderMesh(Mesh.MeshData mesh, Bounds meshBounds){
 		int vertexCount = verts.Length;
-		int indexCount = normalTris.Length + specularTris.Length + liquidTris.Length + assetTris.Length + assetSolidTris.Length + leavesTris.Length + iceTris.Length + lavaTris.Length;
+		int indexCount = normalTris.Length + liquidTris.Length + assetTris.Length + assetSolidTris.Length + leavesTris.Length + iceTris.Length + lavaTris.Length;
 		IndexFormat format = GetIndexFormat(vertexCount);
 		int start = 0;
 
@@ -116,17 +119,27 @@ public struct WriteChunkMeshJob : IJob{
 		}
 
 		mesh.SetIndexBufferParams(indexCount, format);
-		mesh.subMeshCount = SUBMESH_COUNT;
+		int mask = GetShaderBit(ShaderIndex.OPAQUE, normalTris) | GetShaderBit(ShaderIndex.WATER, liquidTris) | GetShaderBit(ShaderIndex.ASSETS, assetTris)
+			| GetShaderBit(ShaderIndex.ASSETS_SOLID, assetSolidTris) | GetShaderBit(ShaderIndex.LEAVES, leavesTris) | GetShaderBit(ShaderIndex.ICE, iceTris)
+			| GetShaderBit(ShaderIndex.LAVA, lavaTris);
 
-		start = WriteSubMesh(mesh, 0, normalTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 1, specularTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 2, liquidTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 3, assetTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 4, assetSolidTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 5, leavesTris, start, format, vertexCount, meshBounds);
-		start = WriteSubMesh(mesh, 6, iceTris, start, format, vertexCount, meshBounds);
-		WriteSubMesh(mesh, 7, lavaTris, start, format, vertexCount, meshBounds);
+		// A mesh with nothing to draw keeps one empty submesh. Its renderer is off
+		mesh.subMeshCount = math.max(1, math.countbits(mask));
 
+		if(mask == 0)
+			WriteSubMesh(mesh, 0, normalTris, 0, format, vertexCount, meshBounds);
+
+		int subMesh = 0;
+
+		WriteShader(mesh, normalTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, liquidTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, assetTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, assetSolidTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, leavesTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, iceTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+		WriteShader(mesh, lavaTris, ref subMesh, ref start, format, vertexCount, meshBounds);
+
+		shaderMask[0] = mask;
 		bounds[RENDER_MESH] = meshBounds;
 		indexCounts[RENDER_MESH] = indexCount;
 	}
@@ -275,6 +288,19 @@ public struct WriteChunkMeshJob : IJob{
 			default:
 				return quad + 3;
 		}
+	}
+
+	private int GetShaderBit(ShaderIndex shader, NativeList<int> triangles){
+		return triangles.Length > 0 ? 1 << (int)shader : 0;
+	}
+
+	// Writes the next submesh of the render mesh, if there is anything in it
+	private void WriteShader(Mesh.MeshData mesh, NativeList<int> triangles, ref int subMesh, ref int start, IndexFormat format, int vertexCount, Bounds meshBounds){
+		if(triangles.Length == 0)
+			return;
+
+		start = WriteSubMesh(mesh, subMesh, triangles, start, format, vertexCount, meshBounds);
+		subMesh++;
 	}
 
 	// Writes the indices of a submesh starting at a given position of the index buffer. Returns the position after it

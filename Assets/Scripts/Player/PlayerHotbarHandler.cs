@@ -34,6 +34,12 @@ public class PlayerHotbarHandler : MonoBehaviour
 	public RectTransform attackHotbar_selected;
 	public PlayerInventoryManager playerInventoryManager;
 
+	// What each slot of the item hotbar shows, so it's only drawn again when that changes
+	private int[] drawnItems;
+	private int[] drawnAmounts;
+	private static readonly int NOT_DRAWN = -2;
+	private static readonly int EMPTY_SLOT = -1;
+
 	public Material hotbarMaterial;
 	public Material actionMaterial;
 
@@ -83,6 +89,8 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 		this.animator.keepAnimatorStateOnDisable = true;
 		InitiateHotbar();
+		// The new materials have no pictures yet, and an inventory may have been drawn on the old ones
+		ForgetDrawnSlots();
 		this.DrawHotbar();
 	}
 
@@ -207,13 +215,10 @@ public class PlayerHotbarHandler : MonoBehaviour
 			((EntityAction)slot).OnUnholdPlayer(this.cl, ((EntityAction)slot).GetItemStack(playerInventoryManager), Configurations.accountID);
 	}
 
-	public void SetHotbar(Inventory hotbar){
+	// Sets both hotbars and draws them once
+	public void SetHotbars(Inventory hotbar, ActionInventory actionHotbar){
 		this.hotbar = hotbar;
-		this.DrawHotbar();
-	}
-
-	public void SetActionHotbar(ActionInventory hotbar){
-		this.actionHotbar = hotbar;
+		this.actionHotbar = actionHotbar;
 		this.DrawHotbar();
 	}
 
@@ -331,9 +336,30 @@ public class PlayerHotbarHandler : MonoBehaviour
 		return SLOT_DISTANCE*pos + FIRST_SLOT_X;
 	}
 
-	// Draws a hotbar slot
+	private void ForgetDrawnSlots(){
+		if(this.drawnItems == null){
+			this.drawnItems = new int[this.hotbarIcon.Length];
+			this.drawnAmounts = new int[this.hotbarIcon.Length];
+		}
+
+		for(int i=0; i < this.drawnItems.Length; i++)
+			this.drawnItems[i] = NOT_DRAWN;
+	}
+
+	// Draws a hotbar slot, if it doesn't show its item and amount already
 	public void DrawHotbarSlot(byte slot){
 		ItemStack its = hotbar.GetSlot(slot);
+		int id = its == null ? EMPTY_SLOT : its.GetID();
+		int amount = its == null ? 0 : its.GetAmount();
+
+		if(this.drawnItems == null)
+			ForgetDrawnSlots();
+
+		if(this.drawnItems[slot] == id && this.drawnAmounts[slot] == amount)
+			return;
+
+		this.drawnItems[slot] = id;
+		this.drawnAmounts[slot] = amount;
 
 		if(its == null){
 			hotbarIcon[slot].material.SetTexture("_Texture", null);

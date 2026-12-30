@@ -210,6 +210,8 @@ Caves can be in any layer and biome. A cave in the surface layer uses the preset
  - The sun and moon don't light the fog.
  - Auto-exposure can't brighten the image at all.
 
+The sun and the moon only cast shadows while they give light (`SkyLights.EnableShadow`). The Underground's ambiences have both at 0 lux, so their shadows would block nothing, but HDRP would still draw every chunk around into the shadow map. The Underground is dark because it has no sunlight, not because of shadows. Surface caves are the opposite: the sun is lit there, so its shadows are what keeps it out.
+
 ### Sky Updates
 
 The Physically Based Sky in the Game profile stays on **Update Mode: Realtime** with an **Update Period** of 0, never **On Changed**, so HDRP rebuilds the sky's lighting (ambient probe and reflections) every frame. Besides that, HDRP swaps its sky context whenever anything in its sky hash changes. That hash includes the sun's exact rotation and intensity, the sky tints, the star map, every Cloud Layer value (tint, opacity, wind) and the fog's ambient dimmer and anisotropy. Some of those swaps can light the terrain with an out-of-date ambient probe for a frame. This showed as dark blinking on the surface while the Server profile was active in the Editor (see [Common_Development_Problems.md](Common_Development_Problems.md)).

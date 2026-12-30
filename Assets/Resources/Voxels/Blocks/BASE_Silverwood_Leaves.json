@@ -1,7 +1,7 @@
 ﻿{
     "codename": "BASE_Silverwood_Leaves",
     "name":  "Silverwood Leaves",
-    "shaderIndex": 5,
+    "shaderIndex": 4,
     "solid":  false,
     "transparent": true,
     "invisible":  false,

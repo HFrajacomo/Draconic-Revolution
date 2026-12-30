@@ -10,6 +10,7 @@ using System.Net;
 using System.Net.Sockets;
 using UnityEngine.SceneManagement;
 using Unity.Mathematics;
+using Unity.Profiling;
 
 public class Client
 {
@@ -48,6 +49,12 @@ public class Client
 	private List<ushort> hitboxDefinitions = new List<ushort>();
 	private List<Vector3> hitboxPositions = new List<Vector3>();
 	private bool[] cachedColumns = new bool[Chunk.chunkWidth*Chunk.chunkWidth];
+
+	// Parts of picking an item up, to find them in the Profiler
+	private static readonly ProfilerMarker PICKUP_LOAD_INVENTORY = new ProfilerMarker("Pickup.LoadInventory");
+	private static readonly ProfilerMarker PICKUP_DRAW_HOTBARS = new ProfilerMarker("Pickup.DrawHotbars");
+	private static readonly ProfilerMarker PICKUP_SOUND = new ProfilerMarker("Pickup.Sound");
+	private static readonly ProfilerMarker PICKUP_REMOVE_DROP = new ProfilerMarker("Pickup.RemoveDrop");
 
 
 	public Client(ChunkLoader cl){
@@ -780,7 +787,10 @@ public class Client
 
 	// An entity took a dropped item: plays its sound
 	private void ItemPickup(byte[] data){
-		if(this.cl.itemSounds != null)
+		if(this.cl.itemSounds == null)
+			return;
+
+		using(PICKUP_SOUND.Auto())
 			this.cl.itemSounds.PlayPickup((EntityType)data[1], NetDecoder.ReadUlong(data, 2), WorldOrigin.ToUnity((Vector3)NetDecoder.ReadFloat3(data, 10)));
 	}
 
@@ -923,7 +933,13 @@ public class Client
 			code = id;
 		}
 
-		this.entityHandler.Remove(type, code);
+		if(type == EntityType.DROP){
+			using(PICKUP_REMOVE_DROP.Auto())
+				this.entityHandler.Remove(type, code);
+		}
+		else
+			this.entityHandler.Remove(type, code);
+
 		this.smoothMovement.Remove(type, code);
 	}
 
@@ -1072,9 +1088,11 @@ public class Client
 		if(this.hotbarHandler == null)
 			this.hotbarHandler = this.cl.hotbarHandler;
 
-		this.playerInventoryManager.LoadFromBytes(data, 1, length);
-		this.hotbarHandler.SetHotbar(this.playerInventoryManager.GetMainInventory());	
-		this.hotbarHandler.SetActionHotbar(this.playerInventoryManager.GetActionInventory());	
+		using(PICKUP_LOAD_INVENTORY.Auto())
+			this.playerInventoryManager.LoadFromBytes(data, 1, length);
+
+		using(PICKUP_DRAW_HOTBARS.Auto())
+			this.hotbarHandler.SetHotbars(this.playerInventoryManager.GetMainInventory(), this.playerInventoryManager.GetActionInventory());
 	}
 
 	// Receives a request to register an SFX into SFXLoader

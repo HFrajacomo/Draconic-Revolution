@@ -79,6 +79,7 @@ public class MenuStageSkybox{
 		this.profile.TryGet<LiftGammaGain>(out this.lgg);
 		this.profile.TryGet<Exposure>(out this.exposure);
 		this.profile.TryGet<IndirectLightingController>(out this.indirectLighting);
+		StopSkyRebuilds();
 		TurnOnColorGrading();
 	}
 
@@ -117,6 +118,14 @@ public class MenuStageSkybox{
 			Object.Destroy(component);
 
 		Object.Destroy(this.profile);
+	}
+
+	/*
+	The sky of a stage stands still, so HDRP only rebuilds its light when it changes: when another stage is shown. The Game scene's profile rebuilds it every
+	frame (Update Mode Realtime, Update Period 0), which made stages blink (see "Blinking Menu Stages" in Common_Development_Problems.md)
+	*/
+	private void StopSkyRebuilds(){
+		this.sky.updateMode.Override(EnvironmentUpdateMode.OnChanged);
 	}
 
 	// Stages always have ACES tonemapping and the game's color adjustments. The rest of the Menu scene has neither (see MenuVolume)

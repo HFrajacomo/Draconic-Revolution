@@ -23,6 +23,7 @@ Getting new files into the project isn't a mindless effort. In order to maintain
 3. Music must be unique or properly licensed
 4. Sounds must be unique, properly licensed or an altered enough version of another sound
 5. Voices must have a transcript file to match its audio content
+6. 3D sounds (`SFX_3D`) must be **mono**. Panning mixes the channels of a stereo file into each ear. If one channel is inverted, which many free recordings have, they cancel out in the ear closest to the source and the sound is heard on the opposite side. To convert one, keep a single channel instead of mixing both, which would cancel them too: `ffmpeg -i in.ogg -af "pan=mono|c0=c0" -c:a libvorbis -q:a 10 out.ogg`
 
 
 ## Assign sound usecase
@@ -78,7 +79,7 @@ The files go in `voice_3d` or `voice_clip`. Create the folder if it does not exi
 ### Register a Voxel Sound Profile
 A profile holds the sounds of voxels of a material: walking on them, hitting, breaking and placing them.
 
-1. Put the files in **StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/**
+1. Put the files in **StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/**, mono
 2. Register each one in **SOUNDS_LIST.json** as `SFX_3D`, with the folder in its filename (`Material-Based/Stone/stone_hit.ogg`). Use the **AudioVolume** of the other profiles: `MIDLOW` for walking and placing, `MIDHIGH` for hitting and breaking
 3. Add the profile to **Resources/Audio/VOXEL_SOUND_PROFILES.json**, naming those sounds. Without hit sounds, hits use the break sounds. `wetWalkSounds` and `wetWalkVolume` are optional: steps on voxels wet from the rain, which use the walk sounds without them. Any other empty list is silent
 4. Set `"soundProfile"` in the JSON of the voxels that use it
@@ -107,6 +108,13 @@ See **Game Details/Item_Sounds.md** for how they are played.
 3. Name it in `confirmSound` or `backSound` of **Resources/Audio/UI_SOUNDS.json**
 
 See **Game Details/UI_Sounds.md** for which buttons use each one.
+
+### Register the Menu Music
+1. Put the song in **StreamingAssets/Audio/music_clip/**
+2. Register it in **SOUNDS_LIST.json** as `MUSIC_CLIP`
+3. Name it in `menuMusic` of **Resources/Audio/UI_SOUNDS.json**
+
+See **Game Details/UI_Sounds.md** for how it's played.
 
 ### Register an Ambient Sound
 1. Put the loop in **StreamingAssets/Audio/ambience_clip/** (no direction) or **ambience_3d/** (comes from somewhere)

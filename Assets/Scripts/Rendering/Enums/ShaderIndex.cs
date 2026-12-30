@@ -5,7 +5,6 @@ using UnityEngine;
 public enum ShaderIndex : byte
 {
     OPAQUE,
-    SPECULAR,
     WATER,
     ASSETS,
     ASSETS_SOLID,

@@ -10,6 +10,9 @@ public class ChunkRenderer : MonoBehaviour
 
 	public Material decalMaterial;
 
+	// Materials of the chunk mesh, one array per combination of ShaderIndexes, made once
+	private Material[][] chunkMaterials = new Material[1 << WriteChunkMeshJob.SHADER_COUNT][];
+
 	void Start(){
 		VoxelLoader.SetAtlasTextures(this);
 	}
@@ -33,14 +36,27 @@ public class ChunkRenderer : MonoBehaviour
 		return materials[(int)ShaderIndex.WATER];
 	}
 
-	// Materials of the chunk mesh, one per submesh. Extra materials would draw its last submesh again
-	public Material[] GetChunkMaterials(){
+	/*
+	Materials of a chunk mesh, one per submesh. The mask has one bit per ShaderIndex in the mesh (see WriteChunkMeshJob).
+	The array is shared by every chunk with the same mask, so it must not be changed
+	*/
+	public Material[] GetChunkMaterials(int shaderMask){
+		if(this.chunkMaterials[shaderMask] == null)
+			this.chunkMaterials[shaderMask] = PickMaterials(shaderMask);
+
+		return this.chunkMaterials[shaderMask];
+	}
+
+	private Material[] PickMaterials(int shaderMask){
 		Material[] materials = this.rend.sharedMaterials;
+		List<Material> picked = new List<Material>();
 
-		if(materials.Length > WriteChunkMeshJob.SUBMESH_COUNT)
-			System.Array.Resize(ref materials, WriteChunkMeshJob.SUBMESH_COUNT);
+		for(int i=0; i < WriteChunkMeshJob.SHADER_COUNT; i++){
+			if((shaderMask & (1 << i)) != 0)
+				picked.Add(materials[i]);
+		}
 
-		return materials;
+		return picked.ToArray();
 	}
 
 	void OnDestroy(){

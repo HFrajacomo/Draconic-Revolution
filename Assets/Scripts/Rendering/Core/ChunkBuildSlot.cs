@@ -42,7 +42,6 @@ public class ChunkBuildSlot{
 	private NativeList<Vector3> normals;
 	private NativeList<Vector4> tangents;
 	private NativeList<int> normalTris;
-	private NativeList<int> specularTris;
 	private NativeList<int> liquidTris;
 	private NativeList<int> leavesTris;
 	private NativeList<int> iceTris;
@@ -81,6 +80,9 @@ public class ChunkBuildSlot{
 	private NativeBitArray assetCoordinates;
 	private NativeList<int3> loadCoords;
 
+	// What can be seen through the chunk (see ChunkVisibility)
+	private NativeArray<ushort> sightCells;
+
 	// Job Cache
 	private NativeArray<Vector3> cacheCubeVert;
 	private NativeArray<Vector3> cacheCubeUV;
@@ -91,6 +93,7 @@ public class ChunkBuildSlot{
 	// Results
 	private NativeArray<Bounds> bounds;
 	private NativeArray<int> indexCounts;
+	private NativeArray<int> shaderMask; // ShaderIndexes in the render mesh
 	private NativeArray<EntityId> bakeIDs;
 	private Mesh.MeshDataArray meshDataArray;
 	private bool hasMeshData = false;
@@ -127,7 +130,6 @@ public class ChunkBuildSlot{
 		this.normals = new NativeList<Vector3>(INITIAL_CAPACITY, Allocator.Persistent);
 		this.tangents = new NativeList<Vector4>(INITIAL_CAPACITY, Allocator.Persistent);
 		this.normalTris = new NativeList<int>(INITIAL_CAPACITY, Allocator.Persistent);
-		this.specularTris = new NativeList<int>(Allocator.Persistent);
 		this.liquidTris = new NativeList<int>(Allocator.Persistent);
 		this.leavesTris = new NativeList<int>(Allocator.Persistent);
 		this.iceTris = new NativeList<int>(Allocator.Persistent);
@@ -160,6 +162,8 @@ public class ChunkBuildSlot{
 		this.assetCoordinates = new NativeBitArray(VOXEL_COUNT, Allocator.Persistent);
 		this.loadCoords = new NativeList<int3>(Allocator.Persistent);
 
+		this.sightCells = new NativeArray<ushort>(SightCells.COUNT, Allocator.Persistent);
+
 		this.cacheCubeVert = new NativeArray<Vector3>(4, Allocator.Persistent);
 		this.cacheCubeUV = new NativeArray<Vector3>(4, Allocator.Persistent);
 		this.cacheCubeNormal = new NativeArray<Vector3>(4, Allocator.Persistent);
@@ -168,6 +172,7 @@ public class ChunkBuildSlot{
 
 		this.bounds = new NativeArray<Bounds>(WriteChunkMeshJob.MESH_COUNT, Allocator.Persistent);
 		this.indexCounts = new NativeArray<int>(WriteChunkMeshJob.MESH_COUNT, Allocator.Persistent);
+		this.shaderMask = new NativeArray<int>(1, Allocator.Persistent);
 		this.bakeIDs = new NativeArray<EntityId>(3, Allocator.Persistent);
 	}
 
@@ -253,7 +258,6 @@ public class ChunkBuildSlot{
 			normals = this.normals,
 			tangents = this.tangents,
 			normalTris = this.normalTris,
-			specularTris = this.specularTris,
 			liquidTris = this.liquidTris,
 			leavesTris = this.leavesTris,
 			iceTris = this.iceTris,
@@ -356,7 +360,6 @@ public class ChunkBuildSlot{
 			normals = this.normals,
 			tangents = this.tangents,
 			normalTris = this.normalTris,
-			specularTris = this.specularTris,
 			liquidTris = this.liquidTris,
 			assetTris = this.assetTris,
 			assetSolidTris = this.assetSolidTris,
@@ -377,9 +380,21 @@ public class ChunkBuildSlot{
 			hitboxTris = this.hitboxTris,
 
 			bounds = this.bounds,
-			indexCounts = this.indexCounts
+			indexCounts = this.indexCounts,
+			shaderMask = this.shaderMask
 		};
 		handle = wcmJob.Schedule(handle);
+
+		// Only reads the snapshot, so it runs alongside the mesh jobs
+		ChunkSightJob csJob = new ChunkSightJob{
+			blocks = this.blocks,
+			blockTransparent = BlockEncyclopediaECS.blockTransparent,
+			objectTransparent = BlockEncyclopediaECS.objectTransparent,
+			blockInvisible = BlockEncyclopediaECS.blockInvisible,
+			objectInvisible = BlockEncyclopediaECS.objectInvisible,
+			cells = this.sightCells
+		};
+		handle = JobHandle.CombineDependencies(handle, csJob.Schedule());
 
 		// Load events only read the snapshot, so they run alongside the mesh jobs
 		if(load){
@@ -413,7 +428,8 @@ public class ChunkBuildSlot{
 			targets[i].bounds = this.bounds[i];
 		}
 
-		this.chunk.AttachRenderMeshes();
+		this.chunk.AttachRenderMeshes(this.shaderMask[0], this.indexCounts[WriteChunkMeshJob.DECAL_MESH] > 0);
+		this.chunk.SetSightCells(this.sightCells);
 
 		// Animated Objects only get their light from static builds, their mesh is never rebuilt by them
 		if(this.chunk.animated != null)
@@ -493,7 +509,6 @@ public class ChunkBuildSlot{
 		this.normals.Dispose();
 		this.tangents.Dispose();
 		this.normalTris.Dispose();
-		this.specularTris.Dispose();
 		this.liquidTris.Dispose();
 		this.leavesTris.Dispose();
 		this.iceTris.Dispose();
@@ -526,6 +541,8 @@ public class ChunkBuildSlot{
 		this.assetCoordinates.Dispose();
 		this.loadCoords.Dispose();
 
+		this.sightCells.Dispose();
+
 		this.cacheCubeVert.Dispose();
 		this.cacheCubeUV.Dispose();
 		this.cacheCubeNormal.Dispose();
@@ -534,6 +551,7 @@ public class ChunkBuildSlot{
 
 		this.bounds.Dispose();
 		this.indexCounts.Dispose();
+		this.shaderMask.Dispose();
 		this.bakeIDs.Dispose();
 
 		this.isDisposed = true;
@@ -626,7 +644,6 @@ public class ChunkBuildSlot{
 		this.normals.Clear();
 		this.tangents.Clear();
 		this.normalTris.Clear();
-		this.specularTris.Clear();
 		this.liquidTris.Clear();
 		this.leavesTris.Clear();
 		this.iceTris.Clear();

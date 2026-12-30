@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.Collections;
 using Unity.Mathematics;
 using Object = UnityEngine.Object;
 
@@ -44,6 +45,16 @@ public class ChunkBody{
 	public Mesh[] meshRain;
 	public Mesh[] buildTargets;
 
+	private ChunkRenderer renderer;
+
+	// ShaderIndexes that the materials of the renderer are for, one bit each. They always match the submeshes of the mesh
+	private int shaderMask = 0;
+
+	// What can be seen through the chunk, from its latest build, and what is drawn of it (see ChunkVisibility)
+	private ushort[] sightCells = new ushort[SightCells.COUNT];
+	private bool hasSightCells = false;
+	private ChunkSight sight = ChunkSight.SHOWN;
+
 	// Voxel memory, created once the first chunk needs it
 	private ushort[] blocks;
 	private byte[] light;
@@ -51,6 +62,7 @@ public class ChunkBody{
 
 
 	public ChunkBody(ChunkRenderer renderer){
+		this.renderer = renderer;
 		this.obj = CreateObject(renderer, 8);
 		this.objDecal = CreateObject(renderer, 0);
 		this.objRaycast = CreateObject(renderer, 11);
@@ -58,7 +70,6 @@ public class ChunkBody{
 
 		this.meshFilter = this.obj.AddComponent<MeshFilter>();
 		this.meshRenderer = this.obj.AddComponent<MeshRenderer>();
-		this.meshRenderer.sharedMaterials = renderer.GetChunkMaterials();
 		this.meshRenderer.enabled = false;
 		this.meshFilterDecal = this.objDecal.AddComponent<MeshFilter>();
 		this.meshRendererDecal = this.objDecal.AddComponent<MeshRenderer>();
@@ -104,21 +115,54 @@ public class ChunkBody{
 	}
 
 	/*
-	Shows the render meshes, once a build wrote them.
-	The renderers stay off until then, so a body that was moved never leaves motion vectors from its old place
+	Shows the render meshes a build just wrote, and gives the terrain the materials of its submeshes.
+	Renderers with nothing to draw stay off, or Unity would still handle them in every pass. They're also off until the first build, so a body
+	that was moved never leaves motion vectors from its old place
 	*/
-	public void AttachRenderMeshes(){
-		if(this.meshFilter.sharedMesh != this.mesh){
-			this.meshFilter.sharedMesh = this.mesh;
-			this.meshRenderer.enabled = true;
+	public void AttachRenderMeshes(int newShaderMask, bool hasDecals){
+		if(this.shaderMask != newShaderMask && newShaderMask != 0){
+			this.meshRenderer.sharedMaterials = this.renderer.GetChunkMaterials(newShaderMask);
+			this.shaderMask = newShaderMask;
 		}
-		if(this.meshFilterDecal.sharedMesh != this.meshDecal){
-			this.meshFilterDecal.sharedMesh = this.meshDecal;
-			this.meshRendererDecal.enabled = true;
-		}
+
+		Attach(this.meshFilter, this.meshRenderer, this.mesh, newShaderMask != 0);
+		Attach(this.meshFilterDecal, this.meshRendererDecal, this.meshDecal, hasDecals);
 	}
 
+	private static void Attach(MeshFilter filter, MeshRenderer meshRenderer, Mesh mesh, bool hasGeometry){
+		if(filter.sharedMesh != mesh)
+			filter.sharedMesh = mesh;
+		if(meshRenderer.enabled != hasGeometry)
+			meshRenderer.enabled = hasGeometry;
+	}
+
+	// True once a build was applied, even if it had nothing to draw
 	public bool HasRenderMesh(){return this.meshFilter.sharedMesh == this.mesh;}
+
+	public void SetSightCells(NativeArray<ushort> cells){
+		cells.CopyTo(this.sightCells);
+		this.hasSightCells = true;
+	}
+
+	// Null until a build was applied
+	public ushort[] GetSightCells(){return this.hasSightCells ? this.sightCells : null;}
+	public ChunkSight GetSight(){return this.sight;}
+
+	// Apart from the enabled flag of the renderers, which tells if there is anything to show
+	public void SetSight(ChunkSight newSight){
+		if(this.sight == newSight)
+			return;
+
+		this.sight = newSight;
+		ApplySight(this.meshRenderer, newSight);
+		this.meshRendererDecal.forceRenderingOff = newSight != ChunkSight.SHOWN;
+	}
+
+	// For renderers that cast shadows
+	public static void ApplySight(MeshRenderer renderer, ChunkSight sight){
+		renderer.forceRenderingOff = sight == ChunkSight.HIDDEN;
+		renderer.shadowCastingMode = sight == ChunkSight.SHADOW_ONLY ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+	}
 
 	// Shows the raycast mesh in use. Debug only
 	public void ShowHitbox(Mesh raycastMesh){
@@ -144,6 +188,8 @@ public class ChunkBody{
 	public void Clear(){
 		this.meshRenderer.enabled = false;
 		this.meshRendererDecal.enabled = false;
+		SetSight(ChunkSight.SHOWN);
+		this.hasSightCells = false;
 		this.meshFilter.sharedMesh = null;
 		this.meshFilterDecal.sharedMesh = null;
 		this.meshCollider.sharedMesh = null;

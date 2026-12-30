@@ -1,7 +1,7 @@
 ﻿{
     "codename": "BASE_Lava",
     "name":  "Lava",
-    "shaderIndex": 7,
+    "shaderIndex": 6,
     "solid":  false,
     "transparent": true,
     "invisible":  false,

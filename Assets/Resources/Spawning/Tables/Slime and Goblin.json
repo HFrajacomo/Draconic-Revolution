@@ -31,17 +31,17 @@ Slime and Goblin: What spawns naturally in the regions that take this table. One
             "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
             "weight": 3,                            // Chance of this rule against the other rules of the table
             "groupMin": 1,                          // Fewest MOBs spawned together
-            "groupMax": 3,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "groupMax": 1,                          // Most MOBs spawned together (fewer if a cap is reached)
             "placement": "SURFACE",                 // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
-            "capPerCell": 4                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "capPerCell": 2                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
         },
         {
             "entity": "Goblin",                     // Name of a MOB in ENTITY_LIST.txt
             "weight": 1,                            // Chance of this rule against the other rules of the table
             "groupMin": 1,                          // Fewest MOBs spawned together
-            "groupMax": 2,                          // Most MOBs spawned together (fewer if a cap is reached)
+            "groupMax": 1,                          // Most MOBs spawned together (fewer if a cap is reached)
             "placement": "GROUND",                  // GROUND (on a solid voxel, caves included), SURFACE (on top of the terrain), AIR (floating) or LIQUID (inside a liquid)
-            "capPerCell": 6                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
+            "capPerCell": 3                         // Most of this entity in a spawn cell, on top of the category cap. 0: only the category cap
         },
         {
             "entity": "Pink Slime",                 // Name of a MOB in ENTITY_LIST.txt

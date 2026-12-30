@@ -222,7 +222,22 @@ public class Chunk
 	}
 
 	// Called once a build applied its render meshes
-	public void AttachRenderMeshes(){this.body.AttachRenderMeshes();}
+	public void AttachRenderMeshes(int shaderMask, bool hasDecals){this.body.AttachRenderMeshes(shaderMask, hasDecals);}
+
+	// What can be seen through this chunk, and what is drawn of it (see ChunkVisibility)
+	public void SetSightCells(NativeArray<ushort> cells){this.body.SetSightCells(cells);}
+	public ushort[] GetSightCells(){return this.body != null ? this.body.GetSightCells() : null;}
+	public ChunkSight GetSight(){return this.body != null ? this.body.GetSight() : ChunkSight.SHOWN;}
+
+	public void SetSight(ChunkSight sight){
+		if(this.body == null || this.body.GetSight() == sight)
+			return;
+
+		this.body.SetSight(sight);
+
+		if(this.animated != null)
+			this.animated.SetSight(sight);
+	}
 
 	// True once a build applied the render mesh of this chunk
 	public bool HasRenderMesh(){

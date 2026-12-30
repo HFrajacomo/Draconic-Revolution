@@ -58,6 +58,7 @@ public class MenuManager : MonoBehaviour{
 		World.SetGameSceneFlag(false);
 
 		GameObject.Find("AudioManager").GetComponent<AudioManager>().RefreshVolume();
+		MenuMusic.Play();
 
 		// A server without a character for this player sends them straight to Character Creation
 		this.currentMenu = MenuManager.initCharacterCreation ? this.characterCreationMenu : this.initialMenu;
@@ -65,6 +66,11 @@ public class MenuManager : MonoBehaviour{
 
 		ShowStage();
 		this.currentMenu.Enable();
+	}
+
+	// The scene is closing. The song fades out while the next one loads
+	void OnDestroy(){
+		MenuMusic.Stop();
 	}
 
 	private void DisableMenus(){

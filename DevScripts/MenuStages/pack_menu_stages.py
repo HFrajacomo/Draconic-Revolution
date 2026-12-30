@@ -19,7 +19,7 @@ THEMES = ['wood', 'leather', 'steel', 'gold', 'crimson', 'ink']
 ART = ['book', 'button', 'button_hover', 'button_pressed', 'tab', 'tab_hover', 'tab_open', 'tooltip']
 MENU_KEYS = ['menu.main.singleplayer', 'menu.main.multiplayer', 'menu.main.options', 'menu.main.exit']
 # Liquids have no texture: their shaders draw them
-OBJECT = {'shaderIndex': 4, 'object': True}
+OBJECT = {'shaderIndex': 3, 'object': True}
 
 _TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
 

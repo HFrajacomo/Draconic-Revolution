@@ -153,7 +153,7 @@ function buildBatches(stage){
 	});
 	const levels = spreadLight(stage, info);
 	const lightAt = (x, y, z) => stage.inside(x, y, z) ? levels[stage.index(x, y, z)] : 0;
-	const solid = (x, y, z) => { const v = info[stage.get(x, y, z)]; return v.opaque || v.shaderIndex === 5; };
+	const solid = (x, y, z) => { const v = info[stage.get(x, y, z)]; return v.opaque || v.shaderIndex === 4; };
 	const batches = {}, objects = [];
 	const batch = key => batches[key] || (batches[key] = new Batch());
 
@@ -183,7 +183,7 @@ function buildBatches(stage){
 				return AO[s1 && s2 ? 0 : 3 - s1 - s2 - at(side[0], side[1])];
 			});
 
-			let tile = v.liquid || v.shaderIndex === 6 ? v.name : v[f.tile], turn = 0;		// Liquids and ice have no picture: their shaders draw them
+			let tile = v.liquid || v.shaderIndex === 5 ? v.name : v[f.tile], turn = 0;		// Liquids and ice have no picture: their shaders draw them
 			if(axis){
 				const end = axis === 1 ? nx !== 0 : nz !== 0;
 				tile = end ? v.tileTop : v.tileSide;
@@ -464,9 +464,9 @@ function getScene(name){
 
 	for(const tile in batches){
 		const voxel = DATA.voxels[tile];
-		const leaves = Object.values(DATA.voxels).some(v => v.shaderIndex === 5 && v.tileTop === tile);
+		const leaves = Object.values(DATA.voxels).some(v => v.shaderIndex === 4 && v.tileTop === tile);
 		const material = voxel && voxel.liquid ? (tile === "BASE_Lava" ? lavaMaterial() : waterMaterial())
-			: voxel && voxel.shaderIndex === 6 ? iceMaterial()
+			: voxel && voxel.shaderIndex === 5 ? iceMaterial()
 			: landMaterial(tileTexture(tile), leaves ? {alphaTest: 0.4, side: THREE.DoubleSide} : {}, false);
 		const mesh = new THREE.Mesh(batches[tile].geometry(), material);
 		mesh.receiveShadow = true;

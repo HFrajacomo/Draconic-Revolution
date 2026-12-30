@@ -139,7 +139,8 @@ public class MobModelCache{
 			return null;
 		}
 
-		material = CharacterMaterialUtils.CreateMaskMaterial(template, mask, model.skin, model.primary, model.secondary, false);
+		// The template decides whether back faces are drawn, like the rest of its surface settings
+		material = CharacterMaterialUtils.CreateMaskMaterial(template, mask, model.skin, model.primary, model.secondary, CharacterMaterialUtils.IsDoubleSided(template));
 		material.name = definition.name;
 
 		if(!model.hasFace || !material.HasProperty(FACE_TEXTURE))

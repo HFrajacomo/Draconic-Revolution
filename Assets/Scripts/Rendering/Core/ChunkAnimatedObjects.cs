@@ -98,6 +98,7 @@ public class ChunkAnimatedObjects{
 		this.meshRenderer.sharedMaterial = this.material;
 		this.meshRenderer.motionVectorGenerationMode = MotionVectorGenerationMode.Object;
 		this.meshRenderer.enabled = false;
+		SetSight(chunk.GetSight());
 
 		if(this.material == null && !warnedMissingMaterial){
 			Debug.LogError($"[ChunkAnimatedObjects] ChunkRenderer has no Animated Objects material (material {(int)ShaderIndex.ANIMATED_OBJECTS} of its MeshRenderer). Animated Objects won't be drawn");
@@ -321,6 +322,12 @@ public class ChunkAnimatedObjects{
 
 		if(this.meshRenderer.enabled != visible)
 			this.meshRenderer.enabled = visible;
+	}
+
+	// Animated Objects are drawn like the chunk they're in (see ChunkVisibility)
+	public void SetSight(ChunkSight sight){
+		if(!this.isDestroyed)
+			ChunkBody.ApplySight(this.meshRenderer, sight);
 	}
 
 	public void Destroy(){

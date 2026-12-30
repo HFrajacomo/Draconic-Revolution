@@ -156,6 +156,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Chunk Building
     private ChunkBuildSlot[] drawSlots;
     private ChunkBuildSlot[] updateSlots;
+    private ChunkVisibility visibility; // Hides the chunks that can't be seen from the camera
     private ChunkPool chunkPool; // Bodies of unloaded chunks, used by the next ones
 
     // Chunk Colliders. Only chunks around the player have them (see NeedsColliders)
@@ -211,6 +212,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         CalculateJobSlots();
         CreateBuildSlots();
         this.chunkPool = new ChunkPool(this.rend, ChunkStreaming.GetRadius(World.renderDistance));
+        this.visibility = new ChunkVisibility(GetPlayerCamera, GetShadowLight);
         this.animatedObjects = new AnimatedObjectHandler(this);
         this.itemShadows = new ItemShadowRenderer();
         this.enemyBars = new EnemyHealthBars();
@@ -270,7 +272,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         return this.lightingSystem.GetSkyFromAbove(pos);
     }
 
-    // Both are asked by the FoliageRenderer every frame
+    // Both are asked by the FoliageRenderer and the ChunkVisibility every frame
     private Camera GetPlayerCamera(){
         if(this.playerRaycast != null && this.playerRaycast.playerCamera != null)
             return this.playerRaycast.playerCamera;
@@ -331,6 +333,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.audioManager.Stop(AudioUsecase.MUSIC_CLIP);
         this.audioManager.Destroy();
         this.placementPredictor.Clear();
+        DisposeVisibility();
         ClearAllChunks();
         DisposeBuildSlots();
         DisposeChunkPool();
@@ -353,6 +356,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         // Also when the session ends without Cleanup (Panic)
         ConsoleCommands.SetClient(null);
 
+        DisposeVisibility();
         DisposeBuildSlots();
         DisposeChunkPool();
         DisposeAnimatedObjects();
@@ -380,11 +384,23 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         if(this.slashTrails != null)
             this.slashTrails.LateUpdate(Time.deltaTime);
 
+        // After the builds of this frame were applied, and the camera and the lights of the sky moved
+        if(this.visibility != null && this.hasStreamWindow)
+            this.visibility.Update();
+
         if(this.windStreaks != null && this.WORLD_GENERATED)
             this.windStreaks.LateUpdate(Time.deltaTime);
 
         if(this.client != null)
             this.client.Flush();
+    }
+
+    private void DisposeVisibility(){
+        if(this.visibility == null)
+            return;
+
+        this.visibility.Dispose();
+        this.visibility = null;
     }
 
     private void DisposeLighting(){
@@ -943,6 +959,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             if(this.hasStreamWindow && this.streamWindow.Contains(pos))
                 continue;
 
+            this.visibility.OnChunkRemoved(this.chunks[pos]);
             this.chunks[pos].Destroy();
             this.vfx.RemoveChunk(pos);
             this.sfx.RemoveChunkSFX(pos);
@@ -1388,6 +1405,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
 
             chunk = slot.GetChunk();
             slot.ApplyMeshes(NeedsColliders(chunk));
+            this.visibility.OnChunkBuilt(chunk);
             RebuildStaleVerticalNeighbors(chunk.pos);
 
             if(slot.IsLoadBuild())
@@ -1688,6 +1706,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.hasStreamWindow = true;
         this.currentChunk = window.center;
         MoveColliderArea(window.center);
+        this.visibility.SetWindow(window, this.chunks);
 
         // Window changed, so the Server is about to stream again
         this.lastStreamReceiveTime = Time.unscaledTime;
