@@ -82,7 +82,10 @@ The model shown in the hand and on the belt comes from the item's BattleStyle or
 - In Unity, keep the FBX's **Tangents** (Model tab) on *Calculate Mikktspace*, the default. With *None*, the ambient light of some faces is wrong and flickers as the item moves.
 
 **Texture:** save it in *Assets\Resources\ItemModels\Textures*, named after the item. Its import settings are applied automatically.
-- Paint it at **28.8 pixels per Blender unit** (64 per block in game), the characters' pixel size, using the icon's colours.
+- Paint it at **28.8 pixels per Blender unit** (64 per block in game), the characters' pixel size. Start from the icon's colours, with flat colours and few of them.
+- Then give it the grain of the blocks, or it looks too flat and bright next to them. Save the flat texture in *DevScripts\Art\item_flat\ItemModels*, add its materials to `ITEMS` in *DevScripts\Art\item_grain.py* (which colours are metal, wood or leather, their new colour, and the block their grain comes from) and run `python DevScripts/Art/item_grain.py`. It writes the texture of the game.
+- Keep metal almost gray and its edges the lightest part, and make wood no more saturated than the wood blocks.
+- **The script overwrites the textures of the game.** To change one of them, draw over its flat version and run the script again. To paint one by hand instead, remove it from `ITEMS`.
 - **Alpha is a mask, not transparency:** 0 marks the metal that the item can colour, and 255 everything else, like wood and leather.
 
 Then add the texture and the colour to the item's file:

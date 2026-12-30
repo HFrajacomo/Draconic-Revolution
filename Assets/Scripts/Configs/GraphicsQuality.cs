@@ -9,7 +9,7 @@ GraphicsSettingsApplier.ApplyQuality when a game starts
 See Game Details/Graphics_Options.md
 */
 public static class GraphicsQuality{
-	// Presets, in the Preset dropdown's order. CUSTOM is shown when the options match no preset
+	// Presets, in the order of the Preset setting. CUSTOM is shown when the options match no preset
 	public static readonly int PRESET_LOW = 0;
 	public static readonly int PRESET_MEDIUM = 1;
 	public static readonly int PRESET_HIGH = 2;
@@ -18,7 +18,7 @@ public static class GraphicsQuality{
 	public static readonly int PRESET_COUNT = 4;
 
 	/*
-	Levels of each option, in the order of its dropdown
+	Levels of each option, in the order of its setting in Options
 		Shadows: Low, Medium, High, Ultra. Never off: the sun's shadows are part of the look
 		Ambient Occlusion and Reflections: Off, Low, Medium, High
 		Fog Quality: Low, Medium, High. Never off: biomes and weather need their fog

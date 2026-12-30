@@ -1828,7 +1828,6 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 5200e417e2da7e042b0a3ccb38f94d5a, type: 2}
-  - {fileID: -876546973899608171, guid: af017044a3b2e8c4ab47320dabcdfcb8, type: 3}
   - {fileID: 2100000, guid: 3fa8227a2bfa41f40ba7c1a685ee526f, type: 2}
   - {fileID: 2100000, guid: 999c1fcd55f79634dbdba1279d725c94, type: 2}
   - {fileID: 2100000, guid: 39e993376a0909d46982e6ef398e0e74, type: 2}
@@ -4903,7 +4902,6 @@ GameObject:
   - component: {fileID: 638012050}
   - component: {fileID: 638012049}
   - component: {fileID: 638012052}
-  - component: {fileID: 638012053}
   m_Layer: 5
   m_Name: UI-Camera
   m_TagString: Untagged
@@ -5011,36 +5009,6 @@ MonoBehaviour:
   itemIconMaterial: {fileID: 2100000, guid: 757d7ed9e718e554ead4be13de0d9cc8, type: 2}
   actionSlotMaterial: {fileID: 2100000, guid: 8851f2470b65136408e63988e2c0ad4d, type: 2}
   containerManager: {fileID: 0}
---- !u!114 &638012053
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 638012047}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Actions: {fileID: -944628639613478452, guid: d5e0ba95d8fb38f4a93a424f9d04f758, type: 3}
-  m_NotificationBehavior: 1
-  m_UIInputModule: {fileID: 0}
-  m_DeviceLostEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_DeviceRegainedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ControlsChangedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ActionEvents: []
-  m_NeverAutoSwitchControlSchemes: 1
-  m_DefaultControlScheme: 
-  m_DefaultActionMap: InventoryUI
-  m_SplitScreenIndex: -1
-  m_Camera: {fileID: 0}
 --- !u!1 &675879286
 GameObject:
   m_ObjectHideFlags: 0
@@ -5417,6 +5385,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   timer: {fileID: 1322082558}
   str: {fileID: 756285228}
+  panel: {fileID: 1340896699}
   biome: {fileID: 871458471}
   character: {fileID: 59614821}
   cl: {fileID: 1192772367}
@@ -13192,7 +13161,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 2100000, guid: de4e21c6444fd95428418a2837602762, type: 2}
+  m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}

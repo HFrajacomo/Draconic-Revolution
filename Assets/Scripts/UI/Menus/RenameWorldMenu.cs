@@ -1,57 +1,40 @@
-using System.IO;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
+using TMPro;
 
-public class RenameWorldMenu : Menu
-{
-	[Header("UI Elements")]
-	public InputField nameField;
-	public Text placeholderText;
-
-	// Directory information
-	private static string WORLD_NAME;
-	private string saveDir;
+// Client only. Gives another name to a world, which is the name of its folder. See Game Details/Journal_Menus.md
+public class RenameWorldMenu : WorldMenu{
+	private TextMeshProUGUI currentName;
+	private TMP_InputField nameField;
 
 
-	void Awake(){this.nameField.onValidateInput += ValidateFilename;}
+	protected override string GetTitleKey(){return "menu.rename_world.title";}
 
-	public override void Enable(){
-		this.placeholderText.text = WORLD_NAME;
-		this.mainObject.SetActive(true);
+	protected override void Build(RectTransform page){
+		BuildPicture(page);
+		this.currentName = JournalArt.CreateText(page, "CurrentName", 0f, CONTENT_Y + 12f, CreationArt.PAGE_WIDTH, 52f, 44f, JournalArt.VALUE, TextAlignmentOptions.Center);
+		this.currentName.richText = false;
+		CreationArt.CreateLine(page, 0f, CONTENT_Y + 72f, CreationArt.PAGE_WIDTH);
+		this.nameField = CreateNameField(page, CONTENT_Y + 86f, "menu.rename_world.new_name", RenameWorld);
+
+		this.shell.AddLeftButton("CancelButton", "common.cancel", OpenSelectWorldMenu);
+		this.shell.AddRightButton("RenameWorldButton", "menu.rename_world.rename", RenameWorld);
 	}
 
-    public override void Disable(){
-        DeselectClickedButton();
-        this.mainObject.SetActive(false);
+	protected override void Refresh(){
+		ShowPicture(worldName);
+		this.currentName.text = worldName;
+		ResetField(this.nameField, true);
+	}
 
-        this.nameField.text = "";
-    }
+	private void RenameWorld(){
+		string name = ReadNewName(this.nameField);
 
-	public static void SetWorldName(string newName){WORLD_NAME = newName;}
-
-	public void RenameWorld(){
-		if(this.nameField.text == "")
+		if(name == null)
 			return;
 
-		this.saveDir = EnvironmentVariablesCentral.saveDir;
-
-		string fullpath = this.saveDir + WORLD_NAME + "/";
-
-		if(Directory.Exists(fullpath)){
-			EnvironmentVariablesCentral.MoveDirectory(fullpath, this.saveDir + this.nameField.text + "/");
-			OpenSelectWorldMenu();
-		}
+		ChangeFiles(() => {
+			EnvironmentVariablesCentral.MoveDirectory(GetWorldFolder(worldName), GetWorldFolder(name));
+			SetWorldName(name); // Select World shows it
+		});
 	}
-
-	public void OpenSelectWorldMenu(){this.RequestMenuChange(MenuID.SELECT_WORLD);}
-
-    private char ValidateFilename(string text, int charIndex, char addedChar){
-        if(char.IsLetter(addedChar))
-            return addedChar;
-        else if(text.Length > 0 && addedChar == ' ')
-            return addedChar;
-        return '\0';
-    }  
 }

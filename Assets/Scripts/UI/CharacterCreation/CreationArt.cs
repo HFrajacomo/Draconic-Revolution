@@ -18,6 +18,7 @@ public static class CreationArt{
 
 	public static readonly float TITLE_SIZE = 54f;
 	public static readonly float TITLE_HEIGHT = 56f;
+	public static readonly float HEADER_HEIGHT = 64f;
 
 	// Texts on the dark boxes, which are dark in every theme
 	public static readonly string BOX_NAME_COLOR = "#F0CD8E";
@@ -38,7 +39,36 @@ public static class CreationArt{
 		"..XX..."
 	};
 	public static readonly Vector2 CHECK_SIZE = new Vector2(28f, 24f);
-	private static Sprite checkSprite;
+
+	private static readonly string[] ARROW_LEFT = new string[]{
+		"...X",
+		"..XX",
+		".XXX",
+		"XXXX",
+		".XXX",
+		"..XX",
+		"...X"
+	};
+	private static readonly string[] ARROW_RIGHT = new string[]{
+		"X...",
+		"XX..",
+		"XXX.",
+		"XXXX",
+		"XXX.",
+		"XX..",
+		"X..."
+	};
+	private static readonly string[] ARROW_DOWN = new string[]{
+		"XXXXXXX",
+		".XXXXX.",
+		"..XXX..",
+		"...X..."
+	};
+	private static readonly float ARROW_PIXEL = 4f; // Units per pixel, the same as the check
+	private static Dictionary<string, Sprite> marks = new Dictionary<string, Sprite>();
+
+	private static readonly float SCROLL_BAR_WIDTH = 12f;
+	private static readonly float SCROLL_SENSITIVITY = 100f;
 
 
 	// Text key of an enum value: ("skill.", ALCHEMY) is skill.alchemy
@@ -63,6 +93,12 @@ public static class CreationArt{
 		return text;
 	}
 
+	// A title as wide as the page, with a line under it. It takes HEADER_HEIGHT
+	public static void CreateHeader(Transform page, float y, string key){
+		CreateTitle(page, 0f, y, PAGE_WIDTH, key);
+		CreateLine(page, 0f, y + 62f, PAGE_WIDTH);
+	}
+
 	// The name of what comes after it
 	public static TextMeshProUGUI CreateLabel(Transform parent, float x, float y, float width, float height, float size, string key){
 		TextMeshProUGUI text = JournalArt.CreateText(parent, "Label", x, y, width, height, size, JournalArt.LABEL, TextAlignmentOptions.Left);
@@ -85,7 +121,7 @@ public static class CreationArt{
 	public static RectTransform CreateBox(Transform parent, string name, float x, float y, float width, float height){
 		Image image = JournalArt.CreatePicture(parent, name, JournalArt.TOOLTIP, x, y, width, height);
 
-		image.type = Image.Type.Sliced;
+		JournalArt.Stretch(image);
 		return image.rectTransform;
 	}
 
@@ -104,8 +140,58 @@ public static class CreationArt{
 	public static Image CreateCheck(Transform parent, float x, float y, Color color){
 		Image image = JournalArt.CreateBlock(parent, "Check", color, x, y, CHECK_SIZE.x, CHECK_SIZE.y);
 
-		image.sprite = GetCheckSprite();
+		image.sprite = GetMark("Check", CHECK);
 		return image;
+	}
+
+	// The marks of buttons that go to the previous or the next value, and of the ones that open a list, in the middle of their parent
+	public static Image CreateLeftArrow(Transform parent, Color color){return CreateArrow(parent, "Left Arrow", ARROW_LEFT, color);}
+	public static Image CreateRightArrow(Transform parent, Color color){return CreateArrow(parent, "Right Arrow", ARROW_RIGHT, color);}
+	public static Image CreateDownArrow(Transform parent, Color color){return CreateArrow(parent, "Down Arrow", ARROW_DOWN, color);}
+
+	private static Image CreateArrow(Transform parent, string name, string[] pixels, Color color){
+		Image image = JournalArt.CreateBlock(parent, "Arrow", color, 0f, 0f, 0f, 0f);
+		RectTransform rect = image.rectTransform;
+
+		image.sprite = GetMark(name, pixels);
+		rect.anchorMin = new Vector2(0.5f, 0.5f);
+		rect.anchorMax = new Vector2(0.5f, 0.5f);
+		rect.pivot = new Vector2(0.5f, 0.5f);
+		rect.anchoredPosition = Vector2.zero;
+		rect.sizeDelta = new Vector2(pixels[0].Length, pixels.Length) * ARROW_PIXEL;
+		return image;
+	}
+
+	// Makes an area scroll with the wheel, and with a bar at its right side that can be dragged. width and height are the ones of the area
+	public static void AddScroll(RectTransform area, RectTransform content, float width, float height){
+		RectTransform track = AddLayer(area, JournalArt.LINE, 0f).rectTransform;
+		RectTransform handle = JournalArt.CreateBlock(track, "Handle", JournalArt.LABEL, 0f, 0f, 0f, 0f).rectTransform;
+		Scrollbar bar = track.gameObject.AddComponent<Scrollbar>();
+		ScrollRectNoDrag scroll = area.gameObject.AddComponent<ScrollRectNoDrag>();
+		Image catcher = area.gameObject.AddComponent<Image>();
+		Navigation navigation = new Navigation();
+
+		// Receives the wheel
+		catcher.color = Color.clear;
+		area.gameObject.AddComponent<RectMask2D>();
+
+		JournalArt.Place(track, width - SCROLL_BAR_WIDTH, 0f, SCROLL_BAR_WIDTH, height);
+		JournalArt.Fill(handle);
+		track.GetComponent<Image>().raycastTarget = true;
+		handle.GetComponent<Image>().raycastTarget = true;
+
+		navigation.mode = Navigation.Mode.None;
+		bar.navigation = navigation;
+		bar.transition = Selectable.Transition.None;
+		bar.handleRect = handle;
+		bar.direction = Scrollbar.Direction.BottomToTop;
+
+		scroll.viewport = area;
+		scroll.content = content;
+		scroll.horizontal = false;
+		scroll.movementType = ScrollRect.MovementType.Clamped;
+		scroll.scrollSensitivity = SCROLL_SENSITIVITY;
+		scroll.verticalScrollbar = bar;
 	}
 
 	// A slot picture of the theme that can have any size
@@ -125,25 +211,28 @@ public static class CreationArt{
 		return sprite;
 	}
 
-	private static Sprite GetCheckSprite(){
+	// A white picture drawn from its rows of pixels, where X is painted. Kept for the next time
+	private static Sprite GetMark(string name, string[] pixels){
 		Texture2D texture;
+		Sprite sprite;
 
-		if(checkSprite != null)
-			return checkSprite;
+		if(marks.TryGetValue(name, out sprite) && sprite != null)
+			return sprite;
 
-		texture = new Texture2D(CHECK[0].Length, CHECK.Length, TextureFormat.RGBA32, false);
-		texture.name = "Creation Check";
+		texture = new Texture2D(pixels[0].Length, pixels.Length, TextureFormat.RGBA32, false);
+		texture.name = "Creation " + name;
 		texture.filterMode = FilterMode.Point;
 		texture.wrapMode = TextureWrapMode.Clamp;
 
 		// Textures start at the bottom
 		for(int y=0; y < texture.height; y++){
 			for(int x=0; x < texture.width; x++)
-				texture.SetPixel(x, texture.height - 1 - y, CHECK[y][x] == 'X' ? Color.white : Color.clear);
+				texture.SetPixel(x, texture.height - 1 - y, pixels[y][x] == 'X' ? Color.white : Color.clear);
 		}
 
 		texture.Apply(false);
-		checkSprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-		return checkSprite;
+		sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+		marks[name] = sprite;
+		return sprite;
 	}
 }

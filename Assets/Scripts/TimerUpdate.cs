@@ -9,12 +9,25 @@ public class TimerUpdate : MonoBehaviour
 {
 	public TimeOfDay timer;
 	public TextMeshProUGUI str;
+	public Image panel; // The box around the clock
 	public TextMeshProUGUI biome;
     public Transform character;
 	public ChunkLoader cl;
     private StringBuilder sb = new StringBuilder();
 
     private CastCoord currentPos;
+
+    void Awake(){
+        this.cl.clock = this;
+        RefreshTheme();
+    }
+
+    // Dresses the clock in the player's UI theme. Also called when the theme changes inside a world (GameSettingsApplier)
+    public void RefreshTheme(){
+        this.panel.sprite = JournalArt.GetSprite(JournalArt.TOOLTIP);
+        JournalArt.Stretch(this.panel);
+        this.str.color = JournalArt.LIGHT_TEXT;
+    }
 
     // Update is called once per frame
     void Update()

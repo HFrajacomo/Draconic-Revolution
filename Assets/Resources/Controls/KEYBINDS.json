@@ -1,0 +1,100 @@
+/*
+KEYBINDS: the actions whose keys can be picked in Options > Controls, and their default keys (see Game Details/Controls.md). Client only.
+The keys that the player picked are in controls.cfg, next to config.cfg.
+
+The parameters of every group:
+	name		Its name. The title is the text "options.group.<name>" of the Localization files
+	debugOnly	true for a group that is only shown in Debug Mode
+	binds		Its actions, in the order they are shown. At most 11 fit on the page
+
+The parameters of every action:
+	name		Its name, also written in controls.cfg, so renaming it loses the key that players picked. Its text is "options.controls.<name>"
+	description	Optional. Actions with the same one share the text "options.controls.<description>.description". Without it, the action's own name is used
+	action		The action of PlayerControls.inputactions. It needs two bindings there, one for each key
+	part		Only for an action made of directions: up, down, left or right
+	key			The default key. Keys have the name of their position on an American keyboard: <Keyboard>/w is Z on a French one. The mouse has
+				<Mouse>/leftButton, rightButton, middleButton, backButton, forwardButton, scroll/up and scroll/down. Two actions can't have the same one.
+				The action that has <Keyboard>/escape here is the only one that can use it
+
+fixedBinds are keys that can't be picked, with only a name, an action and a key. One stops working if the player gives its key to another action
+*/
+{
+	"groups": [
+		// Walking. Its first four are parts of the same action
+		{
+			"name": "movement",
+			"debugOnly": false,
+			"binds": [
+				{"name": "forward", "action": "Movement", "part": "up", "key": "<Keyboard>/w"},
+				{"name": "back", "action": "Movement", "part": "down", "key": "<Keyboard>/s"},
+				{"name": "left", "action": "Movement", "part": "left", "key": "<Keyboard>/a"},
+				{"name": "right", "action": "Movement", "part": "right", "key": "<Keyboard>/d"},
+				{"name": "jump", "action": "Jump", "key": "<Keyboard>/space"},
+				{"name": "run", "action": "Shifting", "key": "<Keyboard>/leftShift"}
+			]
+		},
+
+		// What the character does
+		{
+			"name": "actions",
+			"debugOnly": false,
+			"binds": [
+				{"name": "attack", "action": "Primary Action", "key": "<Mouse>/leftButton"},
+				{"name": "use", "action": "Secondary Action", "key": "<Mouse>/rightButton"},
+				{"name": "interact", "action": "Interact", "key": "<Keyboard>/e"},
+				{"name": "sheathe", "action": "Sheathe", "key": "<Keyboard>/r"},
+				{"name": "drop", "action": "Drop", "key": "<Keyboard>/q"},
+				{"name": "whole_stack", "action": "Ctrl", "key": "<Keyboard>/leftCtrl"}
+			]
+		},
+
+		// The slots of the hotbar
+		{
+			"name": "hotbar",
+			"debugOnly": false,
+			"binds": [
+				{"name": "slot_1", "description": "slot", "action": "Scroll1", "key": "<Keyboard>/1"},
+				{"name": "slot_2", "description": "slot", "action": "Scroll2", "key": "<Keyboard>/2"},
+				{"name": "slot_3", "description": "slot", "action": "Scroll3", "key": "<Keyboard>/3"},
+				{"name": "slot_4", "description": "slot", "action": "Scroll4", "key": "<Keyboard>/4"},
+				{"name": "slot_5", "description": "slot", "action": "Scroll5", "key": "<Keyboard>/5"},
+				{"name": "slot_6", "description": "slot", "action": "Scroll6", "key": "<Keyboard>/6"},
+				{"name": "slot_7", "description": "slot", "action": "Scroll7", "key": "<Keyboard>/7"},
+				{"name": "slot_8", "description": "slot", "action": "Scroll8", "key": "<Keyboard>/8"},
+				{"name": "slot_9", "description": "slot", "action": "Scroll9", "key": "<Keyboard>/9"},
+				{"name": "next_slot", "action": "NextSlot", "key": "<Mouse>/scroll/down"},
+				{"name": "previous_slot", "action": "PreviousSlot", "key": "<Mouse>/scroll/up"}
+			]
+		},
+
+		// The screens of the game
+		{
+			"name": "interface",
+			"debugOnly": false,
+			"binds": [
+				{"name": "inventory", "action": "OpenInventory", "key": "<Keyboard>/i"},
+				{"name": "character", "action": "OpenCharacter", "key": "<Keyboard>/c"},
+				{"name": "close", "action": "CloseUI", "key": "<Keyboard>/escape"},
+				{"name": "hide_hud", "action": "ToggleHUD", "key": "<Keyboard>/f1"}
+			]
+		},
+
+		// Tests of the game
+		{
+			"name": "debug",
+			"debugOnly": true,
+			"binds": [
+				{"name": "free_camera", "action": "ToggleFreeCam", "key": "<Keyboard>/g"},
+				{"name": "gravity", "action": "Toggle Gravity", "key": "<Keyboard>/h"},
+				{"name": "leave_world", "action": "LeaveWorld", "key": "<Keyboard>/numpad0"}
+			]
+		}
+	],
+
+	// Test keys, which only work in Debug Mode: the test inventory, and the two that read a structure from the world
+	"fixedBinds": [
+		{"name": "test_kit", "action": "DebugKey2", "key": "<Keyboard>/numpad1"},
+		{"name": "prefab_read", "action": "PrefabRead", "key": "<Keyboard>/numpad7"},
+		{"name": "prefab_read_air", "action": "PrefabReadAir", "key": "<Keyboard>/numpad9"}
+	]
+}

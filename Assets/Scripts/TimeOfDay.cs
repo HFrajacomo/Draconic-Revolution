@@ -32,6 +32,8 @@ public class TimeOfDay : MonoBehaviour
     // Server only: real time not simulated by the entity tick yet. Entities tick at exactly tickRate, catching up at most MAX_ENTITY_CATCHUP_TICKS per frame
     private float entityTickAccumulator = 0f;
     private static readonly int MAX_ENTITY_CATCHUP_TICKS = 4;
+    // Server only: time simulated by the entity tick, in milliseconds. See GetEntityTimestamp
+    private double entityClock = 0.0;
 
     /*
     Client only: absolute in-game time in minutes, fraction included. It never steps or runs backwards, so anything animated from it (wind, clouds) stays smooth.
@@ -332,6 +334,8 @@ public class TimeOfDay : MonoBehaviour
         int steps = 0;
 
         while(this.entityTickAccumulator >= TimeOfDay.timeRate && steps < MAX_ENTITY_CATCHUP_TICKS){
+            this.entityClock += TimeOfDay.timeRate * 1000.0;
+
             if(this.server != null)
                 this.server.entityHandler.RunEntities();
 
@@ -339,8 +343,20 @@ public class TimeOfDay : MonoBehaviour
             steps++;
         }
 
-        if(steps == MAX_ENTITY_CATCHUP_TICKS && this.entityTickAccumulator >= TimeOfDay.timeRate)
+        // The clock still counts the dropped time, so it doesn't fall behind the clock of clients
+        if(steps == MAX_ENTITY_CATCHUP_TICKS && this.entityTickAccumulator >= TimeOfDay.timeRate){
+            this.entityClock += this.entityTickAccumulator * 1000.0;
             this.entityTickAccumulator = 0f;
+        }
+    }
+
+    /*
+    Server only: timestamp of the snapshots of dropped items and MOBs, in milliseconds. Wraps around safely, receivers only use deltas
+        Frames run 0, 1 or more entity ticks, so the time of the frame would make entities look faster and slower than they are
+        Spawns and movement of an entity must all use it, since clients compare them (SnapshotBuffer)
+    */
+    public uint GetEntityTimestamp(){
+        return (uint)((ulong)Math.Round(this.entityClock) & 0xFFFFFFFF);
     }
 
     public float GetTicks(){

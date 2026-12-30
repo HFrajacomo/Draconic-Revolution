@@ -7,7 +7,7 @@ Its biome code is 12, its position in BIOME_LIST. Chunks save and send that code
     "layer": "UNDERGROUND",                                 // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
     "ambience": "BASE_Ice_Caverns",                         // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": false,                               // Whether rain falls in this biome
-    "compressionPalette": "BASIC",                          // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "compressionPalette": "BASIC",                          // Block palette that reads its chunks saved before 2026-12-29, when chunks got their own palettes. Never change it. New biomes use BASIC
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)
         "BASE_Underground_Ores",
         "BASE_Gravel_Patches",

@@ -6,11 +6,11 @@ using UnityEngine.UI;
 
 /*
 Client only. Plays the sound of clicking the button or toggle it's on (Resources/Audio/UI_SOUNDS.json, see Game Details/UI_Sounds.md)
-	It isn't added by hand: AddToScene puts one on the buttons and toggles of the Menu scene when it starts. The options of a dropdown
-	are created later, but they're copies of an object of the scene, so they already come with it
-	A button that does nothing when clicked is silent, like the tabs of Options, which open on hover. Unity can't tell if a button got its
+	It isn't added by hand: AddToScene puts one on the buttons and toggles of the Menu scene when it starts. Menus built
+	in code add it themselves (AddTo)
+	A button that does nothing when clicked is silent. Unity can't tell if a button got its
 	action from code (onClick.AddListener), so code that does that must also call AddTo
-	Opening a dropdown, text fields and sliders are silent on purpose. The options of a dropdown are toggles, so they do sound
+	Text fields and sliders are silent on purpose
 	It listens to the click itself and not to onValueChanged, because the menus also change toggles from code
 */
 public class UIClickSound : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IUpdateSelectedHandler, ISubmitHandler{

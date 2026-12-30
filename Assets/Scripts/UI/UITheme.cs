@@ -2,15 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /*
-Client only. The look of the game's UI, picked in Options > Graphics > UI Theme and saved in config.cfg (ui_theme)
+Client only. The look of the game's UI, picked in Options > Game > UI Theme and saved in config.cfg (ui_theme)
 	A theme is a folder of Resources/UI/Themes, listed in THEME_LIST:
 		THEME.json   its colors, as "name": "#RRGGBB" or "#RRGGBBAA"
 		*.png        its pictures
 	The default theme has everything. A picture or color that another theme doesn't have comes from it, so a theme only holds what it changes
 	Every UI made in this style asks for its pictures and colors here, and never keeps its own: the journal (through JournalArt), the hotbars and the
 	color picker of Character Creation
-	A UI takes the theme when it's built. Options can only be opened from the main menu, so entering a world always builds it with the picked theme.
-	A UI of the Menu scene must build itself again if GetCurrent() changed since
+	A UI takes the theme when it's built. A UI of the Menu scene must build itself again if GetCurrent() changed since. Inside a world the theme can
+	change too (GameMenu), and GameSettingsApplier.RebuildUI then builds the UIs of the world again: a new one must be added there
 See SOPs/add_new_ui_theme.md
 */
 public static class UITheme{
@@ -28,7 +28,7 @@ public static class UITheme{
 	private static Dictionary<string, Color> colors;
 
 
-	// Codes (folder names) of every theme, in the order of the UI Theme dropdown. Their names are the texts "ui_theme.<code>"
+	// Codes (folder names) of every theme, in the order of the arrows of UI Theme, in Options. Their names are the texts "ui_theme.<code>"
 	public static IReadOnlyList<string> GetThemes(){
 		if(themes == null)
 			themes = LoaderList.Parse(THEME_LIST_RESPATH, "THEME_LIST");

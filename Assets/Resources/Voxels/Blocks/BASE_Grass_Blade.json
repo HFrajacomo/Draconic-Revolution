@@ -1,7 +1,7 @@
 {
     "codename": "BASE_Grass_Blade",
     "name": "Grass Blade",
-    "shaderIndex": 9,
+    "shaderIndex": 8,
     "solid": false,
     "transparent": true,
     "invisible": false,

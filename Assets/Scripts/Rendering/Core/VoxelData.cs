@@ -21,6 +21,7 @@ public class VoxelData {
 	private bool[] ceilingMap;
 	private ChunkPos pos;
 	private ChunkChangeSet changeSet;
+	private ChunkBody body; // Owner of the memory of the blocks and light maps of client chunks. Null if they belong to this VoxelData
 
 	private static IChunkProvider cl; 
 
@@ -41,6 +42,13 @@ public class VoxelData {
 
 	public VoxelData(ChunkPos pos){
 		this.data = new ushort[Chunk.chunkWidth*Chunk.chunkDepth*Chunk.chunkWidth];
+		this.pos = pos;
+	}
+
+	// Uses the memory of a chunk body, which takes it back once the chunk is destroyed
+	public VoxelData(ChunkPos pos, ChunkBody body){
+		this.data = body.GetCleanBlocks();
+		this.body = body;
 		this.pos = pos;
 	}
 
@@ -70,6 +78,7 @@ public class VoxelData {
 		this.lightMap = null;
 		this.ceilingMap = null;
 		this.renderMap = null;
+		this.body = null;
 	}
 
 	// The chunks whose light is calculated next: the world of the game, or a stage behind a menu (see MenuStage)
@@ -180,10 +189,7 @@ public class VoxelData {
 			CalculateHeightMap();
 
 		// Light and Shadow maps are calculated in-place
-		if(this.lightMap == null)
-			this.lightMap = new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
-		if(this.shadowMap == null)
-			this.shadowMap = new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
+		EnsureLightMaps();
 
 		LightingScratch.PrepareLightMap();
 		metadata.CopyStateTo(LightingScratch.states);
@@ -348,9 +354,9 @@ public class VoxelData {
 	// Allocates the light and shadow maps if they don't exist yet
 	public void EnsureLightMaps(){
 		if(this.lightMap == null)
-			this.lightMap = new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
+			this.lightMap = this.body != null ? this.body.GetCleanLight() : new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
 		if(this.shadowMap == null)
-			this.shadowMap = new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
+			this.shadowMap = this.body != null ? this.body.GetCleanShadow() : new byte[Chunk.chunkWidth*Chunk.chunkWidth*Chunk.chunkDepth];
 	}
 
 	public void CalculateHeightMap(){

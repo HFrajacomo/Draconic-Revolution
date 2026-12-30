@@ -11,6 +11,7 @@ public static class World {
     public static string worldName;
     public static int worldSeed;
     public static int renderDistance;
+    public static readonly int MAX_RENDER_DISTANCE = 32;
     public static bool isClient;
     public static string IP;
     public static IPAddress connectionIP;
@@ -67,9 +68,8 @@ public static class World {
         if(rd <= 0){
             World.renderDistance = 5;
         }
-        // If bigger than 32
-        else if(rd > 32){
-            World.renderDistance = 32;
+        else if(rd > MAX_RENDER_DISTANCE){
+            World.renderDistance = MAX_RENDER_DISTANCE;
         }
         else{
             World.renderDistance = rd;

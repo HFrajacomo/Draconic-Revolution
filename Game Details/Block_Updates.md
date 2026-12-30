@@ -33,9 +33,13 @@ This class is made out of a dictionary that links In-Game ticks to a list of BUD
 
 Ticks are absolute numbers given by `TimeOfDay.GetBUDTick()` (days, hours, minutes and ticks of the world converted to ticks). Every frame, the Scheduler runs **every tick that is due, in order**. If a long frame makes the game time skip ticks, they are caught up in the next frame instead of being lost.
 
+Updates run under a **time budget** per frame (`SERVER_BLOCK_UPDATE_BUDGET_MS`). When it's spent, the tick that is running stops between two BUs, and the next frame continues it from there before running any later tick. So no BU is lost, skipped or reordered. While the Scheduler is behind, every BU is late by the same amount, so all the water of a flood slows down together.
+
 Offsets of BUs scheduled while a tick is running count from that tick, not from the current time. So a chain of updates keeps the same timings even when it's being caught up. BUs scheduled to the tick that is running are appended to it and run in the same frame. Identical BUs scheduled to the same tick only run once.
 
 Each BU runs isolated: if a block throws an exception while handling it, the exception is logged and the Scheduler moves on to the next BU.
+
+A chunk that is unloaded queues its scheduled save first (`FlushSaves`), and closing the Server queues all of them (`FlushAllSaves`), so changes made by BUs aren't lost even while the Scheduler is behind.
 
 It's important to note that our system is FPS-safe instead of BUD-safe. What does that mean though?
 
@@ -63,7 +67,7 @@ Imagine that a million BUDs are scheduled to Frame #1. In a BUD-Safe system, the
 
  - Will disrupt the prediction of in-game time in regards to game logic during heavy BUD activity
 
-**In short, the approach we've taken in this game, is the BUD-Safe System! (But we will add the option of toggling FPS-Safe Scheduling for Server owners in the future)**
+**In short, the approach we've taken in this game is a FPS-Safe System that keeps the order of a BUD-Safe one!** It has a limit per frame, but a limit of time instead of an amount of BUs, and what is left always runs first and in order. That avoids the *Determinism Problem* above: only the pace of the game logic changes during heavy BUD activity, never its result. To get the BUD-Safe System back, raise `SERVER_BLOCK_UPDATE_BUDGET_MS`.
 
 ## Liquids
 

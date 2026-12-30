@@ -66,7 +66,7 @@ public class DroppedItemAI : AbstractAI
 
 	public override bool TryBuildSpawnMessage(out NetMessage message){
 		message = new NetMessage(NetCode.DROPSPAWN);
-		message.DropSpawn((uint)this.entityCode, this.position.x, this.position.y, this.position.z, IsStanding(), this.rotation.y, this.rotation.z, (ushort)this.its.GetID(), this.its.GetAmount(), NetMessage.GetTimestamp());
+		message.DropSpawn((uint)this.entityCode, this.position.x, this.position.y, this.position.z, IsStanding(), this.rotation.y, this.rotation.z, (ushort)this.its.GetID(), this.its.GetAmount(), this.cl.time.GetEntityTimestamp());
 		return true;
 	}
 

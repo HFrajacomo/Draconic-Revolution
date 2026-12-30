@@ -114,13 +114,16 @@ public class FirstPersonOverlay{
 	/*
 	The lit colour, on the marked pixels where the depth is the meshes' own. HDRP's DrawRenderersCustomPass sets up the forward light lists
 	(its RenderForwardRendererList is internal, so a pass of ours couldn't)
+	The queue must be All, even though the layer only has opaque meshes: with an opaque queue, HDRP lights them with the 16x16 pixel tile
+	lists, which drop every light that doesn't reach the world behind the meshes, and leave dark squares on them. Any other queue
+	uses the clustered lists, which also cover what's in front of the world
 	*/
 	private static DrawRenderersCustomPass CreateColorPass(){
 		DrawRenderersCustomPass pass = new DrawRenderersCustomPass();
 
 		pass.name = "First Person Color";
 		pass.layerMask = VIEWMODEL_MASK;
-		pass.renderQueueType = CustomPass.RenderQueueType.AllOpaque;
+		pass.renderQueueType = CustomPass.RenderQueueType.All;
 		pass.shaderPass = DrawRenderersCustomPass.ShaderPass.Forward;
 		pass.overrideMode = DrawRenderersCustomPass.OverrideMaterialMode.None;
 		pass.overrideDepthState = true;

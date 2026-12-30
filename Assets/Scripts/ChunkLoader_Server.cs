@@ -36,9 +36,6 @@ public class ChunkLoader_Server : MonoBehaviour
     private ChunkReader chunkReader;
     private HashSet<ChunkPos> readsInFlight = new HashSet<ChunkPos>();
 
-    // Chunks waiting to be generated in the current batch, in request order
-    private List<Chunk> pendingGeneration = new List<Chunk>();
-    private HashSet<ChunkPos> pendingGenerationSet = new HashSet<ChunkPos>();
     private System.Diagnostics.Stopwatch loadStopwatch = new System.Diagnostics.Stopwatch();
     [System.NonSerialized]
     public Dictionary<ChunkPos, HashSet<ulong>> loadedChunks = new Dictionary<ChunkPos, HashSet<ulong>>();
@@ -70,6 +67,7 @@ public class ChunkLoader_Server : MonoBehaviour
     public bool INITIALIZEDWORLD = false;
 
     // Cache Data
+    // Last chunk found. Consecutive lookups are usually for the same chunk, so they skip the dictionary. Null when there is none
     private ChunkPos cachePos = new ChunkPos(0,0,0);
     private Chunk cacheChunk;
 
@@ -83,6 +81,10 @@ public class ChunkLoader_Server : MonoBehaviour
             this.chunkReader.Stop();
             this.chunkReader = null;
         }
+
+        // Saves scheduled to the next ticks are written with the others
+        if(this.budscheduler != null)
+            this.budscheduler.FlushAllSaves();
 
         if(regionHandler != null)
             regionHandler.CloseAll();
@@ -143,7 +145,7 @@ public class ChunkLoader_Server : MonoBehaviour
             // Decides what to do for current tick
             HandleServerCommunication();
 
-            if(this.loadQueue.Count > 0 || this.readsInFlight.Count > 0)
+            if(this.loadQueue.Count > 0 || this.readsInFlight.Count > 0 || this.worldGen.IsBusy())
                 LoadChunk();
 
             this.regionHandler.ProcessSaves(Constants.SERVER_CHUNK_SAVE_BUDGET_MS);
@@ -229,7 +231,7 @@ public class ChunkLoader_Server : MonoBehaviour
     /*
     Loads or generates queued chunks until the frame budget is spent (at least one per frame)
         Chunks stored on disk are read by the ChunkReader thread and loaded when the read finishes
-        Chunks that need generation are generated in parallel batches, finished in the order they were scheduled
+        Chunks that need generation are requested to the WorldGenerator and come out over the next ticks, in the order they were requested
     */
     private void LoadChunk(){
         long budget = (long)(Constants.SERVER_CHUNK_LOAD_BUDGET_MS * System.Diagnostics.Stopwatch.Frequency / 1000f);
@@ -239,6 +241,7 @@ public class ChunkLoader_Server : MonoBehaviour
         this.loadStopwatch.Restart();
 
         ProcessReadCompletions(budget);
+        UpdateGeneration(budget);
 
         while(this.loadQueue.Count > 0){
             if(processedAny && this.loadStopwatch.ElapsedTicks >= budget)
@@ -252,9 +255,11 @@ public class ChunkLoader_Server : MonoBehaviour
                 continue;
             }
 
-            // Requested again while still being generated
-            if(this.pendingGenerationSet.Contains(pos))
-                FinishGenerationBatch();
+            // Already being generated. Clients waiting for it are informed when it's done
+            if(this.worldGen.IsRequested(pos)){
+                DequeueLoad();
+                continue;
+            }
 
             if(this.chunks.ContainsKey(pos)){
                 DequeueLoad();
@@ -283,17 +288,44 @@ public class ChunkLoader_Server : MonoBehaviour
                 continue;
             }
 
+            // Waits for the chunks being generated, so it isn't too late to skip chunks nobody needs anymore
+            if(this.worldGen.GetRequestCount() >= Constants.SERVER_GENERATION_REQUESTS)
+                break;
+
             DequeueLoad();
-            QueueGeneration(new Chunk(pos, server:true));
+            this.worldGen.Request(new Chunk(pos, server:true));
         }
 
-        FinishGenerationBatch();
+        // Terrain of the chunks requested in this tick starts now
+        this.worldGen.UpdateTerrain(this.loadStopwatch, budget);
 
         // Reads requested this tick usually finish within it, so their chunks are loaded right away
         WaitForReads(budget);
+    }
 
-        // Reads that failed to lock their chunk queue its generation
-        FinishGenerationBatch();
+    // Moves the generation of chunks forward and loads the ones that are done, until the time budget is spent. Never waits for terrain
+    private void UpdateGeneration(long budget){
+        ChunkPos pos;
+        Chunk chunk;
+
+        this.worldGen.UpdateTerrain(this.loadStopwatch, budget);
+
+        while(this.worldGen.TryGetNextRequest(out pos)){
+            // Every client that asked for it moved away while it was being generated
+            if(!this.server.chunkStreamer.IsAwaited(pos)){
+                this.worldGen.CancelNextRequest();
+                this.server.chunkStreamer.OnChunkLoaded(pos, false);
+                continue;
+            }
+
+            if(!this.worldGen.TryFinishNext(out chunk))
+                break;
+
+            InstallGeneratedChunk(chunk);
+
+            if(this.loadStopwatch.ElapsedTicks >= budget)
+                break;
+        }
     }
 
     // Loads chunks whose read finishes until the time budget is spent or no reads are left
@@ -319,11 +351,9 @@ public class ChunkLoader_Server : MonoBehaviour
         this.loadQueueSet.Remove(this.loadQueue.Dequeue());
     }
 
-    // Loads a chunk right away, waiting for its read if it's being read, along with its entities
+    // Loads a chunk right away, waiting for its read or its generation if they're running, along with its entities
     private void LoadSingleChunk(ChunkPos pos){
         Chunk chunk;
-
-        FinishGenerationBatch();
 
         // Waits for a running read of this chunk
         while(this.readsInFlight.Contains(pos)){
@@ -331,22 +361,27 @@ public class ChunkLoader_Server : MonoBehaviour
             System.Threading.Thread.Sleep(0);
         }
 
-        FinishGenerationBatch();
-
         if(this.chunks.ContainsKey(pos))
             return;
 
-        regionHandler.GetCorrectRegion(pos);
+        // A chunk being generated was never saved
+        if(!this.worldGen.IsRequested(pos)){
+            regionHandler.GetCorrectRegion(pos);
 
-        if(regionHandler.IsIndexed(pos)){
-            chunk = new Chunk(pos, server:true);
-            regionHandler.LoadChunk(chunk);
-            InstallChunk(chunk, null);
-            return;
+            if(regionHandler.IsIndexed(pos)){
+                chunk = new Chunk(pos, server:true);
+
+                if(regionHandler.LoadChunk(chunk)){
+                    InstallChunk(chunk, null);
+                    return;
+                }
+            }
+
+            // A chunk whose save is damaged is generated again
+            this.worldGen.Request(new Chunk(pos, server:true));
         }
 
-        QueueGeneration(new Chunk(pos, server:true));
-        FinishGenerationBatch();
+        InstallGeneratedChunk(this.worldGen.CompleteRequest(pos));
     }
 
     // Starts reading a chunk and its entities in the ChunkReader thread
@@ -354,7 +389,7 @@ public class ChunkLoader_Server : MonoBehaviour
         ChunkReader.Request request = this.chunkReader.GetRequest();
 
         if(!this.regionHandler.TryLockForRead(pos, out request.chunkPath, out request.chunkOffset)){
-            QueueGeneration(new Chunk(pos, server:true));
+            this.worldGen.Request(new Chunk(pos, server:true));
             return;
         }
 
@@ -384,7 +419,7 @@ public class ChunkLoader_Server : MonoBehaviour
     private void OnReadCompleted(ChunkReader.Result result){
         ChunkPos pos = result.pos;
         Chunk chunk;
-        int blockSize, hpSize, stateSize;
+        ChunkHeader header = result.header;
 
         if(this.chunks.ContainsKey(pos)){
             this.server.chunkStreamer.OnChunkLoaded(pos, true);
@@ -398,19 +433,27 @@ public class ChunkLoader_Server : MonoBehaviour
 
         chunk = new Chunk(pos, server:true);
 
-        // Falls back to reading it in the main thread
+        // Falls back to reading it in the main thread, and to generating it again if its save is damaged
         if(result.failed){
-            regionHandler.LoadChunk(chunk);
-            InstallChunk(chunk, null);
+            if(regionHandler.LoadChunk(chunk))
+                InstallChunk(chunk, null);
+            else
+                this.worldGen.Request(new Chunk(pos, server:true));
             return;
         }
 
-        this.regionHandler.ApplyHeader(chunk, result.header, out blockSize, out hpSize, out stateSize);
-        Compression.DecompressChunk(chunk, result.chunkData, 0, blockSize, blockSize+hpSize, true);
+        this.regionHandler.ApplyChunkData(chunk, result.headerBytes, header, result.chunkData);
         InstallChunk(chunk, result);
 
-        // The data read from disk is already compressed the way clients receive it
-        this.server.SeedChunkPayload(chunk, result.chunkData, blockSize, hpSize, stateSize);
+        // Clients don't know the format of old saves, so those chunks are compressed again when they're sent
+        if(header.format == ChunkFormat.FIXED_PALETTES)
+            return;
+
+        // The data read from disk is already compressed the way clients receive it. A local Server sends it inflated, so the client doesn't have to inflate it
+        if(header.format == ChunkFormat.DEFLATED_RUNS && !this.server.IsLocal())
+            this.server.SeedChunkPayload(chunk, result.deflatedData, header.blockSize, header.hpSize, header.stateSize, header.storedSize);
+        else
+            this.server.SeedChunkPayload(chunk, result.chunkData, header.blockSize, header.hpSize, header.stateSize, 0);
     }
 
     // Adds a chunk read from disk to the loaded chunks, recreating its entities from a read result or from disk
@@ -428,39 +471,16 @@ public class ChunkLoader_Server : MonoBehaviour
         this.server.chunkStreamer.OnChunkLoaded(pos, true);
     }
 
-    // Adds a chunk to the generation batch, generating the batch once it's full
-    private void QueueGeneration(Chunk chunk){
-        this.pendingGeneration.Add(chunk);
-        this.pendingGenerationSet.Add(chunk.pos);
+    // Adds a chunk that was just generated to the loaded chunks, and saves it
+    private void InstallGeneratedChunk(Chunk chunk){
+        ChunkPos pos = chunk.pos;
 
-        if(this.pendingGeneration.Count >= Constants.SERVER_GENERATION_BATCH)
-            FinishGenerationBatch();
-    }
+        AddChunk(pos, chunk);
+        vfx.NewChunk(pos, isServer:true);
+        regionHandler.SaveChunk(chunk);
 
-    // Generates every chunk of the batch and adds them to the loaded chunks, in the order they were queued
-    private void FinishGenerationBatch(){
-        if(this.pendingGeneration.Count == 0)
-            return;
-
-        Chunk chunk;
-        ChunkPos pos;
-
-        this.worldGen.GenerateChunks(this.pendingGeneration);
-
-        for(int i=0; i < this.pendingGeneration.Count; i++){
-            chunk = this.pendingGeneration[i];
-            pos = chunk.pos;
-
-            AddChunk(pos, chunk);
-            vfx.NewChunk(pos, isServer:true);
-            regionHandler.SaveChunk(chunk);
-
-            this.entityFileHandler.LoadChunkEntities(pos);
-            this.server.chunkStreamer.OnChunkLoaded(pos, true);
-        }
-
-        this.pendingGeneration.Clear();
-        this.pendingGenerationSet.Clear();
+        this.entityFileHandler.LoadChunkEntities(pos);
+        this.server.chunkStreamer.OnChunkLoaded(pos, true);
     }
 
     // Post-processing of all deleted chunks from cl.chunks
@@ -501,9 +521,34 @@ public class ChunkLoader_Server : MonoBehaviour
     }
 
     // Getter for Chunks
-    public Chunk GetChunk(ChunkPos pos){return this.chunks[pos];}
-    public bool TryGetChunk(ChunkPos pos, out Chunk chunk){return this.chunks.TryGetValue(pos, out chunk);}
-    public bool Contains(ChunkPos pos){return this.chunks.ContainsKey(pos);}
+    public Chunk GetChunk(ChunkPos pos){
+        Chunk chunk;
+
+        if(TryGetChunk(pos, out chunk))
+            return chunk;
+
+        throw new KeyNotFoundException($"Chunk {pos} isn't loaded");
+    }
+
+    public bool TryGetChunk(ChunkPos pos, out Chunk chunk){
+        if(this.cacheChunk != null && this.cachePos == pos){
+            chunk = this.cacheChunk;
+            return true;
+        }
+
+        if(!this.chunks.TryGetValue(pos, out chunk))
+            return false;
+
+        this.cachePos = pos;
+        this.cacheChunk = chunk;
+        return true;
+    }
+
+    public bool Contains(ChunkPos pos){
+        Chunk chunk;
+
+        return TryGetChunk(pos, out chunk);
+    }
 
     // Loads or generates a chunk right away if it isn't loaded
     public void EnsureLoaded(ChunkPos pos){
@@ -533,9 +578,26 @@ public class ChunkLoader_Server : MonoBehaviour
             this.chunks[pos] = c;
         else
             this.chunks.Add(pos, c);
+
+        this.cacheChunk = null;
     }
+
+    /*
+    Forgets a loaded chunk. Its HP and State arrays go back to the MetadataPool, but only after its last save is written:
+        the RegionFileHandler returns them if the chunk still waits to be saved
+    */
     private void RemoveChunk(ChunkPos pos){
-        this.chunks.Remove(pos);
+        Chunk chunk;
+
+        if(this.chunks.TryGetValue(pos, out chunk)){
+            this.budscheduler.FlushSaves(pos);
+            this.chunks.Remove(pos);
+            this.cacheChunk = null;
+
+            if(!this.regionHandler.RetireChunk(chunk))
+                chunk.metadata.Destroy();
+        }
+
         this.server.chunkPayloadCache.Remove(pos);
     }
 
@@ -564,8 +626,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetBlock(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].data.GetCell(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.data.GetCell(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return 0;
@@ -574,8 +638,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetState(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].metadata.GetState(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.metadata.GetState(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code
@@ -584,8 +650,10 @@ public class ChunkLoader_Server : MonoBehaviour
 
     // Returns block code of a castcoord
     public ushort GetHP(CastCoord c){
-        if(this.chunks.ContainsKey(c.GetChunkPos())){
-            return this.chunks[c.GetChunkPos()].metadata.GetHP(c.blockX, c.blockY, c.blockZ);
+        Chunk chunk;
+
+        if(TryGetChunk(c.GetChunkPos(), out chunk)){
+            return chunk.metadata.GetHP(c.blockX, c.blockY, c.blockZ);
         }
         else{
             return (ushort)(ushort.MaxValue/2); // Error Code

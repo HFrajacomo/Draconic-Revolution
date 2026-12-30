@@ -89,6 +89,15 @@ public class GlobalWindHandler{
 		Shader.SetGlobalFloat("_Total_Rain_Ticks", (float)RAIN_TICKS);
 	}
 
+	/*
+	Wind of the vertex shaders where there is no game session, like the stages behind menus: a steady breeze and no rain. The globals outlive the Game scene,
+	so without it a menu would stay as wet and windy as the world the player left. wind is as in windShaderInformation, from 0 to SHADER_WIND_LIMIT
+	*/
+	public static void SetStillWeather(Vector2 wind){
+		Shader.SetGlobalFloat("_Total_Rain_Ticks", (float)RAIN_TICKS);
+		Shader.SetGlobalVector("_Global_Wind_And_Rain", new Vector4(wind.x, wind.y, 0f, 0f));
+	}
+
 	public void InitRain(bool isRaining){
 		if(isRaining){
 			this.currentTick = RAIN_TICKS;
@@ -168,12 +177,16 @@ public class GlobalWindHandler{
 		this.waterWind.Update(this.globalResistantWind, deltaTime);
 	
 		// Sets Cloud Info
-		if(!this.freezeCloudWind){
-			SetWindParameter(this.clouds.layerA.scrollSpeed, cloudSpeed);
-			SetWindParameter(this.clouds.layerB.scrollSpeed, cloudSpeed*.9f);
-			SetWindParameter(this.clouds.layerA.scrollOrientation, cloudAngle);
-			SetWindParameter(this.clouds.layerB.scrollOrientation, GetAngle(cloudAngle, CLOUD_LAYER_ANGLE_DIFF));
-		}
+		if(!this.freezeCloudWind)
+			SetCloudWind(this.clouds, cloudSpeed, cloudAngle);
+	}
+
+	// Moves both cloud layers. angle is in degrees. The second layer is slower and goes its own way
+	private static void SetCloudWind(CloudLayer clouds, float speed, float angle){
+		SetWindParameter(clouds.layerA.scrollSpeed, speed);
+		SetWindParameter(clouds.layerB.scrollSpeed, speed*.9f);
+		SetWindParameter(clouds.layerA.scrollOrientation, angle);
+		SetWindParameter(clouds.layerB.scrollOrientation, GetAngle(angle, CLOUD_LAYER_ANGLE_DIFF));
 	}
 
 	/*
@@ -256,7 +269,7 @@ public class GlobalWindHandler{
 	Writes into the parameter the CloudLayer already has. A Volume component collects its parameters once when it is enabled,
 	so a new parameter object put in its place never reaches the rendered clouds
 	*/
-	private void SetWindParameter(WindParameter parameter, float value){
+	private static void SetWindParameter(WindParameter parameter, float value){
 		WindParameter.WindParamaterValue windValue = parameter.value;
 
 		windValue.mode = WindParameter.WindOverrideMode.Custom;
@@ -267,7 +280,7 @@ public class GlobalWindHandler{
 	}
 
 	// Wraps around 360 instead of mirroring back, so the second cloud layer turns smoothly along with the first
-	private float GetAngle(float angle, int diff){
+	private static float GetAngle(float angle, int diff){
 		return Mathf.Repeat(angle + diff, 360f);
 	}
 

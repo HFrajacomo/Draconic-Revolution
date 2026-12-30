@@ -537,7 +537,7 @@ public struct BuildChunkJob : IJobParallelFor{
 
     // Materials whose blocks are drawn as cube faces of the chunk mesh. Any other material (leaves, foliage, models) has no flat faces for leaves to z-fight with
     private bool DrawsCubeFaces(ShaderIndex material){
-    	return material == ShaderIndex.OPAQUE || material == ShaderIndex.SPECULAR || material == ShaderIndex.ICE
+    	return material == ShaderIndex.OPAQUE || material == ShaderIndex.ICE
     		|| material == ShaderIndex.WATER || material == ShaderIndex.LAVA;
     }
 

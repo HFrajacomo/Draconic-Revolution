@@ -9,20 +9,27 @@ Applies the Video options of config.cfg (see Configurations) to the game. Client
 	ApplyDisplay: window mode, resolution and refresh rate, VSync and the FPS Limit. Called by MenuManager after config.cfg is read,
 		and by OptionsMenu when the options are saved. The window is only changed when it differs from what is asked, so calling it
 		again costs nothing
-	ApplyQuality: the Graphics tab's quality options (see GraphicsQuality). Called once by ChunkLoader when a game starts, since the options
-		only change in the main menu. A global volume above the scene's overrides only quality parameters, so the biome-driven ones
+	ApplyQuality: the Graphics tab's quality options (see GraphicsQuality). Called by ChunkLoader when a game starts, by
+		GameSettingsApplier when they change inside a world, and by MenuStageSkybox whenever a stage is shown behind a menu. A global volume above the scene's overrides only quality parameters, so the biome-driven ones
 		(fog colour, exposure...) still come from the scene's volume and AmbientHandler
-	Brightness is not applied here: AmbientHandler adds it to the exposure when a game starts
+	Render Scale is applied with the quality options, only to the camera they're given (see SetRenderScale)
+	Brightness is not applied here: AmbientHandler adds it to the exposure (RefreshBrightness)
 See Game Details/Graphics_Options.md
 */
 public static class GraphicsSettingsApplier{
-	// Window modes, as saved in config.cfg (window_mode) and listed in the Window Mode dropdown
+	// Window modes, as saved in config.cfg (window_mode) and listed in Window Mode
 	public static readonly int WINDOW_FULLSCREEN = 0;
 	public static readonly int WINDOW_BORDERLESS = 1;
 	public static readonly int WINDOW_WINDOWED = 2;
 
-	// Choices of the FPS Limit dropdown, in its order. 0 is no limit
+	// Choices of the FPS Limit, in its order. 0 is no limit
 	public static readonly int[] FPS_CAPS = {0, 30, 60, 120, 144, 165, 240};
+
+
+	// Render Scale, in percentage of the resolution. HDRPAsset.asset must allow the same range (minPercentage and maxPercentage)
+	public static readonly int MIN_RENDER_SCALE = 50;
+	public static readonly int FULL_RENDER_SCALE = 100;
+
 
 	// Application.targetFrameRate's value for "no limit"
 	private static readonly int NO_FRAME_LIMIT = -1;
@@ -37,8 +44,12 @@ public static class GraphicsSettingsApplier{
 	// HDRP's quality tiers (HDRPAsset.asset): 0 Low, 1 Medium, 2 High. Post-processing's Low and High use Bloom's Low and High tiers
 	private static readonly int[] POST_PROCESSING_TIERS = {0, 2};
 
-	// The settings volume of the current scene, made by CreateSettingsVolume. Its profile is replaced (and the old one destroyed) by each scene
+	// The settings volume of the current scene, made by CreateSettingsVolume. A new one replaces it, and destroys the old profile
+	private static GameObject settingsHolder;
 	private static VolumeProfile settingsProfile;
+
+	// Render Scale in use. Configurations has the one being picked in Options, which may still be cancelled
+	private static float appliedRenderScale = FULL_RENDER_SCALE;
 
 
 	public static void ApplyDisplay(){
@@ -63,13 +74,14 @@ public static class GraphicsSettingsApplier{
 	A global volume above the scene's (and the vignette volumes), with an empty runtime profile for the settings to override.
 	The scene owns the object, so it goes with the scene; the previous scene's profile is destroyed here
 	*/
-	private static VolumeProfile CreateSettingsVolume(){
-		GameObject holder = new GameObject(QUALITY_VOLUME_NAME);
-		Volume volume = holder.AddComponent<Volume>();
+	private static VolumeProfile CreateSettingsVolume(int layer){
+		Volume volume;
 
-		if(settingsProfile != null)
-			Object.Destroy(settingsProfile);
+		RemoveQuality();
 
+		settingsHolder = new GameObject(QUALITY_VOLUME_NAME);
+		settingsHolder.layer = layer;
+		volume = settingsHolder.AddComponent<Volume>();
 		settingsProfile = ScriptableObject.CreateInstance<VolumeProfile>();
 		volume.isGlobal = true;
 		volume.priority = QUALITY_VOLUME_PRIORITY;
@@ -78,23 +90,52 @@ public static class GraphicsSettingsApplier{
 		return settingsProfile;
 	}
 
-	/*
-	Applies the quality options to the Game scene. AO and Reflections levels 1-3 are HDRP's tiers 0-2; Off turns them off.
-	Shadows are never off: their level only picks the map size and cascades
-	*/
+	// Takes the quality options back, for menus without a stage behind them
+	public static void RemoveQuality(){
+		if(settingsHolder != null){
+			// Destroyed at the end of the frame, so it's turned off until then
+			settingsHolder.SetActive(false);
+			Object.Destroy(settingsHolder);
+		}
+
+		if(settingsProfile != null)
+			Object.Destroy(settingsProfile);
+
+		settingsHolder = null;
+		settingsProfile = null;
+	}
+
+	// Applies the quality options to the Game scene
 	public static void ApplyQuality(ChunkLoader cl){
-		VolumeProfile profile = CreateSettingsVolume();
+		HDAdditionalLightData sun = null;
+		HDAdditionalLightData moon = null;
+		HDAdditionalCameraData camera = null;
+
+		if(cl.ambientHandler != null){
+			sun = cl.ambientHandler.hdLight;
+			moon = cl.ambientHandler.hdLightMoon;
+		}
+
+		if(cl.playerRaycast != null && cl.playerRaycast.playerCamera != null)
+			camera = cl.playerRaycast.playerCamera.GetComponent<HDAdditionalCameraData>();
+
+		ApplyQuality(sun, moon, camera, GetShadowDistance(), 0);
+	}
+
+	/*
+	Applies the quality options to a sun, a moon and a camera. AO and Reflections levels 1-3 are HDRP's tiers 0-2; Off turns them off.
+	Shadows are never off: their level only picks the map size and cascades. layer is the one of the volume, which the camera must see
+	*/
+	public static void ApplyQuality(HDAdditionalLightData sun, HDAdditionalLightData moon, HDAdditionalCameraData camera, float shadowDistance, int layer){
+		VolumeProfile profile = CreateSettingsVolume(layer);
 		int shadowLevel = GraphicsQuality.ClampLevel(Configurations.shadowQuality, GraphicsQuality.SHADOW_LEVELS);
 
 		// Shadows: cascades and distance here, map size on the lights
 		HDShadowSettings shadows = profile.Add<HDShadowSettings>();
 		shadows.cascadeShadowSplitCount.Override(SHADOW_CASCADES[shadowLevel]);
-		shadows.maxShadowDistance.Override(GetShadowDistance());
-
-		if(cl.ambientHandler != null){
-			SetShadowLevel(cl.ambientHandler.hdLight, shadowLevel);
-			SetShadowLevel(cl.ambientHandler.hdLightMoon, shadowLevel);
-		}
+		shadows.maxShadowDistance.Override(shadowDistance);
+		SetShadowLevel(sun, shadowLevel);
+		SetShadowLevel(moon, shadowLevel);
 
 		// Ambient Occlusion: an intensity of 0 is how HDRP turns it off
 		ScreenSpaceAmbientOcclusion ao = profile.Add<ScreenSpaceAmbientOcclusion>();
@@ -127,9 +168,8 @@ public static class GraphicsSettingsApplier{
 		Bloom bloom = profile.Add<Bloom>();
 		bloom.quality.Override(POST_PROCESSING_TIERS[GraphicsQuality.ClampLevel(Configurations.postProcessing, GraphicsQuality.POST_LEVELS)]);
 
-		// Anti-Aliasing, on the player's camera
-		if(cl.playerRaycast != null && cl.playerRaycast.playerCamera != null)
-			SetAntiAliasing(cl.playerRaycast.playerCamera.GetComponent<HDAdditionalCameraData>());
+		SetAntiAliasing(camera);
+		SetRenderScale(camera);
 	}
 
 	/*
@@ -140,8 +180,8 @@ public static class GraphicsSettingsApplier{
 		return Mathf.Min(MAX_SHADOW_DISTANCE, (World.renderDistance + 1) * Chunk.chunkWidth);
 	}
 
-	// Shadow map size of a light, by a level of the Shadows option. Also used by the sun of menu stages (see MenuStageHandler)
-	public static void SetShadowLevel(HDAdditionalLightData light, int level){
+	// Shadow map size of a light, by a level of the Shadows option
+	private static void SetShadowLevel(HDAdditionalLightData light, int level){
 		if(light == null)
 			return;
 
@@ -165,6 +205,24 @@ public static class GraphicsSettingsApplier{
 			camera.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
 	}
 
+	/*
+	Render Scale, through HDRP's dynamic resolution (dynamicResolutionSettings of HDRPAsset.asset). Only the camera is scaled: the UI is drawn
+	over its image, at full resolution
+		At 100% dynamic resolution is off, so the game looks as if the option didn't exist
+		Under 100%, FSR 1 enlarges the image. It's the asset's filter (upsampleFilter), and the asset has no other upscaler
+	*/
+	private static void SetRenderScale(HDAdditionalCameraData camera){
+		if(camera == null)
+			return;
+
+		appliedRenderScale = Configurations.renderScale;
+		DynamicResolutionHandler.SetDynamicResScaler(GetAppliedRenderScale, DynamicResScalePolicyType.ReturnsPercentage);
+
+		camera.allowDynamicResolution = Configurations.renderScale < FULL_RENDER_SCALE;
+	}
+
+	private static float GetAppliedRenderScale(){return appliedRenderScale;}
+
 	public static FullScreenMode ToFullScreenMode(int windowMode){
 		if(windowMode == WINDOW_FULLSCREEN)
 			return FullScreenMode.ExclusiveFullScreen;
@@ -174,7 +232,7 @@ public static class GraphicsSettingsApplier{
 	}
 
 	/*
-	Every resolution the monitor offers, one per size and refresh rate, from the largest and fastest down. Shown in the Resolution dropdown
+	Every resolution the monitor offers, one per size and refresh rate, from the largest and fastest down. Shown in the list of Resolution
 		Screen.resolutions may list a size and rate twice (refresh rates that only differ in decimals, like 59.94 and 60), so those are merged
 	*/
 	public static List<Resolution> GetResolutions(){

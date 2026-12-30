@@ -26,6 +26,11 @@ public class PlayerInventoryManager : MonoBehaviour {
     // Layout of the inventory screen, built in Init. The slots are put on its pages
     private JournalUI journal;
 
+    // The slot under the cursor
+    private bool isSlotHovered = false;
+    private byte hoveredInventory;
+    private ushort hoveredSlot;
+
     // Tooltip of the hovered item slot, built in Init
     private ItemTooltip itemTooltip;
     private bool containerMode = false;
@@ -52,6 +57,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private Dictionary<int, TextMeshProUGUI[]> slotText = new Dictionary<int, TextMeshProUGUI[]>();
 
 	private byte[] buffer = new byte[30000];
+
+	// Slots changed by the inventory being loaded: x is the inventory, y the slot
+	private List<int2> changedSlots = new List<int2>();
 
 	// Drag and Drop overlay
 	private Image dragOverlay;
@@ -90,6 +98,38 @@ public class PlayerInventoryManager : MonoBehaviour {
 		if(this.inventory.Count == 0)
 			StartInventory();
 
+		Build();
+		INIT = true;
+	}
+
+	/*
+	Builds the journal again, with another UI theme or language. Only while it's closed, so no container is open and nothing is held
+		The materials of the old slots are left without a user, and Resources.UnloadUnusedAssets removes them (ChunkLoader.RunTimerFunctions)
+	*/
+	public void Rebuild(){
+		ContainerInventoryManager previous = this.containerManager;
+
+		if(!this.INIT)
+			return;
+
+		this.journal.Remove();
+		Destroy(this.itemTooltip.gameObject);
+		Destroy(this.dragOverlay.transform.parent.gameObject);
+		this.slotImages.Clear();
+		this.slotText.Clear();
+		this.isSlotHovered = false;
+
+		Build();
+
+		// The ones under the bag
+		for(int i = EQUIPMENT_CODE + 1; i < this.inventory.Count; i++)
+			CreateAdditionalSlots(i);
+
+		this.containerManager.KeepPendingOps(previous);
+		ReloadInventory();
+	}
+
+	private void Build(){
 		this.journal = JournalUI.Create(this);
 		CreateHotbarSlots(this.journal.GetActionHotbar(), ACTION_HOTBAR_CODE);
 		CreateHotbarSlots(this.journal.GetItemHotbar(), HOTBAR_CODE);
@@ -98,12 +138,14 @@ public class PlayerInventoryManager : MonoBehaviour {
 		CreateContainerPanel();
 		CreateDragSlot(this.gameObject);
 		this.itemTooltip = ItemTooltip.Create(this);
-
-		INIT = true;
 	}
 
-	// Creates inventories based on byte array
-	// Length is the amount of valid bytes in data. Received network buffers can be bigger than the message
+	/*
+	Fills the inventories with the ones in a byte array
+		length is the amount of valid bytes in data. Received network buffers can be bigger than the message
+		The Server sends the whole inventory after every pickup, so only what is different changes. Copying every item and action again
+		makes thousands of small objects for the garbage collector
+	*/
 	public void LoadFromBytes(byte[] data, int init, int length=-1){
 		// Control variables
 		int bytesRead = init;
@@ -121,7 +163,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		byte refineLv;
 		EnchantmentType enchant;
 		ItemStack its, actionIts;
-		Item item, actionItem;
+		Item actionItem;
 		Weapon weapon;
 		SubWeapon subWeapon;
 
@@ -133,8 +175,12 @@ public class PlayerInventoryManager : MonoBehaviour {
 		byte connectedStackInventory;
 		byte connectedStackSlot;
 
+		// Whether an inventory was replaced by one of another type, so all its slots are different
+		bool replacedInventory = false;
+
 		this.itemCounter.Clear();
 		this.actionConnections.Clear();
+		this.changedSlots.Clear();
 
 		if(this.inventory.Count == 0)
 			StartInventory();
@@ -148,6 +194,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 			}
 			else if(type != this.inventory[currentInventory].GetID()){
 				this.inventory[currentInventory] = InventoryLoader.GetInventory(type);
+				replacedInventory = true;
 			}
 
 			for(ushort i=0; i < this.inventory[currentInventory].GetLimit(); i++){
@@ -156,16 +203,21 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 				switch(mst){
 					case MemoryStorageType.EMPTY:
-						this.inventory[currentInventory].ForceAddStack(NULL_STACK, i);
+						if(!IsNullSlot((byte)currentInventory, i))
+							ReplaceStack(currentInventory, i, NULL_STACK);
 						break;
 					case MemoryStorageType.ITEM:
 						id = NetDecoder.ReadUshort(data, bytesRead);
 						bytesRead += 2;
 						quantity = data[bytesRead];
 						bytesRead++;
-						item = ItemLoader.GetCopy(id);
-						its = new ItemStack(item, quantity);
-						this.inventory[currentInventory].ForceAddStack(its, i);
+						its = this.inventory[currentInventory].GetSlot(i);
+
+						if(its != null && its.GetID() == id)
+							ChangeAmount(currentInventory, i, its, quantity);
+						else
+							ReplaceStack(currentInventory, i, new ItemStack(id, quantity));
+
 						AddToCounter(id, quantity);
 						break;
 					case MemoryStorageType.WEAPON:
@@ -178,12 +230,17 @@ public class PlayerInventoryManager : MonoBehaviour {
 						enchant = (EnchantmentType)data[bytesRead];
 						bytesRead++;
 
-						weapon = (Weapon)ItemLoader.GetCopy(id);
-						weapon.SetDurability(currentDur);
-						weapon.SetExtraEffects(enchant);
-						weapon.SetRefineLevel(refineLv);
-						its = new ItemStack(weapon, 1);
-						this.inventory[currentInventory].ForceAddStack(its, i);
+						its = this.inventory[currentInventory].GetSlot(i);
+						weapon = its != null && its.GetID() == id ? its.GetItem() as Weapon : null;
+
+						if(weapon == null || weapon.currentDurability != currentDur || weapon.refineLevel != refineLv || weapon.extraEffect != enchant){
+							weapon = (Weapon)ItemLoader.GetCopy(id);
+							weapon.SetDurability(currentDur);
+							weapon.SetExtraEffects(enchant);
+							weapon.SetRefineLevel(refineLv);
+							ReplaceStack(currentInventory, i, new ItemStack(weapon, 1));
+						}
+
 						AddToCounter(id, 1);
 						break;
 					case MemoryStorageType.SUBWEAPON:
@@ -194,10 +251,18 @@ public class PlayerInventoryManager : MonoBehaviour {
 						quantity = data[bytesRead];
 						bytesRead++;
 
-						subWeapon = (SubWeapon)ItemLoader.GetCopy(id);
-						subWeapon.SetDurability(currentDur);
-						its = new ItemStack(subWeapon, quantity);
-						this.inventory[currentInventory].ForceAddStack(its, i);
+						its = this.inventory[currentInventory].GetSlot(i);
+						subWeapon = its != null && its.GetID() == id ? its.GetItem() as SubWeapon : null;
+
+						// Stacks that were split share their item, so another durability needs a new copy
+						if(subWeapon != null && subWeapon.currentDurability == currentDur)
+							ChangeAmount(currentInventory, i, its, quantity);
+						else{
+							subWeapon = (SubWeapon)ItemLoader.GetCopy(id);
+							subWeapon.SetDurability(currentDur);
+							ReplaceStack(currentInventory, i, new ItemStack(subWeapon, quantity));
+						}
+
 						AddToCounter(id, quantity);
 						break;
 					case MemoryStorageType.ACTION:
@@ -213,8 +278,14 @@ public class PlayerInventoryManager : MonoBehaviour {
 						bytesRead++;
 						connectedStackSlot = NetDecoder.ReadByte(data, bytesRead);
 						bytesRead++;
-						ea = ActionLoader.GetCopy(id);
-						this.inventory[currentInventory].AddStack(ea, i);
+						ea = this.inventory[currentInventory].GetPos(i);
+
+						if(!IsSameAction(ea, id, connectedToStack, connectedStackInventory, connectedStackSlot)){
+							ea = ActionLoader.GetCopy(id);
+							this.inventory[currentInventory].AddStack(ea, i);
+							this.changedSlots.Add(new int2(currentInventory, i));
+						}
+
 						ea.SetMemoryData(connectedToStack, currentCooldown, totalCooldown, connectedStackInventory, connectedStackSlot);
 						break;
 				}
@@ -239,29 +310,72 @@ public class PlayerInventoryManager : MonoBehaviour {
 			if(actionIts == null){
 				Debug.LogWarning($"[PlayerInventoryManager] Removed action {aux.GetID()} in action slot {i}: its item connection ({connectedStackInventory}, {connectedStackSlot}) doesn't hold an item");
 				this.inventory[0].SetNull(i);
+				this.changedSlots.Add(new int2(0, i));
 				removedBrokenAction = true;
+				continue;
+			}
+
+			// The action already uses this stack
+			if(aux.GetItemStack(null) == actionIts){
+				AddConnection((byte)i, connectedStackInventory, connectedStackSlot);
 				continue;
 			}
 
 			actionItem = actionIts.GetItem();
 			ea = actionItem.OnCreateAction(this.cl, actionIts);
 
-			// The action created by the item replaces the loaded one, so it receives the loaded connection and cooldowns
+			// The slot's action may have been kept from another item, so items that don't create one get a new copy
 			if(ea == null)
-				ea = aux;
-			else
-				ea.CopyMemoryDataFrom(aux);
+				ea = ActionLoader.GetCopy(aux.GetID());
 
+			// The new action replaces the loaded one, so it receives the loaded connection and cooldowns
+			ea.CopyMemoryDataFrom(aux);
 			ea.SetItemStack(actionIts);
 			this.inventory[0].AddStack(ea, i);
+			this.changedSlots.Add(new int2(0, i));
 			AddConnection((byte)i, connectedStackInventory, connectedStackSlot);
 		}
 
-		ReloadInventory();
+		FindEmptySlots();
+
+		// A closed journal isn't drawn: opening it draws every slot (MainControllerManager.OpenUI)
+		if(this.gameObject.activeInHierarchy){
+			if(replacedInventory)
+				DrawStacks();
+			else{
+				for(int i=0; i < this.changedSlots.Count; i++)
+					DrawSlot((byte)this.changedSlots[i].x, (ushort)this.changedSlots[i].y);
+			}
+		}
 
 		// The Server keeps the broken connection until it receives the repaired inventory
 		if(removedBrokenAction)
 			SendInventoryDataToServer();
+	}
+
+	// Puts a loaded stack in a slot that had something else, or nothing
+	private void ReplaceStack(int inventoryCode, ushort slot, ItemStack its){
+		this.inventory[inventoryCode].ForceAddStack(its, slot);
+		this.changedSlots.Add(new int2(inventoryCode, slot));
+	}
+
+	// The slot already has the loaded item, so its stack stays and the actions connected to it keep working
+	private void ChangeAmount(int inventoryCode, ushort slot, ItemStack its, byte amount){
+		if(its.GetAmount() == amount)
+			return;
+
+		its.SetAmount(amount);
+		this.changedSlots.Add(new int2(inventoryCode, slot));
+	}
+
+	// Whether the action of a slot is the loaded one, with the same item connection. An action without a connection can't be using a stack
+	private bool IsSameAction(EntityAction ea, ushort id, bool connectedToStack, byte connectedStackInventory, byte connectedStackSlot){
+		if(ea == null || ea.GetID() != id || ea.connectedToStack != connectedToStack)
+			return false;
+		if(!connectedToStack)
+			return ea.GetItemStack(null) == null;
+
+		return ea.GetConnectedStackInventory() == connectedStackInventory && ea.GetConnectedStackSlot() == connectedStackSlot;
 	}
 
 	// The stack an action can be connected to, or null if the slot isn't an item slot with an item
@@ -330,12 +444,15 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	// Sets the EmptySlot position and Draw all slots
     public void ReloadInventory(){
+        FindEmptySlots();
+        DrawStacks();
+    }
+
+    private void FindEmptySlots(){
 		for(int i=0; i < this.inventory.Count; i++){
 			if(this.inventory[i].itemInventory)
 				this.inventory[i].FindLastEmptySlot();
 		}
-
-        DrawStacks();
     }
 
     // Sends a SENDINVENTORY message to the server
@@ -376,6 +493,12 @@ public class PlayerInventoryManager : MonoBehaviour {
 			message.EquipItem(old.GetItem(), neew.GetItem());
 
 		this.cl.client.Send(message);
+    }
+
+    // Drops an item, or its whole stack, from the slot under the cursor
+    public void DropHovered(bool wholeStack){
+    	if(this.isSlotHovered)
+    		Drop(this.hoveredInventory, (byte)this.hoveredSlot, wholeStack);
     }
 
     // Drops an item from a given inventory and slot
@@ -1040,9 +1163,13 @@ public class PlayerInventoryManager : MonoBehaviour {
     	int inventoryCode = this.inventory.Count;
 
     	this.inventory.Add(inv);
-		CreateGridSlots(this.journal.GetBagContent(), $"Additional Inventory {inventoryCode-2}", inventoryCode);
+		CreateAdditionalSlots(inventoryCode);
 
 		SendInventoryDataToServer();
+    }
+
+    private void CreateAdditionalSlots(int inventoryCode){
+		CreateGridSlots(this.journal.GetBagContent(), $"Additional Inventory {inventoryCode-2}", inventoryCode);
     }
 
     // Checks if there are more than 2 inventories with a shift-clicking capability
@@ -1448,12 +1575,19 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	// An InventoryButton was entered: shows the tooltip of its item
 	public void SetHoveredSlot(byte inventoryCode, ushort slot){
+		this.isSlotHovered = true;
+		this.hoveredInventory = inventoryCode;
+		this.hoveredSlot = slot;
+
 		if(this.itemTooltip != null)
 			this.itemTooltip.SetHoveredSlot(inventoryCode, slot);
 	}
 
-	// An InventoryButton was left
+	// An InventoryButton was left. Ignored when the cursor already entered another one
 	public void ClearHoveredSlot(byte inventoryCode, ushort slot){
+		if(this.hoveredInventory == inventoryCode && this.hoveredSlot == slot)
+			this.isSlotHovered = false;
+
 		if(this.itemTooltip != null)
 			this.itemTooltip.ClearHoveredSlot(inventoryCode, slot);
 	}

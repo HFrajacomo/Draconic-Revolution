@@ -52,6 +52,10 @@ public static class CharacterMaterialUtils{
 		return material != null && material.HasProperty(MASK_TEXTURE);
 	}
 
+	public static bool IsDoubleSided(Material material){
+		return material != null && material.HasProperty(DOUBLE_SIDED_PROPERTY) && material.GetFloat(DOUBLE_SIDED_PROPERTY) > 0f;
+	}
+
 	// Toggles back face rendering on an HDRP (ShaderGraph) material instance, letting HDRP fix up the cull modes and keywords
 	public static void SetDoubleSided(Material material, bool doubleSided){
 		if(material == null)

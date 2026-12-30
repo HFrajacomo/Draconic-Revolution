@@ -34,6 +34,12 @@ public class PlayerHotbarHandler : MonoBehaviour
 	public RectTransform attackHotbar_selected;
 	public PlayerInventoryManager playerInventoryManager;
 
+	// What each slot of the item hotbar shows, so it's only drawn again when that changes
+	private int[] drawnItems;
+	private int[] drawnAmounts;
+	private static readonly int NOT_DRAWN = -2;
+	private static readonly int EMPTY_SLOT = -1;
+
 	public Material hotbarMaterial;
 	public Material actionMaterial;
 
@@ -83,6 +89,8 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 		this.animator.keepAnimatorStateOnDisable = true;
 		InitiateHotbar();
+		// The new materials have no pictures yet, and an inventory may have been drawn on the old ones
+		ForgetDrawnSlots();
 		this.DrawHotbar();
 	}
 
@@ -207,13 +215,10 @@ public class PlayerHotbarHandler : MonoBehaviour
 			((EntityAction)slot).OnUnholdPlayer(this.cl, ((EntityAction)slot).GetItemStack(playerInventoryManager), Configurations.accountID);
 	}
 
-	public void SetHotbar(Inventory hotbar){
+	// Sets both hotbars and draws them once
+	public void SetHotbars(Inventory hotbar, ActionInventory actionHotbar){
 		this.hotbar = hotbar;
-		this.DrawHotbar();
-	}
-
-	public void SetActionHotbar(ActionInventory hotbar){
-		this.actionHotbar = hotbar;
+		this.actionHotbar = actionHotbar;
 		this.DrawHotbar();
 	}
 
@@ -331,9 +336,30 @@ public class PlayerHotbarHandler : MonoBehaviour
 		return SLOT_DISTANCE*pos + FIRST_SLOT_X;
 	}
 
-	// Draws a hotbar slot
+	private void ForgetDrawnSlots(){
+		if(this.drawnItems == null){
+			this.drawnItems = new int[this.hotbarIcon.Length];
+			this.drawnAmounts = new int[this.hotbarIcon.Length];
+		}
+
+		for(int i=0; i < this.drawnItems.Length; i++)
+			this.drawnItems[i] = NOT_DRAWN;
+	}
+
+	// Draws a hotbar slot, if it doesn't show its item and amount already
 	public void DrawHotbarSlot(byte slot){
 		ItemStack its = hotbar.GetSlot(slot);
+		int id = its == null ? EMPTY_SLOT : its.GetID();
+		int amount = its == null ? 0 : its.GetAmount();
+
+		if(this.drawnItems == null)
+			ForgetDrawnSlots();
+
+		if(this.drawnItems[slot] == id && this.drawnAmounts[slot] == amount)
+			return;
+
+		this.drawnItems[slot] = id;
+		this.drawnAmounts[slot] = amount;
 
 		if(its == null){
 			hotbarIcon[slot].material.SetTexture("_Texture", null);
@@ -400,6 +426,12 @@ public class PlayerHotbarHandler : MonoBehaviour
 		PlayerHotbarHandler.LAST_HOTBAR_SENT = PlayerHotbarHandler.hotbarSlot;
 	}
 
+	// The UI theme changed
+	public void RefreshTheme(){
+		SetHotbarSprites(this.hotbarImage, HOTBAR_SPRITE, this.hotbar_selected, SELECTED_SPRITE);
+		SetHotbarSprites(this.attackHotbarImage, ACTION_HOTBAR_SPRITE, this.attackHotbar_selected, ACTION_SELECTED_SPRITE);
+	}
+
 	private void InitiateHotbar(){
 		DressHotbar(this.hotbarImage, HOTBAR_SPRITE, this.hotbar_selected, SELECTED_SPRITE, hotbarSlot);
 		DressHotbar(this.attackHotbarImage, ACTION_HOTBAR_SPRITE, this.attackHotbar_selected, ACTION_SELECTED_SPRITE, attackHotbarSlot);
@@ -414,15 +446,18 @@ public class PlayerHotbarHandler : MonoBehaviour
 
 	// Gives a hotbar the pictures of the player's UI theme. The material is the one that dims the bar while the other one is in use
 	private void DressHotbar(Image bar, string barSprite, RectTransform selected, string selectedSprite, byte slot){
-		Sprite sprite = UITheme.GetSprite(barSprite);
-
 		bar.material = Instantiate(this.hotbarMaterial);
+		SetHotbarSprites(bar, barSprite, selected, selectedSprite);
+		selected.anchoredPosition = new Vector2(GetSelectionX(slot), 48);
+	}
+
+	private static void SetHotbarSprites(Image bar, string barSprite, RectTransform selected, string selectedSprite){
+		Sprite sprite = UITheme.GetSprite(barSprite);
 
 		if(sprite != null)
 			bar.material.SetTexture("_Texture", sprite.texture);
 
 		selected.GetComponent<Image>().sprite = UITheme.GetSprite(selectedSprite);
-		selected.anchoredPosition = new Vector2(GetSelectionX(slot), 48);
 	}
 
 	// Centers each icon on its slot of the bar's picture. The scene's layout spaces them evenly, but not on whole pixels

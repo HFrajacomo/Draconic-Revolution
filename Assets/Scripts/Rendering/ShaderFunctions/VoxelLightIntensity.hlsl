@@ -8,6 +8,8 @@ float4 _VOXEL_LIGHT_BUFFER[32];
 float _VoxelLightFalloff;
 float _VoxelLightFloor;
 float _ExtraLightIntensity;
+// Set by ShaderLoader. Brightness (nits) of the glow of a white surface that glows the most (see VoxelLightShadeGlow)
+float _VoxelGlowIntensity;
 // Set by AmbientHandler from the Ambience Preset. Uniform glow (nits) of every surface, lighting faces no light reaches
 float _VoxelLightAmbient;
 // Set by AmbientHandler. Brightness (nits) of Dark Adaptation at the camera, and xyz = camera position, w = radius
@@ -118,6 +120,13 @@ void VoxelLightShade_float(float natural, float extra, float3 fragPos, float3 al
     albedoMask = lerp(floorRoot, 1, max(naturalLight, extraLight));
     skyOcclusion = lerp(floorRoot, 1, naturalLight);
     extraEmission = albedo * (extraLight * _ExtraLightIntensity + darkness * GetDarkAdaptation(fragPos) + _VoxelLightAmbient + shaftLight);
+}
+
+// Same as VoxelLightShade, for surfaces that can glow by themselves in their own color, whatever light reaches them (Aura Crystals).
+// glowMask is the alpha of the -PBR texture. It's inverted, so textures without alpha never glow: 1 = no glow, 0 = the most glow
+void VoxelLightShadeGlow_float(float natural, float extra, float3 fragPos, float3 albedo, float glowMask, out float albedoMask, out float3 extraEmission, out float skyOcclusion){
+    VoxelLightShade_float(natural, extra, fragPos, albedo, albedoMask, extraEmission, skyOcclusion);
+    extraEmission += albedo * (1 - saturate(glowMask)) * _VoxelGlowIntensity;
 }
 
 /*

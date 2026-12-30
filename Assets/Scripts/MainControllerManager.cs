@@ -45,11 +45,26 @@ public class MainControllerManager : MonoBehaviour {
     private bool LOCK_DROP = false;
     private bool leaving = false; // Leaving the world, waiting for the frame of the world screenshot (see LeaveWorld)
     public static bool DEBUG = false;
+    private bool inGameMenu = false; // The menu of Esc is open: the player stands still and the journal can't open
     private static readonly byte EQUIPMENT_INVENTORY_CODE = 3; // Position of the equipment in PlayerInventoryManager's inventories
+
+    // Movement keys being held, kept while the player stands still so walking goes on when the menu of Esc closes
+    private Vector2 heldMovement = Vector2.zero;
+    private bool heldJump = false;
+    private bool heldShifting = false;
 
     // Every Game session starts with no UI open, even if the last one was left with an open UI or a held key
     void Awake(){
         ResetSessionState();
+        ApplyKeys();
+    }
+
+    // Uses the keys of Options > Controls
+    public void ApplyKeys(){
+        PlayerInput input = GetComponent<PlayerInput>();
+
+        KeyBinds.Apply(input);
+        this.cl.gameMenu.SetCloseAction(input.actions.FindAction("CloseUI", throwIfNotFound:true));
     }
 
     void OnEnable(){
@@ -60,22 +75,63 @@ public class MainControllerManager : MonoBehaviour {
         AdminConsole.onToggled -= OnAdminConsoleToggled;
     }
 
-    // The Admin Console deactivates the PlayerInput while open, and button actions send nothing when cancelled, so held keys are released here
+    // The Admin Console deactivates the PlayerInput while open. Keys held meanwhile are released here
     private void OnAdminConsoleToggled(bool open){
         if(open)
             ReleaseHeldInputs();
     }
 
     public void ReleaseHeldInputs(){
-        this.movementX = 0f;
-        this.movementZ = 0f;
+        this.heldMovement = Vector2.zero;
+        this.heldJump = false;
+        this.heldShifting = false;
         this.mouseX = 0f;
         this.mouseY = 0f;
-        this.jumping = false;
-        MainControllerManager.shifting = false;
         MainControllerManager.ctrl = false;
-        InventoryButton.ResetCtrl();
+        ApplyHeldInputs();
     }
+
+    private void ApplyHeldInputs(){
+        this.movementX = this.inGameMenu ? 0f : this.heldMovement.x;
+        this.movementZ = this.inGameMenu ? 0f : this.heldMovement.y;
+        this.jumping = !this.inGameMenu && this.heldJump;
+        MainControllerManager.shifting = !this.inGameMenu && this.heldShifting;
+    }
+
+    // The menu of Esc opened or closed (see GameMenu, which also deals with the cursor)
+    public void SetGameMenu(bool open){
+        this.inGameMenu = open;
+        MainControllerManager.InUI = open;
+        ApplyHeldInputs();
+    }
+
+    // Turns every key and button of the player off or on. Keys held meanwhile are released, and the ones still held are read again when it's turned on
+    public void SetInputActive(bool active){
+        PlayerInput input = GetComponent<PlayerInput>();
+
+        if(input.inputIsActive == active)
+            return;
+
+        if(active)
+            input.ActivateInput();
+        else{
+            input.DeactivateInput();
+            ReleaseHeldInputs();
+        }
+    }
+
+    // Hides the HUD behind something that covers it, and shows it again unless the player had hidden it
+    public void SetHUDHidden(bool hidden){
+        this.mainHUD.SetActive(!hidden && this.HUDActive);
+    }
+
+    // Shows the HUD even if the player had hidden it
+    public void ShowHUD(){
+        this.HUDActive = true;
+        this.mainHUD.SetActive(true);
+    }
+
+    public bool IsLeaving(){return this.leaving;}
 
     public void Update(){
         LOCK_DROP = false;
@@ -90,18 +146,15 @@ public class MainControllerManager : MonoBehaviour {
         MainControllerManager.shifting = false;
         MainControllerManager.ctrl = false;
         MainControllerManager.inventory = false;
-        InventoryButton.ResetCtrl();
     }
 
-	// Jumping
-    public void OnJump(){
-    	// If it's press
-    	if(!jumping){
-       		jumping = true;
-    	}
-    	// If it's release
-		else
-			jumping = false;
+	/*
+	Actions that are held (Jump, Shifting and Ctrl) are Value actions in PlayerControls, which send a message when they're pressed and another when
+	they're released. With two keys, that is when the first one goes down and the last one goes up
+	*/
+    public void OnJump(InputValue val){
+        this.heldJump = val.isPressed;
+        ApplyHeldInputs();
     }
 
     // Mouse Camera Look
@@ -111,8 +164,8 @@ public class MainControllerManager : MonoBehaviour {
     }
 
     public void OnMovement(InputValue val){
-        movementX = val.Get<Vector2>().x;
-        movementZ = val.Get<Vector2>().y;
+        this.heldMovement = val.Get<Vector2>();
+        ApplyHeldInputs();
     }
 
     public void OnPrimaryAction(){
@@ -145,19 +198,28 @@ public class MainControllerManager : MonoBehaviour {
         }
     }
 
+    // Test keys only work in Debug Mode
     public void OnToggleGravity(){
+        if(!Configurations.DEBUG_MODE)
+            return;
+
         gravityHack = !gravityHack;
     }
 
     public void OnPrefabRead(){
-        raycast.PrefabRead(true);
+        if(Configurations.DEBUG_MODE)
+            raycast.PrefabRead(true);
     }
 
     public void OnPrefabReadAir(){
-        raycast.PrefabRead(false);
+        if(Configurations.DEBUG_MODE)
+            raycast.PrefabRead(false);
     }
 
     public void OnToggleFreeCam(){
+        if(!Configurations.DEBUG_MODE)
+            return;
+
         freecam = !freecam;
 
         if(freecam)
@@ -166,16 +228,19 @@ public class MainControllerManager : MonoBehaviour {
             this.playerMovement.ChangeMoveset(Moveset.NORMAL);
     }
 
-    public void OnShifting(){
-        if(!MainControllerManager.shifting){
-            MainControllerManager.shifting = true;
-        }
-        // If it's release
-        else
-            MainControllerManager.shifting = false;       
+    public void OnShifting(InputValue val){
+        this.heldShifting = val.isPressed;
+        ApplyHeldInputs();
     }
 
-    public void OnDebugKey(){
+    // Numpad 0, in Debug Mode. Players leave with the Quit of GameMenu
+    public void OnLeaveWorld(){
+        if(Configurations.DEBUG_MODE)
+            Leave();
+    }
+
+    // Leaves the world and goes back to the Main Menu
+    public void Leave(){
         if(this.leaving)
             return;
 
@@ -191,6 +256,7 @@ public class MainControllerManager : MonoBehaviour {
     private IEnumerator LeaveWorld(){
         if(World.isClient){
             this.raycast.HideGameUI();
+            this.cl.gameMenu.Hide();
 
             yield return new WaitForEndOfFrame();
 
@@ -208,9 +274,10 @@ public class MainControllerManager : MonoBehaviour {
         SceneManager.LoadScene("Blank");
     }
 
-    // Numpad 1: replaces the player inventory with a test kit
+    // Numpad 1, in Debug Mode: replaces the player inventory with a test kit
     public void OnDebugKey2(){
-        GiveTestInventory();
+        if(Configurations.DEBUG_MODE)
+            GiveTestInventory();
     }
 
     /*
@@ -265,9 +332,7 @@ public class MainControllerManager : MonoBehaviour {
 
         // Applied like an inventory received from the Server
         this.playerInventoryManager.LoadFromBytes(buffer, 0, length);
-        this.hotbarHandler.SetHotbar(this.playerInventoryManager.GetMainInventory());
-        this.hotbarHandler.SetActionHotbar(this.playerInventoryManager.GetActionInventory());
-        this.hotbarHandler.DrawActionHotbar();
+        this.hotbarHandler.SetHotbars(this.playerInventoryManager.GetMainInventory(), this.playerInventoryManager.GetActionInventory());
 
         this.playerInventoryManager.SendInventoryDataToServer();
 
@@ -330,22 +395,30 @@ public class MainControllerManager : MonoBehaviour {
             return;
         hotbarHandler.Scroll9();
     }
-    public void OnMouseScroll(InputValue val){
+    public void OnNextSlot(){
         if(MainControllerManager.InUI)
             return;
-        hotbarHandler.MouseScroll((int)val.Get<Vector2>().y);
+        hotbarHandler.MouseScroll(-1);
     }
-    // I opens and closes the journal on its Inventory section, C on its Character one. With the other section open, they switch to theirs
+    public void OnPreviousSlot(){
+        if(MainControllerManager.InUI)
+            return;
+        hotbarHandler.MouseScroll(1);
+    }
+    // Each one opens and closes the journal on its own section. With the other section open, they switch to theirs
     public void OnOpenInventory(){ToggleJournal(JournalSection.INVENTORY);}
     public void OnOpenCharacter(){ToggleJournal(JournalSection.CHARACTER);}
 
     private void ToggleJournal(JournalSection section){
+        if(this.inGameMenu)
+            return;
+
         if(!MainControllerManager.InUI){
             OpenUI();
             this.playerInventoryManager.ShowSection(section);
         }
         else if(this.playerInventoryManager.GetSection() == section)
-            OnCloseUI();
+            CloseUI();
         else
             this.playerInventoryManager.ShowSection(section);
     }
@@ -361,9 +434,9 @@ public class MainControllerManager : MonoBehaviour {
         this.mainHUD.SetActive(this.HUDActive);
     }
 
-    // ESC closes the inventory and the container being looked at, if they're open
-    public void OnCloseUI(){
-        if(!MainControllerManager.InUI)
+    // Closes the inventory and the container being looked at, if they're open. The Close key calls it through GameMenu
+    public void CloseUI(){
+        if(!MainControllerManager.InUI || this.inGameMenu)
             return;
 
         // Closing the inventory also closes the container being looked at
@@ -385,23 +458,29 @@ public class MainControllerManager : MonoBehaviour {
     // Opens the inventory with the container panel, after the Server sent the contents of a container the player interacted with
     // If the inventory was already open, the held stack is kept
     public void OpenContainer(){
+        // It was opened right after interacting, before the Server answered
+        this.cl.gameMenu.Close();
+
         if(!MainControllerManager.InUI)
             OpenUI();
 
         this.playerInventoryManager.SetContainerMode(true);
     }
 
-    public void OnCtrl(){
-        if(!MainControllerManager.ctrl){
-            MainControllerManager.ctrl = true;
-        }
-        // If it's release
-        else
-            MainControllerManager.ctrl = false;    
+    public void OnCtrl(InputValue val){
+        MainControllerManager.ctrl = val.isPressed;
     }
+
+    // Drops from the picked slot of the hotbar, or from the slot under the cursor in the journal. Holding Ctrl drops the whole stack
     public void OnDrop(){
-        if(LOCK_DROP || MainControllerManager.InUI)
+        if(LOCK_DROP || this.inGameMenu)
             return;
+
+        if(MainControllerManager.InUI){
+            LOCK_DROP = true;
+            this.playerInventoryManager.DropHovered(MainControllerManager.ctrl);
+            return;
+        }
 
         if(!PlayerHotbarHandler.IS_NORMAL_HOTBAR || PlayerHotbarHandler.IS_SWITCHING)
             return;

@@ -18,6 +18,8 @@ Run headless with Blender (5.1), on the file that holds the clip, with Blender c
 	--meshes      comma-separated meshes the pose is fitted to (default: the shown meshes skinned to the armature). For
 	              a modular character, name the body and every ear variant, and leave out hair and horns, which vary
 	              per character and may touch the floor
+	--straight-head  only straightens the head of clips that are already laid down (--action takes several, separated by
+	              commas): see below
 	--in-place    save into the opened file (Blender keeps the previous file as .blend1)
 	--out         save as this file instead
 
@@ -36,6 +38,12 @@ feet lift and swing into place as it goes (FEET_LIFT), and the arms and the head
 or the head that would go through the floor on the way settles sooner instead; anything else lifts the body there).
 The held items follow the hands. Every channel gets a key on every frame. A clip is laid down once (the action is
 marked); to do it again, convert the take again (process_take.py --reuse). The Pose / Rest Position setting is kept.
+
+--straight-head: a big, blocky head can't be bent clear of the floor without looking propped up. This lines the head up with
+the spine instead, facing the sky, so the whole body lies flat. The back of the head then sinks a little into the floor
+(printed as head_sink). In the fall, the head straightens as the body topples and is straight when it lands. In a clip that only
+holds the pose (like Player Fallen, a copy of the last frame), every frame is straight. Only the Neck's rotation changes:
+	blender -b Characters.blend --python lie_down.py -- --action "Player Death,Player Fallen" --straight-head --in-place
 """
 import argparse
 import math
@@ -74,6 +82,7 @@ def parse_args():
 	ap.add_argument('--face', choices=('up', 'down'), default=None)
 	ap.add_argument('--head-turn', type=float, default=None)
 	ap.add_argument('--meshes', default=None)
+	ap.add_argument('--straight-head', action='store_true')
 	ap.add_argument('--in-place', action='store_true')
 	ap.add_argument('--out', default=None)
 	args = ap.parse_args(argv)
@@ -178,8 +187,68 @@ def channels(act, slot_id):
 	return out
 
 
+def straighten_head(args):
+	"""Eases the Neck of clips already laid down to its rest rotation: straight along the spine when the body lands"""
+	arm = next((o for o in bpy.data.objects if o.name == ARMATURE and o.library is None), None)
+	if arm is None:
+		raise SystemExit('The opened file has no %s of its own' % ARMATURE)
+	names = [n.strip() for n in args.action.split(',')]
+	for name in names:
+		if name not in bpy.data.actions or not bpy.data.actions[name].get(MARK):
+			raise SystemExit('"%s" is not a clip that was laid down' % name)
+	pose_position = arm.data.pose_position
+	arm.data.pose_position = 'POSE'
+	ad = arm.animation_data or arm.animation_data_create()
+	shown = (ad.action, ad.action_slot.identifier if ad.action_slot else None)
+	body = Body(arm, [n.strip() for n in args.meshes.split(',')] if args.meshes else None)
+	ground = min(rm.Rig(arm).sole_floor.values())
+	for name in names:
+		act = bpy.data.actions[name]
+		slot_id = 'OB' + arm.name
+		if act.slots.get(slot_id) is None:
+			raise SystemExit('"%s" has no slot for %s' % (name, arm.name))
+		f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
+		t0, t1 = (int(x) for x in act[MARK].split(',')[0].split()[1].split('-'))		# 'fall 18-29, up'
+		if args.fall_start is not None:
+			t0 = args.fall_start
+		if args.land is not None:
+			t1 = args.land
+		held = t1 > f1		# the fall isn't in this clip: it only holds the lying pose
+		fcs = channels(act, slot_id)
+		curves = [fcs[('pose.bones["Neck"].rotation_quaternion', i)] for i in range(4)]
+		frames = sorted({kp.co.x for fc in curves for kp in fc.keyframe_points})
+		values = {}
+		for f in frames:
+			q = Quaternion([fc.evaluate(f) for fc in curves]).normalized()
+			straight = Quaternion() if q.w >= 0 else Quaternion((-1, 0, 0, 0))		# the same rotation, on the curves' side
+			values[f] = q.slerp(straight, 1.0 if held else smoothstep((f - t0) / (t1 - t0)))
+		for i, fc in enumerate(curves):
+			for kp in fc.keyframe_points:
+				kp.co.y = values[kp.co.x][i]
+			fc.update()
+		ad.action = act
+		ad.action_slot = act.slots[slot_id]
+		sink = 0.0
+		for f in range(f0, f1 + 1):
+			bpy.context.scene.frame_set(f)
+			sink = max(sink, ground - body.low(lambda n: n == 'Neck'))
+		print('STRAIGHT_HEAD ' + str({'action': name, 'fall': 'held pose' if held else '%d-%d' % (t0, t1), 'keys': len(frames), 'head_sink': round(sink, 3)}))
+	body.restore()
+	ad.action = shown[0]
+	if shown[0] is not None and shown[1] in shown[0].slots:
+		ad.action_slot = shown[0].slots[shown[1]]
+	arm.data.pose_position = pose_position
+	if args.in_place:
+		bpy.ops.wm.save_mainfile()
+	else:
+		bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.out), copy=True)
+
+
 def main():
 	args = parse_args()
+	if args.straight_head:
+		straighten_head(args)
+		return
 	arm = next((o for o in bpy.data.objects if o.name == ARMATURE and o.library is None), None)
 	if arm is None:
 		raise SystemExit('The opened file has no %s of its own' % ARMATURE)

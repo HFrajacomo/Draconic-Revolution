@@ -33,6 +33,7 @@ public static class ConsoleCommands {
 		new SeeHitAreaCommand(),
 		new SeeHitboxesCommand(),
 		new SeeTrailPointsCommand(),
+		new ChunkCullingCommand(),
 		new SetRuleCommand(),
 		new RulesCommand()
 	};

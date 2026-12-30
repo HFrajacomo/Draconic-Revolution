@@ -1,11 +1,14 @@
 /*
-UI_SOUNDS: the sounds of clicking the buttons and toggles of the Menu scene (see Game Details/UI_Sounds.md).
-The sounds are names of SOUNDS_LIST.json, of type SFX_CLIP. They follow the SFX Volume (2D) slider. Client only.
+UI_SOUNDS: the sounds of clicking the buttons and toggles of the Menu scene, and its music (see Game Details/UI_Sounds.md).
+The sounds are names of SOUNDS_LIST.json. The clicks are of type SFX_CLIP and follow the 2D slider of Sound Effects. The music is of type MUSIC_CLIP and follows the 2D slider of Music. Client only.
 */
 {
     "confirmSound": "ui_confirm",           // Heard when clicking a button that confirms or is neutral (every one with a click event that isn't in backButtons), a toggle or an option of a dropdown. Empty: silent
     "confirmVolume": 1.0,                   // Loudness of confirmSound, from 0 to 5. 1 is the volume of any other 2D sound
     "backSound": "ui_back",                 // Heard when clicking one of the backButtons. Empty: silent
     "backVolume": 1.0,                      // Loudness of backSound, from 0 to 5. 1 is the volume of any other 2D sound
-    "backButtons": ["BackButton", "CancelButton", "NoButton", "ExitButton"]     // Names of the objects in the Menu scene that go back, cancel or say no. It's the object's name, not the text on it
+    "backButtons": ["BackButton", "CancelButton", "NoButton", "ExitButton"],    // Names of the objects in the Menu scene that go back, cancel or say no. It's the object's name, not the text on it
+    "menuMusic": "Draconic_Revolution_Theme",   // Song that plays in loop while the Menu scene is open. Empty: no music
+    "menuMusicVolume": 1.0,                 // Loudness of menuMusic, from 0 to 5. 1 is the volume of the biomes' music
+    "menuMusicFadeTime": 3.0                // Seconds the song takes to fade out when the Menu scene closes. 0: it stops at once
 }

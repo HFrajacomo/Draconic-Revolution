@@ -23,6 +23,7 @@ AmbientHandler.GetLightVolumetricMultiplier, so lights don't flood the dense fog
 */
 public class RealtimeLightHandler : MonoBehaviour {
 	private ChunkLoader cl;
+	private Camera menuCamera; // Only in the Menu scene, where there is no ChunkLoader
 
 	// Budget
 	public static readonly int MAX_REALTIME_LIGHTS = ShaderConfig.FPTLMaxLightCount - 1;
@@ -76,6 +77,8 @@ public class RealtimeLightHandler : MonoBehaviour {
 
 
 	public void SetChunkLoader(ChunkLoader cl){this.cl = cl;}
+	// Lets the handler work without a ChunkLoader, for the torches of menu stages
+	public void SetMenuCamera(Camera camera){this.menuCamera = camera;}
 
 	void Awake(){
 		BuildStaticPool();
@@ -87,7 +90,7 @@ public class RealtimeLightHandler : MonoBehaviour {
 	}
 
 	void Update(){
-		if(this.cl == null)
+		if(this.cl == null && this.menuCamera == null)
 			return;
 
 		Camera cam = GetCamera();
@@ -98,7 +101,7 @@ public class RealtimeLightHandler : MonoBehaviour {
 		Transform camTransform = cam.transform;
 		this.dynamicTimer += Time.deltaTime;
 
-		if(this.cl.ambientHandler != null)
+		if(this.cl != null && this.cl.ambientHandler != null)
 			this.volumetricMultiplier = this.cl.ambientHandler.GetLightVolumetricMultiplier();
 
 		UpdateDynamicVolumetrics();
@@ -234,6 +237,8 @@ public class RealtimeLightHandler : MonoBehaviour {
 	}
 
 	private Camera GetCamera(){
+		if(this.cl == null)
+			return this.menuCamera;
 		if(this.cl.playerRaycast != null && this.cl.playerRaycast.playerCamera != null)
 			return this.cl.playerRaycast.playerCamera;
 		return Camera.main;

@@ -85,17 +85,23 @@ public class ContainerInventoryManager : MonoBehaviour{
 			return;
 
 		if(!this.cl.Contains(this.key.pos) || this.cl.Get(this.key.pos).data.GetCell(this.key.x, this.key.y, this.key.z) != this.blockCode){
-			this.mainControllerManager.OnCloseUI();
+			this.mainControllerManager.CloseUI();
 			return;
 		}
 
 		Vector3 playerPosition = WorldOrigin.ToAbsolute(this.mainControllerManager.playerCamera.position);
 
 		if((playerPosition - this.key.GetWorldPosition()).sqrMagnitude > Constants.CONTAINER_MAX_DISTANCE * Constants.CONTAINER_MAX_DISTANCE)
-			this.mainControllerManager.OnCloseUI();
+			this.mainControllerManager.CloseUI();
 	}
 
 	public bool IsOpen(){return this.isOpen;}
+
+	// The journal was built again: answers of the Server to changes made with the previous one still arrive here
+	public void KeepPendingOps(ContainerInventoryManager previous){
+		this.pendingOps = previous.pendingOps;
+		this.nextOpID = previous.nextOpID;
+	}
 
 	// Item in a slot of the open container, for the hover tooltip. Null when closed, out of range or empty
 	public Item GetItemAt(ushort slot){
@@ -204,7 +210,7 @@ public class ContainerInventoryManager : MonoBehaviour{
 			return;
 
 		Close(notifyServer:false);
-		this.mainControllerManager.OnCloseUI();
+		this.mainControllerManager.CloseUI();
 	}
 
 	/*

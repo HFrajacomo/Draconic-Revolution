@@ -24,7 +24,7 @@ public static class Configurations
     public static int fieldOfView;
     // "Foliage Distance" Video option, 0 to 100: from 20% to 100% of Render Distance * chunk width, where Foliage stops being drawn (see FoliageRenderer.RefreshDistance)
     public static int foliageRenderDistance;
-    // "Particles" Video option: whether the Particle Emitters (and the Anchors they listen to) run. Read when a game session starts (see ChunkLoader)
+    // "Particles" Video option: whether the Particle Emitters run. Read by ChunkLoader.RefreshParticles, when a game session starts and when it changes
     public static bool particlesOn;
     // "Grass Shadows" Video option: whether Foliage (grass blades) casts shadows from the sun and moon. Read every frame by FoliageRenderer.Render
     public static bool grassShadowsOn;
@@ -43,7 +43,7 @@ public static class Configurations
     public static int fpsCap;
     // "Brightness", -100 to 100: hundredths of an EV added to the game's exposure (100 is twice as bright). Read by AmbientHandler when a game starts
     public static int brightness;
-    // Graphics tab quality options, applied by GraphicsSettingsApplier.ApplyQuality when a game starts. Levels and presets are in GraphicsQuality
+    // Graphics tab quality options, applied by GraphicsSettingsApplier.ApplyQuality when a game starts and when they change. Levels and presets are in GraphicsQuality
     // "Preset": GraphicsQuality.PRESET_* value. Always worked out from the six options below when config.cfg is read (see GraphicsQuality.PresetOf)
     public static int graphicsPreset;
     // "Shadows": 0 Low to 3 Ultra (never off)
@@ -57,7 +57,9 @@ public static class Configurations
     public static int antiAliasing;
     // "Post-processing": 0 Low, 1 High
     public static int postProcessing;
-    // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Used when a game starts. Not part of the presets
+    // "Render Scale": percentage of the resolution the world is drawn at, 50 to 100. Not part of the presets
+    public static int renderScale = GraphicsSettingsApplier.FULL_RENDER_SCALE;
+    // "UI Theme": code of the look of the journal and the hotbars (a folder of Resources/UI/Themes, see UITheme). Not part of the presets
     public static string uiTheme = UITheme.DEFAULT_THEME;
 
     // Config File
@@ -103,6 +105,7 @@ public static class Configurations
         Configurations.AddToDictEntry("fog_quality", DATATYPE.INT, (Object)2);
         Configurations.AddToDictEntry("anti_aliasing", DATATYPE.INT, (Object)GraphicsQuality.AA_TAA);
         Configurations.AddToDictEntry("post_processing", DATATYPE.INT, (Object)1);
+        Configurations.AddToDictEntry("render_scale", DATATYPE.INT, (Object)GraphicsSettingsApplier.FULL_RENDER_SCALE);
         Configurations.AddToDictEntry("ui_theme", DATATYPE.STRING, (Object)UITheme.DEFAULT_THEME);
         Configurations.firstRun = false;
     }
@@ -134,6 +137,7 @@ public static class Configurations
     public static void SetFogQuality(int level){Configurations.fogQuality = GraphicsQuality.ClampLevel(level, GraphicsQuality.FOG_LEVELS);}
     public static void SetAntiAliasing(int level){Configurations.antiAliasing = GraphicsQuality.ClampLevel(level, GraphicsQuality.AA_LEVELS);}
     public static void SetPostProcessing(int level){Configurations.postProcessing = GraphicsQuality.ClampLevel(level, GraphicsQuality.POST_LEVELS);}
+    public static void SetRenderScale(int percentage){Configurations.renderScale = Mathf.Clamp(percentage, GraphicsSettingsApplier.MIN_RENDER_SCALE, GraphicsSettingsApplier.FULL_RENDER_SCALE);}
 
     // Shows the game in a language. A code that isn't in LANGUAGE_LIST (a deleted language, a typo in config.cfg) becomes English.
     // Without the Loader (a scene opened directly in the Editor) no language is loaded, so the code is kept as it is
@@ -179,6 +183,9 @@ public static class Configurations
         }
 
         Configurations.graphicsPreset = GraphicsQuality.PresetOf();
+
+        // The keys have their own file, but they're loaded, saved and undone with the other settings
+        KeyBinds.Load();
     }
 
     public static void SaveConfigFile(){
@@ -216,9 +223,11 @@ public static class Configurations
         CreateIntField("fog_quality", fogQuality);
         CreateIntField("anti_aliasing", antiAliasing);
         CreateIntField("post_processing", postProcessing);
+        CreateIntField("render_scale", renderScale);
         CreateStringField("ui_theme", uiTheme);
 
         Configurations.file.Close();
+        KeyBinds.Save();
     }
 
     private static void GenerateConfigFile(){
@@ -386,6 +395,9 @@ public static class Configurations
             case "post_processing":
                 Configurations.SetPostProcessing((int)defaults[entry]);
                 break;
+            case "render_scale":
+                Configurations.SetRenderScale((int)defaults[entry]);
+                break;
             case "ui_theme":
                 Configurations.SetUITheme((string)defaults[entry]);
                 break;
@@ -489,6 +501,9 @@ public static class Configurations
                 break;
             case "post_processing":
                 Configurations.SetPostProcessing(ReadIntField(value));
+                break;
+            case "render_scale":
+                Configurations.SetRenderScale(ReadIntField(value));
                 break;
             case "ui_theme":
                 Configurations.SetUITheme(ReadStringField(value).Trim());

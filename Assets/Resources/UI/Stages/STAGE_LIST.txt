@@ -1,3 +1,28 @@
 # Stages shown behind menus, one codename per line: <codename>.json in this folder (see SOPs/add_new_menu_stage.md)
 # A menu shows a stage by having its codename in the Stage field of its Inspector
 BASE_CharacterCreation
+
+# Stages of the Main Menu, one for each biome (see the biome of their JSON). BASE_Menu_Plains is also shown for biomes without one
+BASE_Menu_Plains
+BASE_Menu_Grassy_Highlands
+BASE_Menu_Ocean
+BASE_Menu_Forest
+BASE_Menu_Desert
+BASE_Menu_Snowy_Plains
+BASE_Menu_Snowy_Highlands
+BASE_Menu_Snowy_Forest
+BASE_Menu_Ice_Ocean
+BASE_Menu_Taiga
+BASE_Menu_Savannah
+BASE_Menu_Badlands
+BASE_Menu_Caverns
+BASE_Menu_Basalt_Caves
+BASE_Menu_Submerged_Caves
+BASE_Menu_Ice_Caves
+BASE_Menu_Hell_Plains
+BASE_Menu_Lava_Ocean
+BASE_Menu_Hell_Highlands
+BASE_Menu_Volcanic_Highlands
+BASE_Menu_Bone_Valley
+BASE_Menu_Deep_Cliff
+BASE_Menu_Core

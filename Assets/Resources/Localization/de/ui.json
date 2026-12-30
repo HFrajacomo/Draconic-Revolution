@@ -16,6 +16,8 @@
 	"common.cancel": "Abbrechen",
 	"common.yes": "Ja",
 	"common.no": "Nein",
+	// {0:0} = a number from 0 to 100, without decimals
+	"common.percentage": "{0:0} %",
 
 	// Main menu
 	"menu.main.singleplayer": "Einzelspieler",
@@ -23,16 +25,30 @@
 	"menu.main.options": "Optionen",
 	"menu.main.exit": "Beenden",
 
+	// The two bookmarks that Esc opens inside a world. Quit goes to the Main Menu
+	"menu.game.settings": "Einstellungen",
+	"menu.game.quit": "Verlassen",
+
 	// Select World menu
 	"menu.select_world.title": "Welt auswählen",
-	// Buttons that page through the worlds; the arrows are part of the text
-	"menu.select_world.previous": "◁ Zurück",
-	"menu.select_world.next": "Weiter ▷",
 	"menu.select_world.create_world": "Neue Welt erstellen",
 	"menu.select_world.play": "Spielen",
-	// Shown under a world's name, until worlds have descriptions
-	"menu.select_world.description": "Beschreibung...",
-	// The options of a world's "more" dropdown
+	// Shown instead of a world when there is none
+	"menu.select_world.no_worlds": "Es gibt noch keine Welten. Erstelle deine erste!",
+	// Names of what is known about the picked world. They must be short
+	"menu.select_world.character": "Charakter",
+	"menu.select_world.last_played": "Zuletzt",
+	"menu.select_world.size": "Größe",
+	// Shown instead of a world's character
+	"menu.select_world.no_character": "Noch kein Charakter",
+	// Shown instead of when it was played
+	"menu.select_world.never_played": "Noch nicht gespielt",
+	// {0} = the hour, such as 15:00
+	"menu.select_world.today": "Heute, {0}",
+	"menu.select_world.yesterday": "Gestern, {0}",
+	// {0} = how many days passed inside the world
+	"menu.select_world.day": "Tag {0}",
+	// Buttons under the picked world
 	"menu.select_world.rename": "Umbenennen",
 	"menu.select_world.reset": "Zurücksetzen",
 	"menu.select_world.defragment": "Defragmentieren",
@@ -40,90 +56,171 @@
 
 	// Create World menu
 	"menu.create_world.title": "Neue Welt erstellen",
-	// Shown inside the empty name and seed fields
+	// Names of the fields
 	"menu.create_world.world_name": "Weltname",
 	"menu.create_world.seed": "Seed",
+	// Shown inside the empty seed field: a seed will be picked by the game
+	"menu.create_world.random_seed": "Zufällig",
+	// List of the biomes where the world can start. Their names are in biomes.json
+	"menu.create_world.starting_biome": "Startbiom",
+	// First value of that list: the world starts at its usual place, whatever its biome is
+	"menu.create_world.no_biome": "Keins",
 	"menu.create_world.create": "Erstellen",
 
 	// Rename World menu
 	"menu.rename_world.title": "Welt umbenennen",
+	"menu.rename_world.new_name": "Neuer Name",
 	"menu.rename_world.rename": "Umbenennen",
 
 	// Reset World menu
 	"menu.reset_world.title": "Welt zurücksetzen",
 	// {0} = the world's name, coloured
 	"menu.reset_world.confirm": "Möchtest du die Welt {0} wirklich zurücksetzen?",
+	"menu.reset_world.warning": "Das Land wird neu erzeugt, ohne alles, was gebaut wurde. Die Charaktere bleiben erhalten.",
 
 	// Delete World menu
 	"menu.delete_world.title": "Welt löschen",
 	// {0} = the world's name, coloured
 	"menu.delete_world.confirm": "Möchtest du die Welt {0} wirklich löschen?",
+	"menu.delete_world.warning": "Alles darin geht verloren, auch die Charaktere. Das kann nicht rückgängig gemacht werden.",
+
+	// Problems shown under the Create, Rename, Reset and Delete World menus
+	"menu.world.name_missing": "Gib der Welt einen Namen",
+	"menu.world.name_taken": "Es gibt schon eine Welt mit diesem Namen",
+	"menu.world.in_use": "Diese Welt wird noch verwendet. Warte ein paar Sekunden und versuche es erneut",
 
 	// Defragment World menu
 	"menu.defragment_world.title": "Welt defragmentieren",
 	"menu.defragment_world.defragment": "Defragmentieren",
-	// {0} = the region file being defragmented
-	"menu.defragment_world.current_region": "Defragmentieren: {0}",
-	// {0:0} = the progress from 0 to 100, without decimals
-	"menu.defragment_world.progress": "{0:0} %",
-	// {0:0.00} = the size with 2 decimals, {1} = its unit (B, KB, MB...)
-	"menu.defragment_world.world_size": "Weltgröße: {0:0.00} {1}",
-	"menu.defragment_world.new_world_size": "Neue Weltgröße: {0:0.00} {1}",
+	// {0} = the world's name, coloured
+	"menu.defragment_world.description": "Entfernt die Lücken, die Änderungen in den Dateien von {0} hinterlassen haben. Die Welt selbst bleibt gleich.",
+	// {0} = the region being defragmented, {1} = how many there are
+	"menu.defragment_world.region": "Region {0} von {1}",
+	"menu.defragment_world.nothing": "Es gibt keine Lücken zu entfernen",
+	"menu.defragment_world.finished": "Fertig. Die Dateien sind so klein wie möglich",
+	// Name of a size, such as "12 MB": what can be gained
+	"menu.defragment_world.free": "Kann frei werden",
+	// The same, after it was gained
+	"menu.defragment_world.freed": "Freigegeben",
+	"menu.defragment_world.failed": "Die Defragmentierung wurde abgebrochen, weil eine Datei nicht geändert werden konnte. Die Welt ist sicher",
 
 	// Multiplayer menu
 	"menu.multiplayer.title": "Mehrspieler-Partie",
-	// Shown inside the empty address field
+	"menu.multiplayer.join_text": "Gib die Adresse des Servers ein, dem du beitreten möchtest.",
+	// Over the "Local" button
+	"menu.multiplayer.local_text": "Läuft der Server auf diesem Computer, ist keine Adresse nötig.",
+	// Name of the address field
 	"menu.multiplayer.ip_address": "IP-Adresse",
 	"menu.multiplayer.local": "Lokal",
 	"menu.multiplayer.connect": "Verbinden",
+	// Problems with the address, shown under the menu
+	"menu.multiplayer.address_missing": "Gib die Adresse des Servers ein",
+	"menu.multiplayer.address_invalid": "Eine Adresse besteht aus vier Zahlen, wie 192.168.0.10",
 
-	// Options menu: title and tabs
-	"options.title": "Optionen",
+	// Options menu: its tabs and button
 	"options.tab.game": "Spiel",
-	"options.tab.video": "Grafik",
+	"options.tab.video": "Anzeige",
+	"options.tab.graphics": "Grafik",
 	"options.tab.audio": "Audio",
+	"options.tab.controls": "Steuerung",
 	"options.tab.admin": "Admin",
-	"options.tab.language": "Sprache",
-	"options.save_and_exit": "Speichern & Beenden",
+	"options.save": "Speichern",
 
-	// Options menu: Game tab
-	"options.game.account_id": "Konto-ID",
+	// Options menu: the groups of settings, which are the titles of its pages
+	"options.group.interface": "Oberfläche",
+	"options.group.player": "Spieler",
+	"options.group.screen": "Bildschirm",
+	"options.group.frame_rate": "Bildrate",
+	"options.group.camera": "Kamera",
+	"options.group.quality": "Qualität",
+	"options.group.resolution": "Auflösung",
+	"options.group.world": "Welt",
+	"options.group.music": "Musik",
+	"options.group.effects": "Soundeffekte",
+	"options.group.voices": "Stimmen",
+	"options.group.ambience": "Umgebung",
+	"options.group.movement": "Bewegung",
+	"options.group.actions": "Aktionen",
+	"options.group.hotbar": "Schnellleiste",
+	"options.group.debug": "Debug",
+	"options.group.tools": "Werkzeuge",
+
+	// Options menu: what the picked value of a setting uses, each followed by a bar. Very short: graphics card, processor, video memory and memory
+	"options.usage.gpu": "GPU",
+	"options.usage.cpu": "CPU",
+	"options.usage.vram": "VRAM",
+	"options.usage.ram": "RAM",
+
+	// Options menu: Game tab. The .description of a setting explains it while the cursor is on it, here and in the other tabs
+	// The list shows each language's own name, from its LANGUAGE.json
+	"options.game.language": "Sprache",
+	"options.game.language.description": "Die Sprache aller Texte im Spiel. Sie ändert sich sofort.",
+	"options.game.ui_theme": "UI-Design",
+	"options.game.ui_theme.description": "Das Aussehen der Menüs, des Tagebuchs und der Schnellleisten. Die Menüs ändern sich sofort.",
 	"options.game.subtitles": "Untertitel",
+	"options.game.subtitles.description": "Zeigt das Gesprochene als Text auf dem Bildschirm.",
+	"options.game.account_id": "Konto-ID",
+	"options.game.account_id.description": "Die Nummer, an der dich Server und Welten erkennen. Dein Charakter wird darunter gespeichert: Mit einer anderen Nummer bist du in jeder Welt ein neuer Spieler.",
+	// The same setting, inside a world, where it can't be changed
+	"options.game.account_id.in_world": "Die Nummer, die dich in dieser Welt ausweist. Ändern kannst du sie nur in den Optionen des Hauptmenüs.",
 
 	// Options menu: Video tab
-	"options.video.render_distance": "Sichtweite",
-	"options.video.field_of_view": "Sichtfeld",
-	"options.video.foliage_fade_distance": "Laub-Ausblendung",
-	"options.video.particles": "Partikel aktivieren",
-	"options.video.grass_shadows": "Grasschatten",
 	"options.video.window_mode": "Fenstermodus",
+	"options.video.window_mode.description": "Wie das Spiel den Bildschirm füllt. Mit Randloses Fenster wechselst du schneller zu anderen Programmen.",
 	"options.video.window_mode.fullscreen": "Vollbild",
 	"options.video.window_mode.borderless": "Randloses Fenster",
 	"options.video.window_mode.windowed": "Fenster",
 	"options.video.resolution": "Auflösung",
+	"options.video.resolution.description": "Wie viele Pixel das Spiel zeichnet, und die Bildwiederholrate des Monitors. Weniger Pixel sind schneller, aber unschärfer.",
+	// {0} = width, {1} = height, {2} = refresh rate
 	"options.video.resolution.entry": "{0} × {1} ({2} Hz)",
-	"options.video.vsync": "VSync",
-	"options.video.fps_cap": "FPS-Begrenzung",
-	"options.video.fps_cap.unlimited": "Unbegrenzt",
 	"options.video.brightness": "Helligkeit",
-	"options.tab.graphics": "Grafik",
+	"options.video.brightness.description": "Macht die Welt heller oder dunkler. 0 ist die eigene Helligkeit des Spiels.",
+	"options.video.vsync": "VSync",
+	"options.video.vsync.description": "Zeichnet ein Bild pro Aktualisierung des Monitors, damit es nie zerrissen aussieht. Ersetzt die FPS-Begrenzung.",
+	"options.video.fps_cap": "FPS-Begrenzung",
+	"options.video.fps_cap.description": "Die meisten Bilder pro Sekunde. Eine Grenze hält den Computer kühler und leiser. Wirkt nur ohne VSync.",
+	"options.video.fps_cap.unlimited": "Unbegrenzt",
+	"options.video.field_of_view": "Sichtfeld",
+	"options.video.field_of_view.description": "Wie weit die Kamera sieht, in Grad. Höhere Werte zeigen mehr an den Seiten, und alles wirkt kleiner.",
+
+	// Options menu: Graphics tab
 	"options.graphics.preset": "Voreinstellung",
+	"options.graphics.preset.description": "Stellt die sechs Optionen darunter zusammen ein. Benutzerdefiniert heißt, dass sie zu keiner Voreinstellung passen.",
 	"options.graphics.preset.custom": "Benutzerdefiniert",
 	"options.graphics.shadows": "Schatten",
+	"options.graphics.shadows.description": "Wie scharf die Schatten von Sonne und Mond sind, nah und fern.",
 	"options.graphics.ambient_occlusion": "Umgebungsverdeckung",
+	"options.graphics.ambient_occlusion.description": "Verdunkelt Ecken und Stellen, an denen sich Blöcke und Objekte berühren. Das gibt ihnen Tiefe.",
 	"options.graphics.reflections": "Spiegelungen",
+	"options.graphics.reflections.description": "Spiegelt die Welt auf Wasser, Eis und anderen glänzenden Flächen. Ausgeschaltet spiegeln sie nur den Himmel.",
 	"options.graphics.fog_quality": "Nebelqualität",
+	"options.graphics.fog_quality.description": "Wie fein der Nebel und das Licht darin sind. Die Menge an Nebel ändert sich nicht.",
 	"options.graphics.anti_aliasing": "Kantenglättung",
+	"options.graphics.anti_aliasing.description": "Glättet gezackte Kanten. FXAA ist am schnellsten, SMAA ist schärfer, und TAA ist in Bewegung am glattesten.",
 	"options.graphics.anti_aliasing.fxaa": "FXAA",
 	"options.graphics.anti_aliasing.smaa": "SMAA",
 	"options.graphics.anti_aliasing.taa": "TAA",
 	"options.graphics.post_processing": "Nachbearbeitung",
+	"options.graphics.post_processing.description": "Die Qualität des Leuchtens um helle Dinge wie Lava, Fackeln und Magie.",
+	// The levels of the settings above
 	"options.graphics.level.off": "Aus",
 	"options.graphics.level.low": "Niedrig",
 	"options.graphics.level.medium": "Mittel",
 	"options.graphics.level.high": "Hoch",
 	"options.graphics.level.ultra": "Ultra",
-	"options.graphics.ui_theme": "UI-Design",
+	"options.graphics.render_scale": "Renderskalierung",
+	"options.graphics.render_scale.description": "Die Auflösung der Welt, verglichen mit dem Bildschirm. Weniger ist schneller, aber unschärfer. Menüs bleiben gleich.",
+	"options.graphics.render_distance": "Sichtweite",
+	"options.graphics.render_distance.description": "Wie weit du die Welt siehst, in Chunks von 16 Blöcken. Keine andere Option kostet so viel Leistung.",
+	"options.graphics.foliage_fade_distance": "Laub-Ausblendung",
+	"options.graphics.foliage_fade_distance.description": "Bis zu welcher Entfernung Gras und Pflanzen zu sehen sind, bevor sie ausgeblendet werden.",
+	"options.graphics.grass_shadows": "Grasschatten",
+	"options.graphics.grass_shadows.description": "Lässt Gras und Pflanzen Schatten auf den Boden werfen.",
+	"options.graphics.particles": "Partikel",
+	"options.graphics.particles.description": "Zeigt die kleinen Dinge, die in jedem Biom schweben, wie Blätter und Funken.",
+
+	// The UI themes. Each key ends with the theme's code
 	"ui_theme.wood": "Holz",
 	"ui_theme.leather": "Leder",
 	"ui_theme.steel": "Stahl",
@@ -131,21 +228,132 @@
 	"ui_theme.crimson": "Karmesin",
 	"ui_theme.ink": "Tinte",
 
-	// Options menu: Audio tab
-	"options.audio.music_2d": "Musiklautstärke (2D)",
-	"options.audio.music_3d": "Musiklautstärke (3D)",
-	"options.audio.sfx_2d": "Effektlautstärke (2D)",
-	"options.audio.sfx_3d": "Effektlautstärke (3D)",
-	"options.audio.voice_2d": "Stimmlautstärke (2D)",
-	"options.audio.voice_3d": "Stimmlautstärke (3D)",
-	"options.audio.ambience": "Umgebungslautstärke",
+	// Options menu: Audio tab, under the names of its groups. 2D is heard the same everywhere, 3D comes from a place in the world
+	"options.audio.music_2d": "2D",
+	"options.audio.music_2d.description": "Die Lautstärke der Hintergrundmusik.",
+	"options.audio.music_3d": "3D",
+	"options.audio.music_3d.description": "Die Lautstärke von Musik, die von einem Ort in der Welt kommt. Sie wird leiser, wenn du dich entfernst.",
+	"options.audio.sfx_2d": "2D",
+	"options.audio.sfx_2d.description": "Die Lautstärke von Geräuschen ohne Ort in der Welt, wie das Klicken in den Menüs.",
+	"options.audio.sfx_3d": "3D",
+	"options.audio.sfx_3d.description": "Die Lautstärke von allem um dich herum, wie Schritte, Blöcke und Kämpfe.",
+	"options.audio.voice_2d": "2D",
+	"options.audio.voice_2d.description": "Die Lautstärke von Stimmen ohne Ort in der Welt, wie die Erzählung.",
+	"options.audio.voice_3d": "3D",
+	"options.audio.voice_3d.description": "Die Lautstärke der Stimmen von Figuren in der Welt. Sie werden leiser, wenn du dich entfernst.",
+	"options.audio.ambience": "Lautstärke",
+	"options.audio.ambience.description": "Die Lautstärke der Naturgeräusche um dich herum, wie Wind, Regen, Wasser und Höhlen.",
+
+	// Options menu: Controls tab. The name of each action of the player, and what it does. The names must be short
+	"options.controls.forward": "Vorwärts",
+	"options.controls.forward.description": "Geht vorwärts.",
+	"options.controls.back": "Rückwärts",
+	"options.controls.back.description": "Geht rückwärts.",
+	"options.controls.left": "Links",
+	"options.controls.left.description": "Geht nach links.",
+	"options.controls.right": "Rechts",
+	"options.controls.right.description": "Geht nach rechts.",
+	"options.controls.jump": "Springen",
+	"options.controls.jump.description": "Springt, und schwimmt im Wasser nach oben.",
+	"options.controls.run": "Rennen",
+	"options.controls.run.description": "Rennt, solange gedrückt. Im Tagebuch: halten und einen Gegenstand anklicken, um ihn direkt zu verschieben.",
+	"options.controls.attack": "Angreifen",
+	"options.controls.attack.description": "Greift mit dem an, was du hältst. Bricht auch Blöcke ab.",
+	"options.controls.use": "Benutzen",
+	"options.controls.use.description": "Benutzt den gehaltenen Gegenstand, setzt etwa einen Block.",
+	"options.controls.interact": "Interagieren",
+	"options.controls.interact.description": "Benutzt den Block, den du ansiehst, öffnet etwa eine Truhe.",
+	"options.controls.sheathe": "Waffe ziehen",
+	"options.controls.sheathe.description": "Zieht die Waffe oder steckt sie weg, und wechselt die Leiste.",
+	"options.controls.drop": "Fallen lassen",
+	"options.controls.drop.description": "Lässt einen Gegenstand fallen: den gehaltenen oder im Tagebuch den unter dem Mauszeiger.",
+	"options.controls.whole_stack": "Ganzer Stapel",
+	"options.controls.whole_stack.description": "Solange gedrückt, lässt „Fallen lassen“ alle Gegenstände des Platzes fallen.",
+	// The nine slots of the hotbar share one description
+	"options.controls.slot_1": "Platz 1",
+	"options.controls.slot_2": "Platz 2",
+	"options.controls.slot_3": "Platz 3",
+	"options.controls.slot_4": "Platz 4",
+	"options.controls.slot_5": "Platz 5",
+	"options.controls.slot_6": "Platz 6",
+	"options.controls.slot_7": "Platz 7",
+	"options.controls.slot_8": "Platz 8",
+	"options.controls.slot_9": "Platz 9",
+	"options.controls.slot.description": "Wählt diesen Platz der Leiste.",
+	"options.controls.next_slot": "Nächster Platz",
+	"options.controls.next_slot.description": "Wählt den nächsten Platz der Leiste.",
+	"options.controls.previous_slot": "Voriger Platz",
+	"options.controls.previous_slot.description": "Wählt den vorigen Platz der Leiste.",
+	"options.controls.inventory": "Inventar",
+	"options.controls.inventory.description": "Öffnet und schließt das Tagebuch bei deinen Gegenständen.",
+	"options.controls.character": "Charakter",
+	"options.controls.character.description": "Öffnet und schließt das Tagebuch bei Attributen und Fertigkeiten.",
+	"options.controls.close": "Schließen",
+	"options.controls.close.description": "Schließt das Tagebuch und Truhen. Im Spiel öffnet es Einstellungen und Verlassen.",
+	"options.controls.hide_hud": "HUD ausblenden",
+	"options.controls.hide_hud.description": "Blendet die Balken und die Leiste aus und ein.",
+	"options.controls.leave_world": "Welt verlassen",
+	"options.controls.leave_world.description": "Verlässt die Welt und kehrt zum Hauptmenü zurück.",
+	"options.controls.free_camera": "Freie Kamera",
+	"options.controls.free_camera.description": "Fliegt durch alles. „Springen“ steigt, „Ganzer Stapel“ sinkt.",
+	"options.controls.gravity": "Schwerkraft",
+	"options.controls.gravity.description": "Schaltet die Schwerkraft aus und ein.",
+
+	// Options menu: Controls tab, its button and what it says about picking keys
+	"options.controls.restore": "Standard wiederherstellen",
+	// Under the description of an action
+	"options.controls.hint": "Linksklick ändert eine Taste, Rechtsklick entfernt sie.",
+	// Instead of the description, until a key is pressed. In the second one, Esc is a key like the others
+	"options.controls.waiting": "Drücke die neue Taste, Maustaste oder das Mausrad. Esc bricht ab.",
+	"options.controls.waiting_escape": "Drücke die neue Taste, Maustaste oder das Mausrad.",
+	// {0} = the key, {1} = the action that had it
+	"options.controls.taken": "{0} gehört nicht mehr zu: {1}",
+
+	// Names of the keys that write no character. They must be very short
+	// {0} = the character of a key of the numpad, such as 7 or +
+	"key.numpad": "Num {0}",
+	"key.space": "Leertaste",
+	"key.enter": "Enter",
+	"key.tab": "Tab",
+	"key.uparrow": "Pfeil hoch",
+	"key.downarrow": "Pfeil runter",
+	"key.leftarrow": "Pfeil links",
+	"key.rightarrow": "Pfeil rechts",
+	"key.leftshift": "Umschalt links",
+	"key.rightshift": "Umschalt rechts",
+	"key.leftalt": "Alt links",
+	"key.rightalt": "Alt rechts",
+	"key.leftctrl": "Strg links",
+	"key.rightctrl": "Strg rechts",
+	"key.contextmenu": "Menü",
+	"key.escape": "Esc",
+	"key.backspace": "Rücktaste",
+	"key.pagedown": "Bild ab",
+	"key.pageup": "Bild auf",
+	"key.home": "Pos1",
+	"key.end": "Ende",
+	"key.insert": "Einfg",
+	"key.delete": "Entf",
+	"key.capslock": "Feststell",
+	"key.numlock": "Num",
+	"key.printscreen": "Druck",
+	"key.scrolllock": "Rollen",
+	"key.pause": "Pause",
+	"key.numpadenter": "Num Enter",
+	// The buttons of the mouse. Back and forward are the ones at its side
+	"key.mouse.leftbutton": "Linksklick",
+	"key.mouse.rightbutton": "Rechtsklick",
+	"key.mouse.middlebutton": "Mittelklick",
+	"key.mouse.backbutton": "Maus zurück",
+	"key.mouse.forwardbutton": "Maus vor",
+	"key.mouse.scroll_up": "Rad hoch",
+	"key.mouse.scroll_down": "Rad runter",
 
 	// Options menu: Admin tab
 	"options.admin.fullbright": "Volle Helligkeit",
+	"options.admin.fullbright.description": "Beleuchtet alles, als gäbe es keine Dunkelheit, auch nachts und in Höhlen.",
 	"options.admin.debug_mode": "Debug-Modus",
-
-	// Options menu: Language tab (the dropdown shows each language's own name, from its LANGUAGE.json)
-	"options.language.language": "Sprache",
+	"options.admin.debug_mode.description": "Fügt die Konsole mit den Protokollen und Befehlen des Spiels und andere Werkzeuge zum Testen hinzu.",
 
 	// Death screen (in game)
 	"death.title": "Du bist gestorben",

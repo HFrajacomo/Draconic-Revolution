@@ -29,9 +29,10 @@ public class VoxelSoundPlayer{
 	/*
 	Plays the sound of an action on a voxel, in a Unity position. Silent voxels and sounds too far to be heard do nothing
 		previous: sound that must not be repeated. If null, it's the last one heard of that action and profile
+		directional: false for the local player's own steps (see SoundPool)
 		Returns the sound that was played, or null if none was
 	*/
-	public Sound Play(ushort voxel, VoxelSoundAction action, Vector3 position, Sound previous=null){
+	public Sound Play(ushort voxel, VoxelSoundAction action, Vector3 position, Sound previous=null, bool directional=true){
 		VoxelSoundProfile profile = VoxelLoader.GetSoundProfile(voxel);
 		Sound sound;
 		float pitch;
@@ -48,7 +49,7 @@ public class VoxelSoundPlayer{
 		pitch = UnityEngine.Random.Range(this.settings.minPitch, this.settings.maxPitch);
 		priority = action == VoxelSoundAction.WALK || action == VoxelSoundAction.WET_WALK ? STEP_PRIORITY : VOXEL_PRIORITY;
 
-		if(!this.pool.Play(sound, position, profile.GetVolume(action), pitch, priority))
+		if(!this.pool.Play(sound, position, profile.GetVolume(action), pitch, priority, directional))
 			return null;
 
 		profile.SetLastPlayed(action, sound);

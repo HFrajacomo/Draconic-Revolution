@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Sockets;
 using UnityEngine;
 using Unity.Mathematics;
+using Unity.Jobs.LowLevel.Unsafe;
 
 using Random = UnityEngine.Random;
 
@@ -20,6 +21,7 @@ Authoritative side of the game
 public class Server {
 	public int port = 33000;
 	private bool isLocal = false;
+	private bool workersLimited = false;
 	public bool applicationClose = false;
 	public Socket masterSocket;
 	private IPEndPoint serverIP;
@@ -50,11 +52,14 @@ public class Server {
 	private HashSet<ChunkPos> chunksToSend = new HashSet<ChunkPos>();
 	private HashSet<ChunkPos> queuedChunkChanges = new HashSet<ChunkPos>();
 	public ChunkPayloadCache chunkPayloadCache;
+	// Deflates the chunks that weren't already deflated in the Region Files. Null in a local Server, whose chunks are never deflated
+	private ChunkDeflater chunkDeflater;
+	private byte[] deflatedChunk = new byte[16*1024];
 
 	// Entity movement sent at the end of the frame
 	private EntityUpdateBatcher entityUpdates = new EntityUpdateBatcher();
 	private HashSet<ulong> movedPlayers = new HashSet<ulong>();
-	// Dropped items and MOBs that moved this frame, with the time they moved
+	// Dropped items and MOBs that moved this frame, with the time they moved (TimeOfDay.GetEntityTimestamp)
 	private Dictionary<AbstractAI, uint> movedEntities = new Dictionary<AbstractAI, uint>();
 
 	public EntityHandler_Server entityHandler = new EntityHandler_Server();
@@ -123,6 +128,8 @@ public class Server {
 
     	if(this.isLocal)
     		this.logForwarder = new ServerLogForwarder(this);
+    	else
+    		this.chunkDeflater = new ChunkDeflater();
 
     	if(!this.isLocal){
         	this.masterSocket = new Socket(IPAddress.Any.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
@@ -758,9 +765,9 @@ public class Server {
 		this.chunkStreamer.Resync(id, NetDecoder.ReadChunkPos(data, 1));
 	}
 
-	// Sends a loaded chunk to a client and the entities in it
+	// Sends a loaded chunk to a client and the entities in it. Returns the size of the chunk message
 	// Streamed chunks count towards the client's streaming window
-	public void SendChunkToClient(ChunkPos pos, ulong id, bool stream){
+	public int SendChunkToClient(ChunkPos pos, ulong id, bool stream){
 		HashSet<ulong> clients;
 		HashSet<ulong> players;
 		byte[] payload;
@@ -794,6 +801,8 @@ public class Server {
 
 		for(int i=0; i < this.cachedEntities.Count; i++)
 			SendEntitySpawn(this.cachedEntities[i], id);
+
+		return length;
 	}
 
 	// Spawns a player for a client, with everything needed to show its current state
@@ -839,8 +848,9 @@ public class Server {
 	}
 
 	// Sends the movement of a dropped item or MOB at the end of the frame
+	// It's stamped with the time of the tick it moved in and not of the frame, so clients see it move at an even speed
 	public void MarkEntityMoved(AbstractAI ai){
-		this.movedEntities[ai] = NetMessage.GetTimestamp();
+		this.movedEntities[ai] = this.cl.time.GetEntityTimestamp();
 	}
 
 	// Spawns or deletes a dropped item or MOB for the clients that started or stopped seeing it after it changed chunks
@@ -970,6 +980,10 @@ public class Server {
 	private void StreamCenter(byte[] data, ulong id){
 		ChunkPos center = NetDecoder.ReadChunkPos(data, 1);
 		int verticalLayer = (sbyte)data[10];
+
+		// Only a player whose client info arrived has one
+		if(this.playerRenderDistances.ContainsKey(id))
+			this.playerRenderDistances[id] = Mathf.Clamp(data[11], 1, World.MAX_RENDER_DISTANCE);
 
 		this.chunkStreamer.SetStreamCenter(id, center, verticalLayer);
 	}
@@ -1409,16 +1423,39 @@ public class Server {
 		NetMessage message = new NetMessage(NetCode.SENDCHUNK);
 		message.SendChunk(chunk);
 
-		length = message.size;
-		payload = new byte[length];
-		Array.Copy(message.GetMessage(), 0, payload, 0, length);
+		payload = DeflateChunkMessage(chunk, message);
+
+		// Not deflated
+		if(payload == null){
+			payload = new byte[message.size];
+			Array.Copy(message.GetMessage(), 0, payload, 0, message.size);
+		}
+
+		length = payload.Length;
 
 		this.chunkPayloadCache.Put(chunk, payload, length);
 	}
 
+	// Builds the deflated version of a SENDCHUNK message. Returns null if this Server doesn't deflate chunks or if it wouldn't be smaller
+	private byte[] DeflateChunkMessage(Chunk chunk, NetMessage message){
+		int blockSize, hpSize, stateSize, deflatedSize;
+
+		if(this.chunkDeflater == null)
+			return null;
+
+		NetMessage.ReadChunkSizes(message.GetMessage(), out blockSize, out hpSize, out stateSize, out deflatedSize);
+		deflatedSize = this.chunkDeflater.Deflate(message.GetMessage(), NetMessage.CHUNK_HEADER_SIZE, blockSize + hpSize + stateSize, ref this.deflatedChunk);
+
+		if(deflatedSize == 0)
+			return null;
+
+		return NetMessage.BuildChunkPayload(chunk.pos, chunk.biome, this.deflatedChunk, blockSize, hpSize, stateSize, deflatedSize);
+	}
+
 	// Keeps the compressed data read from disk as the chunk's SENDCHUNK message, so it's sent without being compressed again
-	public void SeedChunkPayload(Chunk chunk, byte[] compressed, int blockSize, int hpSize, int stateSize){
-		byte[] payload = NetMessage.BuildChunkPayload(chunk.pos, chunk.biome, compressed, blockSize, hpSize, stateSize);
+	// If deflatedSize isn't 0, data is the deflated version of it
+	public void SeedChunkPayload(Chunk chunk, byte[] data, int blockSize, int hpSize, int stateSize, int deflatedSize){
+		byte[] payload = NetMessage.BuildChunkPayload(chunk.pos, chunk.biome, data, blockSize, hpSize, stateSize, deflatedSize);
 		this.chunkPayloadCache.Put(chunk, payload, payload.Length);
 	}
 
@@ -1547,6 +1584,23 @@ public class Server {
 		this.entityHandler.SetPlayerPosition(id, pos, dir);
 
 		this.movedPlayers.Add(id);
+
+		if(this.isLocal && !this.workersLimited)
+			LimitWorkers();
+	}
+
+	/*
+	A local Server runs on the same CPU as the client, and each of them has job workers for all of it. Once the player is in the world, the Server keeps
+		only a share of its workers, so generating land doesn't take the cores that build the client's chunks. The first world load uses all of them
+	*/
+	private void LimitWorkers(){
+		this.workersLimited = true;
+
+		// The Editor shares its workers with the running game
+		if(Application.isEditor)
+			return;
+
+		JobsUtility.JobWorkerCount = Mathf.Max(1, Mathf.RoundToInt(JobsUtility.JobWorkerCount * Constants.SERVER_LOCAL_WORKER_SHARE));
 	}
 
 	/*
@@ -1767,19 +1821,19 @@ public class Server {
 
 	// Receives the client's current chunk and finds the connections it has with other players
 	private void ClientChunk(byte[] data, ulong id){
-		ChunkPos lastPos = NetDecoder.ReadChunkPos(data, 1);
-		ChunkPos newPos = NetDecoder.ReadChunkPos(data, 10);
+		ChunkPos lastPos;
+		ChunkPos newPos = NetDecoder.ReadChunkPos(data, 1);
 		HashSet<ulong> players;
 		HashSet<ulong> viewers;
 		HashSet<ulong> graph;
 		bool sees;
 
-		// Removes last ChunkPos if exists
-		if(lastPos != newPos){
+		// Leaves the chunk it was in
+		if(this.playerToChunk.TryGetValue(id, out lastPos) && lastPos != newPos){
 			if(this.playersInChunk.TryGetValue(lastPos, out players)){
-				if(players.Count > 1)
-					players.Remove(id);
-				else
+				players.Remove(id);
+
+				if(players.Count == 0)
 					this.playersInChunk.Remove(lastPos);
 			}
 		}

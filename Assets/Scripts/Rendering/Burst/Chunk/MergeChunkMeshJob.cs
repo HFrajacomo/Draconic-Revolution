@@ -51,7 +51,6 @@ public struct MergeChunkMeshJob : IJob{
 
 	// Render Thread Triangles
 	public NativeList<int> normalTris;
-	public NativeList<int> specularTris;
 	public NativeList<int> liquidTris;
 	public NativeList<int> leavesTris;
 	public NativeList<int> iceTris;
@@ -176,9 +175,6 @@ public struct MergeChunkMeshJob : IJob{
 		switch(renderThread){
 			case ShaderIndex.OPAQUE:
 				AddTriangles(normalTris, vCount);
-				break;
-			case ShaderIndex.SPECULAR:
-				AddTriangles(specularTris, vCount);
 				break;
 			case ShaderIndex.WATER:
 				AddTriangles(liquidTris, vCount);

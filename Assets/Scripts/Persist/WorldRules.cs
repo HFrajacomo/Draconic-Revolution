@@ -5,19 +5,27 @@ using System.Text;
 using UnityEngine;
 
 /*
-Server only. Rules of one world, kept in <world folder>/rules.cfg (one "name=value" per line, lines starting with # are comments)
+Rules of one world, kept in <world folder>/rules.cfg (one "name=value" per line, lines starting with # are comments)
 	The file is written with the default of every rule when it's missing, and again by the SetRule command. Unknown names are kept
 	out of it and logged, so an old file never breaks a world
-	Read through ChunkLoader_Server.worldRules. Rules:
+	Read by the Server through ChunkLoader_Server.worldRules. On the Client, only CreateWorldMenu uses it, to write the rules of a new world. Rules:
 		mobVoxelDamage (default true): attacks of anything that isn't a player (monsters, their projectiles) can damage voxels
+		startingBiome (default none): codename of the biome the world spawn is searched in (see SpawnFinder). none searches around the world origin.
+			The spawn is only searched when the first player joins, or when the saved one isn't solid ground anymore
 	To add a rule: a field, an entry in NAMES and DESCRIPTIONS, and its case in Get and TrySet
 */
 public class WorldRules{
+	public static readonly string NO_BIOME = "none";
+
 	public bool mobVoxelDamage = true;
+	public string startingBiome = NO_BIOME; // Codename in BIOME_LIST, or NO_BIOME
 
 	public static readonly string FILE_NAME = "rules.cfg";
-	public static readonly string[] NAMES = {"mobVoxelDamage"};
-	private static readonly string[] DESCRIPTIONS = {"true: attacks of monsters and their projectiles can damage voxels. false: only players damage voxels"};
+	public static readonly string[] NAMES = {"mobVoxelDamage", "startingBiome"};
+	private static readonly string[] DESCRIPTIONS = {
+		"true: attacks of monsters and their projectiles can damage voxels. false: only players damage voxels",
+		"Codename of the biome where players start, like BASE_Desert, or none. Only used before the first player joins, or if the spawn stops being solid ground"
+	};
 
 	private string path;
 
@@ -32,6 +40,8 @@ public class WorldRules{
 		switch(name){
 			case "mobVoxelDamage":
 				return this.mobVoxelDamage ? "true" : "false";
+			case "startingBiome":
+				return this.startingBiome;
 			default:
 				return null;
 		}
@@ -50,6 +60,16 @@ public class WorldRules{
 
 				this.mobVoxelDamage = flag;
 				break;
+			case "startingBiome":
+				string codename = FindStartingBiome(value);
+
+				if(codename == null){
+					error = "\"" + value + "\" is not a biome players can start in. Use " + NO_BIOME + ", " + string.Join(", ", BiomeLoader.GetStartingBiomes().ConvertAll(biome => biome.codename));
+					return false;
+				}
+
+				this.startingBiome = codename;
+				break;
 			default:
 				error = "\"" + name + "\" is not a rule. Rules: " + string.Join(", ", NAMES);
 				return false;
@@ -64,6 +84,19 @@ public class WorldRules{
 		for(int i=0; i < NAMES.Length; i++){
 			if(string.Equals(NAMES[i], name, StringComparison.OrdinalIgnoreCase))
 				return NAMES[i];
+		}
+
+		return null;
+	}
+
+	// The codename of a starting biome, or NO_BIOME, whatever the case it was typed in. null when it's neither
+	private static string FindStartingBiome(string value){
+		if(string.Equals(value, NO_BIOME, StringComparison.OrdinalIgnoreCase))
+			return NO_BIOME;
+
+		foreach(Biome biome in BiomeLoader.GetStartingBiomes()){
+			if(string.Equals(value, biome.codename, StringComparison.OrdinalIgnoreCase))
+				return biome.codename;
 		}
 
 		return null;

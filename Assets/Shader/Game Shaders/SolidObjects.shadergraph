@@ -249,6 +249,20 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
+                    "m_Id": "af6f8db168eb489ab116c1bb3d058bf0"
+                },
+                "m_SlotId": 7
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "eaf779b77f394bfa8c2b1a00b0458fd9"
+                },
+                "m_SlotId": 7
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
                     "m_Id": "0a941fca47d747529cee02cf3a992ee9"
                 },
                 "m_SlotId": 1
@@ -7008,13 +7022,31 @@
 }
 
 {
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "5c0e7a1f3b9d4e62a8d47f16c2b09e35",
+    "m_Id": 7,
+    "m_DisplayName": "glowMask",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "glowMask",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 1.0,
+    "m_DefaultValue": 1.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
     "m_SGVersion": 1,
     "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
     "m_ObjectId": "eaf779b77f394bfa8c2b1a00b0458fd9",
     "m_Group": {
         "m_Id": "f12a45cac8f0483abee3a90d23ed0e7b"
     },
-    "m_Name": "VoxelLightShade (Custom Function)",
+    "m_Name": "VoxelLightShadeGlow (Custom Function)",
     "m_DrawState": {
         "m_Expanded": true,
         "m_Position": {
@@ -7039,6 +7071,9 @@
             "m_Id": "d7941f2e728c4549a8b4601d37174ba5"
         },
         {
+            "m_Id": "5c0e7a1f3b9d4e62a8d47f16c2b09e35"
+        },
+        {
             "m_Id": "38038a99ada6438abf911c4f80343d73"
         },
         {
@@ -7060,7 +7095,7 @@
         "m_SerializableColors": []
     },
     "m_SourceType": 0,
-    "m_FunctionName": "VoxelLightShade",
+    "m_FunctionName": "VoxelLightShadeGlow",
     "m_FunctionSource": "84b23346a69dc5f46876504c7e45df3a",
     "m_FunctionSourceUsePragmas": true,
     "m_FunctionBody": "Enter function body here..."

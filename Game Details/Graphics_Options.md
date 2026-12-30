@@ -1,6 +1,6 @@
 # Graphics Options
 
-The Video and Graphics tabs of Options hold the settings that adapt the game to the player's hardware and screen. They are saved in the client's `config.cfg` and applied by [GraphicsSettingsApplier.cs](../Assets/Scripts/Configs/GraphicsSettingsApplier.cs). Everything here is client-only: the Server has no window.
+The Video and Graphics tabs of [Options](Journal_Menus.md#options) hold the settings that adapt the game to the player's hardware and screen. They are saved in the client's `config.cfg` and applied by [GraphicsSettingsApplier.cs](../Assets/Scripts/Configs/GraphicsSettingsApplier.cs). Everything here is client-only: the Server has no window.
 
 The options come in phases (see the plan in this page's history):
 
@@ -8,25 +8,26 @@ The options come in phases (see the plan in this page's history):
 |---|---|---|
 | 1 | Display: Window Mode, Resolution, VSync, FPS Limit, Brightness | done |
 | 2 | Quality (Graphics tab): Preset, Shadows, Ambient Occlusion, Reflections, Fog Quality, Anti-Aliasing, Post-processing | done |
+| 3 | Resolution (Graphics tab): Render Scale | done |
 
 ## Display options (Phase 1)
 
 | Option | `config.cfg` | Values | Applied |
 |---|---|---|---|
-| Window Mode | `window_mode` | 0 Fullscreen (exclusive), 1 Borderless Window (default), 2 Windowed | Menu start, Save & Exit |
-| Resolution | `resolution_width`, `resolution_height`, `refresh_rate` | pixels and whole Hz. 0 is the monitor's own (native) resolution and refresh rate, the default | Menu start, Save & Exit |
-| VSync | `vsync` | 1 on, 0 off (default) | Menu start, Save & Exit |
-| FPS Limit | `fps_cap` | 0 no limit (default), or 30, 60, 120, 144, 165, 240 | Menu start, Save & Exit |
-| Brightness | `brightness` | -100 to 100, in hundredths of an EV (100 is twice as bright) | when a game starts |
+| Window Mode | `window_mode` | 0 Fullscreen (exclusive), 1 Borderless Window (default), 2 Windowed | Menu start, Save |
+| Resolution | `resolution_width`, `resolution_height`, `refresh_rate` | pixels and whole Hz. 0 is the monitor's own (native) resolution and refresh rate, the default | Menu start, Save |
+| VSync | `vsync` | 1 on, 0 off (default) | Menu start, Save |
+| FPS Limit | `fps_cap` | 0 no limit (default), or 30, 60, 120, 144, 165, 240 | Menu start, Save |
+| Brightness | `brightness` | -100 to 100, in hundredths of an EV (100 is twice as bright) | When a game starts, Save inside a world |
 
-- **When they apply:** `MenuManager.Start` calls `GraphicsSettingsApplier.ApplyDisplay()` right after `Configurations.LoadConfigFile()`, and `OptionsMenu.SaveAndLeaveMenu` calls it after saving. The window is only changed when it differs from the saved settings, so calling it again is free.
+- **When they apply:** `MenuManager.Start` calls `GraphicsSettingsApplier.ApplyDisplay()` right after `Configurations.LoadConfigFile()`, and `OptionsMenu.Save` calls it after saving. The window is only changed when it differs from the saved settings, so calling it again is free.
 - **Resolution list:** `GetResolutions()` lists `Screen.resolutions`, one entry per size and whole-Hz refresh rate, largest and fastest first. A saved resolution the monitor no longer offers (another monitor, a hand-edited file) falls back to the same size at its fastest rate, then to the native resolution.
-- **VSync and the FPS Limit:** Unity ignores `Application.targetFrameRate` while VSync is on, so the FPS Limit dropdown is greyed out until VSync is turned off. With no limit, `targetFrameRate` is -1.
-- **Brightness:** `AmbientHandler.Start` adds `brightness / 100` to the exposure compensation (`AmbientPreset.EXPOSURE_METERING_COMPENSATION`). HDRP subtracts the compensation from the metered EV, so a positive value brightens. Biome exposure, auto-exposure limits and caves keep working and are only shifted. The Menu scene has its own volume, so Brightness shows in game only.
+- **VSync and the FPS Limit:** Unity ignores `Application.targetFrameRate` while VSync is on, so the FPS Limit is dimmed until VSync is turned off. With no limit, `targetFrameRate` is -1.
+- **Brightness:** `AmbientHandler.RefreshBrightness` adds `brightness / 100` to the exposure compensation (`AmbientPreset.EXPOSURE_METERING_COMPENSATION`). HDRP subtracts the compensation from the metered EV, so a positive value brightens. Biome exposure, auto-exposure limits and caves keep working and are only shifted. The [stages](Menu_Stages.md#sky) behind the Main Menu and Character Creation use it too. The rest of the Menu scene has its own volume, without Brightness.
 
 ## Quality options and presets (Phase 2)
 
-They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality.cs](../Assets/Scripts/Configs/GraphicsQuality.cs) (levels, presets, auto-detect). `ChunkLoader.Awake` applies them once when a game starts, through `GraphicsSettingsApplier.ApplyQuality`, since they only change in the main menu.
+They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality.cs](../Assets/Scripts/Configs/GraphicsQuality.cs) (levels, presets, auto-detect). `ChunkLoader.Awake` applies them when a game starts, through `GraphicsSettingsApplier.ApplyQuality`, and `GameSettingsApplier` applies them again when they're changed [inside a world](Game_Menu.md#settings-inside-a-world). `MenuStageSkybox` applies them to the menu's camera whenever a stage is shown.
 
 | Option (`config.cfg`) | Levels | Low | Medium | High | Ultra |
 |---|---|---|---|---|---|
@@ -56,9 +57,20 @@ They're in the Graphics tab, kept in `config.cfg` and listed in [GraphicsQuality
 
 **Memory.** Lower levels save GPU time. Video memory drops for the sun's shadow map (64 MB at Ultra, 4 MB at Low); Reflections and fog buffers stay partly allocated, since `HDRPAsset.asset` still supports them.
 
+## Render Scale (Phase 3)
+
+| Option | `config.cfg` | Values |
+|---|---|---|
+| Render Scale | `render_scale` | 50 to 100, the percentage of the resolution the world is drawn at. 100 (default) turns scaling off completely |
+
+It isn't part of the presets. `GraphicsSettingsApplier.SetRenderScale` applies it with the quality options, to the player's camera and to the menu's camera behind stages. Canvases are overlays, so the UI is always at full resolution. At 75% the graphics card draws 56% of the pixels, and at 50% a quarter of them.
+
+- **Upscaler:** under 100%, FSR 1 always enlarges the image. It works on every graphics card and with every Anti-Aliasing option. There is no option to pick another one, on purpose.
+- **HDRP Asset:** `HDRPAsset.asset` has Dynamic Resolution enabled from 50% to 100%, with FSR 1 as its filter and no advanced upscalers. It's of the Software type, which works the same in DirectX 11 and 12 and suits a scale that doesn't change by itself. Cameras only use it if they ask for it (`allowDynamicResolution`), and only `SetRenderScale` does.
+
 ## UI Theme
 
-The last row of the Graphics tab picks the look of the journal and the hotbars. It's saved as `ui_theme`, the theme's code (`wood` by default), and `Configurations.SetUITheme` passes it to [UITheme.cs](../Assets/Scripts/UI/UITheme.cs). A code that isn't in `THEME_LIST.txt` becomes `wood`. It's used the next time a game starts, isn't part of the presets, and never makes the Preset Custom. See [add_new_ui_theme.md](../SOPs/add_new_ui_theme.md).
+UI Theme, in the Game tab, picks the look of the menus, the journal and the hotbars. It's saved as `ui_theme`, the theme's code (`wood` by default), and `Configurations.SetUITheme` passes it to [UITheme.cs](../Assets/Scripts/UI/UITheme.cs). A code that isn't in `THEME_LIST.txt` becomes `wood`. The menus change at once, and the journal and the hotbars have it in the next game. It isn't part of the presets, and never makes the Preset Custom. See [add_new_ui_theme.md](../SOPs/add_new_ui_theme.md).
 
 ## The Server's frame rate
 
@@ -66,15 +78,11 @@ The last row of the Graphics tab picks the look of the journal and the hotbars. 
 
 ## The Video and Graphics tabs (UI)
 
-The tab is a `GridLayoutGroup` of label and control pairs, inside the Options scroll view. `OptionsMenu.ToggleDiv` points that scroll view at the tab it opens (its `content` used to stay on the Game tab), so a tab taller than the view can be scrolled.
-
-The Video tab holds the Display rows: labels bound to their `options.video.*` keys, dropdowns styled like the Language tab's, the VSync toggle and the Brightness slider (-100 to 100). They have no scene events: `OptionsMenu.Awake` wires them in code. The dropdown texts are rebuilt when the language changes (`Localization.LanguageChanged`).
-
-The Graphics tab comes after the Video tab and holds the seven quality dropdowns, then Foliage Distance, Particles and Grass Shadows (with their scene events), and UI Theme. `OptionsMenu.graphicsTab`, `graphicsButton` and the dropdowns are wired in the scene.
+Both are built in code by [OptionsMenu.cs](../Assets/Scripts/UI/Menus/OptionsMenu.cs) (`BuildVideo` and `BuildGraphics`), like the rest of Options. See [Journal_Menus.md](Journal_Menus.md#options) for its rows, descriptions and usage bars.
 
 ## Adding an option
 
 1. Add its field to [Configurations.cs](../Assets/Scripts/Configs/Configurations.cs): `Start` (default), `SaveConfigFile`, `HandleConfigDefaults` and `HandleConfigField`.
-2. Apply it in `GraphicsSettingsApplier`, or where the system it changes reads it.
-3. Add its row (label and control) to the Video or Graphics tab in the Menu scene, then add its field and listener to `OptionsMenu`, and bind the label with a `LocalizedText`. A quality option also goes in `GraphicsQuality.PRESETS`.
-4. Add its texts to every language (`SOPs/add_new_language.md`) and run `DevScripts/Localization/localization_check.py`.
+2. Apply it in `GraphicsSettingsApplier`, or where the system it changes reads it. If it's only read when a game starts, apply it in `GameSettingsApplier` too, for players who change it inside a world.
+3. Add its row to `BuildVideo` or `BuildGraphics` in `OptionsMenu`, and its usage to `Resources/UI/OPTIONS_USAGE.json`. A quality option also goes in `GraphicsQuality.PRESETS`, and in `OptionsMenu.GetPresetUsage`.
+4. Add its name and its `.description` to every language (`SOPs/add_new_language.md`) and run `DevScripts/Localization/localization_check.py`.

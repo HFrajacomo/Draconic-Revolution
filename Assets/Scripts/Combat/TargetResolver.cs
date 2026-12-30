@@ -4,6 +4,7 @@ Decides who an attack can hit, and how entities regard each other. Used by every
 	1. Can the target be hit at all right now? (IsHittable) Only looks at the target:
 		no CreatureSheet (dropped items, projectiles): never. Dead (BrainState.dead): never
 		invulnerable (its definition, or the runtime flag of spawn protection, the God command, cutscenes): never
+		Heals only need the target to be alive (IsAlive), so an invulnerable one can still be healed (CombatSystem.ResolvePacket)
 		stats.isImmortal is hittable: it takes damage, knockback and poise, but its health stops at 1 (DamageResolver.Apply)
 	2. What is the attacker's relation to the target? (GetRelation) The first layer that answers wins:
 		self → personal relations → player groups → reputation → faction table → world rules
@@ -14,13 +15,21 @@ Decides who an attack can hit, and how entities regard each other. Used by every
 public static class TargetResolver{
 	// Question 1
 	public static bool IsHittable(AbstractAI target){
+		if(!IsAlive(target))
+			return false;
+		if(target.invulnerable || target.definition.invulnerable)
+			return false;
+
+		return true;
+	}
+
+	// It's in the world, has health and isn't dead. Invulnerable targets count
+	public static bool IsAlive(AbstractAI target){
 		if(target == null || target.markedForDelete)
 			return false;
 		if(target.GetSheet() == null)
 			return false;
 		if(target.brainState.dead)
-			return false;
-		if(target.invulnerable || target.definition.invulnerable)
 			return false;
 
 		return true;

@@ -47,6 +47,8 @@ public class PlayerActionController : MonoBehaviour {
 	private NetMessage animationLayerMessage = new NetMessage(NetCode.SENDANIMATIONLAYER);
 	private NetMessage animatorParameterMessage = new NetMessage(NetCode.SENDANIMATORPARAMETER);
 	private Dictionary<string, float> lastParameterValue = new Dictionary<string, float>();
+	private Dictionary<string, float> pendingParameterValue = new Dictionary<string, float>();
+	private float nextParameterSend = 0f;
 
 	// Sheathe Tracking
 	private bool sheatheInProgress = false;
@@ -135,6 +137,7 @@ public class PlayerActionController : MonoBehaviour {
 		RunPlaylist();
 		ResetCombo();
 		TrackSheathe();
+		SendPendingAnimatorValues();
 	}
 
 	public void Init(){
@@ -737,16 +740,32 @@ public class PlayerActionController : MonoBehaviour {
 		this.animator.SetInteger("Attack_Combo", this.comboHit);
 	}
 
+	// Queues the value of an animator parameter to be sent, if it changed since the last one sent
 	private void SendAnimatorValue(string parameter, float val){
-		if(!this.lastParameterValue.ContainsKey(parameter))
-			this.lastParameterValue.Add(parameter, -1);
+		float lastValue;
 
-		if(this.lastParameterValue[parameter] == val)
+		if(this.lastParameterValue.TryGetValue(parameter, out lastValue) && lastValue == val)
+			this.pendingParameterValue.Remove(parameter);
+		else
+			this.pendingParameterValue[parameter] = val;
+	}
+
+	// Sends the newest value of the parameters that changed, at the rate of the player's position and not of its frames
+	// The last value always reaches the Server, since it stays queued until it's sent
+	private void SendPendingAnimatorValues(){
+		if(this.pendingParameterValue.Count == 0 || Time.unscaledTime < this.nextParameterSend)
+			return;
+		if(this.cl.client == null)
 			return;
 
-		this.lastParameterValue[parameter] = val;
+		this.nextParameterSend = Time.unscaledTime + TimeOfDay.timeRate;
 
-		this.animatorParameterMessage.SendAnimatorParameter(Animator.StringToHash(parameter), val);
-		this.cl.client.Send(this.animatorParameterMessage);
+		foreach(KeyValuePair<string, float> parameter in this.pendingParameterValue){
+			this.lastParameterValue[parameter.Key] = parameter.Value;
+			this.animatorParameterMessage.SendAnimatorParameter(Animator.StringToHash(parameter.Key), parameter.Value);
+			this.cl.client.Send(this.animatorParameterMessage);
+		}
+
+		this.pendingParameterValue.Clear();
 	}
 }

@@ -2,11 +2,11 @@
 
 ## Overview
 
-Every text the player reads has a **key** (like `menu.main.singleplayer`), and every language has a text for that key in its translation tables. The game shows the text of the language chosen in **Options > Language**. A key missing in a language is shown in English. Translation happens only on the Client: the Server sends codes, never text. See [Localization.md](../Game%20Details/Localization.md).
+Every text the player reads has a **key** (like `menu.main.singleplayer`), and every language has a text for that key in its translation tables. The game shows the text of the language chosen in **Options > Game > Language**. A key missing in a language is shown in English. Translation happens only on the Client: the Server sends codes, never text. See [Localization.md](../Game%20Details/Localization.md).
 
 ```
 Assets/Resources/Localization/
-  LANGUAGE_LIST.txt      one language code per line, in the order of the Options dropdown
+  LANGUAGE_LIST.txt      one language code per line, in the order of the list in Options
   en/                    English: required, the last fallback of every key
     LANGUAGE.json        the language's name, number culture and fallback
     ui.json              menus, Options, HUD, death screen, inventory, tooltips
@@ -30,7 +30,7 @@ Copy `Assets/Resources/Localization/en/` and the `items.json` and `models.json` 
 
 ```
 {
-	// The language's name written in itself, shown in Options > Language. Never translated
+	// The language's name written in itself, shown in Options > Game > Language. Never translated
 	"name": "Français",
 	// The language asked first when a text is missing here. English is always asked last
 	"fallback": "en",
@@ -51,7 +51,7 @@ Translate the text after each `:`, never the key before it. Rules, also written 
 
 ### Step 4: Register it
 
-Add the code as a new line of `Assets/Resources/Localization/LANGUAGE_LIST.txt`, where it should appear in the dropdown.
+Add the code as a new line of `Assets/Resources/Localization/LANGUAGE_LIST.txt`, where it should appear in the list.
 
 ### Step 5: Check it
 

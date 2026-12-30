@@ -1,6 +1,6 @@
 # Localization
 
-The game can be shown in several languages: English, Português (Brasil), Español, Deutsch and Polski for now. The player picks one in **Options > Language**, the menus change at once, and the choice is saved in `config.cfg` as `language:<code>`. The first launch is always in English.
+The game can be shown in several languages: English, Português (Brasil), Español, Deutsch and Polski for now. The player picks one in **Options > Game > Language**, the menus change at once, and the choice is saved in `config.cfg` as `language:<code>`. The first launch is always in English.
 
 - Every text the player reads has a **key** (`menu.main.singleplayer`), and each language has a text for every key in its **translation tables**.
 - A key missing in a language is shown in that language's fallback, then in English. A key missing everywhere shows as `[key]` and is logged once, so it can't go unnoticed in a test.
@@ -13,12 +13,13 @@ To add a language or a text, follow [SOPs/add_new_language.md](../SOPs/add_new_l
 
 ```
 Assets/Resources/Localization/
-  LANGUAGE_LIST.txt      one language code per line, in the order of the Options dropdown
+  LANGUAGE_LIST.txt      one language code per line, in the order of the list in Options
   <code>/LANGUAGE.json   name (in the language itself), fallback, culture
   <code>/ui.json         menus, Options, HUD, death screen, inventory, tooltips
   <code>/character.json  character creation: races, skills, attributes, religions, alignments and their descriptions
   <code>/items.json      item names (not in en/: see Content names)
   <code>/models.json     clothing, hair and face names (not in en/)
+  <code>/biomes.json     names of the biomes where a world can start (not in en/)
 ```
 
 Any other `.json` in a language's folder is read as a table too, so a new table needs no code. A key may be in only one table of a language.
@@ -51,55 +52,37 @@ A table is a flat JSON object of `"key": "text"`, with comments:
 | [LocalizationLoader](../Assets/Scripts/Localization/LocalizationLoader.cs) | A `BaseLoader`, run first by `GameLoader` (Client only). Reads every language and logs duplicate keys, unreadable lines and texts whose placeholders differ from English |
 | [LocalizedText](../Assets/Scripts/Localization/LocalizedText.cs) | Component for a fixed scene text (legacy `Text` or TMP): shows its key's text when enabled and when the language changes |
 | [LocalizedDropdown](../Assets/Scripts/Localization/LocalizedDropdown.cs) | Component for a legacy `Dropdown`: one key per option |
-| [LocalizationSetup](../Assets/Scripts/EditorTools/LocalizationSetup.cs) | Editor tools: **Build Language Tab** and **Bind Scene Texts** (below) |
 
-The language is saved by [Configurations](../Assets/Scripts/Configs/Configurations.cs) (`language`, `SetLanguage`), and picked in [OptionsMenu](../Assets/Scripts/UI/Menus/OptionsMenu.cs) (`FillLanguageDropdown`, `SelectLanguage`).
+The language is saved by [Configurations](../Assets/Scripts/Configs/Configurations.cs) (`language`, `SetLanguage`), and picked in [OptionsMenu](../Assets/Scripts/UI/Menus/OptionsMenu.cs) (`BuildGame`).
 
 ## Flow
 
 1. **Boot** (Loader scene): `LocalizationLoader` reads `LANGUAGE_LIST.txt` and each language folder, then `Localization.Register` starts in English.
 2. **Menu**: `MenuManager` calls `Configurations.LoadConfigFile()`, which applies the saved `language` with `Configurations.SetLanguage`. An unknown code falls back to `en`.
 3. **Showing texts**:
-   - Fixed texts in scenes have a `LocalizedText`. It sets its text in `OnEnable` and listens to `LanguageChanged` while enabled. Disabled menus refresh when they open.
+   - A fixed text in a scene has a `LocalizedText`. None does today: every text of the Menu and Game scenes is written by code. It sets its text in `OnEnable` and listens to `LanguageChanged` while enabled. Disabled menus refresh when they open.
    - Code-written texts call `Localization.Get` or `Format` when they write: the death screen, the journal (inventory screen), the item tooltip, the container buttons, the world menus' questions, the defragment progress.
    - Character creation finds its texts in `character.json` by the **enum value** they are about (`SkillType.ALCHEMY` → `skill.alchemy.description`), with `CreationArt.GetKey`. Its pages are built again if the language changed.
-4. **Changing language** (Options > Language): `OptionsMenu.SelectLanguage` → `Configurations.SetLanguage` → `Localization.SetLanguage` fires `LanguageChanged`, and every enabled `LocalizedText` re-reads its key. **Save & Exit** writes it to `config.cfg`.
+4. **Changing language** (Options > Game > Language): `OptionsMenu` → `Configurations.SetLanguage` → `Localization.SetLanguage` fires `LanguageChanged`, and every enabled `LocalizedText` re-reads its key. Menus built in code are built again: Options at once, the others when they open. Inside a world, saving builds the journal again and refreshes the death screen (`GameSettingsApplier`). **Save** writes it to `config.cfg`, and **Cancel** goes back to the saved one.
 
 ## Content names
 
-Items and character models already have an English name in their own files, so English needs no table for them and a translation is optional:
+Items, character models and biomes already have an English name in their own files, so English needs no table for them and a translation is optional:
 
 | Content | English text | Key | Shown by |
 |---|---|---|---|
 | Item | `"name"` of `Resources/Items/<codename>.json` | `item.<codename>.name` (and `.description`) | `Item.GetDisplayName()`: the tooltip and the journal. `GetDisplayDescription()` isn't shown anywhere yet |
 | Block | its item's translation | `block.<codename>.name` only when it differs from its item | `ContainerInventoryManager.GetVoxelName`: an opened chest's title |
 | Character model | first column of `Resources/CharacterModels/*_db.txt` | `model.<type>.<name>.name`, like `model.clothes.no_top.name` | `ModelInfo.GetDisplayName()`: the character creation lists |
+| Biome | `"name"` of `Resources/World Generation/Biomes/<codename>.json` | `biome.<codename>.name` | `BiomeLoader.GetDisplayName()`: the Starting Biome list of Create New World, so only the biomes with `"startingBiome": true` need it. The name itself also finds the biome's music, so it's never translated |
 
 They use `Localization.GetOr(key, englishName)`, so a missing translation shows the English name instead of `[key]`. A model's name is also its ID, so code always uses the name and only the label is translated. `<name>` is made by `Localization.KeyName`: lowercase words joined by `_`, other characters dropped.
 
-The check and review scripts read the English content names from those files, so a new item or model shows up as MISSING in every other language until it is translated.
+The check and review scripts read the English content names from those files, so a new item, model or starting biome shows up as MISSING in every other language until it is translated.
 
 ### Rule: code never reads a label
 
-A label's text changes with the language, so code must identify things by a GameObject name, an index or an enum, never by the displayed text. For example, the world's "more" dropdown is read by index (`SelectWorldMenu.DROPDOWN_*`), and the options of character creation by their enum value.
-
-## Editor tools
-
-**Editor Tools > Localization > Build Language Tab** (once, safe to run again)
-- Clones the Options menu's `AdminTabButton` into `LanguageTabButton` after the Audio button, with its hover Event Trigger pointed at the new tab.
-- Clones `Content (Admin Tab)` into `Content (Language Tab)`, keeping one label, `Language_label`, and adding a legacy `Language_dropdown`.
-- Styles the dropdown like the Account ID field: same Image and border material (and `OptionsMenu.Awake` gives it the field's tuned copy at runtime), the label's font and colour, and a dark open list whose rows light up on hover. This runs on an existing dropdown too.
-- Puts the button in `MenuDIV`'s `SingleButtonGroup.buttons`. A button missing from that list keeps its hover arrow on when another tab is hovered, so two arrows show.
-- Fits all the tab buttons inside `MenuDIV`'s border. Its VerticalLayoutGroup doesn't resize anything, so an extra button would hang under the border. `MenuDIV` stays 350 high, because Save & Exit hangs 110 under it and together they end where the 460-high Options panel does; a taller `MenuDIV` pushes Save & Exit off the screen. So, when the buttons don't fit, the gap between them becomes 5 and they all get the same shorter height (62 for 5 buttons). The numbers are constants at the top of the tool.
-- Wires `OptionsMenu.languageTab`, `languageButton` and `language_dropdown`.
-
-**Editor Tools > Localization > Bind Scene Texts** (safe to run again)
-- Adds a `LocalizedText` to every fixed text of the Menu scene, from the `SCENE_TEXTS` table (scene path → key).
-- Turns on Best Fit (legacy Text) or Auto Size (TMP), from the current size down to 70% of it, so longer translations shrink. A legacy text whose rect is shorter than one line at 70% is left as it is (Best Fit would make it vanish) and listed in the report.
-- Gives the world dropdown its option keys.
-- Reports every path of `SCENE_TEXTS` it didn't find: the object was renamed or moved, so its path must be updated.
-
-The Game scene has no fixed texts: everything there is written by code.
+A label's text changes with the language, so code must identify things by a GameObject name, an index or an enum, never by the displayed text. For example, the worlds of Select World are found by their index in the list, and the options of character creation by their enum value.
 
 ## Checking translations
 
@@ -122,9 +105,9 @@ This isn't built yet, since no current language needs it.
 ## Performance
 
 - Per frame: nothing. Texts change only when shown or when the language changes.
-- Language change: one dictionary lookup and one text set per enabled `LocalizedText`, about 300, under 1 ms.
+- Language change: one dictionary lookup and one text set per enabled `LocalizedText`, and Options is built again, once.
 - Boot: 3 languages × 2 tables, about 60 KB of text, parsed in a few ms on the Client. The Server skips it.
-- `Format` allocates a string each call. Callers only call it when the value changes (the respawn countdown once a second, defragmenting once per region).
+- `Format` allocates a string each call. Callers only call it when the value changes (the respawn countdown once a second, defragmenting once per region, a progress bar once per percent).
 
 ## Not translated yet
 

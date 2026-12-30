@@ -45,6 +45,7 @@ public class Biome{
 	public string name;
 	public byte code;
 	public ChunkDepthID layer;
+	public bool canStart; // A new world can start in it (see BiomeLoader.GetStartingBiomes)
 	public bool naturalDampness;
 	public Pallete palette;
 	public string ambienceName;

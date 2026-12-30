@@ -1,35 +1,15 @@
 using System.IO;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
-public class DeleteWorldMenu : Menu
-{
-	[Header("UI Elements")]
-	public Text confirmText;
+// Client only. Deletes a world with everything in it. See Game Details/Journal_Menus.md
+public class DeleteWorldMenu : ConfirmWorldMenu{
+	protected override string GetTitleKey(){return "menu.delete_world.title";}
+	protected override string GetQuestionKey(){return "menu.delete_world.confirm";}
+	protected override string GetWarningKey(){return "menu.delete_world.warning";}
 
-	private static string WORLD_NAME;
-	private static readonly string RICHTEXT_COLOR = "#ff0000ff";
-	private List<string> filenames;
-
-	public static void SetWorldName(string name){WORLD_NAME = name;}
-
-	public override void Enable(){
-		this.mainObject.SetActive(true);
-		confirmText.text = Localization.Format("menu.delete_world.confirm", ApplyColor(WORLD_NAME));
-	}
-
-	private string ApplyColor(string text){return "<color=" + RICHTEXT_COLOR + ">" + text + "</color>";}
-
-	public void OpenSelectWorldMenu(){this.RequestMenuChange(MenuID.SELECT_WORLD);}
-
-	public void DeleteWorld(){
-		string worldDirectory = EnvironmentVariablesCentral.saveDir + WORLD_NAME + "/";
-
-		if(Directory.Exists(worldDirectory))
-			Directory.Delete(worldDirectory, true);
-
-		this.RequestMenuChange(MenuID.SELECT_WORLD);
+	protected override void Confirm(){
+		ChangeFiles(() => {
+			if(Directory.Exists(GetWorldFolder(worldName)))
+				Directory.Delete(GetWorldFolder(worldName), true);
+		});
 	}
 }

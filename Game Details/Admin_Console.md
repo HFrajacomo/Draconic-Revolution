@@ -3,7 +3,7 @@
 The Admin Console is a semi-transparent overlay with every log of the game and a command line. It covers 80% of the screen and works in the Menu and in the Game.
 
 - It only opens in **Debug Mode** (Options → Admin → Debug Mode, `Configurations.DEBUG_MODE`). Turning Debug Mode off closes it.
-- Typing `'` opens it. The console looks for the typed character, not a key position, so it works on any keyboard layout. It doesn't open while another input field is being typed in.
+- Typing `'` opens it. The console looks for the typed character, not a key position, so it works on any keyboard layout. It doesn't open while another input field is being typed in, or while Options > Controls waits for a key.
 - ESC closes it.
 - Logs are white, warnings are yellow and errors are red. Exceptions and asserts count as errors, and errors show their stack trace below them.
 - In a **singleplayer** world it also shows the logs of the local Server, tagged `[Server]`. Multiplayer servers never send their logs.
@@ -48,9 +48,9 @@ The Admin Console is a semi-transparent overlay with every log of the game and a
 
 ### Input while open
 
-- Every active `PlayerInput` (`PlayerInput.all`) is deactivated, so typing never reaches gameplay, the hotbar, the HUD toggle or `CloseUI`. PlayerInputs that become active while the console is open (like the player's, once the world loads) are deactivated too.
+- Every active `PlayerInput` (`PlayerInput.all`) is deactivated, so typing never reaches gameplay, the hotbar or the HUD toggle. The Close key has an action of its own in [GameMenu](Game_Menu.md), which ignores it while the console is open. PlayerInputs that become active while the console is open (like the player's, once the world loads) are deactivated too.
 - Closing reactivates them and restores the cursor and the selected UI object.
-- `MainControllerManager` listens to `AdminConsole.onToggled`. On open it calls `ReleaseHeldInputs`, because button actions send no message when they are cancelled, and a key held while opening would otherwise stay held.
+- `MainControllerManager` listens to `AdminConsole.onToggled`. On open it calls `ReleaseHeldInputs`, so a key held while opening doesn't stay held.
 - `MouseLook` doesn't turn the camera while `AdminConsole.IsOpen()`.
 - A scene change closes the console without restoring the old state, since the new scene sets its own cursor and the old PlayerInputs no longer exist.
 
@@ -81,11 +81,12 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `Kill` | Server | Kills the nearest MOB within 16 blocks: it falls, lies and sinks into the ground like any killed MOB |
 | `Die` | Server | Kills your own player: your inventory drops, the death screen shows and you respawn at the world spawn. Fails while `God` is on |
 | `Health` | Server | Prints your health and poise as the Server has them |
-| `Heal [amount]` | Server | Heals you (fully if left out) |
+| `Heal [amount]` | Server | Heals you (fully if left out), also while `God` is on |
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
 | `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
 | `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |
 | `SeeTrailPoints <true\|false>` | Client | Shows (true) or hides (false) the base-to-tip segment of every sample of every slash trail (magenta), and keeps finished trails frozen for 3 s. See [Slash_Trails.md](Slash_Trails.md#tuning-seetrailpoints) |
+| `ChunkCulling <on\|off>` | Client | Turns the hiding of chunks that can't be seen on or off, and prints how many chunks are shown, only casting shadows and hidden. See [Chunk_Renderer.md](Chunk_Renderer.md#chunk-visibility) |
 | `SeeHitboxes <client\|both\|off>` | Server | Shows the hitbox of every MOB (green), other player (cyan) and dropped item (yellow) as a wireframe box where your client shows them. `both` also shows where the Server has them (magenta), within 48 blocks. See [SeeHitboxes](#seehitboxes) |
 | `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
 | `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |

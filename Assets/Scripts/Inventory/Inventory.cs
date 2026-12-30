@@ -121,8 +121,12 @@ public class Inventory : BaseInventory {
 		if(slot >= this.GetLimit())
 			return;
 
-		this.DropStack((short)slot);
+		ItemStack previous = this.slots[slot];
+
 		this.slots[slot] = its;
+
+		if(previous != null)
+			this.RemoveFromRecords(previous.GetID());
 
 		this.FindLastEmptySlot();
 		this.SetFull();

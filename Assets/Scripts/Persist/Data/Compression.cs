@@ -9,7 +9,18 @@ using Unity.Burst;
 using Unity.Collections;
 
 /*
-Class for the compression algorithm of the RDF files to be applied
+Compression of the blocks, HP and States of chunks, for the RDF files and the messages sent to clients, and of structure files. See Game Details/World_Save.md
+
+Each of the three arrays of a chunk is written as its own stream:
+	[Count 2][Values 2 each]: the palette of this array, from the value with the most runs to the one with the least
+	Runs of equal voxels, in Y, X, Z order: [palette position, 4 bits | length-1, 4 bits]
+		Position 15: the next byte has the real position
+		Length 15: the next bytes have the rest of the length, 7 bits each. The highest bit is set when there's another one
+	Count 1: every voxel has that value, and there are no runs
+	Count 0: there are more than MAX_PALETTE different values, so every voxel is written with 2 bytes instead
+
+The fixed palettes below are the ones of the biomes. They're only used to read chunks saved before this format (ChunkFormat.FIXED_PALETTES) and
+structure files, so changing them breaks old worlds and structures
 */
 
 public static class Compression{
@@ -17,16 +28,21 @@ public static class Compression{
 
 	// Scratch buffers of chunk compression and decompression. They are only used in the main thread
 	private static readonly int VOXEL_COUNT = Chunk.chunkWidth * Chunk.chunkDepth * Chunk.chunkWidth;
-	public static readonly int MAX_COMPRESSED_SIZE = VOXEL_COUNT * 4 + 8; // Worst case of a single compressed array
+	public const int MAX_PALETTE = 256; // Different values that an array can have before it's written without runs
+	public static readonly int MAX_COMPRESSED_SIZE = 2 + MAX_PALETTE * 2 + VOXEL_COUNT * 2; // Worst case of a single compressed array
 	private static bool scratchCreated = false;
 	private static NativeArray<byte> blockOutput;
 	private static NativeArray<byte> hpOutput;
 	private static NativeArray<byte> stateOutput;
 	private static NativeArray<ushort> hpScratch;
 	private static NativeArray<ushort> stateScratch;
+	private static NativeArray<ushort> blockLookup; // Palette position + 1 of every value. Always left with only zeros
+	private static NativeArray<ushort> hpLookup;
+	private static NativeArray<ushort> stateLookup;
 	private static NativeArray<int> blockWritten;
 	private static NativeArray<int> hpWritten;
 	private static NativeArray<int> stateWritten;
+	private static NativeArray<int> blockUniform; // [isUniform, value]
 	private static NativeArray<int> hpUniform; // [isUniform, value]
 	private static NativeArray<int> stateUniform; // [isUniform, value]
 
@@ -160,9 +176,13 @@ public static class Compression{
 		stateOutput = new NativeArray<byte>(MAX_COMPRESSED_SIZE, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
 		hpScratch = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
 		stateScratch = new NativeArray<ushort>(VOXEL_COUNT, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+		blockLookup = new NativeArray<ushort>(ushort.MaxValue + 1, Allocator.Persistent);
+		hpLookup = new NativeArray<ushort>(ushort.MaxValue + 1, Allocator.Persistent);
+		stateLookup = new NativeArray<ushort>(ushort.MaxValue + 1, Allocator.Persistent);
 		blockWritten = new NativeArray<int>(1, Allocator.Persistent);
 		hpWritten = new NativeArray<int>(1, Allocator.Persistent);
 		stateWritten = new NativeArray<int>(1, Allocator.Persistent);
+		blockUniform = new NativeArray<int>(2, Allocator.Persistent);
 		hpUniform = new NativeArray<int>(2, Allocator.Persistent);
 		stateUniform = new NativeArray<int>(2, Allocator.Persistent);
 
@@ -178,9 +198,13 @@ public static class Compression{
 		stateOutput.Dispose();
 		hpScratch.Dispose();
 		stateScratch.Dispose();
+		blockLookup.Dispose();
+		hpLookup.Dispose();
+		stateLookup.Dispose();
 		blockWritten.Dispose();
 		hpWritten.Dispose();
 		stateWritten.Dispose();
+		blockUniform.Dispose();
 		hpUniform.Dispose();
 		stateUniform.Dispose();
 
@@ -201,26 +225,22 @@ public static class Compression{
 		c.metadata.CopyHPTo(hpScratch);
 		c.metadata.CopyStateTo(stateScratch);
 
-		blockWritten[0] = 0;
-		hpWritten[0] = 0;
-		stateWritten[0] = 0;
-
-		CompressionJob blockJob = new CompressionJob{
-			chunkData = blocks.array,
-			buffer = blockOutput,
-			pallete = Compression.GetPallete(Compression.BiomeToPallete(c.biome)),
+		CompressRunsJob blockJob = new CompressRunsJob{
+			data = blocks.array,
+			output = blockOutput,
+			lookup = blockLookup,
 			writtenBytes = blockWritten
 		};
-		CompressionJob hpJob = new CompressionJob{
-			chunkData = hpScratch,
-			buffer = hpOutput,
-			pallete = Compression.GetPallete(Pallete.METADATA),
+		CompressRunsJob hpJob = new CompressRunsJob{
+			data = hpScratch,
+			output = hpOutput,
+			lookup = hpLookup,
 			writtenBytes = hpWritten
 		};
-		CompressionJob stateJob = new CompressionJob{
-			chunkData = stateScratch,
-			buffer = stateOutput,
-			pallete = Compression.GetPallete(Pallete.METADATA),
+		CompressRunsJob stateJob = new CompressRunsJob{
+			data = stateScratch,
+			output = stateOutput,
+			lookup = stateLookup,
 			writtenBytes = stateWritten
 		};
 
@@ -244,8 +264,9 @@ public static class Compression{
 	/*
 	Decompresses data written by CompressChunk into a chunk. The three decompressions run in parallel.
 	Blocks are decompressed into the chunk's own array, and HP and State are kept uniform when all voxels share a value
+		fixedPalettes: the data is from a save older than the current format (ChunkFormat.FIXED_PALETTES)
 	*/
-	public static void DecompressChunk(Chunk c, byte[] buffer, int blockPos, int hpPos, int statePos, bool isServer){
+	public static void DecompressChunk(Chunk c, byte[] buffer, int blockPos, int hpPos, int statePos, bool isServer, bool fixedPalettes=false){
 		InitScratch();
 
 		ushort[] blocks = c.data.GetData();
@@ -256,21 +277,72 @@ public static class Compression{
 		PinnedArray<byte> input = PinnedArray<byte>.Pin(buffer);
 		PinnedArray<ushort> blockData = PinnedArray<ushort>.Pin(blocks);
 
+		if(fixedPalettes)
+			ScheduleFixedPalettes(c.biome, input.array, blockData.array, blockPos, hpPos, statePos).Complete();
+		else
+			ScheduleRuns(input.array, blockData.array, blockPos, hpPos, statePos).Complete();
+
+		blockData.Release();
+		input.Release();
+
+		c.data.SetData(blocks, isServer);
+
+		if(hpUniform[0] == 1)
+			c.metadata.SetHPUniform((ushort)hpUniform[1]);
+		else
+			c.metadata.SetHPDense(hpScratch);
+
+		if(stateUniform[0] == 1)
+			c.metadata.SetStateUniform((ushort)stateUniform[1]);
+		else
+			c.metadata.SetStateDense(stateScratch);
+	}
+
+	// Schedules the decompression of the current format
+	private static JobHandle ScheduleRuns(NativeArray<byte> input, NativeArray<ushort> blocks, int blockPos, int hpPos, int statePos){
+		DecompressRunsJob blockJob = new DecompressRunsJob{
+			input = input,
+			data = blocks,
+			uniform = blockUniform,
+			initialPos = blockPos,
+			fillUniform = true
+		};
+		// The arrays of uniform HP and States aren't used, so they aren't filled
+		DecompressRunsJob hpJob = new DecompressRunsJob{
+			input = input,
+			data = hpScratch,
+			uniform = hpUniform,
+			initialPos = hpPos,
+			fillUniform = false
+		};
+		DecompressRunsJob stateJob = new DecompressRunsJob{
+			input = input,
+			data = stateScratch,
+			uniform = stateUniform,
+			initialPos = statePos,
+			fillUniform = false
+		};
+
+		return JobHandle.CombineDependencies(blockJob.Schedule(), hpJob.Schedule(), stateJob.Schedule());
+	}
+
+	// Schedules the decompression of saves older than the current format
+	private static JobHandle ScheduleFixedPalettes(byte biome, NativeArray<byte> input, NativeArray<ushort> blocks, int blockPos, int hpPos, int statePos){
 		DecompressJob blockJob = new DecompressJob{
-			data = blockData.array,
-			readData = input.array,
-			pallete = Compression.GetPallete(Compression.BiomeToPallete(c.biome)),
+			data = blocks,
+			readData = input,
+			pallete = Compression.GetPallete(Compression.BiomeToPallete(biome)),
 			initialPos = blockPos
 		};
 		DecompressJob hpJob = new DecompressJob{
 			data = hpScratch,
-			readData = input.array,
+			readData = input,
 			pallete = Compression.GetPallete(Pallete.METADATA),
 			initialPos = hpPos
 		};
 		DecompressJob stateJob = new DecompressJob{
 			data = stateScratch,
-			readData = input.array,
+			readData = input,
 			pallete = Compression.GetPallete(Pallete.METADATA),
 			initialPos = statePos
 		};
@@ -287,26 +359,11 @@ public static class Compression{
 			data = hpScratch
 		};
 
-		// Older saves mix both values of full HP. Normalized, an undamaged chunk keeps a uniform HP
+		// These saves may mix both values of full HP. Normalized, an undamaged chunk keeps a uniform HP
 		JobHandle hpHandle = hpCheck.Schedule(hpNormalize.Schedule(hpJob.Schedule()));
 		JobHandle stateHandle = stateCheck.Schedule(stateJob.Schedule());
 
-		JobHandle.CombineDependencies(blockJob.Schedule(), hpHandle, stateHandle).Complete();
-
-		blockData.Release();
-		input.Release();
-
-		c.data.SetData(blocks, isServer);
-
-		if(hpUniform[0] == 1)
-			c.metadata.SetHPUniform((ushort)hpUniform[1]);
-		else
-			c.metadata.SetHPDense(hpScratch);
-
-		if(stateUniform[0] == 1)
-			c.metadata.SetStateUniform((ushort)stateUniform[1]);
-		else
-			c.metadata.SetStateDense(stateScratch);
+		return JobHandle.CombineDependencies(blockJob.Schedule(), hpHandle, stateHandle);
 	}
 
 	// Compresses blocks in Structures array
@@ -562,7 +619,7 @@ public static class Compression{
 }
 
 /*
-Palletes for Region File data compression 
+Fixed palletes of structure files and of chunks saved before ChunkFormat.RUNS
 */
 public enum Pallete
 {
@@ -585,78 +642,269 @@ public enum Pallete
 /*
 MULTITHREADING
 */
+// Compresses an array of a chunk (see the format at the top of this file)
 [BurstCompile]
-public struct CompressionJob : IJob{
+public struct CompressRunsJob : IJob{
 	[ReadOnly]
-	public NativeArray<ushort> chunkData;
-	public NativeArray<byte> buffer;
-	[ReadOnly]
-	public NativeParallelHashSet<ushort> pallete;
+	public NativeArray<ushort> data;
+	public NativeArray<byte> output;
+	public NativeArray<ushort> lookup; // Palette position + 1 of every value. Only has zeros before and after the job
 	public NativeArray<int> writtenBytes;
 
+	private int written;
+
 	public void Execute(){
-		ushort blockCode;
-		ushort bufferedBlock = 0;
-		int bufferedCount = 0;
-		bool contains;
+		NativeArray<ushort> palette = new NativeArray<ushort>(Compression.MAX_PALETTE, Allocator.Temp);
+		NativeArray<int> runs = new NativeArray<int>(Compression.MAX_PALETTE, Allocator.Temp);
+		int count = 0;
+		bool fits = BuildPalette(palette, runs, ref count);
 
-		// Block Data
-		for(int y=0; y<Chunk.chunkDepth; y++){
-			for(int x=0; x<Chunk.chunkWidth; x++){
-				for(int z=0; z<Chunk.chunkWidth; z++){
-					blockCode = chunkData[x*Chunk.chunkWidth*Chunk.chunkDepth+y*Chunk.chunkWidth+z];
-					contains = pallete.Contains(blockCode);
+		this.written = 0;
 
-					// Case found block is not in Pallete and not buffered
-					if(!contains && bufferedCount == 0){
-						WriteShort(blockCode, writtenBytes[0]);
-						writtenBytes[0] += 2;
-					}
-					// Case found block is not in Pallete and is buffered
-					else if(!contains){
-						WriteShort(bufferedBlock, writtenBytes[0]);
-						writtenBytes[0] += 2;
-						WriteShort((ushort)bufferedCount, writtenBytes[0]);
-						writtenBytes[0] += 2;
-						WriteShort(blockCode, writtenBytes[0]);
-						writtenBytes[0] += 2;
-						bufferedCount = 0;
-					}
-					// Case found block is in Pallete and is the buffered block
-					else if(contains && bufferedBlock == blockCode && bufferedCount > 0){
-						bufferedCount++;
-					}
-					// Case found block is in Pallete and is buffered by another block
-					else if(contains && bufferedBlock != blockCode && bufferedCount > 0){
-						WriteShort(bufferedBlock, writtenBytes[0]);
-						writtenBytes[0] += 2;
-						WriteShort((ushort)bufferedCount, writtenBytes[0]);
-						writtenBytes[0] += 2;	
-						bufferedBlock = blockCode;
-						bufferedCount = 1;					
-					}
-					// General case of finding a palleted block that is not buffered
-					else{
-						bufferedBlock = blockCode;
-						bufferedCount = 1;
-					}
+		if(fits){
+			SortPalette(palette, runs, count);
+			WriteShort((ushort)count);
 
-				}
+			for(int i=0; i < count; i++)
+				WriteShort(palette[i]);
+
+			if(count > 1)
+				WriteRuns();
+		}
+		else{
+			WriteShort(0);
+
+			for(int i=0; i < data.Length; i++)
+				WriteShort(data[DecompressRunsJob.GetIndex(i)]);
+		}
+
+		for(int i=0; i < count; i++)
+			lookup[palette[i]] = 0;
+
+		writtenBytes[0] = this.written;
+	}
+
+	// Finds the values of the array and how many runs each one has. Returns false if there are more values than a palette can have
+	private bool BuildPalette(NativeArray<ushort> palette, NativeArray<int> runs, ref int count){
+		ushort current = 0;
+		ushort value;
+		int position;
+
+		for(int i=0; i < data.Length; i++){
+			value = data[DecompressRunsJob.GetIndex(i)];
+
+			if(i > 0 && value == current)
+				continue;
+
+			current = value;
+			position = lookup[value];
+
+			if(position == 0){
+				if(count == Compression.MAX_PALETTE)
+					return false;
+
+				palette[count] = value;
+				count++;
+				position = count;
+				lookup[value] = (ushort)position;
+			}
+
+			runs[position-1]++;
+		}
+
+		return true;
+	}
+
+	// Puts the values with the most runs first, since only the first 15 positions fit in a run's first byte
+	private void SortPalette(NativeArray<ushort> palette, NativeArray<int> runs, int count){
+		ushort value;
+		int amount, j;
+
+		for(int i=1; i < count; i++){
+			value = palette[i];
+			amount = runs[i];
+
+			for(j=i-1; j >= 0 && runs[j] < amount; j--){
+				palette[j+1] = palette[j];
+				runs[j+1] = runs[j];
+			}
+
+			palette[j+1] = value;
+			runs[j+1] = amount;
+		}
+
+		for(int i=0; i < count; i++)
+			lookup[palette[i]] = (ushort)(i+1);
+	}
+
+	private void WriteRuns(){
+		ushort current = data[0];
+		int start = 0;
+		ushort value;
+
+		for(int i=1; i < data.Length; i++){
+			value = data[DecompressRunsJob.GetIndex(i)];
+
+			if(value == current)
+				continue;
+
+			WriteRun(lookup[current]-1, i - start);
+			current = value;
+			start = i;
+		}
+
+		WriteRun(lookup[current]-1, data.Length - start);
+	}
+
+	private void WriteRun(int position, int length){
+		int rest = length - 1;
+		int shortLength = rest < 15 ? rest : 15;
+
+		if(position < 15)
+			WriteByte(position << 4 | shortLength);
+		else{
+			WriteByte(15 << 4 | shortLength);
+			WriteByte(position);
+		}
+
+		if(shortLength < 15)
+			return;
+
+		rest -= 15;
+
+		while(rest > 127){
+			WriteByte((rest & 127) | 128);
+			rest = rest >> 7;
+		}
+
+		WriteByte(rest);
+	}
+
+	private void WriteByte(int value){
+		output[this.written] = (byte)value;
+		this.written++;
+	}
+
+	private void WriteShort(ushort value){
+		WriteByte(value >> 8);
+		WriteByte(value & 255);
+	}
+}
+
+
+// Decompresses an array written by CompressRunsJob
+[BurstCompile]
+public struct DecompressRunsJob : IJob{
+	[ReadOnly]
+	public NativeArray<byte> input;
+	public NativeArray<ushort> data;
+	public NativeArray<int> uniform; // [isUniform, value]
+	public int initialPos;
+	public bool fillUniform; // Whether data is also filled when every voxel has the same value
+
+	private int read;
+
+	public void Execute(){
+		int count;
+
+		this.read = initialPos;
+		count = ReadShort();
+		uniform[0] = 0;
+		uniform[1] = 0;
+
+		if(count == 0){
+			for(int i=0; i < data.Length; i++)
+				data[GetIndex(i)] = ReadShort();
+		}
+		else if(count == 1){
+			ushort value = ReadShort();
+
+			uniform[0] = 1;
+			uniform[1] = value;
+
+			if(fillUniform){
+				for(int i=0; i < data.Length; i++)
+					data[i] = value;
 			}
 		}
-		// Writes to buffer if chunk ends on a buffered stream
-		if(bufferedCount > 0){
-			WriteShort(bufferedBlock, writtenBytes[0]);
-			writtenBytes[0] += 2;
-			WriteShort((ushort)bufferedCount, writtenBytes[0]);
-			writtenBytes[0] += 2;
+		else
+			ReadRuns(count);
+	}
+
+	private void ReadRuns(int count){
+		int paletteStart = this.read;
+		int voxel = 0;
+		int first, position, length, amount, index;
+		ushort value;
+
+		this.read += count * 2;
+
+		while(voxel < data.Length){
+			first = ReadByte();
+			position = first >> 4;
+			length = (first & 15) + 1;
+
+			if(position == 15)
+				position = ReadByte();
+			if(length == 16)
+				length += ReadRestOfLength();
+
+			value = (ushort)(input[paletteStart + position*2] << 8 | input[paletteStart + position*2 + 1]);
+
+			// Damaged data can't write past the end
+			if(length > data.Length - voxel)
+				length = data.Length - voxel;
+
+			// Voxels are only next to each other in memory along the Z axis
+			while(length > 0){
+				amount = Chunk.chunkWidth - voxel % Chunk.chunkWidth;
+
+				if(amount > length)
+					amount = length;
+
+				index = GetIndex(voxel);
+
+				for(int i=0; i < amount; i++)
+					data[index + i] = value;
+
+				voxel += amount;
+				length -= amount;
+			}
 		}
 	}
 
-	// Writes a short block data to a buffer in a certain position
-	private void WriteShort(ushort data, int pos){
-		buffer[pos] = (byte)(data >> 8);
-		buffer[pos+1] = (byte)data;
+	private int ReadRestOfLength(){
+		int length = 0;
+		int shift = 0;
+		int part;
+
+		do{
+			part = ReadByte();
+			length |= (part & 127) << shift;
+			shift += 7;
+		} while(part > 127);
+
+		return length;
+	}
+
+	// Index in the arrays of a chunk (X, Y, Z order) of the voxel written in a position (Y, X, Z order)
+	public static int GetIndex(int position){
+		int z = position % Chunk.chunkWidth;
+		int x = position / Chunk.chunkWidth % Chunk.chunkWidth;
+		int y = position / (Chunk.chunkWidth * Chunk.chunkWidth);
+
+		return x*Chunk.chunkWidth*Chunk.chunkDepth + y*Chunk.chunkWidth + z;
+	}
+
+	private int ReadByte(){
+		this.read++;
+		return input[this.read - 1];
+	}
+
+	private ushort ReadShort(){
+		int value = ReadByte() << 8;
+
+		return (ushort)(value | ReadByte());
 	}
 }
 
@@ -703,6 +951,7 @@ public struct CheckUniformJob : IJob{
 }
 
 
+// Decompresses an array of a chunk saved before ChunkFormat.RUNS: runs of 4 bytes for the values of a fixed pallete, and 2 bytes per voxel for the others
 [BurstCompile]
 public struct DecompressJob : IJob{
 	[ReadOnly]

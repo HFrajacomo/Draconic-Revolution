@@ -220,9 +220,9 @@ public class AdminConsole : MonoBehaviour {
 			this.openRequested = true;
 	}
 
-	// Needs Debug Mode and an EventSystem (Menu and Game), and the ' must not have been typed in another input field
+	// Needs Debug Mode and an EventSystem (Menu and Game), and the ' must not have been typed in another input field or picked in Options > Controls
 	private bool CanOpen(){
-		if(!Configurations.DEBUG_MODE)
+		if(!Configurations.DEBUG_MODE || KeyCapture.IsWaiting())
 			return false;
 
 		EventSystem eventSystem = EventSystem.current;

@@ -194,7 +194,7 @@ Packets made during a tick are only queued. `CombatSystem.Resolve` runs once, af
 **1. Can it be hit at all?** (`IsHittable`, about the target only)
 - **No `CreatureSheet`** (drops, future projectiles): never.
 - **Dead:** never.
-- **`invulnerable`:** never. It's an optional field on the definition, plus a runtime flag on the entity (the `God` and `Invulnerable` commands; later spawn protection, safe zones, cutscenes).
+- **`invulnerable`:** never. It's an optional field on the definition, plus a runtime flag on the entity (the `God` and `Invulnerable` commands; later spawn protection, safe zones, cutscenes). It only stops harm: a HEAL packet just needs its target alive (`IsAlive`), so the `Heal` command works on it. Attacks still can't pick it as a target, not even healing ones.
 - **`stats.isImmortal`:** takes damage, knockback and poise, but health stops at 1 (essential NPCs).
 
 **2. What is the attacker's relation to it?** (`GetRelation`) The first layer that answers wins:
@@ -279,11 +279,12 @@ A player's health floor is 0 (1 while immortal; `God` makes the player unhittabl
 
 **Client** (`PlayerDeathHandler`, added by `ChunkLoader`):
 - **On `PLAYERDEATH`:**
-  - open UIs close, every `PlayerInput` is deactivated and the cursor is freed. The Admin Console still works; closing it gives the inputs back, so they're taken again every frame while dead;
+  - open UIs close, the HUD shows even if it was hidden (the death screen is in its Canvas), every `PlayerInput` is deactivated and the cursor is freed. Esc still opens the [game menu](Game_Menu.md), to quit. The Admin Console still works; closing it gives the inputs back, so they're taken again every frame while dead;
   - `PlayerActionController.EnterDeath` adds the SYSTEM restriction and drops queued actions and the combo. Until `ExitDeath` only `Death` and `Fallen` can play. `Death` plays, then `Fallen` once its clip ends; both reach other players through the usual animation relay, and late joiners see the cached `Fallen`. Gravity still moves the body;
+  - the head and spine stop following the camera (`AnimationHandler.UpdateRigState`, for every player's body): while `Death` or `Fallen` plays, the rigs of `rigs.json` without the `dead` state are taken out of the Animator (the `RigBuilder` is disabled when none is left) and their bones ease to the clips in 0.25 s, so the body lies exactly as the clips say. They're built again at the respawn. Setting the constraints' weights to 0 isn't enough: the Animator can write the old value back;
   - **death camera:** `MouseLook` stops, the camera stops drawing the first-person layer (12) and draws the local third-person body (9). Over 2 s it eases to 3.5 blocks behind and 2.5 above the body, looking at it. A sphere cast against the terrain only (the chunks' main colliders, layer 8) keeps it out of walls: it moves in at once when blocked and back out at 2 blocks/s, and never closer than 0.6 blocks;
   - the `DeathScreen` shows: "You died", "Respawning in N" and a **Quick Respawn** button, which sends `RESPAWNREQUEST` once.
-- **On `PLAYERRESPAWN`:** the camera goes back in the head, and the player is frozen (`PlayerMovement.Freeze`: no input, gravity nor momentum) and moved to the spawn (+0.8 like a join). The floating origin moves there at once (`ChunkLoader.RebaseOrigin`), and the chunk window follows by itself, as when walking. Once the spawn chunk is drawn (`ChunkLoader.IsChunkDrawn`), it's unfrozen, `Idle` plays, the screen goes away, and the inputs and locked cursor come back (after the Admin Console closes, if it's open).
+- **On `PLAYERRESPAWN`:** the camera goes back in the head, and the player is frozen (`PlayerMovement.Freeze`: no input, gravity nor momentum) and moved to the spawn (+0.8 like a join). The floating origin moves there at once (`ChunkLoader.RebaseOrigin`), and the chunk window follows by itself, as when walking. Once the spawn chunk has its colliders (`ChunkLoader.HasColliders`), it's unfrozen, `Idle` plays, the screen goes away, and the inputs and locked cursor come back (after the Admin Console closes, if it's open).
 
 **Settings:** `playerRespawnSeconds` in `COMBAT.json` (30, more than 0). **Testing:** the `Die` console command kills your own player.
 
@@ -344,14 +345,14 @@ These commands run on the Server and need admin rights:
 | `Damage <amount> [type] [element]` | Damages the nearest living MOB within 16 blocks through the full pipeline (TRUE / NONE by default) |
 | `Kill` | Kills the nearest MOB: it falls, lies and sinks like any killed MOB |
 | `Health` | Your health and poise as the Server has them |
-| `Heal [amount]` | Heals you (fully by default) |
+| `Heal [amount]` | Heals you (fully by default), also while `God` is on |
 | `God` | Toggles your `invulnerable` flag |
 | `Invulnerable` | Toggles the nearest MOB's `invulnerable` flag |
 | `SeeHitArea <true\|false>` | Shows the volume of every attack executed within 128 blocks of you, for 1.5 s: red when it hit something, yellow when it didn't, with the hitbox points it hit as white cubes |
 | `SeeTrailPoints <true\|false>` | Shows the blade points slash trails follow and freezes finished trails. See [Slash_Trails.md](Slash_Trails.md) |
 | `SeeHitboxes <client\|both\|off>` | Shows the hitbox of every MOB, other player and dropped item as a wireframe box. See [Admin_Console.md](Admin_Console.md#seehitboxes) |
 
-`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit, a copy of `BasicTransparent`), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
+`SeeHitArea` is drawn by the client from the attack's own delivery (`AttackDelivery.BuildHitAreaMesh`), at the origin and aim the Server sent in `HITAREA`, so it's exactly the volume the Server tested. For Melee that's the thin slice of the slash, tilted with the aim, plus the voxel it hit when it hit no entity. For Projectile it's the predicted path to `maxDistance` (a thin ribbon), drawn at launch. `HitAreaDisplay` draws it with `Resources/Materials/DebugHitArea` (transparent unlit), which draws over terrain. New deliveries override `BuildHitAreaMesh` to be shown. Nothing is collected or sent while no admin has it on.
 
 ## Network
 

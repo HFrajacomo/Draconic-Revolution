@@ -8,6 +8,7 @@ JsonUtility can't read enums from names, so layer, palette and rule modes are st
 public class BiomeProfile{
 	public string name;
 	public string layer;
+	public bool startingBiome; // A new world can start in it (see BiomeLoader.GetStartingBiomes)
 	public string ambience;
 	public bool naturalDampness;
 	public string compressionPalette;

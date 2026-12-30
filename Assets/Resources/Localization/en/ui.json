@@ -16,6 +16,8 @@
 	"common.cancel": "Cancel",
 	"common.yes": "Yes",
 	"common.no": "No",
+	// {0:0} = a number from 0 to 100, without decimals
+	"common.percentage": "{0:0}%",
 
 	// Main menu
 	"menu.main.singleplayer": "Singleplayer",
@@ -23,16 +25,30 @@
 	"menu.main.options": "Options",
 	"menu.main.exit": "Exit",
 
+	// The two bookmarks that Esc opens inside a world. Quit goes to the Main Menu
+	"menu.game.settings": "Settings",
+	"menu.game.quit": "Quit",
+
 	// Select World menu
 	"menu.select_world.title": "Select a World",
-	// Buttons that page through the worlds; the arrows are part of the text
-	"menu.select_world.previous": "◁ Prev",
-	"menu.select_world.next": "Next ▷",
 	"menu.select_world.create_world": "Create New World",
 	"menu.select_world.play": "Play",
-	// Shown under a world's name, until worlds have descriptions
-	"menu.select_world.description": "Description...",
-	// The options of a world's "more" dropdown
+	// Shown instead of a world when there is none
+	"menu.select_world.no_worlds": "There are no worlds yet. Create your first one!",
+	// Names of what is known about the picked world. They must be short
+	"menu.select_world.character": "Character",
+	"menu.select_world.last_played": "Last Played",
+	"menu.select_world.size": "Size",
+	// Shown instead of a world's character
+	"menu.select_world.no_character": "No character yet",
+	// Shown instead of when it was played
+	"menu.select_world.never_played": "Not played yet",
+	// {0} = the hour, such as 15:00
+	"menu.select_world.today": "Today, {0}",
+	"menu.select_world.yesterday": "Yesterday, {0}",
+	// {0} = how many days passed inside the world
+	"menu.select_world.day": "Day {0}",
+	// Buttons under the picked world
 	"menu.select_world.rename": "Rename",
 	"menu.select_world.reset": "Reset",
 	"menu.select_world.defragment": "Defragment",
@@ -40,90 +56,171 @@
 
 	// Create World menu
 	"menu.create_world.title": "Create New World",
-	// Shown inside the empty name and seed fields
+	// Names of the fields
 	"menu.create_world.world_name": "World Name",
 	"menu.create_world.seed": "Seed",
+	// Shown inside the empty seed field: a seed will be picked by the game
+	"menu.create_world.random_seed": "Random",
+	// List of the biomes where the world can start. Their names are in biomes.json
+	"menu.create_world.starting_biome": "Starting Biome",
+	// First value of that list: the world starts at its usual place, whatever its biome is
+	"menu.create_world.no_biome": "None",
 	"menu.create_world.create": "Create",
 
 	// Rename World menu
 	"menu.rename_world.title": "Rename World",
+	"menu.rename_world.new_name": "New Name",
 	"menu.rename_world.rename": "Rename",
 
 	// Reset World menu
 	"menu.reset_world.title": "Reset World",
 	// {0} = the world's name, coloured
 	"menu.reset_world.confirm": "Are you sure you want to reset world {0}?",
+	"menu.reset_world.warning": "The land will be generated again, without anything that was built. The characters are kept.",
 
 	// Delete World menu
 	"menu.delete_world.title": "Delete World",
 	// {0} = the world's name, coloured
 	"menu.delete_world.confirm": "Are you sure you want to delete world {0}?",
+	"menu.delete_world.warning": "Everything in it will be lost, including its characters. This can't be undone.",
+
+	// Problems shown under the Create, Rename, Reset and Delete World menus
+	"menu.world.name_missing": "Give the world a name",
+	"menu.world.name_taken": "There is already a world with this name",
+	"menu.world.in_use": "This world is still in use. Wait a few seconds and try again",
 
 	// Defragment World menu
 	"menu.defragment_world.title": "Defragment World",
 	"menu.defragment_world.defragment": "Defragment",
-	// {0} = the region file being defragmented
-	"menu.defragment_world.current_region": "Defragmenting: {0}",
-	// {0:0} = the progress from 0 to 100, without decimals
-	"menu.defragment_world.progress": "{0:0}%",
-	// {0:0.00} = the size with 2 decimals, {1} = its unit (B, KB, MB...)
-	"menu.defragment_world.world_size": "World Size: {0:0.00} {1}",
-	"menu.defragment_world.new_world_size": "New World Size: {0:0.00} {1}",
+	// {0} = the world's name, coloured
+	"menu.defragment_world.description": "Removes the empty spaces that changes left in the files of {0}. The world itself stays the same.",
+	// {0} = the region being defragmented, {1} = how many there are
+	"menu.defragment_world.region": "Region {0} of {1}",
+	"menu.defragment_world.nothing": "There are no empty spaces to remove",
+	"menu.defragment_world.finished": "Done. The files are as small as they can be",
+	// Name of a size, such as "12 MB": what can be gained
+	"menu.defragment_world.free": "Can be freed",
+	// The same, after it was gained
+	"menu.defragment_world.freed": "Freed",
+	"menu.defragment_world.failed": "Defragmenting stopped because a file couldn't be changed. The world is safe",
 
 	// Multiplayer menu
 	"menu.multiplayer.title": "Multiplayer Game",
-	// Shown inside the empty address field
+	"menu.multiplayer.join_text": "Type the address of the server you want to join.",
+	// Over the "Local" button
+	"menu.multiplayer.local_text": "If the server is running on this computer, it needs no address.",
+	// Name of the address field
 	"menu.multiplayer.ip_address": "IP Address",
 	"menu.multiplayer.local": "Local",
 	"menu.multiplayer.connect": "Connect",
+	// Problems with the address, shown under the menu
+	"menu.multiplayer.address_missing": "Type the address of the server",
+	"menu.multiplayer.address_invalid": "An address is four numbers, like 192.168.0.10",
 
-	// Options menu: title and tabs
-	"options.title": "Options",
+	// Options menu: its tabs and button
 	"options.tab.game": "Game",
 	"options.tab.video": "Video",
+	"options.tab.graphics": "Graphics",
 	"options.tab.audio": "Audio",
+	"options.tab.controls": "Controls",
 	"options.tab.admin": "Admin",
-	"options.tab.language": "Language",
-	"options.save_and_exit": "Save & Exit",
+	"options.save": "Save",
 
-	// Options menu: Game tab
-	"options.game.account_id": "Account ID",
+	// Options menu: the groups of settings, which are the titles of its pages
+	"options.group.interface": "Interface",
+	"options.group.player": "Player",
+	"options.group.screen": "Screen",
+	"options.group.frame_rate": "Frame Rate",
+	"options.group.camera": "Camera",
+	"options.group.quality": "Quality",
+	"options.group.resolution": "Resolution",
+	"options.group.world": "World",
+	"options.group.music": "Music",
+	"options.group.effects": "Sound Effects",
+	"options.group.voices": "Voices",
+	"options.group.ambience": "Ambience",
+	"options.group.movement": "Movement",
+	"options.group.actions": "Actions",
+	"options.group.hotbar": "Hotbar",
+	"options.group.debug": "Debug",
+	"options.group.tools": "Tools",
+
+	// Options menu: what the picked value of a setting uses, each followed by a bar. Very short: graphics card, processor, video memory and memory
+	"options.usage.gpu": "GPU",
+	"options.usage.cpu": "CPU",
+	"options.usage.vram": "VRAM",
+	"options.usage.ram": "RAM",
+
+	// Options menu: Game tab. The .description of a setting explains it while the cursor is on it, here and in the other tabs
+	// The list shows each language's own name, from its LANGUAGE.json
+	"options.game.language": "Language",
+	"options.game.language.description": "The language of every text in the game. It changes at once.",
+	"options.game.ui_theme": "UI Theme",
+	"options.game.ui_theme.description": "The look of the menus, the journal and the hotbars. The menus change at once.",
 	"options.game.subtitles": "Subtitles",
+	"options.game.subtitles.description": "Shows what voices say as text on the screen.",
+	"options.game.account_id": "Account ID",
+	"options.game.account_id.description": "The number that identifies you to servers and worlds. Your character is saved under it: with another number, every world treats you as a new player.",
+	// The same setting, inside a world, where it can't be changed
+	"options.game.account_id.in_world": "The number that identifies you to this world. Leave the world and change it in the Options of the Main Menu.",
 
 	// Options menu: Video tab
-	"options.video.render_distance": "Render Distance",
-	"options.video.field_of_view": "Field of View",
-	"options.video.foliage_fade_distance": "Foliage Fade Distance",
-	"options.video.particles": "Enable Particles",
-	"options.video.grass_shadows": "Grass Shadows",
 	"options.video.window_mode": "Window Mode",
+	"options.video.window_mode.description": "How the game fills the screen. Borderless Window makes it faster to switch to other programs.",
 	"options.video.window_mode.fullscreen": "Fullscreen",
 	"options.video.window_mode.borderless": "Borderless Window",
 	"options.video.window_mode.windowed": "Windowed",
 	"options.video.resolution": "Resolution",
+	"options.video.resolution.description": "How many pixels the game draws, and the refresh rate of the monitor. Fewer pixels are faster, but blurrier.",
+	// {0} = width, {1} = height, {2} = refresh rate
 	"options.video.resolution.entry": "{0} × {1} ({2} Hz)",
-	"options.video.vsync": "VSync",
-	"options.video.fps_cap": "FPS Limit",
-	"options.video.fps_cap.unlimited": "Unlimited",
 	"options.video.brightness": "Brightness",
-	"options.tab.graphics": "Graphics",
+	"options.video.brightness.description": "Makes the world brighter or darker. 0 is the game's own brightness.",
+	"options.video.vsync": "VSync",
+	"options.video.vsync.description": "Draws one frame each time the monitor refreshes, so the image never looks torn. It replaces the FPS Limit.",
+	"options.video.fps_cap": "FPS Limit",
+	"options.video.fps_cap.description": "The most frames drawn per second. A limit keeps the computer cooler and quieter. Only works with VSync off.",
+	"options.video.fps_cap.unlimited": "Unlimited",
+	"options.video.field_of_view": "Field of View",
+	"options.video.field_of_view.description": "How wide the camera sees, in degrees. Higher values show more at the sides, and everything looks smaller.",
+
+	// Options menu: Graphics tab
 	"options.graphics.preset": "Preset",
+	"options.graphics.preset.description": "Sets the six settings under it together. It says Custom when they match no preset.",
 	"options.graphics.preset.custom": "Custom",
 	"options.graphics.shadows": "Shadows",
+	"options.graphics.shadows.description": "How sharp the shadows of the sun and the moon are, near and far.",
 	"options.graphics.ambient_occlusion": "Ambient Occlusion",
+	"options.graphics.ambient_occlusion.description": "Darkens corners and the places where blocks and objects touch, which gives them depth.",
 	"options.graphics.reflections": "Reflections",
+	"options.graphics.reflections.description": "Reflects the world on water, ice and other shiny surfaces. When off, they only reflect the sky.",
 	"options.graphics.fog_quality": "Fog Quality",
+	"options.graphics.fog_quality.description": "How detailed the fog and the light that crosses it are. The amount of fog doesn't change.",
 	"options.graphics.anti_aliasing": "Anti-Aliasing",
+	"options.graphics.anti_aliasing.description": "Smooths jagged edges. FXAA is the fastest, SMAA is sharper, and TAA is the smoothest in motion.",
 	"options.graphics.anti_aliasing.fxaa": "FXAA",
 	"options.graphics.anti_aliasing.smaa": "SMAA",
 	"options.graphics.anti_aliasing.taa": "TAA",
 	"options.graphics.post_processing": "Post-processing",
+	"options.graphics.post_processing.description": "The quality of the glow around bright things, such as lava, torches and magic.",
+	// The levels of the settings above
 	"options.graphics.level.off": "Off",
 	"options.graphics.level.low": "Low",
 	"options.graphics.level.medium": "Medium",
 	"options.graphics.level.high": "High",
 	"options.graphics.level.ultra": "Ultra",
-	"options.graphics.ui_theme": "UI Theme",
+	"options.graphics.render_scale": "Render Scale",
+	"options.graphics.render_scale.description": "The resolution of the world, compared to the screen's. Lower is faster but less sharp. Menus don't change.",
+	"options.graphics.render_distance": "Render Distance",
+	"options.graphics.render_distance.description": "How far you see the world, in chunks of 16 blocks. It's the setting that costs the most.",
+	"options.graphics.foliage_fade_distance": "Foliage Fade Distance",
+	"options.graphics.foliage_fade_distance.description": "How far away grass and plants are drawn before they fade out.",
+	"options.graphics.grass_shadows": "Grass Shadows",
+	"options.graphics.grass_shadows.description": "Lets grass and plants cast shadows on the ground.",
+	"options.graphics.particles": "Particles",
+	"options.graphics.particles.description": "Shows the small things that float in each biome, such as leaves and sparks.",
+
+	// The UI themes. Each key ends with the theme's code
 	"ui_theme.wood": "Wood",
 	"ui_theme.leather": "Leather",
 	"ui_theme.steel": "Steel",
@@ -131,21 +228,132 @@
 	"ui_theme.crimson": "Crimson",
 	"ui_theme.ink": "Ink",
 
-	// Options menu: Audio tab
-	"options.audio.music_2d": "Music Volume (2D)",
-	"options.audio.music_3d": "Music Volume (3D)",
-	"options.audio.sfx_2d": "SFX Volume (2D)",
-	"options.audio.sfx_3d": "SFX Volume (3D)",
-	"options.audio.voice_2d": "Voice Volume (2D)",
-	"options.audio.voice_3d": "Voice Volume (3D)",
-	"options.audio.ambience": "Ambience Volume",
+	// Options menu: Audio tab, under the names of its groups. 2D is heard the same everywhere, 3D comes from a place in the world
+	"options.audio.music_2d": "2D",
+	"options.audio.music_2d.description": "The volume of the background music.",
+	"options.audio.music_3d": "3D",
+	"options.audio.music_3d.description": "The volume of music that comes from a place in the world. It gets quieter as you walk away.",
+	"options.audio.sfx_2d": "2D",
+	"options.audio.sfx_2d.description": "The volume of sounds without a place in the world, such as the clicks of the menus.",
+	"options.audio.sfx_3d": "3D",
+	"options.audio.sfx_3d.description": "The volume of what happens around you, such as steps, blocks and combat.",
+	"options.audio.voice_2d": "2D",
+	"options.audio.voice_2d.description": "The volume of voices without a place in the world, such as narration.",
+	"options.audio.voice_3d": "3D",
+	"options.audio.voice_3d.description": "The volume of the voices of characters in the world. They get quieter as you walk away.",
+	"options.audio.ambience": "Volume",
+	"options.audio.ambience.description": "The volume of the sounds of nature around you, such as wind, rain, water and caves.",
+
+	// Options menu: Controls tab. The name of each action of the player, and what it does. The names must be short
+	"options.controls.forward": "Forward",
+	"options.controls.forward.description": "Walks forward.",
+	"options.controls.back": "Back",
+	"options.controls.back.description": "Walks backward.",
+	"options.controls.left": "Left",
+	"options.controls.left.description": "Walks to the left.",
+	"options.controls.right": "Right",
+	"options.controls.right.description": "Walks to the right.",
+	"options.controls.jump": "Jump",
+	"options.controls.jump.description": "Jumps, and swims up in water.",
+	"options.controls.run": "Run",
+	"options.controls.run.description": "Runs while held. In the journal, hold it and click an item to move it at once.",
+	"options.controls.attack": "Attack",
+	"options.controls.attack.description": "Attacks with what you hold. It also breaks blocks.",
+	"options.controls.use": "Use",
+	"options.controls.use.description": "Uses the item you hold, such as placing a block.",
+	"options.controls.interact": "Interact",
+	"options.controls.interact.description": "Uses the block you look at, such as opening a chest.",
+	"options.controls.sheathe": "Draw / Sheathe",
+	"options.controls.sheathe.description": "Draws your weapon or puts it away, and changes the hotbar.",
+	"options.controls.drop": "Drop",
+	"options.controls.drop.description": "Drops one item: the one you hold or, in the journal, the one under the cursor.",
+	"options.controls.whole_stack": "Whole Stack",
+	"options.controls.whole_stack.description": "While it's held, Drop drops all the items of the slot.",
+	// The nine slots of the hotbar share one description
+	"options.controls.slot_1": "Slot 1",
+	"options.controls.slot_2": "Slot 2",
+	"options.controls.slot_3": "Slot 3",
+	"options.controls.slot_4": "Slot 4",
+	"options.controls.slot_5": "Slot 5",
+	"options.controls.slot_6": "Slot 6",
+	"options.controls.slot_7": "Slot 7",
+	"options.controls.slot_8": "Slot 8",
+	"options.controls.slot_9": "Slot 9",
+	"options.controls.slot.description": "Picks this slot of the hotbar.",
+	"options.controls.next_slot": "Next Slot",
+	"options.controls.next_slot.description": "Picks the next slot of the hotbar.",
+	"options.controls.previous_slot": "Previous Slot",
+	"options.controls.previous_slot.description": "Picks the previous slot of the hotbar.",
+	"options.controls.inventory": "Inventory",
+	"options.controls.inventory.description": "Opens and closes the journal on your items.",
+	"options.controls.character": "Character",
+	"options.controls.character.description": "Opens and closes the journal on your attributes and skills.",
+	"options.controls.close": "Close",
+	"options.controls.close.description": "Closes the journal and chests. While playing, opens Settings and Quit.",
+	"options.controls.hide_hud": "Hide HUD",
+	"options.controls.hide_hud.description": "Hides and shows the bars and the hotbar.",
+	"options.controls.leave_world": "Leave World",
+	"options.controls.leave_world.description": "Leaves the world and goes back to the Main Menu.",
+	"options.controls.free_camera": "Free Camera",
+	"options.controls.free_camera.description": "Flies through everything. Jump goes up and Whole Stack goes down.",
+	"options.controls.gravity": "Gravity",
+	"options.controls.gravity.description": "Turns gravity off and on.",
+
+	// Options menu: Controls tab, its button and what it says about picking keys
+	"options.controls.restore": "Restore defaults",
+	// Under the description of an action
+	"options.controls.hint": "Left click changes a key, right click removes it.",
+	// Instead of the description, until a key is pressed. In the second one, Esc is a key like the others
+	"options.controls.waiting": "Press the new key, mouse button or wheel. Esc cancels.",
+	"options.controls.waiting_escape": "Press the new key, mouse button or wheel.",
+	// {0} = the key, {1} = the action that had it
+	"options.controls.taken": "{0} was taken from {1}",
+
+	// Names of the keys that write no character. They must be very short
+	// {0} = the character of a key of the numpad, such as 7 or +
+	"key.numpad": "Num {0}",
+	"key.space": "Space",
+	"key.enter": "Enter",
+	"key.tab": "Tab",
+	"key.uparrow": "Up Arrow",
+	"key.downarrow": "Down Arrow",
+	"key.leftarrow": "Left Arrow",
+	"key.rightarrow": "Right Arrow",
+	"key.leftshift": "Left Shift",
+	"key.rightshift": "Right Shift",
+	"key.leftalt": "Left Alt",
+	"key.rightalt": "Right Alt",
+	"key.leftctrl": "Left Ctrl",
+	"key.rightctrl": "Right Ctrl",
+	"key.contextmenu": "Menu",
+	"key.escape": "Esc",
+	"key.backspace": "Backspace",
+	"key.pagedown": "Page Down",
+	"key.pageup": "Page Up",
+	"key.home": "Home",
+	"key.end": "End",
+	"key.insert": "Insert",
+	"key.delete": "Delete",
+	"key.capslock": "Caps Lock",
+	"key.numlock": "Num Lock",
+	"key.printscreen": "Print Screen",
+	"key.scrolllock": "Scroll Lock",
+	"key.pause": "Pause",
+	"key.numpadenter": "Num Enter",
+	// The buttons of the mouse. Back and forward are the ones at its side
+	"key.mouse.leftbutton": "Left Click",
+	"key.mouse.rightbutton": "Right Click",
+	"key.mouse.middlebutton": "Middle Click",
+	"key.mouse.backbutton": "Mouse Back",
+	"key.mouse.forwardbutton": "Mouse Forward",
+	"key.mouse.scroll_up": "Wheel Up",
+	"key.mouse.scroll_down": "Wheel Down",
 
 	// Options menu: Admin tab
 	"options.admin.fullbright": "Fullbright",
+	"options.admin.fullbright.description": "Lights everything as if there were no darkness, also at night and in caves.",
 	"options.admin.debug_mode": "Debug Mode",
-
-	// Options menu: Language tab (the dropdown shows each language's own name, from its LANGUAGE.json)
-	"options.language.language": "Language",
+	"options.admin.debug_mode.description": "Adds the console, with the game's logs and commands, and other tools to test the game.",
 
 	// Death screen (in game)
 	"death.title": "You died",

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Main Menu Mockup</title>
+<meta name="claude:search" content="Draconic Revolution main menu mockup: title designs, side menus, UI themes and biome stages">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:"Game Title";src:url({font:title})}
+@font-face{font-family:"Game Body";src:url({font:body})}
+:root{--bg:#e9ebee;--panel:#fff;--ink:#1d232b;--soft:#56616e;--edge:#c5ccd4;--on:#8f2b2d;--on-ink:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1e232a;--ink:#e7eaee;--soft:#a2adb9;--edge:#39424d;--on:#b8403d;--on-ink:#fff;color-scheme:dark}}
+:root[data-theme=light]{--bg:#e9ebee;--panel:#fff;--ink:#1d232b;--soft:#56616e;--edge:#c5ccd4;--on:#8f2b2d;color-scheme:light}
+:root[data-theme=dark]{--bg:#14171c;--panel:#1e232a;--ink:#e7eaee;--soft:#a2adb9;--edge:#39424d;--on:#b8403d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px}
+#screen{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0c0b10;margin:0 auto}
+#screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ui{position:absolute;left:0;top:0;transform-origin:0 0;image-rendering:pixelated;user-select:none}
+#ui *{position:absolute;image-rendering:pixelated}
+#ui button{padding:0;margin:0;background:none;border:0;cursor:pointer;text-align:left}
+#ui button:focus-visible{outline:4px solid #fff}
+#failed{position:absolute;inset:auto 0 45%;text-align:center;color:#fff}
+.title{font-family:"Game Title";white-space:nowrap;line-height:1;font-weight:400;margin:0}
+.outlined{paint-order:stroke fill;-webkit-text-stroke:14px #0C0B10;text-shadow:0 10px 0 #0C0B10}
+.body{font-family:"Game Body";white-space:nowrap;line-height:1}
+.nine{border-style:solid;border-width:12px}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 28px;background:var(--panel);border:1px solid var(--edge);border-top:0;padding:16px 18px 18px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:6px;font-weight:600}
+.set{display:flex;flex-wrap:wrap;gap:6px}
+.set button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:4px;padding:6px 11px;min-height:36px;cursor:pointer}
+.set button:hover{border-color:var(--soft)}
+.set button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
+.set button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#note{color:var(--soft);max-width:110ch;margin:14px 2px 0}
+</style>
+</head>
+<body>
+<main>
+<div id="screen"><div id="ui"></div></div>
+<div id="controls"></div>
+<p id="note">The land, the blocks and the camera come from the same stage files the game will read, and the pictures, fonts and texts are the game's. Light, sky, fog and lava are only close to how Unity draws them. "Rowena" is an example name.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>const DATA = "{data}";</script>
+<script>/*{stage.js}*/</script>
+<script>/*{viewer.js}*/</script>
+</body>
+</html>

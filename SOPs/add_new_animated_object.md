@@ -1,6 +1,6 @@
 # [SOP] Adding New Animated Objects
 
-Animated Objects are Object voxels (`ShaderIndex` 8, `ANIMATED_OBJECTS`) whose model has animations, like a chest whose lid opens. They take one voxel and are identified like any other Object. Their animations are played on the GPU, in a mesh of their own in each chunk, so playing an animation never rebuilds the chunk. See the "Animated Objects" section of [Chunk_Renderer.md](../Game%20Details/Chunk_Renderer.md).
+Animated Objects are Object voxels (`ShaderIndex` 7, `ANIMATED_OBJECTS`) whose model has animations, like a chest whose lid opens. They take one voxel and are identified like any other Object. Their animations are played on the GPU, in a mesh of their own in each chunk, so playing an animation never rebuilds the chunk. See the "Animated Objects" section of [Chunk_Renderer.md](../Game%20Details/Chunk_Renderer.md).
 
 The Chest (`BASE_Chest`) is the reference Animated Object.
 
@@ -24,7 +24,7 @@ Select the FBX and set:
 
 ## Creating the Object file
 
-Create `Assets/Resources/Voxels/Objects/<CODENAME>.json` like any Object, with `"shaderIndex": 8`. Then:
+Create `Assets/Resources/Voxels/Objects/<CODENAME>.json` like any Object, with `"shaderIndex": 7`. Then:
 
 1. `scaling` scales the model and `hitboxScaling` scales the hitbox, on top of the fit below. Keep both at 1 for fitted models. Solid Animated Objects (`"solid": true`) collide with the hitbox, not with their model.
 2. Use `VX_AnimatedModelIdentityBehaviour` as `modelIdentity`:
@@ -135,12 +135,12 @@ Already done once the first Animated Object works. Animated Objects need their o
 4. Everywhere the graph reads the Light UV (the UV node on channel **UV3**), use the new outputs instead: `natural` for its x, `extra` for its y and `dampness` for its z. They have the same values UV3 has for Objects, so the existing `VoxelLightNatural`/`VoxelLightExtra` custom interpolators and the rain dampness keep working as they are. Keep calling `VoxelLightShade`. Also keep the **Override Baked GI** wiring copied from Objects (Transform → `VoxelAmbientGI` → Baked GI / Baked Back GI). Without it, caves get the full sky ambient (see the APV note in `Game Details/Voxel_Lighting.md`).
 5. In the Graph Settings, turn on **Additional Velocity Changes / Motion Vectors for Vertex Animation**, so TAA and motion blur follow moving parts. Set **Double-Sided Mode** to **Flipped Normals**, so the insides of open parts (like the Chest's lid) are drawn. Afterwards, check that the material's Surface Options show Double-Sided.
 6. Duplicate `Assets/Materials/Game Materials/ObjectAtlasMaterial.mat` as `AnimatedObjectsMaterial.mat` and set its shader to the new graph. Check that motion vectors are enabled on the material.
-7. In `Game.unity`, add `AnimatedObjectsMaterial` to the materials of the `ChunkRenderer`'s MeshRenderer as **material 8**, so materials stay indexed by `ShaderIndex`. Chunks only use the first 8 materials (one per submesh of the chunk mesh, `ChunkRenderer.GetChunkMaterials`), and the Animated Objects meshes use material 8 (`ChunkRenderer.GetAnimatedObjectsMaterial`). `VoxelLoader.SetAtlasTextures` gives it the texture arrays of `ANIMATED_OBJECTS` when the game starts.
+7. In `Game.unity`, add `AnimatedObjectsMaterial` to the materials of the `ChunkRenderer`'s MeshRenderer as **material 7**, so materials stay indexed by `ShaderIndex`. Chunk meshes only use materials 0 to 6, the ones of the submeshes they have (`ChunkRenderer.GetChunkMaterials`), and the Animated Objects meshes use material 7 (`ChunkRenderer.GetAnimatedObjectsMaterial`). `VoxelLoader.SetAtlasTextures` gives it the texture arrays of `ANIMATED_OBJECTS` when the game starts.
 
 ## Checklist
 
 1. FBX imported as Legacy with Read/Write on.
 2. `<textureName>.png` and `<textureName>-PBR.png` in `Assets/Resources/Voxels/Objects/`.
-3. Object JSON with `"shaderIndex": 8`, its model identity and its animation behaviour, registered at the end of `OBJECT_LIST.txt`.
+3. Object JSON with `"shaderIndex": 7`, its model identity and its animation behaviour, registered at the end of `OBJECT_LIST.txt`.
 4. An item that places it (`IT_PlaceBlockBehaviour`), registered at the end of `ITEM_LIST.txt`, if players should place it.
 5. Rebuild the **Server**: Singleplayer and LAN run the prebuilt Server, which must know the new Object and behaviours. A Server older than the client shows up as wrong animations: for example, a chest that snaps open and then closes on the first interaction, because the old Server picks the animation with the old state layout.

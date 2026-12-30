@@ -6,10 +6,10 @@ Making a game is easy. Making a good game is harder. Making a good and fast game
 
 In a Procedurally Generated game, loading and unloading chunks is key. Chunks are **streamed** by the Server:
 
-- Every client keeps a **StreamWindow**, a square of chunks around the player with a radius of Render Distance + 1, plus one vertical layer when the player is close to the top or bottom of a chunk. The client sends its center to the Server (`STREAMCENTER`) whenever it changes, and the Server pushes every chunk inside it, nearest first. Client and Server compute the window with the same code (`ChunkStreaming`), so both always agree on which chunks should be loaded.
+- Every client keeps a **StreamWindow**, a square of chunks around the player with a radius of Render Distance + 1, plus one vertical layer when the player is close to the top or bottom of a chunk. The client sends its center and Render Distance to the Server (`STREAMCENTER`) whenever one changes, and the Server pushes every chunk inside it, nearest first. Client and Server compute the window with the same code (`ChunkStreaming`), so both always agree on which chunks should be loaded.
 - When the window moves, only the strips of chunks that entered or left it are computed (rectangle difference). Moving one chunk costs O(Render Distance) instead of O(Render Distance²), so large Render Distances stay cheap. Both sides unload the chunks that left the window on their own, without extra messages.
 - The client acknowledges consumed chunks (`CHUNKACK`). The Server never has more unacknowledged chunks than an adaptive send window allows, so fast clients fill their window quickly and slow clients aren't flooded.
-- The Server's generation queue, the client's load, unload and draw steps all run under a per-frame **time budget** (see `Constants`) instead of a fixed amount of chunks. Larger windows take more frames to fill, but frames never get longer.
+- The Server's generation queue, the client's load, unload and draw steps all run under a per-frame **time budget** (see `Constants`) instead of a fixed amount of chunks. Larger windows take more frames to fill, but frames never get longer. The client's light calculations (`CLIENT_LIGHT_BUDGET_MS`) and the Server's block updates (`SERVER_BLOCK_UPDATE_BUDGET_MS`) have budgets too.
 - Chunks are only queued to be drawn once all their neighbors are loaded, instead of being retried every frame.
 - If the stream goes idle while chunks of the window are still missing (lost packets), the client scans its window a few chunks per frame and asks the Server for the missing ones (`REQUESTCHUNKLOAD`).
 
@@ -28,13 +28,23 @@ It's no secret that using a Texture Atlas is a big boost in CPU-to-GPU optimizat
 
 ## Data Compression Algorithm (CPU and Disk)
 
-As mentioned in the *World_Save.md*, our compression algorithm is a Pallete-based Compression. Initially, the World would fully save every single block data and metadata. That would constantly lead to Region Files having >200MB. Not only it pollutes your Hard Drive, but it also makes reading those files a pain to the CPU. The compression algorithm solves both problems. It makes files smaller and read times are faster!
+As mentioned in the *World_Save.md*, our compression algorithm is a Pallete-based Compression, with a pallete per chunk and runs that usually take a single byte, deflated on disk. Initially, the World would fully save every single block data and metadata. That would constantly lead to Region Files having >200MB. Not only it pollutes your Hard Drive, but it also makes reading those files a pain to the CPU. The compression algorithm solves both problems. It makes files smaller and read times are faster!
 
 ## Garbage Collector (GC) Optimization (CPU and RAM)
 
 Interestingly enough, the Garbage Collection optimization is meant to decrease the number of *GC.Collect()* calls. In order to do that, we have to keep garbage generation to a minimum. Thus, we use cached information. If we commonly use a certain list or array, save them as part of the class!
 
 When working with Native Data Structures, disposing of them correctly and accessing their data as non-Native structures without burdening the GC is a good thing.
+
+### Picking Items Up
+
+The Server sends the whole inventory (`SENDINVENTORY`) after a pickup, even if a single amount changed. The Client compares it with what it has and only touches the slots that are different (`PlayerInventoryManager.LoadFromBytes`), since copying an item creates many small lists:
+
+- A slot with the same item keeps its `ItemStack` and only gets the new amount. Actions connected to that stack are kept too.
+- The journal isn't drawn while it's closed. Opening it draws every slot.
+- The item hotbar remembers what each slot shows, and only draws the slots that changed (`PlayerHotbarHandler.DrawHotbarSlot`).
+
+In the Profiler, the parts of a pickup are `Pickup.LoadInventory`, `Pickup.DrawHotbars`, `Pickup.Sound` and `Pickup.RemoveDrop`. The first two run for every inventory the Server sends, and the last one for every dropped item that disappears.
 
 ## Persistent Native Buffers and Zero-Copy Meshes (CPU and RAM)
 
@@ -60,13 +70,55 @@ The clips themselves are imported with Keyframe Reduction (`CharacterImportSetti
 
 ## Uniform Metadata (RAM)
 
-Most chunks have the same HP in every voxel, and many have the same State in every voxel too. `VoxelMetadata` keeps each of them as a single value while that's true, and only allocates the full array (128 KB) when a voxel gets a different value. Full arrays come from the `MetadataPool` and go back to it when the chunk is unloaded. Decompression detects uniform data, and the Chunk Builder, Voxel Lighting and Compression read uniform metadata without allocating its array.
+Most chunks have the same HP in every voxel, and many have the same State in every voxel too. `VoxelMetadata` keeps each of them as a single value while that's true, and only allocates the full array (128 KB) when a voxel gets a different value. Full arrays come from the `MetadataPool` and go back to it when the chunk is unloaded, in the Client and in the Server (which waits until the chunk's last save is copied). Decompression detects uniform data, and the Chunk Builder, Voxel Lighting and Compression read uniform metadata without allocating its array.
+
+## Reused Chunks and Near Colliders (CPU and RAM)
+
+The client reuses the GameObjects, meshes and arrays of unloaded chunks (`ChunkPool`), and only chunks around the player cook their colliders. See *Chunk_Renderer.md*.
+
+## Hidden Chunks (CPU and GPU)
+
+Chunks that can't be seen from the camera through open space aren't drawn, like the caves under the ground, and lights at 0 lux cast no shadows. Every chunk costs several draw calls, and more in each shadow cascade, so this matters most near the border of two vertical layers, where both are loaded. See *Chunk Visibility* in *Chunk_Renderer.md*.
+
+The chunks that are drawn only give Unity the pieces that have triangles. A chunk without water, crystals, ice or lava has no submesh or material for them, and its decals are only on while one of its blocks is damaged. Empty pieces draw nothing, but Unity would still handle them on the CPU in every pass and shadow cascade. A new ShaderIndex of the chunk mesh must follow this in `WriteChunkMeshJob`.
+
+## Render Scale (GPU)
+
+Options > Graphics can draw the world under the resolution of the screen, and FSR 1 enlarges it. It helps when the graphics card is the limit, not the processor. See *Graphics_Options.md*.
+
+## HDRP Features (GPU)
+
+HDRP reserves some textures when the game starts, even if nothing is ever drawn in them. The ones the game doesn't use are kept small in *Assets/HDRPAsset.asset*, which saves about 120 MB of video memory:
+
+| Field | Size | Was | Make it bigger again before adding |
+|---|---|---|---|
+| `reflectionProbeTexCacheSize` | 512 | 4096 | Reflection probes, which are also turned off in the cameras' Frame Settings |
+| `cachedPunctualLightShadowAtlas` | 512 | 4096 | Cached shadows of torches and other point lights (`VFXLoader.EXTRALIGHTSHADOWS`) |
+| `cachedAreaLightShadowAtlas` | 256 | 1024 | Area lights with cached shadows |
+
+The shadows of the sun and the moon, and the reflections of the sky and of water, don't use these textures.
+
+HDRP also runs the passes of some features every frame, even if no material uses them. The ones the game doesn't use are turned off in the same asset:
+
+| Field | In the Inspector | What it saves every frame | Turn it back on before adding |
+|---|---|---|---|
+| `supportDistortion` | Material > Distortion | A second set of blurred copies of the screen, a full-screen buffer and a full-screen pass | Heat haze, or any material with Distortion |
+| `supportSubsurfaceScattering` | Material > Subsurface Scattering | Several full-screen steps and their temporary textures | Any material that light passes through, like soft skin, wax or leaves (Subsurface Scattering or Translucent) |
+| `lowresTransparentSettings.enabled` | Rendering > Low res Transparency > Enable | Clearing a half-resolution buffer and blending it over the screen | Materials drawn at low resolution, a cheap way to draw heavy smoke. Without it they're drawn at full resolution |
+| `supportTransparentDepthPostpass` | Rendering > Transparent Depth Postpass | A pass that draws nothing | Any material with Transparent Depth Postpass |
+| `supportContactShadows` | Lighting > Shadows > Contact Shadows | One texture read per lit pixel | Contact Shadows, for example as a graphics option |
+| `supportLightLayers` | Lighting > Light Layers | A full-screen texture that every solid pixel writes to, and that the lighting reads | Lights that must skip some objects. Without it, every light reaches every object |
+| `supportShadowMask` | Lighting > Shadows > Shadowmask | A full-screen texture attached while solid blocks are drawn. Nothing was written to it, as the game has no baked lights | Baked lights with Shadowmask |
+
+*Transparent Backface* (`supportTransparentBackface`) must stay on: the inside of slimes is drawn with it (see [Entity_AI.md](Entity_AI.md)). Only materials with Back Then Front Rendering cost anything.
+
+The refraction of water and ice, and the reflections, read another set of copies of the screen, which HDRP still makes.
 
 ## Parallel World Generation (CPU)
 
-The Server generates chunks in batches of `SERVER_GENERATION_BATCH`. The terrain of the batch and of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
+The Server generates up to `SERVER_GENERATION_REQUESTS` chunks at a time, over several ticks, so its main thread never waits for terrain. Their terrain and the one of the neighbors whose structures weren't decided yet is generated over `SERVER_TERRAIN_SLOTS` `GenerationSlot`s of persistent native buffers. Biomes are assigned (and cached) before the jobs are scheduled, so each chunk runs its Generate, Populate and Cave jobs as a single chain, and the chains run in parallel. Structures are pulled (see *World_Generation.md*), so a chunk only writes its own voxels, never needs to read or save another chunk, and its HP and State stay uniform unless a structure or a generation event writes them.
 
-Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are written to disk in the background and chunk reads happen in a background thread (see *World_Save.md*).
+Chunk compression and decompression run their blocks, HP and State in parallel, straight from and into the chunk arrays. Chunk saves are compressed in worker threads from a copy of the chunk, and chunks are read and inflated in a background thread (see *World_Save.md*).
 
 Biomes are stored as byte codes, so saving, sending and building chunks never compares biome names.
 

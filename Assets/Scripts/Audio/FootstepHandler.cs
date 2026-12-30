@@ -7,6 +7,7 @@ Client only. Plays the steps of the local player, the remote players and the MOB
 	What it walks on is read from the voxels at its feet, so the Server sends nothing for it. If its feet are inside a block it can walk through
 	that has walk sounds (grass blades, leaves, water), only that block is heard. Otherwise, the voxel below it is
 	Voxels wet from the rain use the wet walk sounds of their profile (see IsWet)
+	The steps of the local player have no direction: a step stays where it was made, so moving sideways would leave it on the opposite side
 	Entities the client stops showing are forgotten
 */
 public class FootstepHandler{
@@ -166,7 +167,7 @@ public class FootstepHandler{
 		}
 
 		action = IsWet(groundCoord) ? VoxelSoundAction.WET_WALK : VoxelSoundAction.WALK;
-		played = this.cl.voxelSounds.Play(ground, action, feet, walker.lastSound);
+		played = this.cl.voxelSounds.Play(ground, action, feet, walker.lastSound, directional:walker != this.localPlayer);
 
 		if(played != null)
 			walker.lastSound = played;

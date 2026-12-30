@@ -7,7 +7,7 @@ Voxels make sounds when entities walk on them and when they are hit, broken or p
 - **Voxel JSON**: `"soundProfile": "Stone"` names the profile of a block or object. Empty or left out means silent (`BASE_Air`, `BASE_Lava`).
 - **`Resources/Audio/VOXEL_SOUND_PROFILES.json`**: the profiles and the shared settings (stride, pitch, amount of sources). Every parameter is explained in the file.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_3D`. Its `serializedVolume` is how far it's heard: `MIDLOW` (16 blocks) for steps and placements, `MID` (32) for steps on leaves, `MIDHIGH` (48) for hits and breaks, `HIGH` (64) for felled trees.
-- **Files**: `StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/`.
+- **Files**: `StreamingAssets/Audio/sfx_3d/Material-Based/<Profile>/`. New ones must be mono: a stereo clip with an inverted channel is heard on the opposite side (see `SOPs/add_new_audio.md`).
 
 A profile without `hitSounds` uses its `breakSounds` and `breakVolume` for hits, and one without `fellSounds` does the same for felled trees. One without `wetWalkSounds` uses its `walkSounds` and `walkVolume` on wet voxels. Any other empty list is silent. When a list has several sounds, one is picked at random, never the same twice in a row. For steps, each entity remembers its own last sound, so the steps of others never make it repeat one.
 
@@ -38,6 +38,8 @@ Voxels changed in bulk (`BLOCKBATCH`) are silent: the rest of a felled tree, lea
 ## Footsteps
 
 The local player, remote players and MOBs make a step every time they cover a stride on the ground, and when they land. The stride is `(strideBase + stridePerSpeed * speed) * sqrt(height / 1.71)`, so small entities take shorter steps. It isn't synced with the animations.
+
+The steps of the local player have no direction. A step stays where it was made, so moving sideways would leave it on the opposite side.
 
 An entity is on the ground when the voxel below its feet, or below one of its sides when it's on an edge, has collision. MOBs also need the Server's grounded flag.
 

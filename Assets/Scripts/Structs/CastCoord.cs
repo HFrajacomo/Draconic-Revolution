@@ -206,6 +206,28 @@ public struct CastCoord{
 	 	active = true;
 	}
 
+	// World block coordinates. Same result as the constructors that take floats, without rounding
+	public CastCoord(int x, int y, int z){
+		chunkX = FloorDiv(x, Chunk.chunkWidth);
+		chunkZ = FloorDiv(z, Chunk.chunkWidth);
+		chunkY = FloorDiv(y, Chunk.chunkDepth);
+		blockX = x - chunkX*Chunk.chunkWidth;
+		blockZ = z - chunkZ*Chunk.chunkWidth;
+		blockY = y - chunkY*Chunk.chunkDepth;
+
+	    // World Boundaries
+	    if(chunkY > Chunk.chunkMaxY){
+	    	chunkY = Chunk.chunkMaxY;
+	    	blockY = Chunk.chunkDepth-1;
+	    }
+	    else if(chunkY < 0){
+	    	chunkY = 0;
+	    	blockY = 0;
+	    }
+
+		active = true;
+	}
+
 	public CastCoord(ChunkPos pos, int x, int y, int z){
 		chunkX = pos.x;
 		chunkZ = pos.z;
@@ -246,7 +268,11 @@ public struct CastCoord{
 
 	// Adds and returns a rebuilt CastCoord
 	public CastCoord Add(int x, int y, int z){
-	  return new CastCoord(new Vector3(Chunk.chunkWidth*chunkX+blockX+x, Chunk.chunkDepth*chunkY+blockY+y, Chunk.chunkWidth*chunkZ+blockZ+z));
+	  return new CastCoord(Chunk.chunkWidth*chunkX+blockX+x, Chunk.chunkDepth*chunkY+blockY+y, Chunk.chunkWidth*chunkZ+blockZ+z);
+	}
+
+	private static int FloorDiv(int a, int b){
+		return a >= 0 ? a / b : ((a + 1) / b) - 1;
 	}
 
 	public override string ToString(){

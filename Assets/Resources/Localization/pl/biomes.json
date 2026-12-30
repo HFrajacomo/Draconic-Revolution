@@ -1,0 +1,21 @@
+/*
+	Polski (pl). Biome names, shown in the Starting Biome list of Create New World. Keys are biome.<codename>.name
+	The English names are not in a table: they are the "name" of each biome's JSON in Resources/World Generation/Biomes, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Biomes where a world can start
+	"biome.BASE_Plains.name": "Równiny",
+	"biome.BASE_Grassy_Highlands.name": "Trawiaste wyżyny",
+	"biome.BASE_Forest.name": "Las",
+	"biome.BASE_Desert.name": "Pustynia",
+	"biome.BASE_Snowy_Plains.name": "Śnieżne równiny",
+	"biome.BASE_Snowy_Highlands.name": "Śnieżne wyżyny",
+	"biome.BASE_Snowy_Forest.name": "Śnieżny las",
+	"biome.BASE_Taiga.name": "Tajga",
+	"biome.BASE_Savannah.name": "Sawanna",
+	"biome.BASE_Badlands.name": "Pustkowia"
+}

@@ -17,7 +17,7 @@ public struct NetMessage
 {
 	public NetCode code;
 	public int size;
-	private static byte[] buffer = new byte[Chunk.chunkWidth * Chunk.chunkDepth * Chunk.chunkWidth * 5]; // 320KB
+	private static byte[] buffer = new byte[Chunk.chunkWidth * Chunk.chunkDepth * Chunk.chunkWidth * 7]; // 448KB. Must fit the worst case of a chunk: CHUNK_HEADER_SIZE + 3 * Compression.MAX_COMPRESSED_SIZE
 	private byte[] data;
 	private NetConnection connection;
 
@@ -128,13 +128,14 @@ public struct NetMessage
 		this.size = 10;
 	}
 
-	// Client informing the Server of the center of its StreamWindow
-	// {CODE}[ChunkPos][VerticalLayer (sbyte)]
-	public void StreamCenter(ChunkPos center, int verticalLayer){
+	// Client informing the Server of its StreamWindow: where it is, and its Render Distance, which can change while playing
+	// {CODE}[ChunkPos][VerticalLayer (sbyte)][RenderDistance 1]
+	public void StreamCenter(ChunkPos center, int verticalLayer, int renderDistance){
 		Reset();
 		NetDecoder.WriteChunkPos(center, NetMessage.buffer, 1);
 		NetMessage.buffer[10] = (byte)(sbyte)verticalLayer;
-		this.size = 11;
+		NetMessage.buffer[11] = (byte)renderDistance;
+		this.size = 12;
 	}
 
 	// Client acknowledging the streamed chunks it consumed and informing how many are still waiting to be loaded
@@ -147,36 +148,48 @@ public struct NetMessage
 	}
 
 	// Server sending a chunk to Client
-	// {CODE}[ChunkPos][Biome][BlockSize 4][HPSize 4][StateSize 4] | Compressed blocks, HP and states
+	// {CODE}[ChunkPos][Biome][BlockSize 4][HPSize 4][StateSize 4][DeflatedSize 4] | Compressed blocks, HP and states
+	// If DeflatedSize isn't 0, the compressed data was also deflated to that size (see ChunkDeflater). The other sizes are always the inflated ones
 	public void SendChunk(Chunk c){
 		int blockDataSize, hpDataSize, stateDataSize;
 
 		Reset();
 		Compression.CompressChunk(c, NetMessage.buffer, CHUNK_HEADER_SIZE, out blockDataSize, out hpDataSize, out stateDataSize);
-		WriteChunkHeader(c.pos, c.biome, blockDataSize, hpDataSize, stateDataSize, NetMessage.buffer);
+		WriteChunkHeader(c.pos, c.biome, blockDataSize, hpDataSize, stateDataSize, 0, NetMessage.buffer);
 
 		this.size = CHUNK_HEADER_SIZE + blockDataSize + hpDataSize + stateDataSize;
 	}
 
-	// Builds a SENDCHUNK message from compressed data stored in disk (blocks, HP and states one after the other)
-	public static byte[] BuildChunkPayload(ChunkPos pos, byte biome, byte[] compressed, int blockSize, int hpSize, int stateSize){
-		byte[] output = new byte[CHUNK_HEADER_SIZE + blockSize + hpSize + stateSize];
+	// Builds a SENDCHUNK message from compressed data (blocks, HP and states one after the other)
+	// If deflatedSize isn't 0, data is the deflated version of it
+	public static byte[] BuildChunkPayload(ChunkPos pos, byte biome, byte[] data, int blockSize, int hpSize, int stateSize, int deflatedSize){
+		int dataSize = deflatedSize > 0 ? deflatedSize : blockSize + hpSize + stateSize;
+		byte[] output = new byte[CHUNK_HEADER_SIZE + dataSize];
 
 		output[0] = (byte)NetCode.SENDCHUNK;
-		WriteChunkHeader(pos, biome, blockSize, hpSize, stateSize, output);
-		Array.Copy(compressed, 0, output, CHUNK_HEADER_SIZE, blockSize + hpSize + stateSize);
+		WriteChunkHeader(pos, biome, blockSize, hpSize, stateSize, deflatedSize, output);
+		Array.Copy(data, 0, output, CHUNK_HEADER_SIZE, dataSize);
 
 		return output;
 	}
 
-	public static readonly int CHUNK_HEADER_SIZE = 23;
+	public static readonly int CHUNK_HEADER_SIZE = 27;
 
-	private static void WriteChunkHeader(ChunkPos pos, byte biome, int blockSize, int hpSize, int stateSize, byte[] output){
+	// Reads the sizes of the data of a chunk message
+	public static void ReadChunkSizes(byte[] data, out int blockSize, out int hpSize, out int stateSize, out int deflatedSize){
+		blockSize = NetDecoder.ReadInt(data, 11);
+		hpSize = NetDecoder.ReadInt(data, 15);
+		stateSize = NetDecoder.ReadInt(data, 19);
+		deflatedSize = NetDecoder.ReadInt(data, 23);
+	}
+
+	private static void WriteChunkHeader(ChunkPos pos, byte biome, int blockSize, int hpSize, int stateSize, int deflatedSize, byte[] output){
 		NetDecoder.WriteChunkPos(pos, output, 1);
 		output[10] = biome;
 		NetDecoder.WriteInt(blockSize, output, 11);
 		NetDecoder.WriteInt(hpSize, output, 15);
 		NetDecoder.WriteInt(stateSize, output, 19);
+		NetDecoder.WriteInt(deflatedSize, output, 23);
 	}
 
 	// Sends time data to Client
@@ -374,11 +387,10 @@ public struct NetMessage
 	}
 
 	// Client sends the chunk the player is currently in
-	public void ClientChunk(ChunkPos lastPos, ChunkPos newPos){
+	public void ClientChunk(ChunkPos pos){
 		Reset();
-		NetDecoder.WriteChunkPos(lastPos, NetMessage.buffer, 1);
-		NetDecoder.WriteChunkPos(newPos, NetMessage.buffer, 10);
-		this.size = 19;
+		NetDecoder.WriteChunkPos(pos, NetMessage.buffer, 1);
+		this.size = 10;
 	}
 
 	// Server tells a Client that a player became visible to it, with everything needed to build the player

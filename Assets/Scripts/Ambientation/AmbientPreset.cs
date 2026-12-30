@@ -335,7 +335,7 @@ public class AmbientPreset{
 	public Color GetGroundTint(){return this.groundTint;}
 	public float GetMoonDiameter(float t){return BehaviourMoonsetDiameter(this.moonDiameterDay, this.moonDiameterNight, t);}
 	/*
-	Intensity the moon's disc is drawn with while the moon gives no light (see AmbientHandler.ApplyMoonShading). From sunset on it's the moon's full brightness,
+	Intensity the moon's disc is drawn with while the moon gives no light (see SkyLights.ApplyMoonShading). From sunset on it's the moon's full brightness,
 	so the disc looks the same when the moon starts shining. While the sun is up it fades like the sky darkens, from MOON_DAY_DISC_FRACTION at DAY_EDGE_ELEVATION
 	to full at sunset, so the moon comes out as the sun goes down
 	*/
@@ -370,7 +370,7 @@ public class AmbientPreset{
 	Common_Development_Problems.md), so the sky can't crossfade between the sun and the moon. Instead, during the twilight (sunset to TWILIGHT_END_ELEVATION,
 	20:00 to 20:45, and 03:15 to 04:00) the sun light itself glides into the moon: it turns towards the moon, fades to the moon's intensity and takes its colour.
 	When it gets there it's identical to the moon light, which takes over in one frame without a visible change. The moon's disc stays drawn by the moon light at 0 lux
-	(see AmbientHandler.ApplyMoonShading).
+	(see SkyLights.ApplyMoonShading).
 	Returns the progress, from 0 at the sun's end to 1 at the moon's end, or -1 outside the twilight
 	*/
 	public static float GlideProgress(float t){

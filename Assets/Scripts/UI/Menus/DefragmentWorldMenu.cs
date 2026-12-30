@@ -1,207 +1,233 @@
-using System.IO;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
+using TMPro;
 
-public class DefragmentWorldMenu : Menu
-{
-	[Header("UI Elements")]
-	public Button defragmentButton;
-	public Button cancelButton;
-	public Button backButton;
-	public Slider progressBar;
+/*
+Client only. Defragments the regions of a world, which makes its files smaller, a few chunks per frame. Regions without empty spaces are left alone.
+See Game Details/Journal_Menus.md
+*/
+public class DefragmentWorldMenu : WorldMenu{
+	private static readonly float SIZES_Y = CONTENT_Y + 192f;
+	private static readonly float SIZES_SPACING = 32f;
 
-	[Header("Text Elements")]
-	public Text currentRegionText;
-	public Text progressText;
-	public Text totalWorldSize;
-	public Text defragedWorldSize;
+	private static readonly double WORK_TIME = 0.008d; // Seconds of work per frame
+	private static readonly float RETRY_TIME = 0.5f;
+	private static readonly string UNKNOWN = "..."; // While the files of the world are in use
 
-	[Header("Material")]
-	public Material progressBarMaterial;
-	public Color primaryColor = new Color(0.156f, 0.679f, 0.392f);
-	public Color secondaryColor = new Color(0.225f, 0.318f, 0.330f);
+	private enum State{
+		WAITING, // Its files are in use
+		READY,
+		RUNNING,
+		FINISHED // Or there was nothing to do
+	}
 
-	public int frequency = 72;
+	private State state = State.WAITING;
+	private float retryTime = 0f;
 
-	// Defragmenter
-	private RegionDefragmenter defrag;
+	private List<RegionDefragmenter> regions = new List<RegionDefragmenter>(); // With empty spaces
+	private int current = 0; // Region being defragmented
+	private long totalSize = 0; // Of these regions
+	private long doneSize = 0; // Of the ones that are finished
+	private long freedSize = 0;
 
-	// Defragment operations
-	private static string WORLD_NAME;
-	private bool isDefraging = false;
-	private List<string> regionFilepath = new List<string>();
-	private int amountOfRegions;
+	private TextMeshProUGUI description;
+	private JournalProgressBar bar;
+	private TextMeshProUGUI statusText;
+	private TextMeshProUGUI sizeText;
+	private TextMeshProUGUI freeLabel;
+	private TextMeshProUGUI freeText;
+	private CreationOption backButton;
+	private CreationOption cancelButton;
+	private CreationOption defragmentButton;
 
-	// Directories
-	private readonly int sizeLevelIncrease = 1024;
 
-	// World Sizes
-	private double totalSize = 0f;
-	private double newWorldSize = 0f;
-	private string totalSizeLevel = "B";
-	private string newWorldSizeLevel = "B";
+	protected override string GetTitleKey(){return "menu.defragment_world.title";}
 
-	// Cache
-	private string cachedString;
+	protected override void Build(RectTransform page){
+		float half = (CreationArt.PAGE_WIDTH - SIZES_SPACING) / 2f;
 
-	void Start(){
-		Material mat = Instantiate(this.progressBarMaterial);
+		BuildPicture(page);
+		this.description = CreateParagraph(page, "Description", CONTENT_Y + 10f, 76f, TEXT_SIZE, JournalArt.INK, TextAlignmentOptions.Center);
+		this.bar = JournalProgressBar.Create(page, "Progress", 0f, CONTENT_Y + 98f, CreationArt.PAGE_WIDTH);
+		this.statusText = JournalArt.CreateText(page, "Status", 0f, CONTENT_Y + 150f, CreationArt.PAGE_WIDTH, 34f, LABEL_SIZE, JournalArt.LABEL, TextAlignmentOptions.Left);
+		CreationArt.CreateLine(page, 0f, SIZES_Y - 4f, CreationArt.PAGE_WIDTH);
 
-		mat.SetColor("_Primary_Color", this.primaryColor);
-		mat.SetColor("_Secondary_Color", this.secondaryColor);
-		mat.SetFloat("_Sine_Frequency", this.frequency);
-		this.progressBar.GetComponentsInChildren<Image>()[1].material = mat;
+		CreateSize(page, 0f, half, out this.sizeText).text = Localization.Get("menu.select_world.size");
+		this.freeLabel = CreateSize(page, half + SIZES_SPACING, half, out this.freeText);
+
+		this.backButton = this.shell.AddLeftButton("BackButton", "common.back", OpenSelectWorldMenu);
+		this.cancelButton = this.shell.AddLeftButton("CancelButton", "common.cancel", Cancel);
+		this.defragmentButton = this.shell.AddRightButton("DefragmentButton", "menu.defragment_world.defragment", StartDefragment);
+	}
+
+	protected override void Refresh(){
+		ShowPicture(worldName);
+		this.description.text = Localization.Format("menu.defragment_world.description", CreationArt.Colored(worldName, "#" + ColorUtility.ToHtmlStringRGB(JournalArt.VALUE)));
+		ReadWorld();
 	}
 
 	void Update(){
-		if(this.isDefraging){
-			if(this.regionFilepath.Count == 0){
-				FinishedDefragment();
-				return;
-			}
+		if(!this.mainObject.activeSelf)
+			return;
 
-			this.cachedString = this.regionFilepath[0];
-			this.regionFilepath.RemoveAt(0);
-
-			// Fraction of regions already done. The cast to float matters: int/int was always 0
-			float progress = (float)(this.amountOfRegions - (this.regionFilepath.Count+1))/this.amountOfRegions;
-
-			currentRegionText.text = Localization.Format("menu.defragment_world.current_region", this.cachedString);
-			progressText.text = Localization.Format("menu.defragment_world.progress", progress*100f);
-			progressBar.value = progress;
-
-			this.defrag = new RegionDefragmenter(this.cachedString, WORLD_NAME, EnvironmentVariablesCentral.saveDir + WORLD_NAME + "/");
-			this.defrag.Defragment();
-
-			ConvertTotalSize(this.defrag.GetPreviousSize());
-			ConvertNewSize(this.defrag.GetDefragSize());
-
-			this.defragedWorldSize.text = Localization.Format("menu.defragment_world.new_world_size", this.newWorldSize, this.newWorldSizeLevel);
-			this.totalWorldSize.text = Localization.Format("menu.defragment_world.world_size", this.totalSize, this.totalSizeLevel);
-		}
+		if(this.state == State.WAITING && Time.unscaledTime >= this.retryTime)
+			ReadWorld();
+		else if(this.state == State.RUNNING)
+			Work();
 	}
 
-	public override void Enable(){
-		this.mainObject.SetActive(true);
-		this.defragmentButton.interactable = true;
-		this.cancelButton.interactable = false;
-		this.backButton.interactable = true;
-		this.progressBar.value = 0f;
-		this.progressText.text = "";
-		this.currentRegionText.text = "";
-		this.defragedWorldSize.text = "";
-		this.totalWorldSize.text = "";
-		this.totalSize = 0f;
-		this.newWorldSize = 0f;
-		this.totalSizeLevel = "B";
-		this.newWorldSizeLevel = "B";
-		this.isDefraging = false;
+	// The game was closed in the middle of it
+	void OnDestroy(){
+		if(this.state == State.RUNNING)
+			CancelRegion();
 	}
 
-	private void FinishedDefragment(){
-		this.currentRegionText.text = "";
-		this.progressText.text = Localization.Format("menu.defragment_world.progress", 100f);
-		this.progressBar.value = 1f;
-		this.isDefraging = false;
-		this.backButton.interactable = true;
-		this.cancelButton.interactable = false;	
-	}
 
-	public static void SetWorldName(string name){WORLD_NAME = name;}
+	/*
+	=========================================================================
+	The work
+	*/
 
-	public void StartDefragment(){
-		this.regionFilepath = EnvironmentVariablesCentral.ListFilesInWorldFolder(WORLD_NAME, extensionFilter:"rdf", firstLetterFilter:'r', onlyName:true);
-		
-		this.amountOfRegions = this.regionFilepath.Count;
-		this.isDefraging = true;
+	// Finds what there is to do
+	private void ReadWorld(){
+		string folder = GetWorldFolder(worldName);
+		long free = 0;
 
-		this.defragmentButton.interactable = false;
-		this.cancelButton.interactable = true;
-		this.backButton.interactable = false;
-		this.progressBar.value = 0f;
-	}
+		this.regions.Clear();
+		this.current = 0;
+		this.totalSize = 0;
+		this.doneSize = 0;
+		this.freedSize = 0;
+		this.bar.Clear();
+		this.statusText.text = "";
+		this.freeLabel.text = Localization.Get("menu.defragment_world.free");
 
-	public void CancelDefragment(){
-		if(this.isDefraging){
-			this.isDefraging = false;
-			this.defragmentButton.interactable = true;
-			this.cancelButton.interactable = false;
-			this.backButton.interactable = true;
-			this.progressBar.value = 0f;
-			this.progressText.text = "";
-			this.currentRegionText.text = "";
-		}
-	}
+		try{
+			this.sizeText.text = FormatSize(WorldInfo.GetSize(worldName));
 
-	private void ConvertTotalSize(long newBytes){
-		if(totalSizeLevel == "B")
-			totalSize += newBytes;
-		else if(totalSizeLevel == "KB")
-			totalSize += (newBytes / this.sizeLevelIncrease);
-		else if(totalSizeLevel == "MB")
-			totalSize += (newBytes / (this.sizeLevelIncrease*this.sizeLevelIncrease));
-		else if(totalSizeLevel == "GB")
-			totalSize += (newBytes / (this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease));
-		else if(totalSizeLevel == "TB")
-			totalSize += (newBytes / (this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease));
+			foreach(string name in RegionDefragmenter.GetRegions(folder)){
+				RegionDefragmenter region = new RegionDefragmenter(folder, name);
+				long regionFree = region.GetFreeSize();
 
-		if(totalSize >= this.sizeLevelIncrease && totalSizeLevel != "TB"){
-			if(totalSizeLevel == "B"){
-				totalSize /= this.sizeLevelIncrease;
-				totalSizeLevel = "KB";
-			}
-			else if(totalSizeLevel == "KB"){
-				totalSize /= this.sizeLevelIncrease;
-				totalSizeLevel = "MB";
-			}
-			else if(totalSizeLevel == "MB"){
-				totalSize /= this.sizeLevelIncrease;
-				totalSizeLevel = "GB";
-			}
-			else if(totalSizeLevel == "GB"){
-				totalSize /= this.sizeLevelIncrease;
-				totalSizeLevel = "TB";
+				if(regionFree == 0)
+					continue;
+
+				this.regions.Add(region);
+				this.totalSize += region.GetSize();
+				free += regionFree;
 			}
 		}
+		catch(Exception e) when(e is IOException || e is UnauthorizedAccessException){
+			// The Server that was running it keeps its files for a moment after the player leaves
+			this.freeText.text = UNKNOWN;
+			this.retryTime = Time.unscaledTime + RETRY_TIME;
+			SetState(State.WAITING);
+			return;
+		}
+
+		this.freeText.text = FormatSize(free);
+
+		if(this.regions.Count == 0){
+			this.statusText.text = Localization.Get("menu.defragment_world.nothing");
+			SetState(State.FINISHED);
+		}
+		else
+			SetState(State.READY);
+
+		this.shell.HideMessage();
 	}
 
-	private void ConvertNewSize(long newBytes){
-		if(newWorldSizeLevel == "B")
-			newWorldSize += newBytes;
-		else if(newWorldSizeLevel == "KB")
-			newWorldSize += (newBytes / this.sizeLevelIncrease);
-		else if(newWorldSizeLevel == "MB")
-			newWorldSize += (newBytes / this.sizeLevelIncrease*this.sizeLevelIncrease);
-		else if(newWorldSizeLevel == "GB")
-			newWorldSize += (newBytes / (this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease));
-		else if(newWorldSizeLevel == "TB")
-			newWorldSize += (newBytes / (this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease*this.sizeLevelIncrease));
+	private void StartDefragment(){
+		if(this.state == State.WAITING)
+			this.shell.ShowMessage(Localization.Get("menu.world.in_use"));
 
-		if(newWorldSize >= this.sizeLevelIncrease && newWorldSizeLevel != "TB"){
-			if(newWorldSizeLevel == "B"){
-				newWorldSize /= this.sizeLevelIncrease;
-				newWorldSizeLevel = "KB";
-			}
-			else if(newWorldSizeLevel == "KB"){
-				newWorldSize /= this.sizeLevelIncrease;
-				newWorldSizeLevel = "MB";
-			}
-			else if(newWorldSizeLevel == "MB"){
-				newWorldSize /= this.sizeLevelIncrease;
-				newWorldSizeLevel = "GB";
-			}
-			else if(newWorldSizeLevel == "GB"){
-				newWorldSize /= this.sizeLevelIncrease;
-				newWorldSizeLevel = "TB";
-			}
-		}
+		if(this.state != State.READY)
+			return;
+
+		this.shell.HideMessage();
+		SetState(State.RUNNING);
+		ShowRegion();
 	}
 
-	public void OpenSelectWorldMenu(){
-		if(!this.isDefraging){
-			this.RequestMenuChange(MenuID.SELECT_WORLD);
+	private void Work(){
+		double end = Time.realtimeSinceStartupAsDouble + WORK_TIME;
+
+		try{
+			while(this.current < this.regions.Count && Time.realtimeSinceStartupAsDouble < end){
+				RegionDefragmenter region = this.regions[this.current];
+
+				if(!region.Step())
+					continue;
+
+				this.doneSize += region.GetSize();
+				this.freedSize += region.GetFreedSize();
+				this.current++;
+				ShowRegion();
+			}
 		}
+		catch(Exception e) when(e is IOException || e is UnauthorizedAccessException){
+			Debug.LogWarning($"[DefragmentWorldMenu] {e.Message}");
+			CancelRegion();
+			ReadWorld();
+			this.shell.ShowMessage(Localization.Get("menu.defragment_world.failed"));
+			return;
+		}
+
+		if(this.current < this.regions.Count)
+			this.bar.SetProgress((float)((double)(this.doneSize + this.regions[this.current].GetReadSize()) / this.totalSize));
+		else if(this.bar.IsFull())
+			Finish();
+		else
+			this.bar.SetProgress(1f);
+	}
+
+	// The regions that were already finished stay that way, and the others weren't touched
+	private void Cancel(){
+		if(this.state != State.RUNNING)
+			return;
+
+		CancelRegion();
+		ReadWorld();
+	}
+
+	private void CancelRegion(){
+		if(this.current < this.regions.Count)
+			this.regions[this.current].Cancel();
+	}
+
+	private void Finish(){
+		this.statusText.text = Localization.Get("menu.defragment_world.finished");
+		this.sizeText.text = FormatSize(WorldInfo.GetSize(worldName));
+		this.freeLabel.text = Localization.Get("menu.defragment_world.freed");
+		this.freeText.text = FormatSize(this.freedSize);
+		SetState(State.FINISHED);
+	}
+
+
+	/*
+	=========================================================================
+	The page
+	*/
+
+	private void SetState(State newState){
+		this.state = newState;
+		this.backButton.gameObject.SetActive(newState != State.RUNNING);
+		this.cancelButton.gameObject.SetActive(newState == State.RUNNING);
+		this.defragmentButton.gameObject.SetActive(newState == State.WAITING || newState == State.READY);
+	}
+
+	private void ShowRegion(){
+		if(this.current < this.regions.Count)
+			this.statusText.text = Localization.Format("menu.defragment_world.region", this.current + 1, this.regions.Count);
+	}
+
+	// A size and its name, side by side. Returns the name
+	private static TextMeshProUGUI CreateSize(RectTransform page, float x, float width, out TextMeshProUGUI value){
+		float nameWidth = width * 0.6f;
+
+		value = JournalArt.CreateText(page, "Value", x + nameWidth, SIZES_Y, width - nameWidth, 38f, TEXT_SIZE, JournalArt.VALUE, TextAlignmentOptions.Right);
+		return JournalArt.CreateText(page, "Label", x, SIZES_Y, nameWidth, 38f, LABEL_SIZE, JournalArt.LABEL, TextAlignmentOptions.Left);
 	}
 }

@@ -104,12 +104,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""Jump"",
-                    ""type"": ""Button"",
+                    ""type"": ""Value"",
                     ""id"": ""2555b908-176c-4cab-aea7-e79359628764"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
-                    ""interactions"": ""Press(behavior=2)"",
-                    ""initialStateCheck"": false,
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
                     ""priority"": 0
                 },
                 {
@@ -204,12 +204,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""Shifting"",
-                    ""type"": ""Button"",
+                    ""type"": ""Value"",
                     ""id"": ""40c019f8-c03f-4d59-a503-493579898165"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
-                    ""interactions"": ""Press(behavior=2)"",
-                    ""initialStateCheck"": false,
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
                     ""priority"": 0
                 },
                 {
@@ -313,13 +313,23 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""MouseScroll"",
-                    ""type"": ""Value"",
+                    ""name"": ""NextSlot"",
+                    ""type"": ""Button"",
                     ""id"": ""290c46cd-5ca4-40ce-9f59-7704ea6951ce"",
-                    ""expectedControlType"": ""Vector2"",
+                    ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": ""Press"",
-                    ""initialStateCheck"": true,
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""PreviousSlot"",
+                    ""type"": ""Button"",
+                    ""id"": ""567ee543-6421-45f3-99a2-3f971668c7df"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": ""Press"",
+                    ""initialStateCheck"": false,
                     ""priority"": 0
                 },
                 {
@@ -344,12 +354,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""Ctrl"",
-                    ""type"": ""Button"",
+                    ""type"": ""Value"",
                     ""id"": ""088d8d1c-b3a4-4c99-b0cf-bf2a8f7ab271"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
-                    ""interactions"": ""Press"",
-                    ""initialStateCheck"": false,
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
                     ""priority"": 0
                 },
                 {
@@ -363,7 +373,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""DebugKey"",
+                    ""name"": ""LeaveWorld"",
                     ""type"": ""Button"",
                     ""id"": ""d5e78c4f-e6e3-41f2-917b-39985b5642d5"",
                     ""expectedControlType"": ""Button"",
@@ -450,9 +460,64 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""isPartOfComposite"": true
                 },
                 {
+                    ""name"": ""up"",
+                    ""id"": ""b26aac0f-6e2b-46e5-8c53-3f7d50a17e14"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Movement"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""down"",
+                    ""id"": ""c9b66c9e-a023-4282-9cd5-5037ed726573"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Movement"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""left"",
+                    ""id"": ""8c55e80b-1e90-4ddb-8b4c-c30703a71c48"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Movement"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""right"",
+                    ""id"": ""7838f92d-376c-4e09-96d0-4bb9e32ba6e8"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Movement"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
                     ""name"": """",
                     ""id"": ""55a1e69a-d5ef-4e76-83bf-d45bffd7b209"",
                     ""path"": ""<Keyboard>/space"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Jump"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""5fc57b14-4d5c-4e0f-b47d-d11762ecdde1"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -473,6 +538,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""d0ed916b-0208-4a6d-b1f0-8fba19ba69dd"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Primary Action"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""3b06e507-6506-4fb2-9326-66a8caa5c1fa"",
                     ""path"": ""<Mouse>/rightButton"",
                     ""interactions"": """",
@@ -484,8 +560,30 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""a57a90ab-d2bf-43be-96e7-80db41785886"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Secondary Action"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""e7e4a5c8-08c5-4ffa-a69e-9689848ec291"",
                     ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Interact"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c8548d35-bd0b-4dd4-a551-208c2304fecc"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -509,6 +607,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""id"": ""8985a6c9-cc7a-469a-a108-28c55685ecb8"",
                     ""path"": ""<Keyboard>/h"",
                     ""interactions"": ""Press"",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Toggle Gravity"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9cd58527-e338-4720-bf2e-1db0b0d2ef86"",
+                    ""path"": """",
+                    ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
                     ""action"": ""Toggle Gravity"",
@@ -550,9 +659,31 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""38681e9c-91dd-4b61-8c67-f3ee77e55840"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""ToggleFreeCam"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""02d43d1e-16d0-41bc-abd2-bd2510bcdcac"",
                     ""path"": ""<Keyboard>/leftShift"",
-                    ""interactions"": ""Press(behavior=2)"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Shifting"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ed30671f-a44b-47aa-aa00-9f70315cf187"",
+                    ""path"": """",
+                    ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
                     ""action"": ""Shifting"",
@@ -563,6 +694,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""65d27db9-ac78-424f-8490-4356089b6d41"",
                     ""path"": ""<Keyboard>/f1"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""ToggleHUD"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""aa542a01-e91e-403f-bc0e-79a9191dc684"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -583,8 +725,30 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""e04fa00f-adc8-4618-8785-eb7aadf98b48"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""1594b20d-6b80-4978-8408-2102d15b614b"",
                     ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll2"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b7aba1c3-087b-46c6-a458-51a590ebc386"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -605,8 +769,30 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""5804cf3e-3b90-47b7-a483-9f509a756561"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll3"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""8a8888f0-4071-4c75-b1c8-ba0a14e65552"",
                     ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll4"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d75b4e18-a141-438c-a31d-f09d96cae69d"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -627,8 +813,30 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""d70c00ae-0634-4b65-9d4b-72c5ceae58fc"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll5"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""2d6c91d3-6f95-4a6a-90b7-083a47850da8"",
                     ""path"": ""<Keyboard>/6"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll6"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0b160a65-e432-4a63-94da-9014356364b8"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -649,8 +857,30 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""780caa31-222b-4131-b313-eae4f6f04321"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll7"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""b0a9fca5-3d12-4acf-b686-c4d6682dd814"",
                     ""path"": ""<Keyboard>/8"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Scroll8"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ea502e4a-c5c5-4b42-bd70-18d8d728fb5f"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -671,12 +901,56 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""8dbeba68-82ef-43dc-b6f0-794a5bab0a68"",
-                    ""path"": ""<Mouse>/scroll"",
+                    ""id"": ""afcde470-2d15-429a-bfcc-1f9a32341a3d"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
-                    ""action"": ""MouseScroll"",
+                    ""action"": ""Scroll9"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8dbeba68-82ef-43dc-b6f0-794a5bab0a68"",
+                    ""path"": ""<Mouse>/scroll/down"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""NextSlot"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9f698711-6adc-42aa-a73c-02f088eeed3f"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""NextSlot"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a458ff13-457a-4cf3-9fe0-0e36bf7c080f"",
+                    ""path"": ""<Mouse>/scroll/up"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""PreviousSlot"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8a9ec1ce-28f2-46cf-90e0-6cb80a6bb865"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""PreviousSlot"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -684,6 +958,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""2c4d8684-3183-48e0-8525-9ddab894d77e"",
                     ""path"": ""<Keyboard>/i"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenInventory"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""4e5f7d81-9860-495f-ab63-c9c2fbcee046"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -704,12 +989,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""5d091f03-e88d-4462-94fe-74b4ac8a619e"",
-                    ""path"": ""<Mouse>/backButton"",
+                    ""id"": ""ba3608f4-120c-4b39-a61a-f3fbb103e134"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
-                    ""action"": ""OpenInventory"",
+                    ""action"": ""OpenCharacter"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -717,7 +1002,18 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""622b2a1d-1cd3-415a-a03c-db4a0150e474"",
                     ""path"": ""<Keyboard>/leftCtrl"",
-                    ""interactions"": ""Press(behavior=2)"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Ctrl"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d13378f1-6f4b-4db1-bdb1-672d8ebe1d51"",
+                    ""path"": """",
+                    ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
                     ""action"": ""Ctrl"",
@@ -728,6 +1024,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""317abd14-8f6e-43cd-af6f-cfa879d6e844"",
                     ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Drop"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f097ce86-dc7b-43f5-99f5-0798fd98513e"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -759,12 +1066,34 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""57a45238-c649-4d4c-b1a2-d8fa2c0ffcab"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""Sheathe"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""572f82ba-0257-4d27-8a3e-1e46495bd67a"",
                     ""path"": ""<Keyboard>/numpad0"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
-                    ""action"": ""DebugKey"",
+                    ""action"": ""LeaveWorld"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ddc71932-4ac5-4095-891b-98e677f1d370"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""LeaveWorld"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -772,6 +1101,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""9e2d7c41-3b8a-4f6e-a1d5-7c0b2e8f4a39"",
                     ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""CloseUI"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b511dc4a-1f6f-43aa-9087-a40d4cfa3f40"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
@@ -825,12 +1165,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_Scroll7 = m_Player.FindAction("Scroll7", throwIfNotFound: true);
         m_Player_Scroll8 = m_Player.FindAction("Scroll8", throwIfNotFound: true);
         m_Player_Scroll9 = m_Player.FindAction("Scroll9", throwIfNotFound: true);
-        m_Player_MouseScroll = m_Player.FindAction("MouseScroll", throwIfNotFound: true);
+        m_Player_NextSlot = m_Player.FindAction("NextSlot", throwIfNotFound: true);
+        m_Player_PreviousSlot = m_Player.FindAction("PreviousSlot", throwIfNotFound: true);
         m_Player_OpenInventory = m_Player.FindAction("OpenInventory", throwIfNotFound: true);
         m_Player_OpenCharacter = m_Player.FindAction("OpenCharacter", throwIfNotFound: true);
         m_Player_Ctrl = m_Player.FindAction("Ctrl", throwIfNotFound: true);
         m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
-        m_Player_DebugKey = m_Player.FindAction("DebugKey", throwIfNotFound: true);
+        m_Player_LeaveWorld = m_Player.FindAction("LeaveWorld", throwIfNotFound: true);
         m_Player_DebugKey2 = m_Player.FindAction("DebugKey2", throwIfNotFound: true);
         m_Player_CloseUI = m_Player.FindAction("CloseUI", throwIfNotFound: true);
     }
@@ -935,12 +1276,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Scroll7;
     private readonly InputAction m_Player_Scroll8;
     private readonly InputAction m_Player_Scroll9;
-    private readonly InputAction m_Player_MouseScroll;
+    private readonly InputAction m_Player_NextSlot;
+    private readonly InputAction m_Player_PreviousSlot;
     private readonly InputAction m_Player_OpenInventory;
     private readonly InputAction m_Player_OpenCharacter;
     private readonly InputAction m_Player_Ctrl;
     private readonly InputAction m_Player_Drop;
-    private readonly InputAction m_Player_DebugKey;
+    private readonly InputAction m_Player_LeaveWorld;
     private readonly InputAction m_Player_DebugKey2;
     private readonly InputAction m_Player_CloseUI;
     /// <summary>
@@ -1043,9 +1385,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Scroll9 => m_Wrapper.m_Player_Scroll9;
         /// <summary>
-        /// Provides access to the underlying input action "Player/MouseScroll".
+        /// Provides access to the underlying input action "Player/NextSlot".
         /// </summary>
-        public InputAction @MouseScroll => m_Wrapper.m_Player_MouseScroll;
+        public InputAction @NextSlot => m_Wrapper.m_Player_NextSlot;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/PreviousSlot".
+        /// </summary>
+        public InputAction @PreviousSlot => m_Wrapper.m_Player_PreviousSlot;
         /// <summary>
         /// Provides access to the underlying input action "Player/OpenInventory".
         /// </summary>
@@ -1063,9 +1409,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Drop => m_Wrapper.m_Player_Drop;
         /// <summary>
-        /// Provides access to the underlying input action "Player/DebugKey".
+        /// Provides access to the underlying input action "Player/LeaveWorld".
         /// </summary>
-        public InputAction @DebugKey => m_Wrapper.m_Player_DebugKey;
+        public InputAction @LeaveWorld => m_Wrapper.m_Player_LeaveWorld;
         /// <summary>
         /// Provides access to the underlying input action "Player/DebugKey2".
         /// </summary>
@@ -1166,9 +1512,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Scroll9.started += instance.OnScroll9;
             @Scroll9.performed += instance.OnScroll9;
             @Scroll9.canceled += instance.OnScroll9;
-            @MouseScroll.started += instance.OnMouseScroll;
-            @MouseScroll.performed += instance.OnMouseScroll;
-            @MouseScroll.canceled += instance.OnMouseScroll;
+            @NextSlot.started += instance.OnNextSlot;
+            @NextSlot.performed += instance.OnNextSlot;
+            @NextSlot.canceled += instance.OnNextSlot;
+            @PreviousSlot.started += instance.OnPreviousSlot;
+            @PreviousSlot.performed += instance.OnPreviousSlot;
+            @PreviousSlot.canceled += instance.OnPreviousSlot;
             @OpenInventory.started += instance.OnOpenInventory;
             @OpenInventory.performed += instance.OnOpenInventory;
             @OpenInventory.canceled += instance.OnOpenInventory;
@@ -1181,9 +1530,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Drop.started += instance.OnDrop;
             @Drop.performed += instance.OnDrop;
             @Drop.canceled += instance.OnDrop;
-            @DebugKey.started += instance.OnDebugKey;
-            @DebugKey.performed += instance.OnDebugKey;
-            @DebugKey.canceled += instance.OnDebugKey;
+            @LeaveWorld.started += instance.OnLeaveWorld;
+            @LeaveWorld.performed += instance.OnLeaveWorld;
+            @LeaveWorld.canceled += instance.OnLeaveWorld;
             @DebugKey2.started += instance.OnDebugKey2;
             @DebugKey2.performed += instance.OnDebugKey2;
             @DebugKey2.canceled += instance.OnDebugKey2;
@@ -1267,9 +1616,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Scroll9.started -= instance.OnScroll9;
             @Scroll9.performed -= instance.OnScroll9;
             @Scroll9.canceled -= instance.OnScroll9;
-            @MouseScroll.started -= instance.OnMouseScroll;
-            @MouseScroll.performed -= instance.OnMouseScroll;
-            @MouseScroll.canceled -= instance.OnMouseScroll;
+            @NextSlot.started -= instance.OnNextSlot;
+            @NextSlot.performed -= instance.OnNextSlot;
+            @NextSlot.canceled -= instance.OnNextSlot;
+            @PreviousSlot.started -= instance.OnPreviousSlot;
+            @PreviousSlot.performed -= instance.OnPreviousSlot;
+            @PreviousSlot.canceled -= instance.OnPreviousSlot;
             @OpenInventory.started -= instance.OnOpenInventory;
             @OpenInventory.performed -= instance.OnOpenInventory;
             @OpenInventory.canceled -= instance.OnOpenInventory;
@@ -1282,9 +1634,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Drop.started -= instance.OnDrop;
             @Drop.performed -= instance.OnDrop;
             @Drop.canceled -= instance.OnDrop;
-            @DebugKey.started -= instance.OnDebugKey;
-            @DebugKey.performed -= instance.OnDebugKey;
-            @DebugKey.canceled -= instance.OnDebugKey;
+            @LeaveWorld.started -= instance.OnLeaveWorld;
+            @LeaveWorld.performed -= instance.OnLeaveWorld;
+            @LeaveWorld.canceled -= instance.OnLeaveWorld;
             @DebugKey2.started -= instance.OnDebugKey2;
             @DebugKey2.performed -= instance.OnDebugKey2;
             @DebugKey2.canceled -= instance.OnDebugKey2;
@@ -1499,12 +1851,19 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnScroll9(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "MouseScroll" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "NextSlot" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnMouseScroll(InputAction.CallbackContext context);
+        void OnNextSlot(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "PreviousSlot" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPreviousSlot(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "OpenInventory" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1534,12 +1893,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnDrop(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "DebugKey" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "LeaveWorld" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnDebugKey(InputAction.CallbackContext context);
+        void OnLeaveWorld(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "DebugKey2" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

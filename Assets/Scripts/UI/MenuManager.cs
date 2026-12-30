@@ -47,26 +47,30 @@ public class MenuManager : MonoBehaviour{
 		DisableMenus();
 		UIClickSound.AddToScene(this.gameObject.scene);
 
-		this.currentMenu = this.initialMenu;
-		this.currentMenu.Enable();
-
 		if(!MenuManager.firstLoad)
 			UnloadMemory();
 
-		Configurations.LoadConfigFile();
-		GraphicsSettingsApplier.ApplyDisplay();
-		ShowStage();
-		World.SetGameSceneFlag(false);
-
 		MenuManager.firstLoad = false;
 
-		GameObject.Find("AudioManager").GetComponent<AudioManager>().RefreshVolume();
+		// Before the first menu opens, as it's built with the player's theme and language
+		Configurations.LoadConfigFile();
+		GraphicsSettingsApplier.ApplyDisplay();
+		World.SetGameSceneFlag(false);
 
-		// Menu inits
-		if(initCharacterCreation){
-			SetInitCharacterCreationFlag(false);
-			ChangeMenu(MenuID.CHARACTER_CREATION);
-		}
+		GameObject.Find("AudioManager").GetComponent<AudioManager>().RefreshVolume();
+		MenuMusic.Play();
+
+		// A server without a character for this player sends them straight to Character Creation
+		this.currentMenu = MenuManager.initCharacterCreation ? this.characterCreationMenu : this.initialMenu;
+		SetInitCharacterCreationFlag(false);
+
+		ShowStage();
+		this.currentMenu.Enable();
+	}
+
+	// The scene is closing. The song fades out while the next one loads
+	void OnDestroy(){
+		MenuMusic.Stop();
 	}
 
 	private void DisableMenus(){
@@ -76,7 +80,7 @@ public class MenuManager : MonoBehaviour{
 		this.initialMenu.Disable();
 		this.selectWorldMenu.Disable();
 
-		// A menu saved visible in the scene would show without its Enable() (Options with an empty Language dropdown...)
+		// A menu saved visible in the scene would show without its Enable()
 		foreach(Menu menu in others){
 			if(menu != null)
 				menu.Hide();

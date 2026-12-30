@@ -118,8 +118,10 @@ public class ItemEntity : MonoBehaviour {
 		UpdateMeshUV();
 		this.mesh.RecalculateNormals();
 
-		if(this.materialInstances == null)
+		if(this.materialInstances == null){
 			this.materialInstances = this.meshRenderer.materials;
+			EntityVoxelLight.MarkDirty(this.gameObject);
+		}
 
 		this.materialInstances[0].SetTexture("_Texture", this.textureOverride != null ? this.textureOverride : ItemLoader.GetSprite(this.its));
 

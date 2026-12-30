@@ -36,9 +36,10 @@ Create *BASE_Mushroom_Fields.json* in the same folder. The JSON can have `//` an
 {
     "name": "Mushroom Fields",              // Name shown to the player. Also the key of the biome music in Audio/BIOME_MUSIC_LIST
     "layer": "SURFACE",                     // SURFACE, UNDERGROUND, HELL or CORE
+    "startingBiome": true,                  // Whether a new world can start in it (the Starting Biome list of Create New World). Surface only, false if missing
     "ambience": "BASE_Plains",              // Ambient profile, by name (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                // Whether rain falls in this biome
-    "compressionPalette": "GRASSLANDS",     // BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "compressionPalette": "BASIC",          // Only used to read chunks saved before 2026-12-29. New biomes use BASIC
     "structureGroups": ["BASE_Dirt_Patches", "BASE_Surface_Ores"],
 
     "climate": [
@@ -213,7 +214,6 @@ To add a new outcrop, like one made of another voxel:
 1. Copy an entry of the `outcrops` list in *OUTCROPS.json* to the **end** of the list. Give it a new `name`, its voxel in `block` and the `style` that fits it best. Every field is commented in the file.
 2. List its name in the `outcrops` of the biomes that should have it.
 3. The outcrop and its boulders must fit in a cell. The loader checks it.
-4. If the voxel isn't in the biome's compression palette (*Compression.cs*), the outcrop still works, but its chunks take more space.
 
 Structures that overwrite the voxel of an outcrop, like ore veins, can also spawn inside of it. Rock deposits of `ROCKS` don't reach above the ground of the terrain, so an outcrop made of the voxel they replace (Stone) stays pure, while the ground under it can still have deposits.
 
@@ -276,4 +276,6 @@ A Surface biome can flatten its peaks into a flat bed, like the mesas of the Bad
 3. Every structure group exists in *World Generation/Structures/Group/STRUCTUREGROUPS.json*.
 4. The ambience is registered in *Ambience/AMBIENT_LIST.txt* (see [add_new_ambient_profile.md](add_new_ambient_profile.md)).
 5. If the biome has music, add its `name` to *Audio/BIOME_MUSIC_LIST*.
-6. Rebuild the Server: singleplayer runs the prebuilt Server, which keeps the old biomes otherwise. Biomes only appear in newly generated chunks.
+6. It has a stage for the Main Menu, `BASE_Menu_<Biome>` (see [add_new_menu_stage.md](add_new_menu_stage.md)). Without one, players who leave a world there see the Plains. It needs a new Client build.
+7. With `"startingBiome": true`, its name is translated in *Localization/\<code\>/biomes.json* (`biome.<codename>.name`, not in English). Only give it to biomes with plenty of dry, solid ground, and that aren't rare: the Server only looks for them up to about 16 km from the origin.
+8. Rebuild the Server: singleplayer runs the prebuilt Server, which keeps the old biomes otherwise. Biomes only appear in newly generated chunks.

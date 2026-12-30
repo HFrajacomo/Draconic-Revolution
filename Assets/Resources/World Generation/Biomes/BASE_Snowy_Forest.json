@@ -5,9 +5,10 @@ Its biome code is 8, its position in BIOME_LIST. Chunks save and send that code,
 {
     "name": "Snow Forest",                                  // Name shown to the player
     "layer": "SURFACE",                                     // Layer the biome generates in: SURFACE, UNDERGROUND, HELL or CORE
+    "startingBiome": true,                                  // Whether a new world can start in this biome (Starting Biome in Create New World). Surface only, false if missing
     "ambience": "BASE_Snow",                                // Ambient profile used while the player is in this biome (see Ambience/AMBIENT_LIST)
     "naturalDampness": true,                                // Whether rain falls in this biome
-    "compressionPalette": "ICELANDS",                       // Block palette that compresses its chunks: BASIC, GRASSLANDS, OCEAN, FOREST, ICELANDS, TAIGA, SANDLANDS, SAVANNAH, HELL or CORE
+    "compressionPalette": "ICELANDS",                       // Block palette that reads its chunks saved before 2026-12-29, when chunks got their own palettes. Never change it. New biomes use BASIC
     "grassBaseColor": "#4B4632",                            // Color of the grass blades (Foliage) at their root, as "#RRGGBB"
     "grassTipColor": "#42955F",                             // Color of the grass blades (Foliage) at their tip. The blades fade from the root color to this one
     "structureGroups": [                                    // Structure groups that spawn in this biome (see Structures/Group/STRUCTUREGROUPS)

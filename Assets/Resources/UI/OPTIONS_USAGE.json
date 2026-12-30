@@ -1,0 +1,164 @@
+/*
+OPTIONS_USAGE: how much of the computer each value of a setting uses, shown as four bars in the description box of Options (see Game Details/Journal_Menus.md).
+These are estimates made from what each setting does, not measurements. If you measure one with the Profiler, correct it here. Client only.
+
+The parameters of every setting:
+	name		The setting, as OptionsMenu asks for it. A new one needs a call to OptionUsage.Get with its name
+	ratings		One for each value, or group of values, from the lowest to the highest
+
+The parameters of every rating. The last four go from 0 to 4: 0 nothing or almost nothing, 1 low, 2 medium, 3 high, 4 very high
+	from		The lowest value it is for. It is used until the "from" of the next rating
+	gpu			Work of the graphics card in each frame
+	cpu			Work of the processor
+	vram		Memory of the graphics card: 1 is up to 50 MB, 2 up to 250 MB, 3 up to 1 GB, and 4 more than that
+	ram			Memory of the computer, in the same steps as vram
+
+The Preset is not here: it shows the highest of its six settings
+*/
+{
+	"settings": [
+		// The picked resolution. from: its pixels, in thousands (1920x1080 is 2073, 2560x1440 is 3686, 3840x2160 is 8294)
+		{
+			"name": "resolution",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 1, "ram": 0},         // Under 1600x900
+				{"from": 1500, "gpu": 2, "cpu": 0, "vram": 2, "ram": 0},      // Up to 1920x1200
+				{"from": 3000, "gpu": 3, "cpu": 0, "vram": 3, "ram": 0},      // 2560x1440 and ultrawides
+				{"from": 7000, "gpu": 4, "cpu": 0, "vram": 3, "ram": 0}       // 4K
+			]
+		},
+
+		// VSync and FPS Limit. from: the most frames per second they allow. Unlimited counts as 1000
+		{
+			"name": "frame_rate",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 1, "vram": 0, "ram": 0},         // 30
+				{"from": 60, "gpu": 2, "cpu": 2, "vram": 0, "ram": 0},        // 60
+				{"from": 120, "gpu": 3, "cpu": 3, "vram": 0, "ram": 0},       // 120 to 240
+				{"from": 1000, "gpu": 4, "cpu": 4, "vram": 0, "ram": 0}       // Unlimited: as many as the computer can draw
+			]
+		},
+
+		// Field of View. from: its degrees
+		{
+			"name": "field_of_view",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 1, "vram": 0, "ram": 0},         // Normal
+				{"from": 90, "gpu": 2, "cpu": 1, "vram": 0, "ram": 0}         // Wide: more of the world on the screen at once
+			]
+		},
+
+		// Shadows. from: 0 Low, 1 Medium, 2 High, 3 Ultra
+		{
+			"name": "shadows",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 1, "vram": 1, "ram": 0},         // A 1024 map (4 MB) with 2 cascades
+				{"from": 1, "gpu": 2, "cpu": 1, "vram": 1, "ram": 0},         // 2048, 3 cascades
+				{"from": 2, "gpu": 3, "cpu": 2, "vram": 1, "ram": 0},         // 3072, 4 cascades
+				{"from": 3, "gpu": 4, "cpu": 2, "vram": 2, "ram": 0}          // 4096 (64 MB), 4 cascades
+			]
+		},
+
+		// Ambient Occlusion. from: 0 Off, 1 Low, 2 Medium, 3 High
+		{
+			"name": "ambient_occlusion",
+			"ratings": [
+				{"from": 0, "gpu": 0, "cpu": 0, "vram": 0, "ram": 0},         // Off
+				{"from": 1, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // 4 steps
+				{"from": 2, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},         // 6 steps
+				{"from": 3, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}          // 16 steps at full resolution
+			]
+		},
+
+		// Reflections. from: 0 Off, 1 Low, 2 Medium, 3 High. Their memory stays reserved at every level, so it is not counted
+		{
+			"name": "reflections",
+			"ratings": [
+				{"from": 0, "gpu": 0, "cpu": 0, "vram": 0, "ram": 0},         // Off
+				{"from": 1, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // 16 steps per ray
+				{"from": 2, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},         // 32
+				{"from": 3, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}          // 64
+			]
+		},
+
+		// Fog Quality. from: 0 Low, 1 Medium, 2 High
+		{
+			"name": "fog_quality",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // 17% of the budget of the volumetric fog
+				{"from": 1, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},         // 33%
+				{"from": 2, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}          // 67%
+			]
+		},
+
+		// Anti-Aliasing. from: 0 Off, 1 FXAA, 2 SMAA, 3 TAA
+		{
+			"name": "anti_aliasing",
+			"ratings": [
+				{"from": 0, "gpu": 0, "cpu": 0, "vram": 0, "ram": 0},         // Off
+				{"from": 1, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // FXAA: one pass over the image
+				{"from": 2, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},         // SMAA: three passes
+				{"from": 3, "gpu": 2, "cpu": 0, "vram": 1, "ram": 0}          // TAA: also keeps the previous frame
+			]
+		},
+
+		// Post-processing. from: 0 Low, 1 High
+		{
+			"name": "post_processing",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // Low
+				{"from": 1, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0}          // High
+			]
+		},
+
+		// Render Scale. from: its percentage. The pixels drawn are the square of it: a quarter of them at 50%
+		{
+			"name": "render_scale",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // 50 to 64%: up to 41% of the pixels
+				{"from": 65, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},        // 65 to 84%: up to 71%
+				{"from": 85, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}         // 85 to 100%
+			]
+		},
+
+		// Render Distance. from: its chunks. The client keeps (2 x (distance + 1) + 1) squared columns of chunks: 169 at 5, 4489 at 32
+		{
+			"name": "render_distance",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 1, "vram": 1, "ram": 2},         // 5 to 7
+				{"from": 8, "gpu": 2, "cpu": 2, "vram": 2, "ram": 2},         // 8 to 12
+				{"from": 13, "gpu": 3, "cpu": 3, "vram": 3, "ram": 3},        // 13 to 20
+				{"from": 21, "gpu": 4, "cpu": 4, "vram": 3, "ram": 4},        // 21 to 26
+				{"from": 27, "gpu": 4, "cpu": 4, "vram": 4, "ram": 4}         // 27 to 32
+			]
+		},
+
+		// Foliage Fade Distance. from: its percentage
+		{
+			"name": "foliage_fade_distance",
+			"ratings": [
+				{"from": 0, "gpu": 1, "cpu": 0, "vram": 0, "ram": 0},         // Close
+				{"from": 50, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0},        // Default
+				{"from": 80, "gpu": 3, "cpu": 0, "vram": 0, "ram": 0}         // Far
+			]
+		},
+
+		// Grass Shadows. from: 0 off, 1 on
+		{
+			"name": "grass_shadows",
+			"ratings": [
+				{"from": 0, "gpu": 0, "cpu": 0, "vram": 0, "ram": 0},         // Off
+				{"from": 1, "gpu": 2, "cpu": 0, "vram": 0, "ram": 0}          // On: grass is drawn again in every cascade
+			]
+		},
+
+		// Particles. from: 0 off, 1 on
+		{
+			"name": "particles",
+			"ratings": [
+				{"from": 0, "gpu": 0, "cpu": 0, "vram": 0, "ram": 0},         // Off
+				{"from": 1, "gpu": 1, "cpu": 1, "vram": 0, "ram": 0}          // On
+			]
+		}
+	]
+}

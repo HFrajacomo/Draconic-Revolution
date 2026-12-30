@@ -15,7 +15,7 @@ Client only. The local player's death and respawn. Added by ChunkLoader, driven 
 		The DeathScreen (title, countdown, Quick Respawn) shows
 	Quick Respawn sends RESPAWNREQUEST. The Server answers with PLAYERRESPAWN, as it does when the countdown ends
 	Respawn (OnRespawn): the player is frozen and teleported to the spawn, and the floating origin moves there.
-	The chunk window follows by itself (ChunkLoader.GetChunks), and once the chunk at the spawn is drawn, everything is undone
+	The chunk window follows by itself (ChunkLoader.GetChunks), and once the chunk at the spawn is drawn and has colliders, everything is undone
 */
 public class PlayerDeathHandler : MonoBehaviour{
 	// Death camera, relative to the player's body
@@ -82,6 +82,12 @@ public class PlayerDeathHandler : MonoBehaviour{
 
 	public bool IsDead(){return this.dead;}
 
+	// The language changed
+	public void RefreshTexts(){
+		if(this.screen != null)
+			this.screen.RefreshTexts();
+	}
+
 	// PLAYERDEATH: the player died and respawns by itself in seconds
 	public void OnDeath(float seconds){
 		if(this.dead)
@@ -106,7 +112,7 @@ public class PlayerDeathHandler : MonoBehaviour{
 	}
 
 	/*
-	PLAYERRESPAWN: the player is moved to the spawn (absolute position) and held there until the ground is drawn
+	PLAYERRESPAWN: the player is moved to the spawn (absolute position) and held there until the ground has colliders
 		The Server ignores positions until one comes from near the spawn, so the old ones sent meanwhile don't matter
 	*/
 	public void OnRespawn(Vector3 position, float yaw){
@@ -150,7 +156,7 @@ public class PlayerDeathHandler : MonoBehaviour{
 		if(!this.fallenStarted && !this.respawning)
 			UpdateDeathAnimation();
 
-		if(this.respawning && this.cl.IsChunkDrawn(this.respawnChunk))
+		if(this.respawning && this.cl.HasColliders(this.respawnChunk))
 			FinishRespawn();
 	}
 
@@ -188,7 +194,7 @@ public class PlayerDeathHandler : MonoBehaviour{
 		this.cl.playerActionController.PlayDeathState(fallen:true);
 	}
 
-	// The ground at the spawn is drawn: the player stands there and gets control back
+	// The ground at the spawn has colliders: the player stands there and gets control back
 	private void FinishRespawn(){
 		this.respawning = false;
 		this.dead = false;
@@ -301,8 +307,11 @@ public class PlayerDeathHandler : MonoBehaviour{
 		if(controls == null)
 			return;
 
-		controls.OnCloseUI();
+		this.cl.gameMenu.Close();
+		controls.CloseUI();
 		controls.ReleaseHeldInputs();
+		// The death screen is in the HUD's Canvas
+		controls.ShowHUD();
 	}
 
 	private void DisableInputs(){
@@ -326,6 +335,7 @@ public class PlayerDeathHandler : MonoBehaviour{
 		}
 
 		this.disabledInputs.Clear();
-		MouseLook.ToggleMouseCursor(false);
+		// The menu of Esc may have been opened while dead
+		MouseLook.ToggleMouseCursor(MainControllerManager.InUI);
 	}
 }

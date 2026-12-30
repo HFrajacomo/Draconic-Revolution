@@ -8,27 +8,11 @@
             "serializedType": "MUSIC_CLIP"
         },
         {
-            "name": "SurpriseMotafaka",
-            "description": "Meme|REMOVE LATER",
-            "filename": "surprisemotafaka.ogg",
-            "author": "",
-            "serializedType": "SFX_CLIP"
-        },
-        {
-            "name": "Hat",
-            "description": "REMOVE LATER",
-            "filename": "hat.ogg",
-            "author": "",
-            "serializedType": "SFX_3D",
-            "serializedVolume": "MIDLOW"
-        },
-        {
-            "name": "Bzzt",
-            "description": "REMOVE LATER",
-            "filename": "bzzt.ogg",
-            "author": "",
-            "serializedType": "SFX_3D_LOOP",
-            "serializedVolume": "STEALTH"
+            "name": "Draconic_Revolution_Theme",
+            "description": "Theme of the game, played in the Menu scene",
+            "filename": "draconic_revolution_theme.ogg",
+            "author": "Miraboa",
+            "serializedType": "MUSIC_CLIP"
         },
         {
             "name": "Torchfire",
@@ -144,6 +128,27 @@
             "description": "GrassMountains",
             "filename": "grass_mountains_heavy.ogg",
             "author": "C1002",
+            "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Ocean_Soft",
+            "description": "Ocean",
+            "filename": "ocean_soft.ogg",
+            "author": "",
+            "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Ocean_Mid",
+            "description": "Ocean",
+            "filename": "ocean_mid.ogg",
+            "author": "",
+            "serializedType": "MUSIC_CLIP"
+        },
+        {
+            "name": "Ocean_Heavy",
+            "description": "Ocean",
+            "filename": "ocean_heavy.ogg",
+            "author": "",
             "serializedType": "MUSIC_CLIP"
         },
         {

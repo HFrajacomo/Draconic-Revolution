@@ -1,7 +1,7 @@
 ﻿{
     "codename": "BASE_Beach_Leaves",
     "name":  "Beach Leaves",
-    "shaderIndex": 5,
+    "shaderIndex": 4,
     "solid":  false,
     "transparent": true,
     "invisible":  false,

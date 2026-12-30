@@ -31,7 +31,8 @@ public class CharacterFileHandler{
 	private Stream indexFile;
 
 	private byte[] indexArray = new byte[16];
-	private byte[] buffer = new byte[1226]; // Total CharacterSheet size 
+	private static readonly int SHEET_SIZE = 1226; // Total CharacterSheet size
+	private byte[] buffer = new byte[SHEET_SIZE];
 
 	private Dictionary<ulong, ulong> index = new Dictionary<ulong, ulong>();
 
@@ -99,6 +100,36 @@ public class CharacterFileHandler{
 		return this.index.ContainsKey(code);
 	}
 
+	/*
+	Reads the character of a player in a world, for the menus. Doesn't create or change any file. null if the player has no character there
+	Throws an IOException while the Server of that world has the files open
+	*/
+	public static CharacterSheet ReadCharacter(string world, ulong code){
+		string folder = EnvironmentVariablesCentral.saveDir + world + "/Characters/";
+		byte[] sheet = new byte[SHEET_SIZE];
+		byte[] entries;
+
+		if(!File.Exists(folder + "index.cind") || !File.Exists(folder + "characters.cdat"))
+			return null;
+
+		using(FileStream stream = new FileStream(folder + "index.cind", FileMode.Open, FileAccess.Read, FileShare.ReadWrite)){
+			entries = new byte[stream.Length];
+			stream.Read(entries, 0, entries.Length);
+		}
+
+		using(FileStream stream = new FileStream(folder + "characters.cdat", FileMode.Open, FileAccess.Read, FileShare.ReadWrite)){
+			for(int i=0; i + 16 <= entries.Length; i += 16){
+				if(ReadUlong(entries, i) != code)
+					continue;
+
+				stream.Seek((long)ReadUlong(entries, i + 8), SeekOrigin.Begin);
+				return stream.Read(sheet, 0, SHEET_SIZE) == SHEET_SIZE ? NetDecoder.ReadCharacterSheet(sheet, 0) : null;
+			}
+		}
+
+		return null;
+	}
+
 	public void Close(){
 		if(this.file != null)
 			this.file.Close();
@@ -121,7 +152,7 @@ public class CharacterFileHandler{
 		}
 	}
 
-	private ulong ReadUlong(byte[] buff, int pos){
+	private static ulong ReadUlong(byte[] buff, int pos){
 		ulong a;
 
 		a = buff[pos];
