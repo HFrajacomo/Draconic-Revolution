@@ -81,7 +81,7 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `Kill` | Server | Kills the nearest MOB within 16 blocks: it falls, lies and sinks into the ground like any killed MOB |
 | `Die` | Server | Kills your own player: your inventory drops, the death screen shows and you respawn at the world spawn. Fails while `God` is on |
 | `Health` | Server | Prints your health and poise as the Server has them |
-| `Heal [amount]` | Server | Heals you (fully if left out) |
+| `Heal [amount]` | Server | Heals you (fully if left out), also while `God` is on |
 | `God` | Server | Turns your invulnerability on or off: nothing can damage you. Monsters still chase you |
 | `Invulnerable` | Server | Turns the invulnerability of the nearest MOB within 16 blocks on or off |
 | `SeeHitArea <true\|false>` | Server | Shows (true) or hides (false) the volume of every attack executed within 128 blocks of you, for a moment: red when it hit, yellow when it missed, white cubes on the points hit. See [Combat.md](Combat.md#console) |

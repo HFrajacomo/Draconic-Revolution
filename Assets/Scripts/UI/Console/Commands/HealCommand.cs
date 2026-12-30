@@ -1,5 +1,6 @@
 /*
 Heal [amount]: heals you through the damage pipeline (resolved at the end of the next entity tick). Fully if amount is left out
+	Works while God is on
 */
 public class HealCommand : ConsoleCommand {
 	private static readonly float MAX_AMOUNT = 65535f;

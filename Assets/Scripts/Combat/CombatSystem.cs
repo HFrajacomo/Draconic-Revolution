@@ -280,7 +280,11 @@ public class CombatSystem{
 		HitSummary summary;
 		int index;
 
-		if(!packet.IsTargetValid() || !TargetResolver.IsHittable(packet.target))
+		if(!packet.IsTargetValid())
+			return;
+
+		// Being invulnerable only stops what harms the target: heals just need it alive
+		if(packet.kind == DamagePacketKind.HEAL ? !TargetResolver.IsAlive(packet.target) : !TargetResolver.IsHittable(packet.target))
 			return;
 
 		sheet = packet.target.GetSheet();

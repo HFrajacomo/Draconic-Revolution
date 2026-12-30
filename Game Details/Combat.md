@@ -194,7 +194,7 @@ Packets made during a tick are only queued. `CombatSystem.Resolve` runs once, af
 **1. Can it be hit at all?** (`IsHittable`, about the target only)
 - **No `CreatureSheet`** (drops, future projectiles): never.
 - **Dead:** never.
-- **`invulnerable`:** never. It's an optional field on the definition, plus a runtime flag on the entity (the `God` and `Invulnerable` commands; later spawn protection, safe zones, cutscenes).
+- **`invulnerable`:** never. It's an optional field on the definition, plus a runtime flag on the entity (the `God` and `Invulnerable` commands; later spawn protection, safe zones, cutscenes). It only stops harm: a HEAL packet just needs its target alive (`IsAlive`), so the `Heal` command works on it. Attacks still can't pick it as a target, not even healing ones.
 - **`stats.isImmortal`:** takes damage, knockback and poise, but health stops at 1 (essential NPCs).
 
 **2. What is the attacker's relation to it?** (`GetRelation`) The first layer that answers wins:
@@ -345,7 +345,7 @@ These commands run on the Server and need admin rights:
 | `Damage <amount> [type] [element]` | Damages the nearest living MOB within 16 blocks through the full pipeline (TRUE / NONE by default) |
 | `Kill` | Kills the nearest MOB: it falls, lies and sinks like any killed MOB |
 | `Health` | Your health and poise as the Server has them |
-| `Heal [amount]` | Heals you (fully by default) |
+| `Heal [amount]` | Heals you (fully by default), also while `God` is on |
 | `God` | Toggles your `invulnerable` flag |
 | `Invulnerable` | Toggles the nearest MOB's `invulnerable` flag |
 | `SeeHitArea <true\|false>` | Shows the volume of every attack executed within 128 blocks of you, for 1.5 s: red when it hit something, yellow when it didn't, with the hitbox points it hit as white cubes |
