@@ -63,6 +63,24 @@ A big flat area of one block shows its top texture repeating on every voxel. To 
 - Use it only for top textures with no direction, like grass, sand, dirt or natural stone. Textures with a pattern that must line up, like bricks, tiles or planks, would point every way.
 - Item icons, held and dropped blocks and damage cracks aren't turned.
 
+## Ground Cover
+
+Ground Cover is a texture lying on the ground with a little thickness, like the sticks under trees. Players walk through it. Copy `BASE_Wood_Stick.json` and change:
+
+```
+"shaderIndex": 9,
+"tileVariations": ["BASE_Wood_Stick_1", "BASE_Wood_Stick_2"]
+```
+
+- `tileVariations` needs at least one texture. Each voxel picks one from its world X and Z, and is also turned by 0, 90, 180 or 270 degrees. There's no `tileTop`, `tileSide` or `tileBottom`.
+- Each texture is a 32x32 PNG seen from above, with its `-PBR` version. Pixels are either opaque or transparent, with no soft edges. The game makes the side walls from the outline, so keep it simple: stray pixels and noisy edges make it more expensive to draw.
+- Keep `"solid": false`, `"transparent": true` and `"affectLight": false`.
+- Keep `VX_GroundSupportBehaviour` in `placementRule` and `onBlockUpdate`, or it can float.
+- Keep the hitbox low (0.05), so the player can aim over it.
+- To place it in the world, add a foliage rule to the biomes (see `SOPs/add_new_biome.md`).
+
+See Ground Cover in `Game Details/Chunk_Renderer.md`.
+
 ## Custom Hitbox (Optional)
 
 By default, a block is hit by the player's aim (breaking, placing, interacting) as a full 1x1x1 block. **A block without `"hitbox"` in its JSON is always a full block.**

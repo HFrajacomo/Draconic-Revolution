@@ -398,11 +398,11 @@ public static class CharacterCreationData {
 		// Skills
 		foreach(SkillType type in SKILLS){
 			if(type == primarySkill)
-				sheet.SetSkill(type, new SkillExp(8, SkillExp.GetLevelEXP(8)));
+				sheet.SetSkill(type, new SkillExp(8, 0));
 			else if(type == secondarySkill)
-				sheet.SetSkill(type, new SkillExp(5, SkillExp.GetLevelEXP(5)));
+				sheet.SetSkill(type, new SkillExp(5, 0));
 			else
-				sheet.SetSkill(type, new SkillExp(1, SkillExp.GetLevelEXP(1)));
+				sheet.SetSkill(type, new SkillExp(1, 0));
 		}
 
 		charSheet = sheet;

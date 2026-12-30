@@ -343,9 +343,29 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""OpenCrafting"",
+                    ""type"": ""Button"",
+                    ""id"": ""281ea248-0308-4d84-84e0-5214486d58a4"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": ""Press"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""OpenCharacter"",
                     ""type"": ""Button"",
                     ""id"": ""368b7ecc-821a-430d-bd8a-db1084027bc0"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": ""Press"",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""OpenSkills"",
+                    ""type"": ""Button"",
+                    ""id"": ""4bce5113-2bcc-458c-ac5f-e33d85b71664"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": ""Press"",
@@ -978,6 +998,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""7a049ba9-ecab-4fd5-bcc5-964e45832732"",
+                    ""path"": ""<Keyboard>/k"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenCrafting"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8cd217d4-ca13-41ca-b2c0-494c2e2c5dcd"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenCrafting"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""3ae01085-82b0-403d-9638-9ae909a7583f"",
                     ""path"": ""<Keyboard>/c"",
                     ""interactions"": """",
@@ -995,6 +1037,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": ""Keyboard and Mouse"",
                     ""action"": ""OpenCharacter"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d131a227-5630-4d3e-93cf-1dd2590f7c49"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenSkills"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""47c27b51-34d1-4120-9854-11a596598895"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""OpenSkills"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1168,7 +1232,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_NextSlot = m_Player.FindAction("NextSlot", throwIfNotFound: true);
         m_Player_PreviousSlot = m_Player.FindAction("PreviousSlot", throwIfNotFound: true);
         m_Player_OpenInventory = m_Player.FindAction("OpenInventory", throwIfNotFound: true);
+        m_Player_OpenCrafting = m_Player.FindAction("OpenCrafting", throwIfNotFound: true);
         m_Player_OpenCharacter = m_Player.FindAction("OpenCharacter", throwIfNotFound: true);
+        m_Player_OpenSkills = m_Player.FindAction("OpenSkills", throwIfNotFound: true);
         m_Player_Ctrl = m_Player.FindAction("Ctrl", throwIfNotFound: true);
         m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
         m_Player_LeaveWorld = m_Player.FindAction("LeaveWorld", throwIfNotFound: true);
@@ -1279,7 +1345,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_NextSlot;
     private readonly InputAction m_Player_PreviousSlot;
     private readonly InputAction m_Player_OpenInventory;
+    private readonly InputAction m_Player_OpenCrafting;
     private readonly InputAction m_Player_OpenCharacter;
+    private readonly InputAction m_Player_OpenSkills;
     private readonly InputAction m_Player_Ctrl;
     private readonly InputAction m_Player_Drop;
     private readonly InputAction m_Player_LeaveWorld;
@@ -1397,9 +1465,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @OpenInventory => m_Wrapper.m_Player_OpenInventory;
         /// <summary>
+        /// Provides access to the underlying input action "Player/OpenCrafting".
+        /// </summary>
+        public InputAction @OpenCrafting => m_Wrapper.m_Player_OpenCrafting;
+        /// <summary>
         /// Provides access to the underlying input action "Player/OpenCharacter".
         /// </summary>
         public InputAction @OpenCharacter => m_Wrapper.m_Player_OpenCharacter;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/OpenSkills".
+        /// </summary>
+        public InputAction @OpenSkills => m_Wrapper.m_Player_OpenSkills;
         /// <summary>
         /// Provides access to the underlying input action "Player/Ctrl".
         /// </summary>
@@ -1521,9 +1597,15 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @OpenInventory.started += instance.OnOpenInventory;
             @OpenInventory.performed += instance.OnOpenInventory;
             @OpenInventory.canceled += instance.OnOpenInventory;
+            @OpenCrafting.started += instance.OnOpenCrafting;
+            @OpenCrafting.performed += instance.OnOpenCrafting;
+            @OpenCrafting.canceled += instance.OnOpenCrafting;
             @OpenCharacter.started += instance.OnOpenCharacter;
             @OpenCharacter.performed += instance.OnOpenCharacter;
             @OpenCharacter.canceled += instance.OnOpenCharacter;
+            @OpenSkills.started += instance.OnOpenSkills;
+            @OpenSkills.performed += instance.OnOpenSkills;
+            @OpenSkills.canceled += instance.OnOpenSkills;
             @Ctrl.started += instance.OnCtrl;
             @Ctrl.performed += instance.OnCtrl;
             @Ctrl.canceled += instance.OnCtrl;
@@ -1625,9 +1707,15 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @OpenInventory.started -= instance.OnOpenInventory;
             @OpenInventory.performed -= instance.OnOpenInventory;
             @OpenInventory.canceled -= instance.OnOpenInventory;
+            @OpenCrafting.started -= instance.OnOpenCrafting;
+            @OpenCrafting.performed -= instance.OnOpenCrafting;
+            @OpenCrafting.canceled -= instance.OnOpenCrafting;
             @OpenCharacter.started -= instance.OnOpenCharacter;
             @OpenCharacter.performed -= instance.OnOpenCharacter;
             @OpenCharacter.canceled -= instance.OnOpenCharacter;
+            @OpenSkills.started -= instance.OnOpenSkills;
+            @OpenSkills.performed -= instance.OnOpenSkills;
+            @OpenSkills.canceled -= instance.OnOpenSkills;
             @Ctrl.started -= instance.OnCtrl;
             @Ctrl.performed -= instance.OnCtrl;
             @Ctrl.canceled -= instance.OnCtrl;
@@ -1872,12 +1960,26 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnOpenInventory(InputAction.CallbackContext context);
         /// <summary>
+        /// Method invoked when associated input action "OpenCrafting" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnOpenCrafting(InputAction.CallbackContext context);
+        /// <summary>
         /// Method invoked when associated input action "OpenCharacter" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnOpenCharacter(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "OpenSkills" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnOpenSkills(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Ctrl" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

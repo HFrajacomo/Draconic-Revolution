@@ -153,6 +153,11 @@ public class Item {
 		return (byte)Item.rng.Next(min, max+1);
 	}
 
+	// chance goes from 0 (never) to 1 (always)
+	public static bool RollDropChance(float chance){
+		return chance >= 1f || Item.rng.NextDouble() < chance;
+	}
+
 	protected static float RandomDecimal(){
 		return (float)Item.rng.NextDouble();
 	}

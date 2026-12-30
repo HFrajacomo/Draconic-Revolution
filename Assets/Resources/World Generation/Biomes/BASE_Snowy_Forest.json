@@ -119,6 +119,9 @@ Its biome code is 8, its position in BIOME_LIST. Chunks save and send that code,
     /*
     Foliage rules, tried in order after the structures (see FoliageGenerator). Each one places "block" on top of the column's top ground voxel
     when that voxel is listed in "on" and the voxel above it is air, so gravel patches, trunks and seas never get any. The first rule that places its block wins.
+        under:          (optional) only counts the ground with one of these voxels somewhere above it, like the leaves of a tree
+        near:           (optional, Surface only) only counts the ground close to one of these voxels, where it shows on the surface. Never higher than the rock, since pebbles fall from it
+        nearDistance:   how close, in blocks (1 to 16). Needed by "near"
         density:        share of that ground that gets the block, the same everywhere. Rules with patches use the four values below instead
         patchStep:      frequency of the patch noise. Lower makes bigger patches (0.014 is about 70 blocks between patches, 0.09 about 11)
         patchCoverage:  share of the ground inside patches, from 0 to 1
@@ -128,6 +131,49 @@ Its biome code is 8, its position in BIOME_LIST. Chunks save and send that code,
     The average share is patchCoverage*patchDensity + (1-patchCoverage)*sparseDensity
     */
     "foliage": [
+        // Sticks of Silverwood trees: 4% of the ground under their leaves
+        {
+            "block": "BASE_Silverwood_Stick",
+            "on": ["BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow"],
+            "under": ["BASE_Silverwood_Leaves"],
+            "density": 0.04
+        },
+
+        // Sticks of Pines: 4% of the ground under their leaves
+        {
+            "block": "BASE_Pine_Stick",
+            "on": ["BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow"],
+            "under": ["BASE_Pine_Leaves"],
+            "density": 0.04
+        },
+
+        // Pebbles on stone and around it, like boulders, crags and bare mountains: 2.7% of its top and of the ground up to 3 blocks from it
+        {
+            "block": "BASE_Stone_Pebble",
+            "on": ["BASE_Stone", "BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow", "BASE_Gravel"],
+            "near": ["BASE_Stone"],
+            "nearDistance": 3,
+            "density": 0.027
+        },
+
+        // Pebbles on limestone and around it, like boulders, crags and bare mountains: 2.7% of its top and of the ground up to 3 blocks from it
+        {
+            "block": "BASE_Limestone_Pebble",
+            "on": ["BASE_Limestone", "BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow", "BASE_Gravel"],
+            "near": ["BASE_Limestone"],
+            "nearDistance": 3,
+            "density": 0.027
+        },
+
+        // Pebbles on gabbro and around it, like boulders, crags and bare mountains: 2.7% of its top and of the ground up to 3 blocks from it
+        {
+            "block": "BASE_Gabbro_Pebble",
+            "on": ["BASE_Gabbro", "BASE_Grass", "BASE_Dirt", "BASE_Sand", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Snow", "BASE_Gravel"],
+            "near": ["BASE_Gabbro"],
+            "nearDistance": 3,
+            "density": 0.027
+        },
+
         // 12% of the ground, spread evenly
         {
             "block": "BASE_Grass_Blade",

@@ -79,3 +79,12 @@ BASE_Desert_Leaves
 BASE_Desert_Planks
 BASE_Grass_Blade
 BASE_Cactus
+BASE_Wood_Stick
+BASE_Pine_Stick
+BASE_Silverwood_Stick
+BASE_Beach_Stick
+BASE_Desert_Stick
+BASE_Stone_Pebble
+BASE_Basalt_Pebble
+BASE_Limestone_Pebble
+BASE_Gabbro_Pebble

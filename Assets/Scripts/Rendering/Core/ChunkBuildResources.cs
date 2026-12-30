@@ -9,6 +9,7 @@ public static class ChunkBuildResources{
 		VoxelLoader.InitBlockEncyclopediaECS();
 		ObjectMeshTables.Build();
 		AnimatedObjectTables.Build();
+		GroundCoverMesh.Build();
 		ShaderLoader.BindDamageDecals();
 		ChunkMeshLayout.Init();
 	}

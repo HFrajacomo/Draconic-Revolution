@@ -18,7 +18,6 @@ public class JournalCharacterPage{
 	private static readonly float BAR_ROW_HEIGHT = 32f;
 	private static readonly float BAR_X = 156f;
 	private static readonly float BAR_VALUE_WIDTH = 110f;
-	private static readonly float BAR_BORDER = 4f;
 	private static readonly float STAT_COLUMN_GAP = 40f;
 	private static readonly float STAT_ROW_HEIGHT = 68f;
 	private static readonly float RESISTANCES_Y = 370f;
@@ -180,21 +179,9 @@ public class JournalCharacterPage{
 			float y = BARS_Y + row * BAR_ROW_HEIGHT;
 			float valueX = JournalUI.PAGE_WIDTH - BAR_VALUE_WIDTH;
 			TextMeshProUGUI label = JournalArt.CreateText(page, "BarLabel", 0f, y, BAR_X - 16f, 28f, 28f, JournalArt.LABEL, TextAlignmentOptions.Left);
-			Image frame = JournalArt.CreateBlock(page, "Bar", JournalArt.BAR_FRAME, BAR_X, y + 2f, valueX - 16f - BAR_X, 24f);
-			Image background = JournalArt.CreateBlock(frame.transform, "Background", JournalArt.BAR_BACKGROUND, 0f, 0f, 0f, 0f);
-			Image fillImage = JournalArt.CreateBlock(background.transform, "Fill", color, 0f, 0f, 0f, 0f);
-			Image light = JournalArt.CreateBlock(fillImage.transform, "Light", lightColor, 0f, 0f, 0f, 0f);
 
 			label.text = Localization.Get(labelKey);
-			JournalArt.Fill(background.rectTransform, BAR_BORDER);
-			JournalArt.Fill(fillImage.rectTransform);
-
-			// The lighter top edge of the fill
-			light.rectTransform.anchorMin = new Vector2(0f, 1f);
-			light.rectTransform.anchorMax = new Vector2(1f, 1f);
-			light.rectTransform.sizeDelta = new Vector2(0f, BAR_BORDER);
-
-			this.fill = fillImage.rectTransform;
+			this.fill = JournalArt.CreateBar(page, BAR_X, y + 2f, valueX - 16f - BAR_X, 24f, color, lightColor);
 			this.value = JournalArt.CreateText(page, "BarValue", valueX, y, BAR_VALUE_WIDTH, 28f, 28f, JournalArt.INK, TextAlignmentOptions.Right);
 			this.getAttribute = getAttribute;
 		}

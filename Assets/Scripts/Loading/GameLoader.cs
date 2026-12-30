@@ -28,6 +28,7 @@ public class GameLoader : MonoBehaviour {
 	private AttackLoader attackLoader;
 	private LocalizationLoader localizationLoader;
 	private MenuStageLoader menuStageLoader;
+	private RecipeLoader recipeLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -59,11 +60,14 @@ public class GameLoader : MonoBehaviour {
 		this.attackLoader = new AttackLoader(this.isClient);
 		this.localizationLoader = new LocalizationLoader(this.isClient);
 		this.menuStageLoader = new MenuStageLoader(this.isClient);
+		this.recipeLoader = new RecipeLoader();
 		
 		// Texts in every language (client only): menus show them as soon as they open
 		this.localizationLoader.Load();
 		this.shaderLoader.Load();
 		this.itemLoader.Load();
+		// Recipes name items
+		this.recipeLoader.Load();
 		this.voxelLoader.Load();
 		// Anchors read block names
 		this.anchorLoader.Load();

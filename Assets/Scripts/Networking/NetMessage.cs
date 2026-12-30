@@ -1026,6 +1026,23 @@ public struct NetMessage
 		this.size = 19;
 	}
 
+	// Client asks if the Server has a recipe before crafting it (CraftingRecipe.GetSignature)
+	// {CODE}[RequestID 2][Signature String16]
+	public void CraftRequest(ushort requestID, string signature){
+		Reset();
+		NetDecoder.WriteUshort(requestID, NetMessage.buffer, 1);
+		this.size = 3 + NetDecoder.WriteString16(signature, NetMessage.buffer, 3);
+	}
+
+	// Server answers every CraftRequest
+	// {CODE}[RequestID 2][Allowed 1]
+	public void CraftAnswer(ushort requestID, bool allowed){
+		Reset();
+		NetDecoder.WriteUshort(requestID, NetMessage.buffer, 1);
+		NetDecoder.WriteBool(allowed, NetMessage.buffer, 3);
+		this.size = 4;
+	}
+
 	// A UTF-16 char never takes more than 3 bytes in UTF-8
 	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
 		int messageLength = entry.message == null ? 0 : entry.message.Length;
@@ -1114,7 +1131,9 @@ public enum NetCode : byte{
 	HITBOXES, // Debug: the hitboxes near an admin with SeeHitboxes both, as the Server has them (Server to that admin)
 	ATTACKHIT, // An attack damaged a creature or a voxel (Server to the clients that see it): they play its hit sound
 	PLAYERHURT, // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
-	ITEMPICKUP // An entity took a dropped item (Server to the clients that see it): they play its sound
+	ITEMPICKUP, // An entity took a dropped item (Server to the clients that see it): they play its sound
+	CRAFTREQUEST, // The player wants to craft (client to Server): asks if the Server has the recipe
+	CRAFTANSWER // If the player can craft it (Server to its client)
 }
 
 public enum NetBroadcast{

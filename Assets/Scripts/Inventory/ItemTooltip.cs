@@ -31,7 +31,7 @@ public class ItemTooltip : MonoBehaviour {
 	// Colours
 	private static readonly string NAME_COLOR = "#FFFFFF";
 	private static readonly string LABEL_COLOR = "#9A9A9A";
-	private static readonly string DESCRIPTION_COLOR = "#D8CFC4";
+	public static readonly string DESCRIPTION_COLOR = "#D8CFC4";
 	private static readonly string DAMAGE_COLOR = "#FF5A5A";
 	private static readonly string IMPACT_COLOR = "#FFA040";
 
@@ -143,6 +143,28 @@ public class ItemTooltip : MonoBehaviour {
 		return output + "\n<color=" + DESCRIPTION_COLOR + ">" + description + "</color>";
 	}
 
+	// An item, its type and its stats and, under them, a description. Also for slots that aren't in an inventory (JournalItemSlot)
+	public static string BuildText(Item item, string description=null){
+		StringBuilder sb = new StringBuilder();
+		ItemTooltipType type = item.GetTooltipType();
+
+		sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(item.GetDisplayName()).Append("</noparse></color></size>");
+		sb.Append("\n<color=").Append(TYPE_COLORS[(int)type]).Append(">").Append(GetTypeName(item)).Append("</color>");
+
+		if(type == ItemTooltipType.WEAPON && item is BaseWeapon weapon){
+			AppendStat(sb, "tooltip.damage", DAMAGE_COLOR, weapon.damage);
+			AppendStat(sb, "tooltip.impact", IMPACT_COLOR, weapon.impact);
+		}
+
+		if(!string.IsNullOrEmpty(description))
+			sb.Append("\n<color=").Append(DESCRIPTION_COLOR).Append(">").Append(description).Append("</color>");
+
+		return sb.ToString();
+	}
+
+	// "Block", "Weapon"... in the player's language
+	public static string GetTypeName(Item item){return Localization.Get(TYPE_KEYS[(int)item.GetTooltipType()]);}
+
 	// The cursor entered an item slot
 	public void SetHoveredSlot(byte inventoryCode, ushort slot){
 		this.textSource = null;
@@ -218,7 +240,7 @@ public class ItemTooltip : MonoBehaviour {
 			if(item != this.shownItem){
 				ForgetShown();
 				this.shownItem = item;
-				SetText(item);
+				ApplyText(BuildText(item));
 			}
 		}
 		else{
@@ -295,21 +317,6 @@ public class ItemTooltip : MonoBehaviour {
 		ApplyText(newText);
 	}
 
-	private void SetText(Item item){
-		ItemTooltipType type = item.GetTooltipType();
-
-		this.sb.Clear();
-		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(item.GetDisplayName()).Append("</noparse></color></size>");
-		this.sb.Append("\n<color=").Append(TYPE_COLORS[(int)type]).Append(">").Append(Localization.Get(TYPE_KEYS[(int)type])).Append("</color>");
-
-		if(type == ItemTooltipType.WEAPON && item is BaseWeapon weapon){
-			AppendStat("tooltip.damage", DAMAGE_COLOR, weapon.damage);
-			AppendStat("tooltip.impact", IMPACT_COLOR, weapon.impact);
-		}
-
-		ApplyText(this.sb.ToString());
-	}
-
 	private void SetText(in ActionTooltip tooltip){
 		this.sb.Clear();
 		this.sb.Append("<size=").Append(NAME_SIZE).Append("><color=").Append(NAME_COLOR).Append("><noparse>").Append(tooltip.name);
@@ -321,14 +328,14 @@ public class ItemTooltip : MonoBehaviour {
 		this.sb.Append("\n<color=").Append(ACTION_TYPE_COLORS[(int)tooltip.type]).Append(">").Append(Localization.Get(ACTION_TYPE_KEYS[(int)tooltip.type])).Append("</color>");
 
 		if(tooltip.hasDamage)
-			AppendStat("tooltip.damage", DAMAGE_COLOR, tooltip.damage);
+			AppendStat(this.sb, "tooltip.damage", DAMAGE_COLOR, tooltip.damage);
 
 		ApplyText(this.sb.ToString());
 	}
 
 	// A stat line: its label, then its value in the stat's colour
-	private void AppendStat(string labelKey, string valueColor, int value){
-		this.sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get(labelKey)).Append("</color>  <color=").Append(valueColor).Append(">").Append(value).Append("</color>");
+	private static void AppendStat(StringBuilder sb, string labelKey, string valueColor, int value){
+		sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get(labelKey)).Append("</color>  <color=").Append(valueColor).Append(">").Append(value).Append("</color>");
 	}
 
 	// Writes a text and fits the box around it

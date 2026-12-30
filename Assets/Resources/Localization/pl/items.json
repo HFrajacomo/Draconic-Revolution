@@ -91,6 +91,15 @@
 	"item.BASE_RuinaCrystal.name": "Kryształ Ruina",
 	"item.BASE_SolumCrystal.name": "Kryształ Solum",
 	"item.BASE_VentusCrystal.name": "Kryształ Ventus",
+	"item.BASE_Wood_Stick.name": "Drewniany patyk",
+	"item.BASE_Pine_Stick.name": "Sosnowy patyk",
+	"item.BASE_Silverwood_Stick.name": "Patyk ze srebrnego drewna",
+	"item.BASE_Beach_Stick.name": "Plażowy patyk",
+	"item.BASE_Desert_Stick.name": "Pustynny patyk",
+	"item.BASE_Stone_Pebble.name": "Kamyk skalny",
+	"item.BASE_Basalt_Pebble.name": "Kamyk bazaltowy",
+	"item.BASE_Limestone_Pebble.name": "Kamyk wapienny",
+	"item.BASE_Gabbro_Pebble.name": "Kamyk z gabro",
 
 	// Weapons and tools
 	"item.BASE_Torch.name": "Pochodnia",

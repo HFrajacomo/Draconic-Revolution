@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using TMPro;
 
@@ -263,7 +262,7 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 	}
 
 	private void RefreshRole(TextMeshProUGUI text, SkillType? skill){
-		text.text = skill != null ? GetSkillName((SkillType)skill) : Localization.Get("character.status.none");
+		text.text = skill != null ? SkillUI.GetName((SkillType)skill) : Localization.Get("character.status.none");
 		text.alpha = skill != null ? 1f : 0.55f;
 	}
 
@@ -277,7 +276,7 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 		if(seen != null){
 			SkillType skill = (SkillType)seen;
 
-			this.skillName.text = GetSkillName(skill);
+			this.skillName.text = SkillUI.GetName(skill);
 			SetRoleButton(this.mainButton, this.mainCheck, skill == this.main);
 			SetRoleButton(this.secondaryButton, this.secondaryCheck, skill == this.secondary);
 
@@ -305,7 +304,7 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 		}
 
 		this.skillDescription.SetTop(EFFECTS_Y + 8f + (shown + CreationArt.COLUMNS - 1) / CreationArt.COLUMNS * EFFECT_HEIGHT);
-		this.skillDescription.Show(Localization.Get(CreationArt.GetKey("skill.", seen) + ".description"));
+		this.skillDescription.Show(SkillUI.GetDescription((SkillType)seen));
 	}
 
 	private static void SetRoleButton(CreationOption button, GameObject check, bool active){
@@ -343,10 +342,6 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 			this.attributeDescription.Show(Localization.Get("character.status.pick_attribute"), isHint:true);
 		else
 			this.attributeDescription.Show(CreationArt.Colored(GetAttributeName(ATTRIBUTES[read]), CreationArt.BOX_NAME_COLOR) + " - " + GetAttributeDescription(ATTRIBUTES[read]));
-	}
-
-	private static string GetSkillName(SkillType skill){
-		return Localization.Get(CreationArt.GetKey("skill.", skill) + ".name");
 	}
 
 	private static string GetAttributeName(AttributeName attribute){
@@ -397,17 +392,14 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 	}
 
 	private void BuildSkills(RectTransform page){
-		CultureInfo culture = Localization.CurrentCulture();
-
-		this.skills = (SkillType[])Enum.GetValues(typeof(SkillType));
-		Array.Sort(this.skills, (a, b) => string.Compare(GetSkillName(a), GetSkillName(b), culture, CompareOptions.None));
+		this.skills = SkillUI.GetSorted();
 		this.skillOptions = new CreationOption[this.skills.Length];
 
 		for(int i=0; i < this.skills.Length; i++){
 			SkillType skill = this.skills[i]; // Each listener keeps its own
 
 			this.skillOptions[i] = CreationOption.Create(page, "SkillOption", CreationOptionStyle.ROW, i/SKILL_ROWS * CreationArt.COLUMN_STEP, 80f + i%SKILL_ROWS * 44f,
-				CreationArt.COLUMN_WIDTH, 42f, () => ViewSkill(skill), entered => HoverSkill(skill, entered)).AddLabel(GetSkillName(skill), 30f, TextAlignmentOptions.Left).AddLine();
+				CreationArt.COLUMN_WIDTH, 42f, () => ViewSkill(skill), entered => HoverSkill(skill, entered)).AddLabel(SkillUI.GetName(skill), 30f, TextAlignmentOptions.Left).AddLine();
 		}
 	}
 

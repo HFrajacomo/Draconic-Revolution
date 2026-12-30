@@ -1,0 +1,14 @@
+/*
+	Português (Brasil) (pt-BR). Names of the crafting recipes that have one of their own. Keys are recipe.<codename>.name. The others show the name of the item they make
+	The English names are not in a table: they are the "name" of each recipe's JSON in Resources/Crafting, shown whenever a translation is missing here
+	How to edit (see Game Details/Localization.md):
+	- Each line is "key": "text". The game asks for the key, so never change a key: change only the text
+	- A key missing here is shown in English, so new content can be translated later.
+	  python DevScripts/Localization/localization_check.py lists what is missing, with its English name
+*/
+{
+	// Made in the Crafting tab of the journal
+	"recipe.BASE_Pebbles.name": "Seixos",
+	"recipe.BASE_Planks.name": "Tábuas",
+	"recipe.BASE_Rock_Bricks.name": "Tijolos de rocha"
+}

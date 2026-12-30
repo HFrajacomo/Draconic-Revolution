@@ -286,8 +286,12 @@
 	"options.controls.previous_slot.description": "Wybiera poprzednie miejsce na pasku.",
 	"options.controls.inventory": "Ekwipunek",
 	"options.controls.inventory.description": "Otwiera i zamyka dziennik na przedmiotach.",
+	"options.controls.crafting": "Wytwarzanie",
+	"options.controls.crafting.description": "Otwiera i zamyka dziennik na przepisach.",
 	"options.controls.character": "Postać",
-	"options.controls.character.description": "Otwiera i zamyka dziennik na atrybutach i umiejętnościach.",
+	"options.controls.character.description": "Otwiera i zamyka dziennik na atrybutach.",
+	"options.controls.skills": "Umiejętności",
+	"options.controls.skills.description": "Otwiera i zamyka dziennik na umiejętnościach.",
 	"options.controls.close": "Zamknięcie",
 	"options.controls.close.description": "Zamyka dziennik i skrzynie. Podczas gry otwiera Ustawienia i Wyjdź.",
 	"options.controls.hide_hud": "Ukrycie interfejsu",
@@ -383,7 +387,9 @@
 
 	// Journal (the inventory screen): its tabs and the titles of its pages
 	"journal.tab.inventory": "Ekwipunek",
+	"journal.tab.crafting": "Wytwarzanie",
 	"journal.tab.character": "Postać",
+	"journal.tab.skills": "Umiejętności",
 	"journal.equipment": "Wyposażenie",
 	"journal.backpack": "Plecak",
 	"journal.attributes": "Atrybuty",
@@ -417,6 +423,63 @@
 	"journal.source.equipment": "Wyposażenie",
 	"journal.source.effects": "Efekty",
 	"journal.source.multiplier": "Mnożnik",
+	// Skills section. "level" has little room, and so does "unavailable", which is under the name of every skill without a skill tree
+	"journal.skills.level": "Poziom {0}",
+	"journal.skills.unavailable": "Niedostępna",
+	// Tooltip of a skill. "exp" is followed by the experience gained in the current level and the one it takes: "EXP 20 / 135"
+	"journal.skills.exp": "PD",
+	"journal.skills.total_exp": "Łącznie zdobyte PD",
+	"journal.skills.max_level": "Maksymalny poziom",
+	"journal.skills.main": "Główna umiejętność",
+	"journal.skills.secondary": "Poboczna umiejętność",
+	"journal.skills.unavailable.description": "Ta umiejętność jest obecnie niedostępna",
+
+	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
+	"crafting.station.free_crafting": "Wytwarzanie",
+	"crafting.no_recipes": "Nie ma jeszcze przepisów",
+	// In the empty search field over the recipes, and under it when it finds none
+	"crafting.search": "Szukaj",
+	"crafting.no_matches": "Nie znaleziono przepisu",
+	// How long crafting takes. {0} = seconds, or minutes with {1} = seconds from a minute on
+	"crafting.seconds": "{0:0.#} s",
+	"crafting.minutes": "{0}:{1:00} min",
+	// {0} = one of the two times above, for one craft
+	"crafting.each": "{0} za każdy",
+	"crafting.materials": "Materiały",
+	// Title of a column of numbers like "64 / 3"
+	"crafting.have_need": "Masz / potrzeba",
+	// Tooltip of a material. {0} = how many a craft needs, {1} = how many the player has
+	"crafting.tooltip": "Potrzeba {0}, masz {1}",
+	// Before the slots of the kinds that a recipe can be made from, like every rock that makes pebbles. Little room
+	"crafting.made_from": "Zrobione z",
+	// Materials that accept every kind of a family of Crafting/FAMILIES.json: crafting.any.<family>.<form>
+	"crafting.any.rock.block": "Dowolna skała",
+	"crafting.any.rock.bricks": "Dowolne skalne cegły",
+	"crafting.any.rock.pebble": "Dowolny kamyk",
+	"crafting.any.wood.log": "Dowolna kłoda",
+	"crafting.any.wood.planks": "Dowolne deski",
+	"crafting.any.wood.leaves": "Dowolne liście",
+	"crafting.any.wood.stick": "Dowolny patyk",
+	// {0} = amount of items, {1} = name of the item
+	"crafting.makes": "Wynik: {0} {1}",
+	"crafting.running": "W toku: {0} {1}",
+	"crafting.done": "Gotowe: {0} {1}",
+	// Next to the progress bar. Little room. {0} = the current craft, {1} = how many were ordered
+	"crafting.progress": "{0} z {1}",
+	// {0} = how many crafts ended, {1} = how many were ordered
+	"crafting.stopped": "Przerwano: gotowe {0} z {1}",
+	"crafting.stopped_materials": "Przerwano: brakuje materiałów",
+	"crafting.stopped_room": "Przerwano: brak miejsca na przedmioty",
+	"crafting.no_materials": "Za mało materiałów",
+	"crafting.no_room": "Brak miejsca w plecaku",
+	// The server is asked if it has the recipe before anything is crafted: while waiting, when it says no, and when it takes too long
+	"crafting.asking": "Pytanie serwera...",
+	"crafting.denied": "Serwer nie ma tego przepisu",
+	"crafting.no_answer": "Serwer nie odpowiedział",
+	// Buttons. Max picks the most that can be crafted
+	"crafting.max": "Maks.",
+	"crafting.craft": "Wytwórz",
+	"crafting.stop": "Zatrzymaj",
 
 	// Inventory: buttons of an open container (chest)
 	"container.take_all": "Weź wszystko",

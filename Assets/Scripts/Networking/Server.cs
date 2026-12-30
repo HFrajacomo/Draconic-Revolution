@@ -86,6 +86,10 @@ public class Server {
 	// Share of an attack's cooldown a player must wait between two swings. Below 1, so network jitter doesn't drop real swings
 	private static readonly float PLAYER_ATTACK_COOLDOWN_TOLERANCE = 0.75f;
 
+	// Bytes of a CRAFTREQUEST's recipe. Longer ones are refused without being read
+	private static readonly int MAX_RECIPE_SIGNATURE = 1024;
+	private static readonly int MAX_LOGGED_SIGNATURE = 300; // Characters
+
 	// Unity Reference
 	public ChunkLoader_Server cl;
 
@@ -632,6 +636,9 @@ public class Server {
 			case NetCode.RESPAWNREQUEST:
 				RespawnRequest(id);
 				break;
+			case NetCode.CRAFTREQUEST:
+				CraftRequest(data, length, id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -649,6 +656,7 @@ public class Server {
 			case NetCode.SENDHOTBARPOSITION:
 			case NetCode.EQUIPITEM:
 			case NetCode.CONTAINEROP:
+			case NetCode.CRAFTREQUEST:
 				return true;
 			default:
 				return false;
@@ -2343,6 +2351,41 @@ public class Server {
 	private void RequestServerLogs(ulong id){
 		if(this.logForwarder != null)
 			this.logForwarder.Subscribe(id);
+	}
+
+	/*
+	A player wants to craft: only allowed if this Server has exactly the same recipe. It's refused when the recipe was injected into the Client,
+	or when the Client is another version. The Client does the craft (see Game Details/Crafting.md)
+	*/
+	private void CraftRequest(byte[] data, int length, ulong id){
+		NetMessage message;
+		string signature = "";
+		ushort requestID;
+		int size, bytesRead;
+		bool allowed;
+
+		if(length < 5)
+			return;
+
+		requestID = NetDecoder.ReadUshort(data, 1);
+		size = NetDecoder.ReadUshort(data, 3);
+
+		if(5 + size > length)
+			return;
+
+		if(size <= MAX_RECIPE_SIGNATURE)
+			signature = NetDecoder.ReadString16(data, 3, out bytesRead);
+
+		allowed = RecipeLoader.IsRecipe(signature);
+
+		if(!allowed){
+			signature = signature.Length == 0 ? $"({size} bytes)" : signature.Substring(0, Math.Min(signature.Length, MAX_LOGGED_SIGNATURE)).Replace('\n', ' ');
+			Debug.LogWarning($"Player {id} tried to craft a recipe that this Server doesn't have. The recipe was injected into the Client, or the Client is another version: {signature}");
+		}
+
+		message = new NetMessage(NetCode.CRAFTANSWER);
+		message.CraftAnswer(requestID, allowed);
+		this.Send(message.GetMessage(), message.size, id);
 	}
 
 	// Server command typed in the Admin Console of a player. It's parsed, validated and permission-checked again here (see ConsoleCommands.ExecuteOnServer)

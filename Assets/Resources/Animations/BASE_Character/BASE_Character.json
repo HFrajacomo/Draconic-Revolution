@@ -39,6 +39,7 @@
 		{"name": "Carry Hold - Torch", "loop": true},
 		{"name": "Carry Stow - Torch", "loop": false},
 		{"name": "Player Death", "loop": false},				// Falls to the ground dead (state Death), played once
-		{"name": "Player Fallen", "loop": true}					// Lying dead on the ground, held (state Fallen)
+		{"name": "Player Fallen", "loop": true},				// Lying dead on the ground, held (state Fallen)
+		{"name": "Action - Crafting", "loop": true}				// Working with the hands while an order is crafted (state Crafting)
 	]
 }

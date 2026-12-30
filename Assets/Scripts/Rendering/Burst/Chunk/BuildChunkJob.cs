@@ -175,7 +175,7 @@ public struct BuildChunkJob : IJobParallelFor{
 		    		}
 
 		    		// Foliage blocks of the chunk become instances of the FoliageRenderer. They are transparent, so the faces around them are still found below
-		    		if(isBlock && !isInBorder && blockMaterial[thisBlock] == ShaderIndex.FOLIAGE)
+		    		if(isBlock && !isInBorder && IsFoliage(blockMaterial[thisBlock]))
 		    			WriteFoliage(x, y, z, thisBlock);
 
 		    		// Transparency
@@ -230,7 +230,7 @@ public struct BuildChunkJob : IJobParallelFor{
 				    			continue;
 
 				    		// Foliage is never drawn as cube faces (see WriteFoliage)
-				    		if(isBlock && blockMaterial[neighborBlock] == ShaderIndex.FOLIAGE)
+				    		if(isBlock && IsFoliage(blockMaterial[neighborBlock]))
 				    			continue;
 
 				    		// Handles Objects. Only the first record of each Object is used (see MergeChunkMeshJob)
@@ -541,8 +541,13 @@ public struct BuildChunkJob : IJobParallelFor{
     		|| material == ShaderIndex.WATER || material == ShaderIndex.LAVA;
     }
 
+    // Materials whose blocks are drawn by the FoliageRenderer: grass blades and Ground Cover (sticks)
+    private bool IsFoliage(ShaderIndex material){
+    	return material == ShaderIndex.FOLIAGE || material == ShaderIndex.GROUND_COVER;
+    }
+
     /*
-    Writes the record of a Foliage block (ShaderIndex.FOLIAGE), drawn by the FoliageRenderer instead of the chunk mesh.
+    Writes the record of a Foliage block (see IsFoliage), drawn by the FoliageRenderer instead of the chunk mesh.
     It takes the light of its own voxel, which is transparent and doesn't affect light, so it's as lit as the top face of the block below it
     */
     private void WriteFoliage(int x, int y, int z, ushort blockCode){
@@ -554,7 +559,7 @@ public struct BuildChunkJob : IJobParallelFor{
     	record.y = (short)y;
     	record.z = (short)z;
     	record.block = blockCode;
-    	record.material = (byte)ShaderIndex.FOLIAGE;
+    	record.material = (byte)blockMaterial[blockCode];
     	record.natural = (ushort)(value & 0x0F);
     	record.extra = (ushort)(value >> 4);
     	record.dampness = ToByte(this.canRain && y > heights[PaddedChunk.MapIndex(x, z)]);

@@ -45,6 +45,8 @@ public class MainControllerManager : MonoBehaviour {
     private bool LOCK_DROP = false;
     private bool leaving = false; // Leaving the world, waiting for the frame of the world screenshot (see LeaveWorld)
     public static bool DEBUG = false;
+    private bool typing = false; // The player is writing in a text field of the journal
+    private bool inputOwed = false; // Typing turned the player's input off, and it must be given back
     private bool inGameMenu = false; // The menu of Esc is open: the player stands still and the journal can't open
     private static readonly byte EQUIPMENT_INVENTORY_CODE = 3; // Position of the equipment in PlayerInventoryManager's inventories
 
@@ -120,6 +122,28 @@ public class MainControllerManager : MonoBehaviour {
         }
     }
 
+    // A text field of the journal has the keyboard, or lost it. The keys would also walk, drop items and close the journal, so they're off until then
+    public void SetTyping(bool typing){
+        this.typing = typing;
+    }
+
+    public bool IsTyping(){return this.typing;}
+
+    // The Admin Console and the death screen also turn the input off, and turn it on again by themselves. It isn't changed under them
+    private void UpdateTyping(){
+        if(AdminConsole.IsOpen() || (this.cl.playerDeathHandler != null && this.cl.playerDeathHandler.IsDead()))
+            return;
+
+        if(this.typing){
+            this.inputOwed = true;
+            SetInputActive(false);
+        }
+        else if(this.inputOwed){
+            this.inputOwed = false;
+            SetInputActive(true);
+        }
+    }
+
     // Hides the HUD behind something that covers it, and shows it again unless the player had hidden it
     public void SetHUDHidden(bool hidden){
         this.mainHUD.SetActive(!hidden && this.HUDActive);
@@ -138,6 +162,7 @@ public class MainControllerManager : MonoBehaviour {
         LOCK_INTERACT = false;
         LOCK_MOUSE2 = false;
         LOCK_MOUSE1 = false;
+        UpdateTyping();
     }
 
     // Static input and UI state outlives scenes, so it's reset when a session ends (ChunkLoader.Cleanup) and when one starts
@@ -405,9 +430,11 @@ public class MainControllerManager : MonoBehaviour {
             return;
         hotbarHandler.MouseScroll(1);
     }
-    // Each one opens and closes the journal on its own section. With the other section open, they switch to theirs
+    // Each one opens and closes the journal on its own section. With another section open, they switch to theirs
     public void OnOpenInventory(){ToggleJournal(JournalSection.INVENTORY);}
+    public void OnOpenCrafting(){ToggleJournal(JournalSection.CRAFTING);}
     public void OnOpenCharacter(){ToggleJournal(JournalSection.CHARACTER);}
+    public void OnOpenSkills(){ToggleJournal(JournalSection.SKILLS);}
 
     private void ToggleJournal(JournalSection section){
         if(this.inGameMenu)

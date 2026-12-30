@@ -67,6 +67,20 @@ Its biome code is 10, its position in BIOME_LIST. Chunks save and send that code
         }
     ],
 
+    /*
+    Foliage rules, tried in order after the structures (see FoliageGenerator). Each one places "block" on every floor whose voxel is listed in "on"
+    and has air above it. The first rule that places its block wins.
+        density:        share of those floors that get the block, from 0 to 1, the same everywhere
+    */
+    "foliage": [
+        // Basalt pebbles: 1% of the basalt floors
+        {
+            "block": "BASE_Basalt_Pebble",
+            "on": ["BASE_Basalt"],
+            "density": 0.01
+        }
+    ],
+
     // Share of the biome's stone that becomes deposits of each rock of Generation/ROCKS. They can add up to 0.15 at most
     "rocks": [
         {"block": "BASE_Gabbro", "amount": 0.04},

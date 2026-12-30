@@ -43,6 +43,7 @@ public static class JournalArt{
 	public static readonly float ICON_SIZE = 64f; // The 32x32 icons at exactly 2x, inside the slot's 8 unit frame
 	private static readonly float SMALLEST_TEXT = 0.6f; // Texts that don't fit shrink down to this fraction of their size
 	private static readonly float SCROLL_SENSITIVITY = 100f;
+	private static readonly float BAR_BORDER = 4f;
 	private static readonly float PLACEHOLDER_ALPHA = 0.5f;
 
 	// Colors of the UI theme (names of THEME.json)
@@ -125,6 +126,23 @@ public static class JournalArt{
 		image.color = color;
 		image.raycastTarget = false;
 		return image;
+	}
+
+	// An empty bar with a frame. To fill it, move the right anchor (anchorMax.x) of the rect it returns from 0 to 1. lightColor is the top edge of the fill
+	public static RectTransform CreateBar(Transform parent, float x, float y, float width, float height, Color color, Color lightColor){
+		Image frame = CreateBlock(parent, "Bar", BAR_FRAME, x, y, width, height);
+		Image background = CreateBlock(frame.transform, "Background", BAR_BACKGROUND, 0f, 0f, 0f, 0f);
+		Image fill = CreateBlock(background.transform, "Fill", color, 0f, 0f, 0f, 0f);
+		Image light = CreateBlock(fill.transform, "Light", lightColor, 0f, 0f, 0f, 0f);
+
+		Fill(background.rectTransform, BAR_BORDER);
+		Fill(fill.rectTransform);
+		fill.rectTransform.anchorMax = new Vector2(0f, 1f);
+
+		light.rectTransform.anchorMin = new Vector2(0f, 1f);
+		light.rectTransform.anchorMax = new Vector2(1f, 1f);
+		light.rectTransform.sizeDelta = new Vector2(0f, BAR_BORDER);
+		return fill.rectTransform;
 	}
 
 	// One line of text. Sizes are the ones of the design, which the TMP font assets already scale up (GameFonts.*_SIZE_SCALE)

@@ -84,6 +84,11 @@ public class PlayerActionController : MonoBehaviour {
 	private static readonly string DEATH_STATE = "Death";
 	private static readonly string FALLEN_STATE = "Fallen";
 	private static readonly string IDLE_STATE = "Idle";
+	private static readonly string IDLE_WEAPON_STATE = "Idle Weapon";
+	// Crafting (see CraftingEffects): its state plays in loop until the order is over
+	private bool isCrafting = false;
+	private static readonly string CRAFTING_STATE = "Crafting";
+	private static readonly int CRAFTING_HASH = Animator.StringToHash(CRAFTING_STATE);
 
 	void Update(){
 		if(!this.INIT)
@@ -134,6 +139,7 @@ public class PlayerActionController : MonoBehaviour {
 		if(!this.INIT)
 			return;
 
+		KeepCrafting();
 		RunPlaylist();
 		ResetCombo();
 		TrackSheathe();
@@ -496,6 +502,27 @@ public class PlayerActionController : MonoBehaviour {
 		this.isDead = false;
 		this.restrictions.Remove(PlayerActionRestriction.SYSTEM);
 		AddToPlaylist(IDLE_STATE, over:true);
+	}
+
+	// Plays Crafting in loop in the third-person model, or stops it. The first-person arms do nothing
+	public void SetCrafting(bool crafting){
+		if(!this.INIT || this.isCrafting == crafting)
+			return;
+
+		this.isCrafting = crafting;
+
+		// Idle takes its place. If the player is walking, the walk goes back to the whole body
+		if(!crafting && this.animator != null && this.animationHandler.GetTargetStateHash(0) == CRAFTING_HASH)
+			AddToPlaylist(this.weaponSheathed ? IDLE_STATE : IDLE_WEAPON_STATE, over:true, igFP:true);
+	}
+
+	// Attacks, drawing or putting away the weapon and new styles take the place of Crafting, so it's played again after them
+	private void KeepCrafting(){
+		if(!this.isCrafting || this.isDead || IsAttacking() || IsSheathePending() || HasRestriction(PlayerActionRestriction.SHEATHE))
+			return;
+
+		if(this.animationHandler.GetTargetStateHash(0) != CRAFTING_HASH)
+			AddToPlaylist(CRAFTING_STATE, igFP:true);
 	}
 
 	public bool IsDead(){return this.isDead;}

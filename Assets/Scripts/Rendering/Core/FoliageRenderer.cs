@@ -10,7 +10,8 @@ using Unity.Mathematics;
 using Object = UnityEngine.Object;
 
 /*
-Client only. Draws every Foliage block (ShaderIndex.FOLIAGE, like grass blades) near the camera in a single indirect draw call.
+Client only. Draws every Foliage block (ShaderIndex.FOLIAGE, like grass blades) near the camera in a single indirect draw call,
+and every Ground Cover block (ShaderIndex.GROUND_COVER, like sticks) in two more.
 
 Chunk builds write their Foliage blocks as 8 byte instances (see FoliageInstance), uploaded here when the build is applied.
 Instances of every chunk live in one GPU buffer split in pages of PAGE_SIZE, and each chunk with Foliage has an entry in the chunk table,
@@ -22,6 +23,10 @@ The visible list is drawn by Foliage.shadergraph, which builds the crossed quads
 Chunks only know their own biome, so the grass gradient is given per chunk corner, as the average of the 4 chunks touching it.
 Every instance blends the 4 corners of its chunk, so the colors change smoothly through chunk and biome borders.
 
+Ground Cover shares everything above: its instances are in the same pages, go through the same kernels and follow the same options. The kernels append it to visible lists of its own,
+drawn by GroundCover.shadergraph: near the camera with the side walls of its texture (see GroundCoverMesh), and past GROUND_NEAR_DISTANCE only as its flat top.
+Chunks count their Ground Cover, so its draws are skipped in frames without any
+
 Instance positions are kept in absolute block coordinates and turned into Unity positions on the GPU, so floating origin shifts don't re-upload anything
 
 Shadows ("Grass Shadows" Video option): the draw above never casts shadows. A second, shadow-only draw of its own does, for the light casting the shadows of the world
@@ -32,6 +37,7 @@ The ChunkLoader has one for the world, and every stage behind the menus with Fol
 */
 public class FoliageRenderer{
 	private static readonly string MATERIAL_RESPATH = "Materials/Foliage";
+	private static readonly string GROUND_MATERIAL_RESPATH = "Materials/GroundCover";
 	private static readonly string COMPUTE_RESPATH = "Compute/FoliageCull";
 	private static readonly string CULL_KERNEL = "CullFoliage";
 	private static readonly string SHADOW_KERNEL = "CullFoliageShadows";
@@ -44,10 +50,13 @@ public class FoliageRenderer{
 	private static readonly int PAGE_ENTRY_STRIDE = sizeof(uint) * 2;
 	public static readonly int VISIBLE_STRIDE = sizeof(float) * 8;
 	private static readonly int MAX_DISPATCH_GROUPS = 65535;
+	// Three crossed quads. Must follow Foliage.hlsl
+	private static readonly int GRASS_VERTICES = 18;
 
 	private static readonly int INITIAL_PAGES = 512;
 	private static readonly int INITIAL_CHUNK_SLOTS = 256;
 	private static readonly int INITIAL_VISIBLE_PAGES = 64;
+	private static readonly int INITIAL_VISIBLE_GROUND = 256;
 
 	/*
 	Distance (blocks) Foliage is drawn to: the material's _Render_Distance. RefreshDistance sets it from the "Foliage Distance" Video option,
@@ -82,6 +91,15 @@ public class FoliageRenderer{
 	private static readonly float MAX_WIND_SWAY = 1.7f;
 	private static readonly float MIN_WIND_HEIGHT = 0.05f;
 
+	/*
+	Ground Cover: up to GROUND_NEAR_DISTANCE (blocks) it's drawn with its walls, and past it only with its top.
+	Its thickness shrinks from GROUND_SHRINK_START until it's GROUND_FLAT_THICKNESS at that distance, so losing the walls isn't seen.
+	It never gets to 0, or it would flicker with the ground below
+	*/
+	private static readonly float GROUND_NEAR_DISTANCE = 32f;
+	private static readonly float GROUND_SHRINK_START = 24f;
+	private static readonly float GROUND_FLAT_THICKNESS = 0.02f;
+
 	// Material properties read to size the culling volumes
 	private static readonly int MAX_DISPLACEMENT_ID = Shader.PropertyToID("_MaxDisplacement");
 	private static readonly int WIND_HEIGHT_ID = Shader.PropertyToID("_Wind_Height");
@@ -90,8 +108,14 @@ public class FoliageRenderer{
 	private static readonly int VISIBLE_ID = Shader.PropertyToID("_VisibleFoliage");
 	private static readonly int TEXTURE_ARRAY_ID = Shader.PropertyToID("_TextureArray");
 	private static readonly int PBR_ARRAY_ID = Shader.PropertyToID("_PBRArray");
+	private static readonly int GROUND_MESH_ID = Shader.PropertyToID("_GroundCoverMesh");
+	private static readonly int GROUND_VERTICES_ID = Shader.PropertyToID("_Vertices_Per_Instance");
 
 	// Compute bindings
+	private static readonly int VISIBLE_GROUND_ID = Shader.PropertyToID("_VisibleGroundCover");
+	private static readonly int VISIBLE_GROUND_FAR_ID = Shader.PropertyToID("_VisibleGroundCoverFar");
+	private static readonly int GROUND_SETTINGS_ID = Shader.PropertyToID("_GroundCoverSettings");
+	private static readonly int ARGS_VERTICES_ID = Shader.PropertyToID("_FoliageArgsVertices");
 	private static readonly int INSTANCES_ID = Shader.PropertyToID("_FoliageInstances");
 	private static readonly int CHUNKS_ID = Shader.PropertyToID("_FoliageChunks");
 	private static readonly int PAGES_ID = Shader.PropertyToID("_FoliageVisiblePages");
@@ -117,45 +141,34 @@ public class FoliageRenderer{
 		public ChunkPos pos;
 		public int slot;
 		public int count;
+		public int groundCount; // How many of the instances are Ground Cover
 		public int minY;
 		public int maxY;
 		public List<int> pages = new List<int>();
 	}
 
-	/*
-	What one indirect draw needs every frame: the pages sent to its cull kernel, the visible list the kernel appends to and the arguments of the draw.
-	Each draw has its own material instance, which holds its visible list (buffers given through MaterialPropertyBlocks aren't bound in every pass, and DX12 skips draws with unbound buffers)
-	*/
-	private class DrawList{
-		public Material material;
-		public RenderParams renderParams;
-		public uint2[] pages;
-		public int pageCount;
-		public GraphicsBuffer pageBuffer;
-		public GraphicsBuffer visibleBuffer;
-		public int visibleCapacity;
-		public GraphicsBuffer argsBuffer;
+	// The pages sent to a cull kernel every frame
+	private class PageList{
+		private uint2[] pages;
+		private int pageCount;
+		private int groundCount;
+		private GraphicsBuffer pageBuffer;
 
-		public DrawList(Material material, ShadowCastingMode shadowMode){
-			this.material = material;
-
+		public PageList(){
 			this.pages = new uint2[INITIAL_VISIBLE_PAGES];
 			this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.pages.Length, PAGE_ENTRY_STRIDE);
-
-			this.visibleCapacity = INITIAL_VISIBLE_PAGES * PAGE_SIZE;
-			this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
-			this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
-
-			this.argsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawArgs.size);
-
-			this.renderParams = new RenderParams(this.material);
-			this.renderParams.layer = 8;
-			this.renderParams.shadowCastingMode = shadowMode;
-			this.renderParams.receiveShadows = true;
-			this.renderParams.motionVectorMode = MotionVectorGenerationMode.ForceNoMotion;
-			this.renderParams.lightProbeUsage = LightProbeUsage.Off;
-			this.renderParams.reflectionProbeUsage = ReflectionProbeUsage.Off;
 		}
+
+		public void Clear(){
+			this.pageCount = 0;
+			this.groundCount = 0;
+		}
+
+		public bool IsEmpty(){return this.pageCount == 0;}
+		// Pages the kernel goes through, one thread group each
+		public int GetGroups(){return Mathf.Min(this.pageCount, MAX_DISPATCH_GROUPS);}
+		// Ground Cover instances in the pages
+		public int GetGroundCount(){return this.groundCount;}
 
 		// Adds every page of a chunk to the list
 		public void AddPages(Entry entry){
@@ -169,49 +182,20 @@ public class FoliageRenderer{
 				this.pages[this.pageCount] = new uint2((uint)entry.pages[i], (uint)entry.slot | ((uint)count << 16));
 				this.pageCount++;
 			}
+
+			this.groundCount += entry.groundCount;
 		}
 
-		/*
-		Runs a cull kernel on the pages of the list, then turns the amount of instances it kept into the arguments of the draw.
-		The buffers shared by both kernels and every per-frame setting must already be set on the compute shader
-		*/
-		public void Cull(ComputeShader compute, int kernel, int argsKernel){
-			int groups = Mathf.Min(this.pageCount, MAX_DISPATCH_GROUPS);
-
-			if(this.visibleCapacity < groups * PAGE_SIZE)
-				GrowVisible(groups * PAGE_SIZE);
-
-			this.pageBuffer.SetData(this.pages, 0, 0, groups);
-
+		public void Bind(ComputeShader compute, int kernel){
+			this.pageBuffer.SetData(this.pages, 0, 0, GetGroups());
 			compute.SetBuffer(kernel, PAGES_ID, this.pageBuffer);
-			compute.SetBuffer(kernel, VISIBLE_ID, this.visibleBuffer);
-			compute.SetBuffer(argsKernel, ARGS_ID, this.argsBuffer);
-
-			this.visibleBuffer.SetCounterValue(0);
-			compute.Dispatch(kernel, groups, 1, 1);
-			GraphicsBuffer.CopyCount(this.visibleBuffer, this.argsBuffer, 0);
-			compute.Dispatch(argsKernel, 1, 1, 1);
-		}
-
-		public void Draw(Bounds worldBounds){
-			this.renderParams.worldBounds = worldBounds;
-			Graphics.RenderPrimitivesIndirect(this.renderParams, MeshTopology.Triangles, this.argsBuffer, 1, 0);
 		}
 
 		public void Release(){
 			if(this.pageBuffer != null)
 				this.pageBuffer.Release();
-			if(this.visibleBuffer != null)
-				this.visibleBuffer.Release();
-			if(this.argsBuffer != null)
-				this.argsBuffer.Release();
-			if(this.material != null)
-				Object.Destroy(this.material);
 
 			this.pageBuffer = null;
-			this.visibleBuffer = null;
-			this.argsBuffer = null;
-			this.material = null;
 		}
 
 		// Doubles the page list. Its entries are written again every frame
@@ -221,15 +205,91 @@ public class FoliageRenderer{
 			this.pageBuffer.Release();
 			this.pageBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, this.pages.Length, PAGE_ENTRY_STRIDE);
 		}
+	}
 
-		// The visible list must fit every instance of the pages
+	/*
+	What one indirect draw needs every frame: the visible list a cull kernel appends to and the arguments of the draw.
+	Each draw has its own material instance, which holds its visible list (buffers given through MaterialPropertyBlocks aren't bound in every pass, and DX12 skips draws with unbound buffers).
+	Without a material nothing is drawn, but the kernels still have a list to append to
+	*/
+	private class DrawList{
+		public Material material;
+		private RenderParams renderParams;
+		private GraphicsBuffer visibleBuffer;
+		private int visibleCapacity;
+		private GraphicsBuffer argsBuffer;
+		private int verticesPerInstance;
+
+		public DrawList(Material material, ShadowCastingMode shadowMode, int verticesPerInstance, int capacity){
+			this.material = material;
+			this.verticesPerInstance = verticesPerInstance;
+
+			this.visibleCapacity = capacity;
+			CreateVisibleBuffer();
+
+			if(this.material == null)
+				return;
+
+			this.argsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawArgs.size);
+
+			this.renderParams = new RenderParams(this.material);
+			this.renderParams.layer = 8;
+			this.renderParams.shadowCastingMode = shadowMode;
+			this.renderParams.receiveShadows = true;
+			this.renderParams.motionVectorMode = MotionVectorGenerationMode.ForceNoMotion;
+			this.renderParams.lightProbeUsage = LightProbeUsage.Off;
+			this.renderParams.reflectionProbeUsage = ReflectionProbeUsage.Off;
+		}
+
+		// Empties the visible list and gives it to a cull kernel. It must fit every instance the kernel can append to it
+		public void Bind(ComputeShader compute, int kernel, int bufferID, int maxInstances){
+			if(this.visibleCapacity < maxInstances)
+				GrowVisible(maxInstances);
+
+			this.visibleBuffer.SetCounterValue(0);
+			compute.SetBuffer(kernel, bufferID, this.visibleBuffer);
+		}
+
+		// Turns the amount of instances the kernel kept into the arguments of the draw, and draws them
+		public void Draw(ComputeShader compute, int argsKernel, Bounds worldBounds){
+			if(this.material == null)
+				return;
+
+			GraphicsBuffer.CopyCount(this.visibleBuffer, this.argsBuffer, 0);
+			compute.SetInt(ARGS_VERTICES_ID, this.verticesPerInstance);
+			compute.SetBuffer(argsKernel, ARGS_ID, this.argsBuffer);
+			compute.Dispatch(argsKernel, 1, 1, 1);
+
+			this.renderParams.worldBounds = worldBounds;
+			Graphics.RenderPrimitivesIndirect(this.renderParams, MeshTopology.Triangles, this.argsBuffer, 1, 0);
+		}
+
+		public void Release(){
+			if(this.visibleBuffer != null)
+				this.visibleBuffer.Release();
+			if(this.argsBuffer != null)
+				this.argsBuffer.Release();
+			if(this.material != null)
+				Object.Destroy(this.material);
+
+			this.visibleBuffer = null;
+			this.argsBuffer = null;
+			this.material = null;
+		}
+
 		private void GrowVisible(int needed){
 			while(this.visibleCapacity < needed)
 				this.visibleCapacity *= 2;
 
 			this.visibleBuffer.Release();
+			CreateVisibleBuffer();
+		}
+
+		private void CreateVisibleBuffer(){
 			this.visibleBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Append, this.visibleCapacity, VISIBLE_STRIDE);
-			this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
+
+			if(this.material != null)
+				this.material.SetBuffer(VISIBLE_ID, this.visibleBuffer);
 		}
 	}
 
@@ -245,9 +305,16 @@ public class FoliageRenderer{
 	private int argsKernel;
 	private bool isDisposed = false;
 
-	// The visible Foliage and its shadow casters
+	// Pages of the visible Foliage and of its shadow casters
+	private PageList mainPages;
+	private PageList shadowPages;
+
+	// The visible Foliage and its shadow casters. Ground Cover has its own: with walls, only its top, and the shadow casters
 	private DrawList mainList;
 	private DrawList shadowList;
+	private DrawList groundList;
+	private DrawList groundFarList;
+	private DrawList groundShadowList;
 
 	// Instances of every chunk, in pages. The mirror keeps them to fill a bigger buffer when it grows
 	private GraphicsBuffer instanceBuffer;
@@ -276,6 +343,8 @@ public class FoliageRenderer{
 	*/
 	public FoliageRenderer(IChunkProvider chunks, Func<Camera> getCamera, Func<Light> getShadowLight, float fixedDistance=0f){
 		Material sharedMaterial = Resources.Load<Material>(MATERIAL_RESPATH);
+		Material groundMaterial = Resources.Load<Material>(GROUND_MATERIAL_RESPATH);
+		int visibleGrass = INITIAL_VISIBLE_PAGES * PAGE_SIZE;
 
 		this.chunks = chunks;
 		this.getCamera = getCamera;
@@ -289,13 +358,21 @@ public class FoliageRenderer{
 			return;
 		}
 
+		if(groundMaterial == null)
+			Debug.LogError($"[FoliageRenderer] Couldn't load the {GROUND_MATERIAL_RESPATH} material. Ground Cover (like sticks) won't be drawn");
+
 		this.cullKernel = this.compute.FindKernel(CULL_KERNEL);
 		this.shadowKernel = this.compute.FindKernel(SHADOW_KERNEL);
 		this.argsKernel = this.compute.FindKernel(ARGS_KERNEL);
 
-		this.material = CreateMaterial(sharedMaterial);
-		this.mainList = new DrawList(this.material, ShadowCastingMode.Off);
-		this.shadowList = new DrawList(CreateMaterial(sharedMaterial), ShadowCastingMode.ShadowsOnly);
+		this.material = CreateMaterial(sharedMaterial, ShaderIndex.FOLIAGE);
+		this.mainPages = new PageList();
+		this.shadowPages = new PageList();
+		this.mainList = new DrawList(this.material, ShadowCastingMode.Off, GRASS_VERTICES, visibleGrass);
+		this.shadowList = new DrawList(CreateMaterial(sharedMaterial, ShaderIndex.FOLIAGE), ShadowCastingMode.ShadowsOnly, GRASS_VERTICES, visibleGrass);
+		this.groundList = CreateGroundList(groundMaterial, ShadowCastingMode.Off, GroundCoverMesh.GetFullVertices());
+		this.groundFarList = CreateGroundList(groundMaterial, ShadowCastingMode.Off, GroundCoverMesh.GetTopVertices());
+		this.groundShadowList = CreateGroundList(groundMaterial, ShadowCastingMode.ShadowsOnly, GroundCoverMesh.GetFullVertices());
 		RefreshDistance();
 
 		this.pageCapacity = INITIAL_PAGES;
@@ -312,13 +389,25 @@ public class FoliageRenderer{
 			this.freeSlots.Push(i);
 	}
 
-	// An instance of the Foliage material with the FOLIAGE texture arrays. Every draw has its own, since each one holds its visible list
-	private Material CreateMaterial(Material sharedMaterial){
+	// An instance of a material with the texture arrays of its blocks. Every draw has its own, since each one holds its visible list
+	private Material CreateMaterial(Material sharedMaterial, ShaderIndex shader){
 		Material instance = new Material(sharedMaterial);
 
-		instance.SetTexture(TEXTURE_ARRAY_ID, VoxelLoader.GetTextureArray(ShaderIndex.FOLIAGE));
-		instance.SetTexture(PBR_ARRAY_ID, VoxelLoader.GetPBRArray(ShaderIndex.FOLIAGE));
+		instance.SetTexture(TEXTURE_ARRAY_ID, VoxelLoader.GetTextureArray(shader));
+		instance.SetTexture(PBR_ARRAY_ID, VoxelLoader.GetPBRArray(shader));
 		return instance;
+	}
+
+	private DrawList CreateGroundList(Material sharedMaterial, ShadowCastingMode shadowMode, int verticesPerInstance){
+		Material instance = null;
+
+		if(sharedMaterial != null){
+			instance = CreateMaterial(sharedMaterial, ShaderIndex.GROUND_COVER);
+			instance.SetBuffer(GROUND_MESH_ID, GroundCoverMesh.GetBuffer());
+			instance.SetFloat(GROUND_VERTICES_ID, verticesPerInstance);
+		}
+
+		return new DrawList(instance, shadowMode, verticesPerInstance, INITIAL_VISIBLE_GROUND);
 	}
 
 	/*
@@ -358,6 +447,7 @@ public class FoliageRenderer{
 
 		source = instances.AsArray();
 		entry.count = instances.Length;
+		entry.groundCount = 0;
 		entry.minY = Chunk.chunkDepth;
 		entry.maxY = 0;
 
@@ -368,6 +458,8 @@ public class FoliageRenderer{
 				entry.minY = y;
 			if(y > entry.maxY)
 				entry.maxY = y;
+			if(FoliageInstance.IsGroundCover(source[i]))
+				entry.groundCount++;
 		}
 
 		for(int i=0; i < pagesNeeded; i++){
@@ -430,6 +522,7 @@ public class FoliageRenderer{
 		this.compute.SetVector(SETTINGS_ID, new Vector4(THIN_START, FADE_START, QUAD_SIZE, reach));
 		this.compute.SetVector(THINNING_ID, new Vector4(MIN_KEEP, 0f, 0f, 0f));
 		this.compute.SetVectorArray(FRUSTUM_ID, this.frustum);
+		this.compute.SetVector(GROUND_SETTINGS_ID, new Vector4(GROUND_SHRINK_START, GROUND_NEAR_DISTANCE, GroundCoverMesh.THICKNESS, GROUND_FLAT_THICKNESS));
 		this.compute.SetBuffer(this.cullKernel, INSTANCES_ID, this.instanceBuffer);
 		this.compute.SetBuffer(this.cullKernel, CHUNKS_ID, this.chunkBuffer);
 		this.compute.SetBuffer(this.shadowKernel, INSTANCES_ID, this.instanceBuffer);
@@ -444,8 +537,9 @@ public class FoliageRenderer{
 		Vector3 min, max;
 		Bounds bounds = new Bounds();
 		float distanceSquared = distance * distance;
+		int groups;
 
-		this.mainList.pageCount = 0;
+		this.mainPages.Clear();
 
 		foreach(Entry entry in this.entries.Values){
 			GetChunkBox(entry, originX, originZ, reach, out min, out max);
@@ -458,14 +552,28 @@ public class FoliageRenderer{
 			if(!GeometryUtility.TestPlanesAABB(this.planes, bounds))
 				continue;
 
-			this.mainList.AddPages(entry);
+			this.mainPages.AddPages(entry);
 		}
 
-		if(this.mainList.pageCount == 0)
+		if(this.mainPages.IsEmpty())
 			return;
 
-		this.mainList.Cull(this.compute, this.cullKernel, this.argsKernel);
-		this.mainList.Draw(new Bounds(cameraPosition, Vector3.one * (distance + reach + QUAD_SIZE) * 2f));
+		groups = this.mainPages.GetGroups();
+
+		// Every list must be bound, even when there's nothing for it
+		this.mainPages.Bind(this.compute, this.cullKernel);
+		this.mainList.Bind(this.compute, this.cullKernel, VISIBLE_ID, groups * PAGE_SIZE);
+		this.groundList.Bind(this.compute, this.cullKernel, VISIBLE_GROUND_ID, this.mainPages.GetGroundCount());
+		this.groundFarList.Bind(this.compute, this.cullKernel, VISIBLE_GROUND_FAR_ID, this.mainPages.GetGroundCount());
+		this.compute.Dispatch(this.cullKernel, groups, 1, 1);
+
+		bounds = new Bounds(cameraPosition, Vector3.one * (distance + reach + QUAD_SIZE) * 2f);
+		this.mainList.Draw(this.compute, this.argsKernel, bounds);
+
+		if(this.mainPages.GetGroundCount() > 0){
+			this.groundList.Draw(this.compute, this.argsKernel, bounds);
+			this.groundFarList.Draw(this.compute, this.argsKernel, bounds);
+		}
 	}
 
 	/*
@@ -476,6 +584,7 @@ public class FoliageRenderer{
 		Vector3 direction, sweep, min, max;
 		Bounds bounds = new Bounds();
 		float shadowDistance, shadowLength;
+		int groups;
 
 		if(!Configurations.grassShadowsOn || !GetShadowDirection(out direction))
 			return;
@@ -484,7 +593,7 @@ public class FoliageRenderer{
 		shadowLength = Mathf.Min(QUAD_SIZE / -direction.y, MAX_SHADOW_LENGTH);
 		sweep = direction * shadowLength;
 
-		this.shadowList.pageCount = 0;
+		this.shadowPages.Clear();
 
 		foreach(Entry entry in this.entries.Values){
 			GetChunkBox(entry, originX, originZ, reach, out min, out max);
@@ -497,17 +606,27 @@ public class FoliageRenderer{
 			if(!GeometryUtility.TestPlanesAABB(this.planes, bounds))
 				continue;
 
-			this.shadowList.AddPages(entry);
+			this.shadowPages.AddPages(entry);
 		}
 
-		if(this.shadowList.pageCount == 0)
+		if(this.shadowPages.IsEmpty())
 			return;
 
 		this.compute.SetVector(SHADOW_SETTINGS_ID, new Vector4(shadowDistance, SHADOW_FADE_START, 0f, 0f));
 		this.compute.SetVector(LIGHT_ID, new Vector4(direction.x, direction.y, direction.z, shadowLength));
 
-		this.shadowList.Cull(this.compute, this.shadowKernel, this.argsKernel);
-		this.shadowList.Draw(new Bounds(cameraPosition, Vector3.one * (shadowDistance + reach + QUAD_SIZE) * 2f));
+		groups = this.shadowPages.GetGroups();
+
+		this.shadowPages.Bind(this.compute, this.shadowKernel);
+		this.shadowList.Bind(this.compute, this.shadowKernel, VISIBLE_ID, groups * PAGE_SIZE);
+		this.groundShadowList.Bind(this.compute, this.shadowKernel, VISIBLE_GROUND_ID, this.shadowPages.GetGroundCount());
+		this.compute.Dispatch(this.shadowKernel, groups, 1, 1);
+
+		bounds = new Bounds(cameraPosition, Vector3.one * (shadowDistance + reach + QUAD_SIZE) * 2f);
+		this.shadowList.Draw(this.compute, this.argsKernel, bounds);
+
+		if(this.shadowPages.GetGroundCount() > 0)
+			this.groundShadowList.Draw(this.compute, this.argsKernel, bounds);
 	}
 
 	// The first of two lights that casts shadows, or null: the sun or the moon, whichever has its shadows on (see SkyLights.EnableShadow)
@@ -577,17 +696,28 @@ public class FoliageRenderer{
 			this.instanceBuffer.Release();
 		if(this.chunkBuffer != null)
 			this.chunkBuffer.Release();
-		if(this.mainList != null)
+		// All of these are created together
+		if(this.mainList != null){
+			this.mainPages.Release();
+			this.shadowPages.Release();
 			this.mainList.Release();
-		if(this.shadowList != null)
 			this.shadowList.Release();
+			this.groundList.Release();
+			this.groundFarList.Release();
+			this.groundShadowList.Release();
+		}
 		if(this.instanceMirror.IsCreated)
 			this.instanceMirror.Dispose();
 
 		this.instanceBuffer = null;
 		this.chunkBuffer = null;
+		this.mainPages = null;
+		this.shadowPages = null;
 		this.mainList = null;
 		this.shadowList = null;
+		this.groundList = null;
+		this.groundFarList = null;
+		this.groundShadowList = null;
 		this.material = null;
 		this.compute = null;
 		this.chunks = null;

@@ -95,6 +95,8 @@ Since attachment switches and weapon effects come from the events of the owner's
 - **`MOBANIM`:** sent to the clients that see the MOB's chunk when a monster's `Attack` action starts a swing. Clients play that animator state once, then go back to the stance.
 - **`PLAYERKNOCKBACK`:** sent only to the player that was hit. Its client calls `PlayerMovement.AddKnockback`.
 
+**Crafting.** Before an order starts, the client sends `CRAFTREQUEST` with the whole recipe as a text, and the Server answers `CRAFTANSWER`: allowed only if it has exactly the same one. The request ID lets the client ignore answers to orders it gave up on. See [Crafting.md](Crafting.md#the-server).
+
 **Positions** in every message and save file are absolute world coordinates. The client uses a Floating Origin (see Chunk_Renderer.md, Far from the World Origin), so it converts at the boundary: received positions go through `WorldOrigin.ToUnity` in `Client.cs` before reaching `EntityHandler` and `SmoothMovement`, and sent positions (`CLIENTPLAYERPOSITION`, `DROPITEM`) go through `WorldOrigin.ToAbsolute`. Chunk and block coordinates are always absolute.
 
 ## Chunk synchronization

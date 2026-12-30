@@ -204,7 +204,7 @@ public class SelectWorldMenu : WorldMenu{
 
 		if(character != null){
 			this.characterText.text = character.GetName() + ", " + Localization.Get(CreationArt.GetKey("race.", character.GetRace())) + ", "
-				+ Localization.Get(CreationArt.GetKey("skill.", character.GetMainSkill()) + ".name");
+				+ SkillUI.GetName(character.GetMainSkill());
 		}
 		else
 			this.characterText.text = known ? Localization.Get("menu.select_world.no_character") : UNKNOWN;

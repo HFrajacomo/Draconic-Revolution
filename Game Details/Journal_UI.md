@@ -1,6 +1,6 @@
 # Journal UI
 
-The inventory screen is an open book: the **journal**. It has two sections, picked with the tabs over the book: **Inventory** and **Character**. Everything is built in code when the player enters the world, inside the inventory's Canvas, so there are no scene objects to edit. It only exists on the Client.
+The inventory screen is an open book: the **journal**. It has four sections, picked with the tabs over the book: **Inventory**, **Crafting**, **Character** and **Skills**. Everything is built in code when the player enters the world, inside the inventory's Canvas, so there are no scene objects to edit. It only exists on the Client.
 
 Its look is the player's **UI theme**, picked in Options > Game. Behind the book, the theme's background tints the world, which stays visible because the game doesn't pause.
 
@@ -9,20 +9,24 @@ Its look is the player's **UI theme**, picked in Options > Game. Behind the book
 | Section | Left page | Right page | Under the book |
 |---|---|---|---|
 | Inventory | **Equipment**: the slots around the figure, then the damage and impact of each hand's weapon and the total armor. An open container (chest) takes its place | **Backpack**: its slots, the used/total counter and **Sort** | Item and action hotbars |
+| Crafting | The recipes that can be crafted anywhere | The picked recipe, how many to craft and the progress bar. See [Crafting.md](Crafting.md) | Nothing |
 | Character | Portrait, race, gender, religion, alignment and the five bars | Attributes and resistances. Hovering one explains it and lists what its value is made of | Nothing |
+| Skills | The first 11 skills, in alphabetical order | Which skills are the main and the secondary one, and the other 10 skills | Nothing |
 
-Only finished systems get a tab. Crafting, Skills and Map get theirs when they exist.
+Only finished systems get a tab. Map gets its own when it exists.
+
+**Skills:** each line has the icon, name, level and a bar with the EXP gained in the current level. The order follows the names in the game's language. A gold star marks the main skill and a silver star the secondary one. EXP goes back to 0 at every level up. Hovering a skill shows its description, the exact EXP of the level and the total gained since level 1 (`SkillExp`). No skill has a skill tree yet, so every line says "Unavailable" and clicking does nothing.
 
 ## Keys
 
-| The journal is... | **I** | **C** | **Esc** |
-|---|---|---|---|
-| Closed | Opens on Inventory | Opens on Character | Opens the [game menu](Game_Menu.md) |
-| On Inventory | Closes | Switches to Character | Closes |
-| On Character | Switches to Inventory | Closes | Closes |
-| Showing a container | Closes the journal and the container | Closes the container and switches to Character | Closes both |
+| The journal is... | **I**, **K**, **C** or **L** (Inventory, Crafting, Character, Skills) | **Esc** |
+|---|---|---|
+| Closed | Opens on its section | Opens the [game menu](Game_Menu.md) |
+| On its section | Closes | Closes |
+| On another section | Switches to its section | Closes |
+| Showing a container | **I** closes both. **K**, **C** and **L** close the container and switch to their section | Closes both |
 
-These are the default keys, which the player can change (see [Controls.md](Controls.md)). They are the actions `OpenInventory` and `OpenCharacter` of `PlayerControls.inputactions`, received by `MainControllerManager`, and `CloseUI`, which `GameMenu` listens to. While the game menu is open, the journal can't open. The Drop key drops from the slot under the cursor (`PlayerInventoryManager.DropHovered`).
+These are the default keys, which the player can change (see [Controls.md](Controls.md)). They are the actions `OpenInventory`, `OpenCrafting`, `OpenCharacter` and `OpenSkills` of `PlayerControls.inputactions`, received by `MainControllerManager`, and `CloseUI`, which `GameMenu` listens to. While the game menu is open, the journal can't open. The Drop key drops from the slot under the cursor (`PlayerInventoryManager.DropHovered`).
 
 ## Code
 
@@ -31,16 +35,19 @@ These are the default keys, which the player can change (see [Controls.md](Contr
 | [JournalUI.cs](../Assets/Scripts/UI/Journal/JournalUI.cs) | Builds the book, tabs, pages and hotbar tray, and switches sections |
 | [JournalEquipmentPage.cs](../Assets/Scripts/UI/Journal/JournalEquipmentPage.cs) | The Equipment page: locked slots, figure and footer |
 | [JournalCharacterPage.cs](../Assets/Scripts/UI/Journal/JournalCharacterPage.cs) | Both pages of the Character section, read from the player's `CharacterSheet` |
+| [JournalCraftingPage.cs](../Assets/Scripts/UI/Journal/JournalCraftingPage.cs) | Both pages of the Crafting section. `JournalItemSlot` is a slot that only shows an item |
+| [JournalSkillsPage.cs](../Assets/Scripts/UI/Journal/JournalSkillsPage.cs) | Both pages of the Skills section, read from the player's `CharacterSheet` |
+| [SkillUI.cs](../Assets/Scripts/UI/SkillUI.cs) | Name, description, icon and star of a skill, and the skills in alphabetical order. Character Creation and Select World use it too |
 | [JournalArt.cs](../Assets/Scripts/UI/Journal/JournalArt.cs) | Names of the pictures, colors, and the functions that create pictures, texts, buttons and slot grids |
 | [UITheme.cs](../Assets/Scripts/UI/UITheme.cs) | The current theme: `GetSprite` and `GetColor`, for every UI of the game |
 | [JournalHoverText.cs](../Assets/Scripts/UI/Journal/JournalHoverText.cs) | Shows a text in the tooltip for things that aren't item slots |
 | [PlayerInventoryManager.cs](../Assets/Scripts/Player/PlayerInventoryManager.cs) | Owns the items, the slots and every rule about moving them |
 | [ContainerInventoryManager.cs](../Assets/Scripts/Inventory/ContainerInventoryManager.cs) | The page of an open container |
 
-- **Changing section** always goes through `PlayerInventoryManager.ShowSection`. Before showing Character, which has no slots, it puts the held item back: in the slot it came from, then in an empty one, then on stacks of the same item. If nothing has room, the section doesn't change, so no item is lost.
+- **Changing section** always goes through `PlayerInventoryManager.ShowSection`. Before showing Crafting, Character or Skills, which have no slots, it puts the held item back: in the slot it came from, then in an empty one, then on stacks of the same item. If nothing has room, the section doesn't change, so no item is lost.
 - **A new theme or language**, saved in Options inside a world, builds the whole journal again (`PlayerInventoryManager.Rebuild`). What `Build` creates must be destroyed there.
 - **Slots aren't drawn while the journal is closed** when the Server sends the inventory (`PlayerInventoryManager.LoadFromBytes`). `MainControllerManager.OpenUI` draws all of them, so anything else that shows the journal must call `ReloadInventory`.
-- **Refreshing**: pages are written again only after `JournalUI.MarkDirty` (a bag or equipment slot was drawn, `PLAYERBARS` or a new sheet arrived). Code that changes something a page shows must call `PlayerInventoryManager.RefreshJournal`.
+- **Refreshing**: pages are written again only after `JournalUI.MarkDirty` (an item slot was drawn, `PLAYERBARS` or a new sheet arrived). Code that changes something a page shows must call `PlayerInventoryManager.RefreshJournal`.
 - **Slots** all come from `PlayerInventoryManager.CreateSlot`: a frame that receives the clicks, with the icon and the amount inside. The frame lights up when hovered, and turns red if the held item can't go there. Slots of the action hotbar have their own dark frames with gold borders.
 - **Strength bonus**: it's what the Normal Attack adds to the main weapon (`EA_EquipmentBehaviour.EstimateNormalAttack`, also used by the action's tooltip). It's written under the hand that holds that weapon, which can be either one.
 - **Sort** (`SortBag`) merges stacks, then orders them alphabetically by their name in the current language (its `culture` decides where accented letters go), with the biggest stacks of an item first. Actions linked to an item follow it. It does nothing while an item is held.
@@ -103,6 +110,44 @@ The pictures of the empty hands are `Resources/Inventory/right_hand_slot.png` an
 | Crimson | Wine `#7d1628` | 5 |
 | Ink | Deep blue `#1b3865` | 2 |
 
+## Skill logos
+
+Every skill has two pictures in `Resources/UI/Skills/`, named like its `SkillType`. The Skills section shows the icons. **Nothing shows the logos yet**: they're for the skill tree of each skill.
+
+- `Logos/<SKILL>` (320x320) goes faded behind the whole open book, with the texts over it.
+- `Icons/<SKILL>` (32x32) is the skill's icon. It's drawn on its own, with fewer details.
+- `Marks/main` and `Marks/secondary` (11x11) are the stars of the main and secondary skills. They're drawn by hand, not by the script.
+
+They're the same in every theme, so they don't go through `UITheme`. They have the same import settings as the rest of the journal's art.
+
+[skill_logos.py](../DevScripts/Art/skill_logos/skill_logos.py) draws them. To change one, change its function in the `designs_*.py` files and run `python DevScripts/Art/skill_logos/skill_logos.py <SKILL>`. **What is drawn straight over a picture is lost when the script runs.**
+
+Over a logo, only the theme's `text` color stays easy to read: `label` and `value` don't. This is the strongest opacity (%) that keeps a contrast of 4.5 with `text`, up to 35:
+
+| Skill | Wood, Leather, Gold and Crimson | Steel | Ink |
+|---|---|---|---|
+| `ALCHEMY` | 28 | 26 | 32 |
+| `ARTIFICING` | 24 | 21 | 35 |
+| `BLOODMANCY` | 23 | 20 | 35 |
+| `CRAFTING` | 25 | 22 | 34 |
+| `COMBAT` | 35 | 31 | 35 |
+| `CONSTRUCTION` | 35 | 34 | 35 |
+| `COOKING` | 22 | 20 | 35 |
+| `ENCHANTING` | 27 | 24 | 34 |
+| `FARMING` | 34 | 31 | 34 |
+| `FISHING` | 30 | 27 | 35 |
+| `LEADERSHIP` | 33 | 31 | 35 |
+| `MINING` | 29 | 26 | 34 |
+| `MOUNTING` | 25 | 23 | 35 |
+| `MUSICALITY` | 29 | 26 | 35 |
+| `NATURALISM` | 26 | 23 | 35 |
+| `SMITHING` | 25 | 23 | 35 |
+| `SORCERY` | 29 | 26 | 31 |
+| `THIEVERY` | 30 | 28 | 34 |
+| `TECHNOLOGY` | 22 | 19 | 35 |
+| `TRANSMUTING` | 35 | 35 | 33 |
+| `WITCHCRAFT` | 18 | 16 | 35 |
+
 ## The hotbars while playing
 
 [PlayerHotbarHandler.cs](../Assets/Scripts/Player/PlayerHotbarHandler.cs) gives them the theme's pictures in `InitiateHotbar`, and centers the icons on the slots. Slots are 108 units apart. Icons are 80x80, bigger than the journal's 64x64, to fill the slot up to its frame. That's 2.5x their size, so at 1080p some of their pixels are wider than others.
@@ -110,7 +155,8 @@ The pictures of the empty hands are `Resources/Inventory/right_hand_slot.png` an
 ## Adding things
 
 - **An equipment slot that works**: add it to the `EQUIPMENT` inventory ([SOP](../SOPs/add_new_inventory.md)), its name to `EQUIPMENT_SLOT_KEYS` in `PlayerInventoryManager`, its place to `JournalEquipmentPage`, and remove its locked picture there.
-- **A section**: add it to `JournalSection`, then its tab and pages in `JournalUI` (`Build`, `BuildTabs`, `SetSection` and the size of the tab arrays).
+- **A section**: add it to `JournalSection`, then its tab and pages in `JournalUI` (`Build`, `BuildTabs`, `LateUpdate` and `SetSection`). For a key, see [Controls.md](Controls.md).
+- **A skill tree**: in `JournalSkillsPage`, make `HasSkillTree` return true for the skill, which removes its warnings, and open the tree in `ClickSkill`.
 - **A text**: every text is a `journal.*` key in `ui.json`, needed in every language. Tabs grow with their word, and other texts shrink to 60% before they're cut.
 
 ## Screen sizes

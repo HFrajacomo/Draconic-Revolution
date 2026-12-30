@@ -73,5 +73,19 @@ Its biome code is 15, its position in BIOME_LIST. Chunks save and send that code
             "patchStep": 0.2131,                            // Frequency of the noise that picks the reach. Higher makes a more ragged edge
             "patchYStep": 0.1373                            // Vertical frequency of that noise
         }
+    ],
+
+    /*
+    Foliage rules, tried in order after the structures (see FoliageGenerator). Each one places "block" on every floor whose voxel is listed in "on"
+    and has air above it. The first rule that places its block wins.
+        density:        share of those floors that get the block, from 0 to 1, the same everywhere
+    */
+    "foliage": [
+        // Basalt pebbles: 2.7% of the basalt around the lava
+        {
+            "block": "BASE_Basalt_Pebble",
+            "on": ["BASE_Basalt"],
+            "density": 0.027
+        }
     ]
 }

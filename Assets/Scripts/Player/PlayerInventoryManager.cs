@@ -23,6 +23,9 @@ public class PlayerInventoryManager : MonoBehaviour {
     [HideInInspector]
     public ContainerInventoryManager containerManager;
 
+    // Crafting pages ask the Server through it, and Client gives it the answers
+    public readonly CraftingPermission craftingPermission = new CraftingPermission();
+
     // Layout of the inventory screen, built in Init. The slots are put on its pages
     private JournalUI journal;
 
@@ -598,8 +601,8 @@ public class PlayerInventoryManager : MonoBehaviour {
     private void DrawSlotItem(byte inventoryCode, ushort slot){
     	DrawItem(this.slotImages[inventoryCode][slot], this.slotText[inventoryCode][slot], this.inventory[inventoryCode], slot);
 
-    	// The journal shows the used slots of the bag and what the equipment gives
-    	if(this.journal != null && (inventoryCode == BAG_CODE || inventoryCode == EQUIPMENT_CODE))
+    	// The journal shows the used slots of the bag, what the equipment gives, and what can be crafted with everything else
+    	if(this.journal != null)
     		this.journal.MarkDirty();
     }
     private void DrawSlotAction(byte inventoryCode, ushort slot){
@@ -1308,10 +1311,10 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	/*
 	Shows a section of the journal, from its tab or its key. An open container is closed
-		The Character section has no slots, so the held stack is put away first. If nothing has room for it, the section doesn't change
+		Only the Inventory section has slots, so the held stack is put away before the other ones. If nothing has room for it, the section doesn't change
 	*/
 	public void ShowSection(JournalSection section){
-		if(section == JournalSection.CHARACTER && !StowHeld())
+		if(section != JournalSection.INVENTORY && !StowHeld())
 			return;
 
 		this.containerManager.Close(notifyServer:true);
@@ -1653,6 +1656,33 @@ public class PlayerInventoryManager : MonoBehaviour {
 		}
 
 		return output;
+	}
+
+	// Lists the inventories that crafting takes materials from, in order: the bag and other storages, then the hotbar. Clears output first
+	public void GetCraftingInventories(List<byte> output){
+		int hotbar = -1;
+
+		output.Clear();
+
+		for(int i=0; i < this.inventory.Count; i++){
+			if(!this.inventory[i].itemInventory || IsEquipmentInventory(i))
+				continue;
+
+			if(this.inventory[i] == this.cl.hotbarHandler.hotbar || this.inventory[i].GetMainInventory()){
+				hotbar = i;
+				continue;
+			}
+
+			output.Add((byte)i);
+		}
+
+		if(hotbar >= 0)
+			output.Add((byte)hotbar);
+	}
+
+	// Whether StoreInPlayer could use a slot for a stack, if the slot was empty
+	public bool CanStoreInSlot(byte inventoryCode, ushort slot, ItemStack its){
+		return CanStoreInPlayer(inventoryCode, its) && this.inventory[inventoryCode].IsInLocalWhitelist(its, slot);
 	}
 
 	// Removes an amount of items from a slot of the player inventories, like when they're moved to a container

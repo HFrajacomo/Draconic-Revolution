@@ -3,16 +3,17 @@ Foliage culling (see FoliageRenderer). One thread group per visible page of Foli
 CullFoliage keeps the instances inside the Foliage distance and the camera frustum, thins them out with the distance and appends them to _VisibleFoliage,
 which Foliage.shadergraph draws. CullFoliageShadows does the same for the shadow-only draw ("Grass Shadows"): it keeps the instances inside the
 Foliage Shadow distance whose shadow can reach the camera frustum, so blades just outside the view still cast into it.
+Ground Cover (like sticks) goes through the same tests, but is appended to lists of its own, which GroundCover.shadergraph draws:
+_VisibleGroundCover with its walls, near the camera, and _VisibleGroundCoverFar only with its top. Its shadows are only cast near the camera.
 WriteArgs then turns the amount of visible instances into the arguments of the indirect draw.
-_VisibleFoliage and _FoliageArgs are bound to different buffers for each draw
+The visible lists and _FoliageArgs are bound to different buffers for each draw
 */
 #pragma kernel CullFoliage
 #pragma kernel CullFoliageShadows
 #pragma kernel WriteArgs
 
-// Must follow FoliageRenderer and Foliage.hlsl
+// Must follow FoliageRenderer
 #define PAGE_SIZE 256
-#define VERTS_PER_INSTANCE 18
 
 // Must follow FoliageRenderer.ChunkData
 struct FoliageChunk{
@@ -22,13 +23,13 @@ struct FoliageChunk{
 	uint4 tipCorners; // Grass gradient tip color of the corners, packed sRGB
 };
 
-// Must follow FoliageVisible in Foliage.hlsl
+// Must follow FoliageVisible in FoliageCommon.hlsl
 struct FoliageVisible{
 	float3 position; // Unity position of the bottom center of the voxel
-	uint light; // bits 0-3 = natural light, bits 4-7 = extra light, bit 8 = dampness, bits 16-31 = texture layer
-	uint baseColor; // packed sRGB
-	uint tipColor; // packed sRGB
-	float fade; // 1 near the camera, going to 0 at the Foliage distance. Texels dissolve as it drops (see Foliage.hlsl)
+	uint light; // bits 0-3 = natural light, bits 4-7 = extra light, bit 8 = dampness, bit 9 = Ground Cover, bits 10-11 = its quarter turns, bits 16-31 = texture layer
+	uint baseColor; // packed sRGB. In Ground Cover, the bits of a float with its thickness
+	uint tipColor; // packed sRGB. Not used by Ground Cover
+	float fade; // 1 near the camera, going to 0 at the Foliage distance. Texels dissolve as it drops (see FoliageCommon.hlsl)
 	uint seed; // Hash of the absolute block position
 };
 
@@ -38,6 +39,8 @@ StructuredBuffer<FoliageChunk> _FoliageChunks;
 // x = page, y = chunk slot (bits 0-15) and instances in the page (bits 16-31)
 StructuredBuffer<uint2> _FoliageVisiblePages;
 AppendStructuredBuffer<FoliageVisible> _VisibleFoliage;
+AppendStructuredBuffer<FoliageVisible> _VisibleGroundCover;
+AppendStructuredBuffer<FoliageVisible> _VisibleGroundCoverFar;
 // GraphicsBuffer.IndirectDrawArgs: vertex count per instance, instance count, start vertex, start instance
 RWBuffer<uint> _FoliageArgs;
 
@@ -46,6 +49,8 @@ float4 _FoliageOrigin; // xz = floating origin (see WorldOrigin)
 float4 _FoliageSettings; // x = thinning start, y = fade start (fractions of the distance), z = height of the quads, w = farthest the quads reach sideways from the voxel center
 float4 _FoliageThinning; // x = share of instances kept at the distance
 float4 _FoliageFrustum[6]; // Camera planes: xyz = normal (pointing inside), w = distance
+float4 _GroundCoverSettings; // x = where its thickness starts shrinking, y = how far it's drawn with walls (both in blocks), z = thickness, w = thickness from y on (both in voxels)
+uint _FoliageArgsVertices; // Vertices of each instance of the draw WriteArgs runs for
 float4 _FoliageShadowSettings; // x = Foliage Shadow distance, y = where the shadows start fading (fraction of the shadow distance)
 float4 _FoliageLight; // xyz = direction the light casting the shadows travels (Unity), w = longest shadow of an instance along it
 
@@ -152,17 +157,33 @@ float InstanceRadius(out float halfHeight){
 	return length(float2(halfHeight, _FoliageSettings.w));
 }
 
+bool IsGroundCover(FoliageCandidate candidate){
+	return ((candidate.instance.y >> 9) & 0x01) != 0;
+}
+
+float GroundCoverThickness(float distanceToCamera){
+	float shrink = saturate((distanceToCamera - _GroundCoverSettings.x) / max(_GroundCoverSettings.y - _GroundCoverSettings.x, 0.0001));
+
+	return lerp(_GroundCoverSettings.z, _GroundCoverSettings.w, shrink);
+}
+
 FoliageVisible MakeVisible(FoliageCandidate candidate, uint seed, float fade){
 	// The chunk corners are at -0.5 and 15.5 of its voxel coordinates
 	float2 f = (float2(candidate.local.x, candidate.local.z) + 0.5) / 16.0;
 
 	FoliageVisible visible;
 	visible.position = candidate.position;
-	visible.light = (candidate.instance.y & 0x1FF) | (candidate.instance.x & 0xFFFF0000);
+	visible.light = (candidate.instance.y & 0xFFFF) | (candidate.instance.x & 0xFFFF0000);
 	visible.baseColor = BlendCorners(candidate.chunk.baseCorners, f);
 	visible.tipColor = BlendCorners(candidate.chunk.tipCorners, f);
 	visible.fade = fade;
 	visible.seed = seed;
+
+	// Ground Cover has no gradient
+	if(IsGroundCover(candidate)){
+		visible.baseColor = asuint(GroundCoverThickness(candidate.distanceToCamera));
+		visible.tipColor = 0;
+	}
 
 	return visible;
 }
@@ -186,7 +207,14 @@ void CullFoliage(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID){
 	if(!InsideFrustum(candidate.position + float3(0.0, halfHeight, 0.0), radius))
 		return;
 
-	_VisibleFoliage.Append(MakeVisible(candidate, seed, fade));
+	FoliageVisible visible = MakeVisible(candidate, seed, fade);
+
+	if(!IsGroundCover(candidate))
+		_VisibleFoliage.Append(visible);
+	else if(candidate.distanceToCamera < _GroundCoverSettings.y)
+		_VisibleGroundCover.Append(visible);
+	else
+		_VisibleGroundCoverFar.Append(visible);
 }
 
 /*
@@ -225,7 +253,13 @@ void CullFoliageShadows(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadI
 	if(!InsideFrustum(center, radius + halfSweep))
 		return;
 
-	_VisibleFoliage.Append(MakeVisible(candidate, seed, fade));
+	FoliageVisible visible = MakeVisible(candidate, seed, fade);
+
+	// Ground Cover without walls is too thin to cast a shadow
+	if(!IsGroundCover(candidate))
+		_VisibleFoliage.Append(visible);
+	else if(candidate.distanceToCamera < _GroundCoverSettings.y)
+		_VisibleGroundCover.Append(visible);
 }
 
 // Runs after the amount of visible instances was copied into the first argument
@@ -233,7 +267,7 @@ void CullFoliageShadows(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadI
 void WriteArgs(){
 	uint count = _FoliageArgs[0];
 
-	_FoliageArgs[0] = count * VERTS_PER_INSTANCE;
+	_FoliageArgs[0] = count * _FoliageArgsVertices;
 	_FoliageArgs[1] = 1;
 	_FoliageArgs[2] = 0;
 	_FoliageArgs[3] = 0;

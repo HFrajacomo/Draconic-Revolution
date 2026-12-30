@@ -23,11 +23,12 @@ public class VoxelLoader : BaseLoader {
 
 	/*
 	Alpha clip of the shaders that cut out transparent texels. Their mips keep the alpha coverage of the full texture (see CoverageScale).
-	Each must match the _AlphaClippingThreshold of its material: LeavesMaterial.mat (Materials/Game Materials) and Foliage.mat (Resources/Materials)
+	Each must match the _AlphaClippingThreshold of its material: LeavesMaterial.mat (Materials/Game Materials), Foliage.mat and GroundCover.mat (Resources/Materials)
 	*/
 	private static readonly Dictionary<ShaderIndex, float> ALPHA_CUTOFF = new Dictionary<ShaderIndex, float>(){
 		{ShaderIndex.LEAVES, 0.7f},
-		{ShaderIndex.FOLIAGE, 0.5f}
+		{ShaderIndex.FOLIAGE, 0.5f},
+		{ShaderIndex.GROUND_COVER, GroundCoverMesh.ALPHA_CUTOFF}
 	};
 
 	// Entries read from main list
@@ -187,6 +188,7 @@ public class VoxelLoader : BaseLoader {
         }
 
         VoxelShape.Build(blockBook);
+        BuildTextureVariations();
 
         // Loads all object meshes
         for(int i=0; i < objectBook.Length; i++){
@@ -213,6 +215,29 @@ public class VoxelLoader : BaseLoader {
         for(int i=0; i < objectBook.Length; i++)
             objectDefenses[i] = objectBook[i].GetDefense();
 	}
+
+    // Writes the textures of every GROUND_COVER block in BlockEncyclopediaECS. They have none on the Server, and until their texture IDs are known
+    private static void BuildTextureVariations(){
+        List<int> tiles = new List<int>();
+        int[] variations;
+
+        for(int i=0; i < blockBook.Length; i++){
+            variations = blockBook[i].GetTextureVariations();
+            BlockEncyclopediaECS.blockVariationRange[i] = new int2(tiles.Count, variations != null ? variations.Length : 0);
+
+            if(variations != null)
+                tiles.AddRange(variations);
+        }
+
+        if(BlockEncyclopediaECS.blockVariationTiles.IsCreated)
+            BlockEncyclopediaECS.blockVariationTiles.Dispose();
+
+        // Native arrays can't be empty when given to jobs, so there is always at least one texture
+        if(tiles.Count == 0)
+            tiles.Add(0);
+
+        BlockEncyclopediaECS.blockVariationTiles = new NativeArray<int>(tiles.ToArray(), Allocator.Persistent);
+    }
 
     // Defense and resistances of a voxel against attacks (codes above ushort.MaxValue/2 are objects)
     public static VoxelDefense GetDefense(ushort code){
@@ -456,6 +481,8 @@ public class VoxelLoader : BaseLoader {
 					}
 				}
 
+				FindTextureVariations(serializedBlock);
+
 				blockList.Add(serializedBlock);
 				AssignBlockID(block, true);
 			}
@@ -492,6 +519,27 @@ public class VoxelLoader : BaseLoader {
 			blockGenerateEvent[i] = blockBook[i].HasGenerateEvent();
 		for(int i=0; i < objectBook.Length; i++)
 			objectGenerateEvent[i] = objectBook[i].HasGenerateEvent();
+	}
+
+	// Adds the textures of a GROUND_COVER block to its atlas. Any other block draws no variations, so having them is a mistake
+	private void FindTextureVariations(Blocks block){
+		bool hasVariations = block.tileVariations != null && block.tileVariations.Length > 0;
+
+		if(block.shaderIndex != ShaderIndex.GROUND_COVER){
+			if(hasVariations)
+				Debug.LogError($"[VoxelLoader] Block '{block.codename}' has tileVariations, which only work with shaderIndex GROUND_COVER ({(int)ShaderIndex.GROUND_COVER}). They were ignored");
+			return;
+		}
+
+		if(!hasVariations){
+			Debug.LogError($"[VoxelLoader] Block '{block.codename}' is GROUND_COVER, which needs at least one texture in tileVariations. It won't be drawn");
+			return;
+		}
+
+		foreach(string texture in block.tileVariations){
+			if(foundBlockTextureEntries.Add(texture))
+				atlasTextureNames[block.shaderIndex].Add(texture);
+		}
 	}
 
 	private void AssignBlockID(string codename, bool isBlock){

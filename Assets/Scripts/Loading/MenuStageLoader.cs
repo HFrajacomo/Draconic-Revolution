@@ -299,6 +299,8 @@ public class MenuStageLoader : BaseLoader{
 		// Drawn by the FoliageRenderer, which stages only have when they have grass
 		if(VoxelLoader.IsBlock(code) && VoxelLoader.GetBlock(code).shaderIndex == ShaderIndex.FOLIAGE && field != "grass")
 			errors.Add($"{field}: '{voxel}' is Foliage, which only the grass of the stage can place");
+		if(VoxelLoader.IsBlock(code) && VoxelLoader.GetBlock(code).shaderIndex == ShaderIndex.GROUND_COVER)
+			errors.Add($"{field}: '{voxel}' is Ground Cover, which stages don't support");
 	}
 
 	private bool IsColumnInside(MenuStageProfile p, int x, int z){

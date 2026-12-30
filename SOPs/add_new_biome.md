@@ -180,6 +180,40 @@ Ore veins only overwrite Stone, Gabbro and Limestone, so they don't form in band
 
 Column rules (`LAYERS`, `LAYERS_RANDOM`, `CEILING_LAYERS`, `SEA_SURFACE` and `REPLACE`) use each column's own blended biome when the layer's generation profile has `blendBiomeBorders` on, so they follow the curved biome borders. `FLUID_FILL` always uses the chunk's biome.
 
+## Foliage
+
+`"foliage"` places grass blades, sticks and other small blocks on top of the ground, after the trees. On the Surface, only the open ground gets it. In the other layers, every floor does. Rules are tried in order, and the first one that places its block wins:
+
+```
+"foliage": [
+    {
+        "block": "BASE_Wood_Stick",
+        "on": ["BASE_Grass", "BASE_Dirt"],
+        "under": ["BASE_Leaves"],
+        "density": 0.04
+    },
+    {
+        "block": "BASE_Stone_Pebble",
+        "on": ["BASE_Stone", "BASE_Grass", "BASE_Dirt"],
+        "near": ["BASE_Stone"],
+        "nearDistance": 3,
+        "density": 0.027
+    },
+    {
+        "block": "BASE_Grass_Blade",
+        "on": ["BASE_Grass", "BASE_Dirt"],
+        "density": 0.4
+    }
+]
+```
+
+- `on`: the ground voxels it goes on. There must be air above them.
+- `under` (optional): only counts the ground with one of these voxels somewhere above it.
+- `near` and `nearDistance` (optional, Surface only): only counts the ground up to `nearDistance` blocks (1 to 16) from one of these voxels, where it shows on the surface. List the voxel in `on` too to also get the block on top of the rock.
+- `density`: the share of that ground that gets the block, above 0 and at most 1.
+
+Add a stick rule for every kind of tree the biome grows, and a pebble rule for every rock that shows on its ground. They go **before** the grass, or they only get the ground the grass left.
+
 ## Rock deposits
 
 `rocks` (Surface and Underground only) sets how much of the biome's stone becomes deposits of each rock of *Generation/ROCKS.json*. `amount` is the real share of the stone, averaged over a big area: `0.10` is 10%. A single chunk can have much more or none, since rocks come in big deposits.

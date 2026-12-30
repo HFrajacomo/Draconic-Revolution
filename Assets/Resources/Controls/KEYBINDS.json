@@ -73,7 +73,9 @@ fixedBinds are keys that can't be picked, with only a name, an action and a key.
 			"debugOnly": false,
 			"binds": [
 				{"name": "inventory", "action": "OpenInventory", "key": "<Keyboard>/i"},
+				{"name": "crafting", "action": "OpenCrafting", "key": "<Keyboard>/k"},
 				{"name": "character", "action": "OpenCharacter", "key": "<Keyboard>/c"},
+				{"name": "skills", "action": "OpenSkills", "key": "<Keyboard>/l"},
 				{"name": "close", "action": "CloseUI", "key": "<Keyboard>/escape"},
 				{"name": "hide_hud", "action": "ToggleHUD", "key": "<Keyboard>/f1"}
 			]

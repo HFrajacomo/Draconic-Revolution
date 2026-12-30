@@ -91,6 +91,15 @@
 	"item.BASE_RuinaCrystal.name": "Cristal de Ruina",
 	"item.BASE_SolumCrystal.name": "Cristal de Solum",
 	"item.BASE_VentusCrystal.name": "Cristal de Ventus",
+	"item.BASE_Wood_Stick.name": "Graveto de Madeira",
+	"item.BASE_Pine_Stick.name": "Graveto de Pinheiro",
+	"item.BASE_Silverwood_Stick.name": "Graveto de Árvore de Prata",
+	"item.BASE_Beach_Stick.name": "Graveto de Praia",
+	"item.BASE_Desert_Stick.name": "Graveto do Deserto",
+	"item.BASE_Stone_Pebble.name": "Seixo de Pedra",
+	"item.BASE_Basalt_Pebble.name": "Seixo de Basalto",
+	"item.BASE_Limestone_Pebble.name": "Seixo de Calcário",
+	"item.BASE_Gabbro_Pebble.name": "Seixo de Gabro",
 
 	// Weapons and tools
 	"item.BASE_Torch.name": "Tocha",

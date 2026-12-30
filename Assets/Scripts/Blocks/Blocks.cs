@@ -41,9 +41,11 @@ public class Blocks
 	public string tileTop;
 	public string tileSide;
 	public string tileBottom;
+	public string[] tileVariations; // GROUND_COVER blocks only: the textures it can show. Each voxel picks one from its world (X, Z) (see NaturalRotation.GetVariation)
 	private int textureTop;
 	private int textureSide;
 	private int textureBottom;
+	private int[] textureVariations;
 
 	// Behaviours
 	private List<VoxelBehaviour> onBlockUpdate;
@@ -101,6 +103,8 @@ public class Blocks
     public int GetTextureTop(){return this.textureTop;}
     public int GetTextureBottom(){return this.textureBottom;}
     public int GetTextureSide(){return this.textureSide;}
+    // Texture IDs of tileVariations. Null in blocks that aren't GROUND_COVER, and until SetupTextureIDs runs (Client only)
+    public int[] GetTextureVariations(){return this.textureVariations;}
 
     public void SetupTextureIDs(){
     	if(this.tileTop != null)
@@ -111,6 +115,13 @@ public class Blocks
 
     	if(this.tileBottom != null)
     		this.textureBottom = VoxelLoader.GetTextureID(this.tileBottom);
+
+    	if(this.shaderIndex == ShaderIndex.GROUND_COVER && this.tileVariations != null){
+    		this.textureVariations = new int[this.tileVariations.Length];
+
+    		for(int i=0; i < this.tileVariations.Length; i++)
+    			this.textureVariations[i] = VoxelLoader.GetTextureID(this.tileVariations[i]);
+    	}
     }
 
     // Emits a BUD signal with no information about sender

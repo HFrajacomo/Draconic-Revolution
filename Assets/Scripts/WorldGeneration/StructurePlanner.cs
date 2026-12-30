@@ -12,6 +12,7 @@ result doesn't depend on the order in which chunks are generated.
 	Proto chunks: terrain of a chunk before structures. Kept for chunks that weren't requested yet, since the chunks next to the
 	requested ones usually get requested next
 	Placements: structures decided by each chunk, kept so neighbors can be generated without regenerating its terrain
+	Near maps: rock of the terrain that foliage looks for, like pebbles (see FoliageGenerator.BuildNearMap). Kept with the placements, for the same reason
 	Reach: chunks around a chunk whose structures may reach it, from the biggest structure that can spawn in each layer
 */
 public class StructurePlanner{
@@ -23,12 +24,18 @@ public class StructurePlanner{
 		public bool crossesUp;	// Whether structures of this layer may reach into the layer above
 	}
 
+	// What is kept of the terrain of a chunk for its neighbors
+	private struct ChunkPlan{
+		public StructurePlacement[] placements;
+		public int[] nearMap;
+	}
+
 	private int worldSeed;
 	private NativeArray<byte> blendNoise;
 	private LayerReach[] reach = new LayerReach[Chunk.chunkMaxY+1];
 
 	private LruCache<ChunkPos, ProtoChunk> protos;
-	private LruCache<ChunkPos, StructurePlacement[]> placements;
+	private LruCache<ChunkPos, ChunkPlan> plans;
 	private Stack<ProtoChunk> protoPool = new Stack<ProtoChunk>();
 
 	// Cache
@@ -40,7 +47,7 @@ public class StructurePlanner{
 		this.worldSeed = worldSeed;
 		this.blendNoise = blendNoise;
 		this.protos = new LruCache<ChunkPos, ProtoChunk>(Constants.SERVER_PROTO_CACHE_CHUNKS, ReturnProto);
-		this.placements = new LruCache<ChunkPos, StructurePlacement[]>(Constants.SERVER_PLACEMENT_CACHE_CHUNKS);
+		this.plans = new LruCache<ChunkPos, ChunkPlan>(Constants.SERVER_PLACEMENT_CACHE_CHUNKS);
 
 		CalculateReach();
 	}
@@ -55,8 +62,23 @@ public class StructurePlanner{
 		AddWindow(pos.x, pos.z, pos.y, output);
 	}
 
-	public bool HasPlacements(ChunkPos pos){return this.placements.Contains(pos);}
-	public bool TryGetPlacements(ChunkPos pos, out StructurePlacement[] output){return this.placements.TryGet(pos, out output);}
+	public bool HasPlacements(ChunkPos pos){return this.plans.Contains(pos);}
+
+	public bool TryGetPlacements(ChunkPos pos, out StructurePlacement[] output){
+		ChunkPlan plan;
+		bool found = this.plans.TryGet(pos, out plan);
+
+		output = plan.placements;
+		return found;
+	}
+
+	// Near map of a chunk whose placements are kept (see FoliageGenerator.BuildNearMap). Null when it has no rock that foliage looks for
+	public int[] GetNearMap(ChunkPos pos){
+		ChunkPlan plan;
+
+		this.plans.TryGet(pos, out plan);
+		return plan.nearMap;
+	}
 
 	public ProtoChunk RentProto(){
 		if(this.protoPool.Count > 0)
@@ -163,7 +185,10 @@ public class StructurePlanner{
 			}
 		}
 
-		this.placements.Put(pos, this.buffer.Count == 0 ? NO_PLACEMENTS : this.buffer.ToArray());
+		this.plans.Put(pos, new ChunkPlan{
+			placements = this.buffer.Count == 0 ? NO_PLACEMENTS : this.buffer.ToArray(),
+			nearMap = FoliageGenerator.BuildNearMap(proto)
+		});
 	}
 
 	private void AddWindow(int x, int z, int layer, List<ChunkPos> output){
@@ -199,6 +224,13 @@ public class StructurePlanner{
 		for(int i=0; i < this.reach.Length; i++){
 			this.reach[i].min = -((Chunk.chunkWidth-1 + positive[i]) / Chunk.chunkWidth);
 			this.reach[i].max = (negative[i] + Chunk.chunkWidth-1) / Chunk.chunkWidth;
+		}
+
+		// Foliage near rocks reads the near maps of every chunk around its own
+		if(BiomeLoader.HasNearVoxels()){
+			layer = (int)ChunkDepthID.SURFACE;
+			this.reach[layer].min = math.min(this.reach[layer].min, -1);
+			this.reach[layer].max = math.max(this.reach[layer].max, 1);
 		}
 	}
 

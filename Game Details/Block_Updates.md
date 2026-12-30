@@ -92,7 +92,7 @@ Breaking a log (`VX_TreeBehaviour`) makes every log that lost its support fall:
  - Blocks around the fallen wood get a BREAK, but every leaf touching it gets a single DECAY spread between `minDecayTime` and `maxDecayTime` ticks, so the leaves of a big tree don't all run their searches in the same frame. Changed chunks are saved and sent to players through the BUDScheduler.
  - A tree may have no `assignedLeaf` (like the Cactus). Its felling works the same way, but skips the leaves: blocks around the fallen wood all get a BREAK.
 
-Leaves (`VX_UpdateDecaySecondaryBlockBehaviour`) decay on a DECAY if no log of their tree is reachable through `decayDistance` connected leaves (chunks that aren't loaded count as reachable). A decayed leaf sends a DECAY to its neighbors after `decayTime` ticks, so a whole crown decays gradually.
+Leaves (`VX_UpdateDecaySecondaryBlockBehaviour`) decay on a DECAY if no log of their tree is reachable through `decayDistance` connected leaves (chunks that aren't loaded count as reachable). A decayed leaf sends a DECAY to its neighbors after `decayTime` ticks, so a whole crown decays gradually. A decayed leaf also runs its `onBreak`, so it drops the same as one broken by a player: a stick of its tree, with the `dropChance` of `VX_BreakDropItemBehaviour` in the JSON of the leaves (0.2 = 20%).
 
 ## Aura Crystals
 

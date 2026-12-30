@@ -7,7 +7,7 @@ using Unity.Mathematics;
 Secondary blocks (like leaves) that decay when no main block (like a log) is close enough
 	On a DECAY BUD, searches through the connected secondary blocks up to decayDistance steps away
 	The block survives if any of them touches a main block, or a chunk that isn't loaded
-	Otherwise it's removed and sends a DECAY to its neighbors after decayTime ticks
+	Otherwise it breaks (running its onBreak, so it can drop items) and sends a DECAY to its neighbors after decayTime ticks
 	Only natural blocks take part: the ones with the first bit of their state on (placed by a player, or the leaves of bushes) never decay and don't pass decays along (see VX_TreeBehaviour.IsNaturalLeaf)
 */
 [Serializable]
@@ -45,7 +45,7 @@ public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
 			return;
 
 		int3 thisPos = new int3(myX, myY, myZ);
-		int3 neighbor;
+		int3 neighbor, local;
 		ChunkPos pos;
 		ushort block, state;
 
@@ -59,6 +59,9 @@ public class VX_UpdateDecaySecondaryBlockBehaviour : VoxelBehaviour{
 		if(this.reader.Clear(thisPos, out pos)){
 			cl.budscheduler.ScheduleSave(pos);
 			cl.budscheduler.SchedulePropagation(pos);
+
+			VoxelReader_Server.ToChunkPos(thisPos, out local);
+			VoxelLoader.GetBlock(block).OnBreak(pos, local.x, local.y, local.z, cl);
 		}
 
 		// Surrounding blocks may have lost their support through this one

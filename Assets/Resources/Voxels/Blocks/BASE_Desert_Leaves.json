@@ -25,6 +25,7 @@
 --->Behaviours
 {
     "onPlace": "VX_PlaceSetStateBehaviour",
+    "onBreak": "VX_BreakDropItemBehaviour",
     "onBlockUpdate": "VX_UpdateDecaySecondaryBlockBehaviour",
     "onPlayerBodyEnter": "VX_PlayerMovementEnterMultiplyBehaviour",
     "onPlayerBodyExit": "VX_PlayerMovementExitMultiplyBehaviour",
@@ -34,6 +35,17 @@
 --->VX_PlaceSetStateBehaviour
 {
     "changeToState": 1
+}
+--->VX_BreakDropItemBehaviour
+{
+    // Codename of the item dropped when the leaves are broken or decay
+    "droppedItem": "BASE_Desert_Stick",
+    // Smallest amount in a drop
+    "minDropQuantity": 1,
+    // Biggest amount in a drop
+    "maxDropQuantity": 1,
+    // Chance of dropping, above 0 and up to 1 (0.2 = 20%)
+    "dropChance": 0.2
 }
 --->VX_UpdateDecaySecondaryBlockBehaviour
 {

@@ -36,12 +36,16 @@ public class PlateauProfile{
 
 /*
 A foliage rule (see FoliageRule): places "block" over "density" (0 to 1) of the top ground voxels listed in "on" that have air above them,
-spread evenly over the biome
+spread evenly over the biome. With "under", only the ground with one of its voxels somewhere above it counts, like the leaves of a tree. With "near", only the
+ground up to "nearDistance" blocks from open ground made of one of its voxels does, like rock outcrops
 */
 [Serializable]
 public class FoliageRuleProfile{
 	public string block;
 	public string[] on;
+	public string[] under;
+	public string[] near;
+	public int nearDistance;
 	public float density;
 }
 

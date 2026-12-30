@@ -373,6 +373,9 @@ public class Client
 			case NetCode.CONSOLERESULT:
 				ConsoleResult(data);
 				break;
+			case NetCode.CRAFTANSWER:
+				CraftAnswer(data);
+				break;
 			case NetCode.WEATHEROVERRIDE:
 				ReceiveWeatherOverride(data);
 				break;
@@ -1380,6 +1383,11 @@ public class Client
 		string message = NetDecoder.ReadString16(data, 2, out bytesRead);
 
 		ConsoleCommands.ShowResult(ConsoleCommandResult.FromServer(success, message));
+	}
+
+	// The Server has the recipe that the player wants to craft, or not
+	private void CraftAnswer(byte[] data){
+		this.cl.playerInventoryManager.craftingPermission.ApplyAnswer(NetDecoder.ReadUshort(data, 1), NetDecoder.ReadBool(data, 3));
 	}
 
 	// Weather forced by the SetWeather command, blended into the natural weather by the WeatherCast. Named apart from the WeatherOverride type it builds

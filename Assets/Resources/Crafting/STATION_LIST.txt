@@ -1,0 +1,4 @@
+# Places where recipes can be crafted, one tag per line. A recipe is shown in every place that is in its "stations" (see SOPs/add_new_recipe.md)
+# The name of each one is the text "crafting.station.<tag in lowercase, joined by _>" of the Localization files
+# Free Crafting is the Crafting tab of the journal
+Free Crafting

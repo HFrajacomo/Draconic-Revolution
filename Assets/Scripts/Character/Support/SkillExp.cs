@@ -1,9 +1,14 @@
 using System;
 
+/*
+Level of a skill, and the EXP gained in that level. EXP goes back to 0 at every level up
+*/
 public class SkillExp{
-	private static int[] levelCap;
+	public static readonly byte MAX_LEVEL = 100;
+
+	private static int[] levelCap; // EXP that each level takes, from 0 to the next level. The position is the level
 	private byte level;
-	private int currentExp;
+	private int currentExp; // Gained in the current level
 
 	public SkillExp(){
 		PopulateRequiredExp();
@@ -19,7 +24,7 @@ public class SkillExp{
 		this.currentExp = currentExp;
 	}
 
-	// Calculates the EXP progression to the next levels
+	// Calculates the EXP that each level takes
 	private static void PopulateRequiredExp(){
 		if(levelCap != null)
 			return;
@@ -28,25 +33,38 @@ public class SkillExp{
 		int levelAdd = 20;
 		float multiplier = .08607f;
 
-		levelCap = new int[100];
+		levelCap = new int[MAX_LEVEL];
 		levelCap[0] = 0;
 		levelCap[1] = initial;
 
-		for(int i=2; i < 100; i++){
+		for(int i=2; i < MAX_LEVEL; i++){
 			levelCap[i] = (int)(levelCap[i-1] + levelCap[i-1]*multiplier + levelAdd);
 		}
 	}
 
 	public byte GetLevel(){return this.level;}
 	public int GetCurrentExp(){return this.currentExp;}
-	public int GetFinalExp(){return SkillExp.levelCap[this.level];}
-	public string GetProgress(){return (this.currentExp/SkillExp.levelCap[this.level]).ToString("{#.##}");}
+	public bool IsMaxLevel(){return this.level >= MAX_LEVEL;}
 
-	public static int GetLevelEXP(byte level){
-		if(levelCap == null)
-			PopulateRequiredExp();
+	// EXP that the current level takes. The maximum level has no next one
+	public int GetFinalExp(){return IsMaxLevel() ? 0 : SkillExp.levelCap[this.level];}
 
-		return levelCap[level-1];
+	// Everything gained since level 1: the levels already finished and the current one
+	public int GetTotalExp(){
+		int total = this.currentExp;
+
+		for(int i=1; i < this.level && i < MAX_LEVEL; i++)
+			total += SkillExp.levelCap[i];
+
+		return total;
+	}
+
+	// How far into the current level it is, from 0 to 1. Full at the maximum level
+	public float GetProgress(){
+		if(IsMaxLevel())
+			return 1f;
+
+		return Math.Min(1f, (float)this.currentExp / GetFinalExp());
 	}
 
 	public override string ToString(){

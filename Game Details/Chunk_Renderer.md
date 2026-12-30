@@ -249,7 +249,7 @@ Blocks with `"shaderIndex": 8` (`ShaderIndex.FOLIAGE`, like `BASE_Grass_Blade`) 
 
 **Build:** `BuildChunkJob` never emits cube faces of a Foliage block, neither its own nor a neighbor's (a face against a Foliage block is emitted like a face against air). Each Foliage cell gets one `MeshRecord.FOLIAGE` record instead, holding the natural and extra light and the dampness of its own cell. `MergeChunkMeshJob` packs those records into 8-byte instances (`FoliageInstance`) in a `NativeList<uint2>`:
  - x: local x (bits 0-3), local z (bits 4-7), y (bits 8-15) and the texture layer (bits 16-31).
- - y: natural light (bits 0-3), extra light (bits 4-7) and dampness (bit 8).
+ - y: natural light (bits 0-3), extra light (bits 4-7) and dampness (bit 8). Bit 9 marks [Ground Cover](#ground-cover), and bits 10-11 hold its turn.
 
 `ChunkBuildSlot.ApplyMeshes` uploads the list with `FoliageRenderer.Upload`, so the Foliage changes in the same frame as the chunk mesh. Breaking, placing and light changes already rebuild the chunk. `Chunk.Destroy` calls `FoliageRenderer.Remove`.
 
@@ -266,7 +266,7 @@ Blocks with `"shaderIndex": 8` (`ShaderIndex.FOLIAGE`, like `BASE_Grass_Blade`) 
 3. `GraphicsBuffer.CopyCount` and the `WriteArgs` kernel turn the visible count into the indirect args: vertex count = visible × 18, instance count = 1.
 4. `Graphics.RenderPrimitivesIndirect` draws `Resources/Materials/Foliage`. As with Animated Objects, the buffer is set on the renderer's own material instance, for the Direct3D12 reason above.
 
-**Shader:** `Assets/Shader/Game Shaders/Foliage.shadergraph` is an HDRP Lit graph: opaque with alpha clipping, double-sided with normal mode None, and no motion vectors, decals or SSR. It has no vertex buffer. The Vertex ID node feeds `FoliageVertex` (`Assets/Scripts/Rendering/ShaderFunctions/Foliage.hlsl`), which picks the instance (`id / 18`) and the corner of one of its 3 crossed quads.
+**Shader:** `Assets/Shader/Game Shaders/Foliage.shadergraph` is an HDRP Lit graph: opaque with alpha clipping, double-sided with normal mode None, and no motion vectors, decals or SSR. It has no vertex buffer. The Vertex ID node feeds `FoliageVertex` (`Assets/Scripts/Rendering/ShaderFunctions/Foliage.hlsl`, with what it shares with Ground Cover in `FoliageCommon.hlsl`), which picks the instance (`id / 18`) and the corner of one of its 3 crossed quads.
  - Every quad is always a full voxel (1x1), so foliage texels are as big as block texels. The size of the foliage only comes from its texture: transparent pixels are cut out, so a blade drawn over the bottom third of the texture is a third of a voxel tall.
  - Each instance gets its own rotation, offset inside the voxel (up to 0.15 on each axis), wind phase and tint from its position hash.
  - Distance fade: every texel of an instance gets a random threshold from its texel coordinates and the instance, and it's cut out once the fade drops below it, so far foliage dissolves texel by texel.
@@ -292,7 +292,7 @@ Voxel light (`VoxelLightShade`), rain (where dampness is set) and Fullbright wor
 **Shadows:** the draw above has `ShadowCastingMode.Off`: it receives shadows but never casts them. With the **Grass Shadows** Video option on (`Configurations.grassShadowsOn`, default on, saved as `grass_shadows` in `config.cfg`), a second, shadow-only draw (`ShadowCastingMode.ShadowsOnly`) casts them for the light that casts the shadows of the world: the sun, or the moon at night (see `AmbientHandler.EnableShadow`). Reusing the visible list wasn't an option: it only holds instances inside the camera frustum, so shadows cast from just off-screen would pop at the screen edges, and every sun cascade would redraw every instance out to the full Foliage distance.
  - `FoliageRenderer.RenderShadows` keeps the chunks inside the Foliage Shadow distance whose box, swept along the light by the longest shadow, touches the camera frustum. That distance is where the first shadow cascade ends (`GetShadowDistance`: Max Distance × Split 1 of the camera's Shadows volume override, never past the Foliage distance), so blade shadows always come from the sharpest cascade and follow the cascades when they're tuned. The longest shadow is the quad height divided by the sine of the light's elevation, capped at `MAX_SHADOW_LENGTH` (6 blocks).
  - `CullFoliageShadows` (in `FoliageCull.compute`) goes through the same distance, thinning and fade as `CullFoliage` (`KeepCandidate`), so shadows are cast by exactly the instances that are drawn. It tests each instance's sphere swept along the light against the camera planes, and drops the fade over the last 25% of the shadow distance, so shadows dissolve texel by texel instead of ending at a line.
- - Each draw has a `DrawList` (pages, visible list, args and its own material instance, for the Direct3D12 reason above). Both share the `WriteArgs` kernel and the instance and chunk buffers.
+ - Each cull has a `PageList`, and each draw a `DrawList` (visible list, args and its own material instance, for the Direct3D12 reason above). They all share the `WriteArgs` kernel and the instance and chunk buffers.
  - The shadow draw goes into every cascade of the light, but its `worldBounds` only cover the shadow distance, and in the shadow pass (`SHADERPASS_SHADOWS`) `FoliageVertex` tests each instance against the side planes of the cascade's view-projection (`FoliageInView`). Instances a cascade can't see collapse to one point before the wind math, so nothing is rasterized.
  - The shadows use the same `FoliageVertex` and seed, so they sway with the blades. Their filtering, bias and resolution are the light's.
  - **Cascades** (`Sky and Fog Settings Profile 1`, Shadows override): 300 m split at 0.08 / 0.25 / 0.55 (24 / 75 / 165 m), with a border of 0.15 on the first cascade. Cascade 0 at 4096 px has texels of about 1 cm, about 3 per texel of a 32 px blade, so blade shapes show in their shadows. The Moon uses the same resolution tier as the Sun (only one of them casts shadows at a time, so it costs the same).
@@ -301,6 +301,27 @@ Voxel light (`VoxelLightShade`), rain (where dampness is set) and Fullbright wor
 
 **Known risk:** this is the first HDRP Shader Graph in the project drawn by `RenderPrimitivesIndirect` with no vertex buffer, and the first one whose args are written through a `RWBuffer<uint>`. If a platform turns out to need vertex inputs, the fallback is a static mesh of N instances that carries the vertex index in UV0, drawn with `RenderMeshIndirect`.
 
+## Ground Cover
+
+Blocks with `"shaderIndex": 9` (`ShaderIndex.GROUND_COVER`, like `BASE_Wood_Stick`) are a texture lying on the ground, a texel and a half thick (0.047 of a voxel, `GroundCoverMesh.THICKNESS`). Like Foliage, they're ordinary blocks with no collider, no mesh and no GameObject. The JSON lists their textures in `"tileVariations"` instead of `tileTop`, `tileSide` and `tileBottom` (see `SOPs/add_new_block.md`).
+
+**Look of a voxel:** `MergeChunkMeshJob.WriteFoliage` picks the texture (`NaturalRotation.GetVariation`) and one of 4 turns (`NaturalRotation.Get`) from the world X and Z, with two different hashes, so they don't follow each other. The look is the same in every world, and isn't saved or sent. `VoxelLoader` puts the texture IDs of every Ground Cover block in `BlockEncyclopediaECS.blockVariationTiles`, and `blockVariationRange` says where each block's start.
+
+**It shares the Foliage pipeline:** the records, instances, pages, chunk table, distance, thinning, fade and frustum tests. The cull kernels append Ground Cover to visible lists of its own:
+
+|List|Kernel|Drawn with|
+|---|---|---|
+|`_VisibleGroundCover`|`CullFoliage`, up to `GROUND_NEAR_DISTANCE` (32 blocks)|Top and walls|
+|`_VisibleGroundCoverFar`|`CullFoliage`, past it|Only the top (2 triangles)|
+|`_VisibleGroundCover`|`CullFoliageShadows`, up to the same distance|Top and walls, shadow only|
+
+The thickness shrinks from 24 to 32 blocks down to 0.02, so losing the walls isn't seen. It never gets to 0, or the texture would flicker with the ground. Each chunk counts its Ground Cover (`Entry.groundCount`), which sizes the lists and skips their draws when no chunk in view has any.
+
+**Walls:** `GroundCoverMesh` builds them once from the texture array: one wall for every row of opaque texels with transparent ones next to it, packed in a `uint`. Every texture gets as many slots as the one with the most walls, so the shader finds a wall at `layer * walls + index`. Empty slots collapse to a point. The sticks have 78 to 138 walls each and the pebbles 36 to 122, so every near instance is 834 vertices. A texture with a noisy outline has more walls and makes every Ground Cover instance near the camera more expensive.
+
+**Shader:** `GroundCover.shadergraph` is a copy of `Foliage.shadergraph` whose Custom Functions are the ones of `GroundCover.hlsl`. `_Vertices_Per_Instance` tells it whether the draw has walls. Textures keep their own colors (no biome gradient), nothing moves with the wind, and normals follow each face. Walls show the texel they stand on, always from the sharpest mip. Voxel light, rain, Fullbright, the mip of the top and the fade come from `FoliageCommon.hlsl`. A change in the settings of one graph (not in its functions) must be made in both.
+
+There are no options of its own: **Foliage Distance** and **Grass Shadows** cover it too. [Menu stages](Menu_Stages.md) refuse it.
 
 ## Voxel Shapes and Raycasting
 

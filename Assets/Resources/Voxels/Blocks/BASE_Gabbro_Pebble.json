@@ -1,0 +1,40 @@
+{
+    "codename": "BASE_Gabbro_Pebble",
+    "name": "Gabbro Pebble",
+    "shaderIndex": 9,
+    "solid": false,
+    "transparent": true,
+    "invisible": false,
+    "affectLight": false,
+    "liquid": false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": true,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP": 1,
+    "indestructible": false,
+    "soundProfile": "Stone",
+    // Textures it can show, lying on the ground. Each voxel picks one from its world X and Z (see NaturalRotation.GetVariation)
+    "tileVariations": ["BASE_Gabbro_Pebble_1", "BASE_Gabbro_Pebble_2", "BASE_Gabbro_Pebble_3", "BASE_Gabbro_Pebble_4", "BASE_Gabbro_Pebble_5"],
+    "hitbox": [{"min": [0.1, 0, 0.1], "max": [0.9, 0.05, 0.9]}]
+}
+--->Behaviours
+{
+    "onBlockUpdate": "VX_GroundSupportBehaviour",
+    "placementRule": "VX_GroundSupportBehaviour",
+    "onBreak": "VX_BreakDropItemBehaviour"
+}
+--->VX_GroundSupportBehaviour
+{
+    // Breaks this voxel when the block below it stops being a full block (solid and not transparent). Takes no parameters
+}
+--->VX_BreakDropItemBehaviour
+{
+    "droppedItem": "BASE_Gabbro_Pebble",
+    "minDropQuantity": 1,
+    "maxDropQuantity": 1
+}

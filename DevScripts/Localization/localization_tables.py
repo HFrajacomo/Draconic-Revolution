@@ -11,10 +11,11 @@ A "// comment" after a blank line (or right after the opening {) names a section
 A "// comment" right above an entry is a note about that entry, like "// {0} = seconds left".
 
 Content keeps its English name in its own files, not in an en table, and the game falls back to it (Localization.GetOr).
-So English also gets three tables read from the content:
+So English also gets four tables read from the content:
 	items    item.<codename>.name from Resources/Items/ITEM_LIST.txt and each item's JSON "name"
 	models   model.<type>.<name>.name from the first column of Resources/CharacterModels/*_db.txt
 	biomes   biome.<codename>.name from each JSON "name" of BIOME_LIST.txt, only of the biomes with "startingBiome": true (no other is shown)
+	recipes  recipe.<codename>.name from each JSON "name" of Crafting/RECIPE_LIST.txt, only of the recipes with one (the others show their item's name)
 Their entries have .source set to the file the English text comes from.
 '''
 
@@ -298,6 +299,23 @@ def load_biome_names():
 	return entries
 
 
+def load_recipe_names():
+	'''[Entry] recipe.<codename>.name, English from the JSON of every crafting recipe with a name of its own'''
+	entries = []
+	folder = os.path.join(RESOURCES_DIR, "Crafting")
+	with open(os.path.join(folder, "RECIPE_LIST.txt"), encoding="utf-8-sig") as f:
+		codenames = [l.strip() for l in f.read().replace("\r", "").split("\n") if l and l[0] not in "# "]
+	for codename in codenames:
+		path = os.path.join(folder, codename + ".json")
+		if not os.path.isfile(path):
+			continue
+		with open(path, encoding="utf-8-sig") as f:
+			name = re.search(r'"name"\s*:\s*"([^"]*)"', f.read())
+		if name and name.group(1):
+			entries.append(Entry("recipe.%s.name" % codename, name.group(1), 1, "Crafting recipes", "", "Crafting/%s.json" % codename))
+	return entries
+
+
 def load_languages():
 	languages = [load_language(code) for code in list_codes()]
 	for language in languages:
@@ -305,4 +323,5 @@ def load_languages():
 			language.tables.setdefault("items", load_item_names())
 			language.tables.setdefault("models", load_model_names())
 			language.tables.setdefault("biomes", load_biome_names())
+			language.tables.setdefault("recipes", load_recipe_names())
 	return languages

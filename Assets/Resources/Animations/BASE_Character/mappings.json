@@ -133,6 +133,11 @@
 			"layers": [""],							// Plays on the base layer
 			"priority": 0,							// Beats every other state (lower wins)
 			"stopLayer": ["Bottom", "Full Torso", "Right Arm", "Left Arm", "Head"]	// Keeps the body layers clear while lying
+		},
+		{
+			"state": "Crafting",					// Crafting an order
+			"layers": [""],							// Plays on the base layer
+			"priority": 10							// Beats idles and walking (which then plays in Bottom), but not attacks, sheathing nor death (lower wins)
 		}
 	]
 }

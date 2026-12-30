@@ -25,6 +25,10 @@ public struct MergeChunkMeshJob : IJob{
 	public NativeArray<bool> blockNeedRotation;
 	[ReadOnly]
 	public NativeArray<bool> blockNaturallyRotated;
+	[ReadOnly]
+	public NativeArray<int2> blockVariationRange;
+	[ReadOnly]
+	public NativeArray<int> blockVariationTiles;
 
 	// Objects
 	public NativeList<int3> loadAssetList;
@@ -91,13 +95,33 @@ public struct MergeChunkMeshJob : IJob{
 				else if(record.kind == MeshRecord.DECAL)
 					BuildDecal(record.x, record.y, record.z, record.dir, record.decal);
 				else if(record.kind == MeshRecord.FOLIAGE)
-					foliage.Add(FoliageInstance.Pack(record.x, record.y, record.z, blockTiles[record.block].x, record.natural, record.extra, record.dampness));
+					WriteFoliage(record);
 				else
 					loadAssetList.Add(new int3(record.x, record.y, record.z));
 			}
 
 			records.EndForEachIndex();
 		}
+	}
+
+	// Ground Cover picks its texture and its turn from its world (X, Z), like the tops of naturallyRotated blocks
+	private void WriteFoliage(MeshRecord record){
+		if((ShaderIndex)record.material != ShaderIndex.GROUND_COVER){
+			foliage.Add(FoliageInstance.Pack(record.x, record.y, record.z, blockTiles[record.block].x, record.natural, record.extra, record.dampness));
+			return;
+		}
+
+		int2 range = blockVariationRange[record.block];
+		int worldX = pos.x*Chunk.chunkWidth + record.x;
+		int worldZ = pos.z*Chunk.chunkWidth + record.z;
+
+		// It has no textures (see VoxelLoader.FindTextureVariations)
+		if(range.y == 0)
+			return;
+
+		int layer = blockVariationTiles[range.x + NaturalRotation.GetVariation(worldX, worldZ, range.y)];
+
+		foliage.Add(FoliageInstance.PackGroundCover(record.x, record.y, record.z, layer, record.natural, record.extra, record.dampness, NaturalRotation.Get(worldX, worldZ)));
 	}
 
 	// Makes sure the vertex lists can take every record without growing

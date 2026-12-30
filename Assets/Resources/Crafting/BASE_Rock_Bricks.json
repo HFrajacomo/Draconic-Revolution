@@ -1,0 +1,26 @@
+/*
+RECIPE: what is spent to craft an item, what comes out of it, where and how fast (see SOPs/add_new_recipe.md).
+Everything here is for one craft. The player picks how many to do, one after the other
+This is a general recipe: it uses a family of FAMILIES.json, so any rock makes its own bricks. The player picks the rock, and kinds are never mixed
+*/
+{
+	"name": "Rock Bricks",				// Name of the recipe. Required when the output has a family
+	"stations": ["Free Crafting"],		// Where it can be crafted: tags of STATION_LIST.txt. It can have several
+	"craftingTime": 1.0,				// Seconds that one craft takes, at least 0.1
+
+	// What one craft spends: up to 3 different items, since the player picks the kind
+	"materials": [
+		{
+			"family": "Rock",			// Family of the item (FAMILIES.json), instead of "item"
+			"form": "block",			// Form of that family
+			"amount": 1					// How many of it
+		}
+	],
+
+	// What one craft makes: of the same kind as what is spent
+	"output": {
+		"family": "Rock",				// Family of the item (FAMILIES.json), instead of "item"
+		"form": "bricks",				// Form of that family
+		"amount": 1						// How many of it
+	}
+}

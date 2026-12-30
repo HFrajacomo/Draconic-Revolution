@@ -49,6 +49,7 @@ public class WorldGenerator
     private List<ChunkPos> startingTerrain = new List<ChunkPos>();
     private List<ChunkPos> singleTerrain = new List<ChunkPos>();
     private List<ChunkPos> window = new List<ChunkPos>();
+    private int[][] nearMaps = new int[9][];
 
     // Biome of every chunk position that was already evaluated, keyed by (x, z, layer)
     private Dictionary<int3, byte> biomeCache = new Dictionary<int3, byte>();
@@ -490,11 +491,36 @@ public class WorldGenerator
         }
 
         // After the structures, so foliage only grows on the final ground
-        FoliageGenerator.Apply(chunk.pos, blocks, proto.heightMap, in proto.neighborhood, this.blendMap, this.worldSeed);
+        FoliageGenerator.Apply(chunk.pos, blocks, proto.heightMap, in proto.neighborhood, this.blendMap, GetNearMaps(chunk.pos), this.worldSeed);
         RunGenerationEvents(chunk.pos, blocks, chunk.metadata);
 
         // The chunk keeps its arrays, only its height maps are calculated
         chunk.BuildOnVoxelData(VoxelData.FromOwnedArray(blocks, chunk.pos));
+    }
+
+    // Near maps of the 3x3 chunks around a chunk (see FoliageGenerator.BuildNearMap). Null when none has any. The array is reused by the next call
+    private int[][] GetNearMaps(ChunkPos pos){
+        ChunkPos neighbor;
+        bool hasAny = false;
+        int index = 0;
+
+        if(pos.y != (byte)ChunkDepthID.SURFACE || !BiomeLoader.HasNearVoxels())
+            return null;
+
+        for(int dx=-1; dx <= 1; dx++){
+            for(int dz=-1; dz <= 1; dz++){
+                neighbor = new ChunkPos(pos.x+dx, pos.z+dz, pos.y);
+
+                // Generates its terrain again if it was evicted. These chunks are always in the window of the chunk, so it rarely is
+                GetPlacements(neighbor);
+
+                this.nearMaps[index] = this.planner.GetNearMap(neighbor);
+                hasAny |= this.nearMaps[index] != null;
+                index++;
+            }
+        }
+
+        return hasAny ? this.nearMaps : null;
     }
 
     public void DestroyNativeMemory(){

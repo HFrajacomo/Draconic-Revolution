@@ -1,0 +1,35 @@
+/*
+FAMILIES: items that are the same thing made of different kinds of material, like the block, the bricks and the pebble of every rock.
+General recipes use a family and a form instead of an item, so they work with every kind (see SOPs/add_new_recipe.md).
+Each family is a table: its forms are the columns, and each kind is one line. A new rock or wood is a new line here, and every general recipe includes it.
+Kinds are shown to the player in this order
+*/
+{
+	"families": [
+		{
+			"name": "Rock",										// What recipes call the family
+			"forms": ["block", "bricks", "pebble"],				// What recipes call each form: the columns of the table
+
+			// One line for each kind: the codename of its item (ITEM_LIST.txt) in every form, in the order of "forms". "" if it doesn't have one
+			"kinds": [
+				{"items": ["BASE_Stone", "BASE_Stone_Bricks", "BASE_Stone_Pebble"]},
+				{"items": ["BASE_Basalt", "BASE_Basalt_Bricks", "BASE_Basalt_Pebble"]},
+				{"items": ["BASE_Limestone", "BASE_Limestone_Bricks", "BASE_Limestone_Pebble"]},
+				{"items": ["BASE_Gabbro", "BASE_Gabbro_Bricks", "BASE_Gabbro_Pebble"]}
+			]
+		},
+		{
+			"name": "Wood",										// What recipes call the family
+			"forms": ["log", "planks", "leaves", "stick"],		// What recipes call each form: the columns of the table
+
+			// One line for each kind: the codename of its item (ITEM_LIST.txt) in every form, in the order of "forms". "" if it doesn't have one
+			"kinds": [
+				{"items": ["BASE_Wood_Log", "BASE_Wood_Planks", "BASE_Leaves", "BASE_Wood_Stick"]},
+				{"items": ["BASE_Pine_Log", "BASE_Pine_Planks", "BASE_Pine_Leaves", "BASE_Pine_Stick"]},
+				{"items": ["BASE_Silverwood_Log", "BASE_Silverwood_Planks", "BASE_Silverwood_Leaves", "BASE_Silverwood_Stick"]},
+				{"items": ["BASE_Beach_Log", "BASE_Beach_Planks", "BASE_Beach_Leaves", "BASE_Beach_Stick"]},
+				{"items": ["BASE_Desert_Log", "BASE_Desert_Planks", "BASE_Desert_Leaves", "BASE_Desert_Stick"]}
+			]
+		}
+	]
+}

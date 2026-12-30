@@ -5,6 +5,7 @@ using TMPro;
 /*
 Client only. A progress bar for the pages of the journal: a row of blocks that fill up one after the other, and the percentage at its right.
 The one being filled glows. The bar moves smoothly to its progress, so it's also seen filling up when the work is over in an instant
+	With SetExact it shows its progress as it is, for work with a known duration like crafting, and SetText writes something else at its right
 */
 public class JournalProgressBar : MonoBehaviour{
 	public static readonly float HEIGHT = 48f;
@@ -31,6 +32,7 @@ public class JournalProgressBar : MonoBehaviour{
 	private float shown = 0f;
 	private int shownPercentage = -1;
 	private bool working = false;
+	private bool exact = false; // Filled by SetExact, which also draws it
 
 
 	public static JournalProgressBar Create(Transform parent, string name, float x, float y, float width){
@@ -45,6 +47,7 @@ public class JournalProgressBar : MonoBehaviour{
 		this.progress = 0f;
 		this.shown = 0f;
 		this.working = false;
+		this.exact = false;
 		Show();
 	}
 
@@ -52,13 +55,29 @@ public class JournalProgressBar : MonoBehaviour{
 	public void SetProgress(float value){
 		this.progress = Mathf.Clamp01(value);
 		this.working = true;
+		this.exact = false;
+	}
+
+	// From 0 to 1, shown at once and without the percentage. Call it every frame, so the block being filled glows
+	public void SetExact(float value){
+		this.progress = Mathf.Clamp01(value);
+		this.shown = this.progress;
+		this.working = this.progress > 0f && !IsFull();
+		this.exact = true;
+		ShowBlocks();
+	}
+
+	// What is at the right of a bar filled by SetExact
+	public void SetText(string newText){
+		this.text.text = newText;
+		this.shownPercentage = -1;
 	}
 
 	// Whether it's seen as full, which takes longer than its progress
 	public bool IsFull(){return this.shown >= 1f;}
 
 	void Update(){
-		if(!this.working)
+		if(!this.working || this.exact)
 			return;
 
 		this.shown = Mathf.MoveTowards(this.shown, this.progress, SPEED * Time.unscaledDeltaTime);
@@ -67,20 +86,25 @@ public class JournalProgressBar : MonoBehaviour{
 	}
 
 	private void Show(){
+		int percentage = Mathf.FloorToInt(this.shown * 100f);
+
+		ShowBlocks();
+
+		if(percentage != this.shownPercentage){
+			this.shownPercentage = percentage;
+			this.text.text = Localization.Format("common.percentage", percentage);
+		}
+	}
+
+	private void ShowBlocks(){
 		float filled = this.shown * BLOCKS;
 		float glow = GLOW * (0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * GLOW_SPEED * 2f * Mathf.PI));
-		int percentage = Mathf.FloorToInt(this.shown * 100f);
 
 		for(int i=0; i < BLOCKS; i++){
 			bool isCurrent = this.working && i == (int)filled;
 
 			this.fills[i].sizeDelta = new Vector2(Mathf.Round(Mathf.Clamp01(filled - i) * BLOCK_WIDTH), 0f);
 			this.backgrounds[i].color = isCurrent ? Color.Lerp(this.emptyColor, this.fullColor, glow) : this.emptyColor;
-		}
-
-		if(percentage != this.shownPercentage){
-			this.shownPercentage = percentage;
-			this.text.text = Localization.Format("common.percentage", percentage);
 		}
 	}
 

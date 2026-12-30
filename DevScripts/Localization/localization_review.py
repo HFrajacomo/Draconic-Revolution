@@ -24,7 +24,7 @@ LONG_RATIO = 1.3
 LONG_MIN_EXTRA = 4
 RICH_TAG = re.compile(r"<(/?)(b|i|color)(=[^>]*)?>")
 # Tables shown first, in the order a player meets them. Other tables follow alphabetically
-TABLE_ORDER = ["ui", "character", "models", "items", "biomes"]
+TABLE_ORDER = ["ui", "character", "models", "items", "biomes", "recipes"]
 
 
 def rich(text):

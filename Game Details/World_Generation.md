@@ -395,13 +395,18 @@ Terrain jobs only write to their `GenerationSlot`. Rivers and worms are copied i
 
 ### Foliage
 
-Foliage, like grass blades, goes on top of the ground, so it can't be a decoration rule: trees, bushes and gravel patches come later and would cover it or leave it floating. Once all the structures of a Surface chunk are applied, `FoliageGenerator` places it from the `"foliage"` rules of the biome profiles (`FoliageRule`):
+Foliage, like grass blades, goes on top of the ground, so it can't be a decoration rule: trees, bushes and gravel patches come later and would cover it or leave it floating. Once all the structures of a chunk are applied, `FoliageGenerator` places it from the `"foliage"` rules of the biome profiles (`FoliageRule`):
 
-1. Each column only looks at its top ground voxel, which is its height map after outcrops and caves (so cave floors never get foliage).
+1. On the Surface, each column only looks at its top ground voxel, which is its height map after outcrops and caves (so cave floors never get foliage). The other layers have no open ground, so every floor of the column is tried. Only biomes with foliage rules go through their voxels.
 2. That voxel must be one the rule grows `"on"`, and the voxel above it must still be air. Gravel patches, tree trunks, bushes and seas fail this test.
 3. The column uses its own biome (`BiomeBlend`), so foliage changes through biome borders like the decoration does. The rules of the biome are tried in order, and the first one that places its block wins.
 4. A rule places its block where a roll, hashed from the world seed and the world position, is below its `"density"` (0 to 1). There are no patches or clumps: the foliage covers that share of the ground evenly over the whole biome.
    - Every voxel rolls on its own. The roll goes through a full avalanche mix (`FoliageRule.Roll`), because `math.hash` alone is a weighted sum of its inputs and its rolls would line up in regular stripes.
+5. A rule with `"under"` also needs one of those voxels above the ground, up to 64 blocks. Trees are already in place, so sticks are only found under the leaves of their own tree. It's checked after the roll, so few columns are searched. These rules go before the grass, or they'd only get the ground the grass left.
+6. A rule with `"near"` (Surface only) also needs one of those voxels showing on the surface, up to `"nearDistance"` blocks away. Pebbles use it to surround boulders, crags and bare mountains of their own rock. The rock can't be more than 1 block below the ground of the pebble, since pebbles fall from it. Their rules also list the rock itself in `"on"`, so they lie on top of it too.
+   - The rock can be in the next chunk, whose voxels aren't there when a chunk is finished. So when the `StructurePlanner` decides the structures of a chunk, it also keeps its **near map** (`FoliageGenerator.BuildNearMap`): the voxel and height of the columns whose terrain ends in a voxel that any `"near"` lists, or null without any. Finishing a chunk reads the near maps of the 3x3 chunks around it, so pebbles go around a boulder across chunk borders.
+   - Near maps come from the terrain, so rocks placed by structures don't count. The grass or snow on top of an outcrop does.
+   - Basalt never shows on the Surface. Its pebbles are placed `"on"` the basalt of Hell and of the Basalt Caves instead.
 
 Everything only depends on the seed, the world position and the chunk's own voxels, so the same seed always gives the same foliage, whatever order chunks are generated in.
 

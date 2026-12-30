@@ -1144,6 +1144,22 @@
             "serializedVolume": "MIDLOW"
         },
         {
+            "name": "crafting_in_progress",
+            "description": "Working on something with the hands, in loop while a player crafts",
+            "filename": "crafting_in_progress.ogg",
+            "author": "",
+            "serializedType": "SFX_3D_LOOP",
+            "serializedVolume": "MIDLOW"
+        },
+        {
+            "name": "crafting_done",
+            "description": "A player finished everything they were crafting",
+            "filename": "crafting_done.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MIDLOW"
+        },
+        {
             "name": "ui_confirm",
             "description": "Menu button that confirms or is neutral: soft, warm chord",
             "filename": "ui_confirm.ogg",

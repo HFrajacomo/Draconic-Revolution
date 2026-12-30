@@ -61,6 +61,9 @@ public class BiomeLoader : BaseLoader{
 	// Lakes of every river type in every biome, indexed the same way. Only the main thread decides lakes (see WorldGenerator.DecideRiverLake)
 	private static RiverLakeData[] riverLakeList;
 
+	// Voxels in the "near" of any foliage rule (see FoliageGenerator.BuildNearMap)
+	private static HashSet<ushort> nearVoxels = new HashSet<ushort>();
+
 	public BiomeLoader(bool client){
 		isClient = client;
 	}
@@ -641,15 +644,14 @@ public class BiomeLoader : BaseLoader{
 			WorldGenerationLoader.BuildRiverNatives();
 	}
 
+	// Whether a voxel is in the "near" of any foliage rule (see FoliageGenerator.BuildNearMap). Server only
+	public static bool IsNearVoxel(ushort voxel){return nearVoxels.Contains(voxel);}
+	public static bool HasNearVoxels(){return nearVoxels.Count > 0;}
+
 	// Biomes without foliage rules keep a null list (see FoliageRule)
 	private static void BuildFoliage(Biome biome, FoliageRuleProfile[] profiles, GenerationBuilder builder){
 		if(profiles == null || profiles.Length == 0)
 			return;
-
-		if(biome.layer != ChunkDepthID.SURFACE){
-			builder.Error("foliage: only Surface biomes have foliage");
-			return;
-		}
 
 		FoliageRule[] rules = new FoliageRule[profiles.Length];
 		FoliageRuleProfile p;
@@ -672,6 +674,29 @@ public class BiomeLoader : BaseLoader{
 
 				for(int j=0; j < p.on.Length; j++)
 					rule.growsOn[j] = builder.Block(p.on[j], $"{field}.on[{j}]");
+			}
+
+			// Missing or empty lists grow anywhere
+			if(p.under != null && p.under.Length > 0){
+				rule.under = new ushort[p.under.Length];
+
+				for(int j=0; j < p.under.Length; j++)
+					rule.under[j] = builder.Block(p.under[j], $"{field}.under[{j}]");
+			}
+
+			if(p.near != null && p.near.Length > 0){
+				rule.near = new ushort[p.near.Length];
+				rule.nearDistance = p.nearDistance;
+
+				for(int j=0; j < p.near.Length; j++){
+					rule.near[j] = builder.Block(p.near[j], $"{field}.near[{j}]");
+					nearVoxels.Add(rule.near[j]);
+				}
+
+				if(biome.layer != ChunkDepthID.SURFACE)
+					builder.Error($"{field}.near: only works in Surface biomes. Use \"on\" for the floors of the other layers");
+				if(p.nearDistance < 1 || p.nearDistance > FoliageRule.MAX_NEAR_DISTANCE)
+					builder.Error($"{field}.nearDistance: must be from 1 to {FoliageRule.MAX_NEAR_DISTANCE}");
 			}
 
 			if(p.density <= 0f || p.density > 1f)

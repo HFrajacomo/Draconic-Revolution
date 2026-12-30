@@ -286,8 +286,12 @@
 	"options.controls.previous_slot.description": "Picks the previous slot of the hotbar.",
 	"options.controls.inventory": "Inventory",
 	"options.controls.inventory.description": "Opens and closes the journal on your items.",
+	"options.controls.crafting": "Crafting",
+	"options.controls.crafting.description": "Opens and closes the journal on your recipes.",
 	"options.controls.character": "Character",
-	"options.controls.character.description": "Opens and closes the journal on your attributes and skills.",
+	"options.controls.character.description": "Opens and closes the journal on your attributes.",
+	"options.controls.skills": "Skills",
+	"options.controls.skills.description": "Opens and closes the journal on your skills.",
 	"options.controls.close": "Close",
 	"options.controls.close.description": "Closes the journal and chests. While playing, opens Settings and Quit.",
 	"options.controls.hide_hud": "Hide HUD",
@@ -383,7 +387,9 @@
 
 	// Journal (the inventory screen): its tabs and the titles of its pages
 	"journal.tab.inventory": "Inventory",
+	"journal.tab.crafting": "Crafting",
 	"journal.tab.character": "Character",
+	"journal.tab.skills": "Skills",
 	"journal.equipment": "Equipment",
 	"journal.backpack": "Backpack",
 	"journal.attributes": "Attributes",
@@ -417,6 +423,63 @@
 	"journal.source.equipment": "Equipment",
 	"journal.source.effects": "Effects",
 	"journal.source.multiplier": "Multiplier",
+	// Skills section. "level" has little room, and so does "unavailable", which is under the name of every skill without a skill tree
+	"journal.skills.level": "Level {0}",
+	"journal.skills.unavailable": "Unavailable",
+	// Tooltip of a skill. "exp" is followed by the experience gained in the current level and the one it takes: "EXP 20 / 135". "total_exp" is followed by all the experience gained since level 1
+	"journal.skills.exp": "EXP",
+	"journal.skills.total_exp": "Total EXP gained",
+	"journal.skills.max_level": "Maximum level",
+	"journal.skills.main": "Main skill",
+	"journal.skills.secondary": "Secondary skill",
+	"journal.skills.unavailable.description": "This skill is currently unavailable",
+
+	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
+	"crafting.station.free_crafting": "Crafting",
+	"crafting.no_recipes": "No recipes yet",
+	// In the empty search field over the recipes, and under it when it finds none
+	"crafting.search": "Search",
+	"crafting.no_matches": "No recipe found",
+	// How long crafting takes. {0} = seconds, or minutes with {1} = seconds from a minute on
+	"crafting.seconds": "{0:0.#} s",
+	"crafting.minutes": "{0}:{1:00} min",
+	// {0} = one of the two times above, for one craft
+	"crafting.each": "{0} each",
+	"crafting.materials": "Materials",
+	// Title of a column of numbers like "64 / 3"
+	"crafting.have_need": "You have / needed",
+	// Tooltip of a material. {0} = how many a craft needs, {1} = how many the player has
+	"crafting.tooltip": "Needs {0}, you have {1}",
+	// Before the slots of the kinds that a recipe can be made from, like every rock that makes pebbles. Little room
+	"crafting.made_from": "Made from",
+	// Materials that accept every kind of a family of Crafting/FAMILIES.json: crafting.any.<family>.<form>
+	"crafting.any.rock.block": "Any rock",
+	"crafting.any.rock.bricks": "Any rock bricks",
+	"crafting.any.rock.pebble": "Any pebble",
+	"crafting.any.wood.log": "Any log",
+	"crafting.any.wood.planks": "Any planks",
+	"crafting.any.wood.leaves": "Any leaves",
+	"crafting.any.wood.stick": "Any stick",
+	// {0} = amount of items, {1} = name of the item
+	"crafting.makes": "Makes {0} {1}",
+	"crafting.running": "Crafting {0} {1}",
+	"crafting.done": "Done: {0} {1} crafted",
+	// Next to the progress bar. Little room. {0} = the current craft, {1} = how many were ordered
+	"crafting.progress": "{0} of {1}",
+	// {0} = how many crafts ended, {1} = how many were ordered
+	"crafting.stopped": "Stopped: {0} of {1} finished",
+	"crafting.stopped_materials": "Stopped: materials are missing",
+	"crafting.stopped_room": "Stopped: no room for the items",
+	"crafting.no_materials": "Not enough materials",
+	"crafting.no_room": "No room in the backpack",
+	// The server is asked if it has the recipe before anything is crafted: while waiting, when it says no, and when it takes too long
+	"crafting.asking": "Asking the server...",
+	"crafting.denied": "The server doesn't have this recipe",
+	"crafting.no_answer": "The server didn't answer",
+	// Buttons. Max picks the most that can be crafted
+	"crafting.max": "Max",
+	"crafting.craft": "Craft",
+	"crafting.stop": "Stop",
 
 	// Inventory: buttons of an open container (chest)
 	"container.take_all": "Take All",

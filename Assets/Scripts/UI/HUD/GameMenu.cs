@@ -123,6 +123,10 @@ public class GameMenu : MonoBehaviour{
 		if(AdminConsole.IsOpen() || KeyCapture.IsWaiting())
 			return;
 
+		// The player can pick a letter for Close, which must not close the journal while it's typed in one of its fields
+		if(this.controls.IsTyping() && context.control != Keyboard.current?.escapeKey)
+			return;
+
 		if(this.inSettings)
 			this.settings.GoBack();
 		else if(this.open)

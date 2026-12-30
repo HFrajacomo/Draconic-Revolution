@@ -64,6 +64,15 @@ public static class CreationArt{
 		"..XXX..",
 		"...X..."
 	};
+	private static readonly string[] ARROW_LONG = new string[]{
+		".....X...",
+		".....XX..",
+		"XXXXXXXX.",
+		"XXXXXXXXX",
+		"XXXXXXXX.",
+		".....XX..",
+		".....X..."
+	};
 	private static readonly float ARROW_PIXEL = 4f; // Units per pixel, the same as the check
 	private static Dictionary<string, Sprite> marks = new Dictionary<string, Sprite>();
 
@@ -149,6 +158,9 @@ public static class CreationArt{
 	public static Image CreateRightArrow(Transform parent, Color color){return CreateArrow(parent, "Right Arrow", ARROW_RIGHT, color);}
 	public static Image CreateDownArrow(Transform parent, Color color){return CreateArrow(parent, "Down Arrow", ARROW_DOWN, color);}
 
+	// From the materials of a recipe to what it makes
+	public static Image CreateLongArrow(Transform parent, Color color){return CreateArrow(parent, "Long Arrow", ARROW_LONG, color);}
+
 	private static Image CreateArrow(Transform parent, string name, string[] pixels, Color color){
 		Image image = JournalArt.CreateBlock(parent, "Arrow", color, 0f, 0f, 0f, 0f);
 		RectTransform rect = image.rectTransform;
@@ -163,7 +175,7 @@ public static class CreationArt{
 	}
 
 	// Makes an area scroll with the wheel, and with a bar at its right side that can be dragged. width and height are the ones of the area
-	public static void AddScroll(RectTransform area, RectTransform content, float width, float height){
+	public static ScrollRect AddScroll(RectTransform area, RectTransform content, float width, float height){
 		RectTransform track = AddLayer(area, JournalArt.LINE, 0f).rectTransform;
 		RectTransform handle = JournalArt.CreateBlock(track, "Handle", JournalArt.LABEL, 0f, 0f, 0f, 0f).rectTransform;
 		Scrollbar bar = track.gameObject.AddComponent<Scrollbar>();
@@ -192,6 +204,7 @@ public static class CreationArt{
 		scroll.movementType = ScrollRect.MovementType.Clamped;
 		scroll.scrollSensitivity = SCROLL_SENSITIVITY;
 		scroll.verticalScrollbar = bar;
+		return scroll;
 	}
 
 	// A slot picture of the theme that can have any size

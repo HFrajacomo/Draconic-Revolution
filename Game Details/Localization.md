@@ -20,6 +20,7 @@ Assets/Resources/Localization/
   <code>/items.json      item names (not in en/: see Content names)
   <code>/models.json     clothing, hair and face names (not in en/)
   <code>/biomes.json     names of the biomes where a world can start (not in en/)
+  <code>/recipes.json    names of the crafting recipes that have one of their own (not in en/). None has one yet, so the file doesn't exist
 ```
 
 Any other `.json` in a language's folder is read as a table too, so a new table needs no code. A key may be in only one table of a language.
@@ -67,7 +68,7 @@ The language is saved by [Configurations](../Assets/Scripts/Configs/Configuratio
 
 ## Content names
 
-Items, character models and biomes already have an English name in their own files, so English needs no table for them and a translation is optional:
+Items, character models, biomes and some recipes already have an English name in their own files, so English needs no table for them and a translation is optional:
 
 | Content | English text | Key | Shown by |
 |---|---|---|---|
@@ -75,6 +76,7 @@ Items, character models and biomes already have an English name in their own fil
 | Block | its item's translation | `block.<codename>.name` only when it differs from its item | `ContainerInventoryManager.GetVoxelName`: an opened chest's title |
 | Character model | first column of `Resources/CharacterModels/*_db.txt` | `model.<type>.<name>.name`, like `model.clothes.no_top.name` | `ModelInfo.GetDisplayName()`: the character creation lists |
 | Biome | `"name"` of `Resources/World Generation/Biomes/<codename>.json` | `biome.<codename>.name` | `BiomeLoader.GetDisplayName()`: the Starting Biome list of Create New World, so only the biomes with `"startingBiome": true` need it. The name itself also finds the biome's music, so it's never translated |
+| Recipe | `"name"` of `Resources/Crafting/<codename>.json`, only when it has one | `recipe.<codename>.name` | `CraftingRecipe.GetDisplayName()`: the Crafting tab. Recipes without a name show the one of the item they make |
 
 They use `Localization.GetOr(key, englishName)`, so a missing translation shows the English name instead of `[key]`. A model's name is also its ID, so code always uses the name and only the label is translated. `<name>` is made by `Localization.KeyName`: lowercase words joined by `_`, other characters dropped.
 

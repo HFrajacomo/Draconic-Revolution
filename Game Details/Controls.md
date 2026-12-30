@@ -14,7 +14,7 @@ The keys of the player's actions, picked in Options > Controls. Only the keyboar
 | [KeyCapture](../Assets/Scripts/Controls/KeyCapture.cs) | Waits for the next key |
 | [OptionKeys](../Assets/Scripts/UI/Options/OptionKeys.cs), `KeySlot` | The row of an action in the tab, and each of its two keys |
 
-`MainControllerManager.ApplyKeys` calls `KeyBinds.Apply` when a world opens and when Options is saved inside one. It receives the messages of the actions (`OnJump`, `OnDrop`...), except Close: [GameMenu](Game_Menu.md) listens to a copy of that action, because it must work while the player's input is off.
+`MainControllerManager.ApplyKeys` calls `KeyBinds.Apply` when a world opens and when Options is saved inside one. It receives the messages of the actions (`OnJump`, `OnDrop`...), except Close: [GameMenu](Game_Menu.md) listens to a copy of that action, because it must work while the player's input is off. That is the case in Settings, while dead, with the console open, and while typing in a text field of the journal (`MainControllerManager.SetTyping`). While typing, only Esc closes, even if Close has another key.
 
 ## Rules
 

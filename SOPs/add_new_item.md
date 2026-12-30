@@ -111,6 +111,10 @@ Then add the texture and the colour to the item's file:
 
 Open the *Assets\Resources\Textures\Items\ITEM_LIST.txt* file and append your item's name to the end of the file. This tells Draconic Revolution that this item is registered and ready to be processed in the game. Items that are not registered in this file are considered "work in progress" and will not be imported.
 
+## Adding it to a Family
+
+If the item is a form of a rock or of a wood, like its block, planks or pebble, add it to `Assets/Resources/Crafting/FAMILIES.json`, so general crafting recipes include it. See `SOPs/add_new_recipe.md`.
+
 ## Translating the Name (Optional)
 
 The item's `"name"` is its English name, and it is shown in every language that has no translation for it. To translate it, add a line `"item.<codename>.name": "<translated name>"` to `Assets/Resources/Localization/<code>/items.json` of each other language (pt-BR, es...), in the section of its tooltip type. A description can be translated the same way with `item.<codename>.description`. Don't add the item to an English table: English comes from the JSON.

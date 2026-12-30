@@ -9,7 +9,9 @@ Client only. The inventory screen, drawn as an open book. See Game Details/Journ
 
 	Sections (tabs over the book):
 		Inventory: the equipment on the left page, or the open container, and the backpack on the right one. Both hotbars are under the book
+		Crafting: JournalCraftingPage, on both pages, with the recipes of the Free Crafting station
 		Character: JournalCharacterPage, on both pages
+		Skills: JournalSkillsPage, on both pages
 	Keys and tabs change sections through PlayerInventoryManager.ShowSection, which first puts away what the cursor holds
 
 	Pages are only written again when something they show changed: MarkDirty sets a flag, checked once per frame while the journal is open
@@ -38,6 +40,7 @@ public class JournalUI : MonoBehaviour {
 	private static readonly float SORT_WIDTH = 240f;
 
 	private static readonly float TAB_PADDING = 42f;
+	private static readonly int SECTIONS = System.Enum.GetValues(typeof(JournalSection)).Length;
 
 	private PlayerInventoryManager manager;
 	private RectTransform rect;
@@ -48,7 +51,9 @@ public class JournalUI : MonoBehaviour {
 	private JournalSection section = JournalSection.INVENTORY;
 
 	private GameObject inventoryRoot;
+	private GameObject craftingRoot;
 	private GameObject characterRoot;
+	private GameObject skillsRoot;
 	private RectTransform equipmentRoot;
 	private RectTransform containerRoot;
 	private RectTransform itemHotbar;
@@ -56,11 +61,13 @@ public class JournalUI : MonoBehaviour {
 	private ScrollRect bagScroll;
 	private TextMeshProUGUI bagCounter;
 	private JournalEquipmentPage equipmentPage;
+	private JournalCraftingPage craftingPage;
 	private JournalCharacterPage characterPage;
+	private JournalSkillsPage skillsPage;
 
 	// Tabs, in the order of JournalSection
-	private Button[] tabs = new Button[2];
-	private TextMeshProUGUI[] tabTexts = new TextMeshProUGUI[2];
+	private Button[] tabs = new Button[SECTIONS];
+	private TextMeshProUGUI[] tabTexts = new TextMeshProUGUI[SECTIONS];
 
 
 	public static JournalUI Create(PlayerInventoryManager manager){
@@ -119,7 +126,7 @@ public class JournalUI : MonoBehaviour {
 	}
 
 	private void Build(){
-		RectTransform inventory, character, bag, tray;
+		RectTransform inventory, crafting, character, skills, bag, tray;
 
 		// The tabs are behind the book, which covers their lower edge
 		BuildTabs();
@@ -147,10 +154,20 @@ public class JournalUI : MonoBehaviour {
 		JournalArt.CreateBlock(inventory, "HotbarTrayShadow", JournalArt.SHADOW, 556f, 1070f, 808f, SHADOW_HEIGHT);
 		this.actionHotbar = JournalArt.CreateRect(tray, "ActionHotbarSlots", 28f, 98f, 752f, JournalArt.SLOT_SIZE);
 
+		// Crafting section
+		crafting = JournalArt.CreateRect(this.rect, "CraftingSection");
+		this.craftingRoot = crafting.gameObject;
+		this.craftingPage = JournalCraftingPage.Create(this.manager, this.craftingRoot, CreatePage(crafting, "LeftPage", LEFT_PAGE_X), CreatePage(crafting, "RightPage", RIGHT_PAGE_X), RecipeLoader.FREE_CRAFTING);
+
 		// Character section
 		character = JournalArt.CreateRect(this.rect, "CharacterSection");
 		this.characterRoot = character.gameObject;
 		this.characterPage = new JournalCharacterPage(this.manager, CreatePage(character, "LeftPage", LEFT_PAGE_X), CreatePage(character, "RightPage", RIGHT_PAGE_X));
+
+		// Skills section
+		skills = JournalArt.CreateRect(this.rect, "SkillsSection");
+		this.skillsRoot = skills.gameObject;
+		this.skillsPage = new JournalSkillsPage(this.manager, CreatePage(skills, "LeftPage", LEFT_PAGE_X), CreatePage(skills, "RightPage", RIGHT_PAGE_X));
 	}
 
 	private static RectTransform CreatePage(RectTransform parent, string name, float x){
@@ -170,7 +187,9 @@ public class JournalUI : MonoBehaviour {
 		layout.childForceExpandHeight = true;
 
 		CreateTab(row, JournalSection.INVENTORY, "journal.tab.inventory");
+		CreateTab(row, JournalSection.CRAFTING, "journal.tab.crafting");
 		CreateTab(row, JournalSection.CHARACTER, "journal.tab.character");
+		CreateTab(row, JournalSection.SKILLS, "journal.tab.skills");
 	}
 
 	private void CreateTab(RectTransform row, JournalSection tabSection, string key){
@@ -204,8 +223,16 @@ public class JournalUI : MonoBehaviour {
 
 		this.dirty = false;
 
+		if(this.section == JournalSection.CRAFTING){
+			this.craftingPage.Refresh();
+			return;
+		}
 		if(this.section == JournalSection.CHARACTER){
 			this.characterPage.Refresh();
+			return;
+		}
+		if(this.section == JournalSection.SKILLS){
+			this.skillsPage.Refresh();
 			return;
 		}
 
@@ -226,7 +253,9 @@ public class JournalUI : MonoBehaviour {
 	public void SetSection(JournalSection newSection){
 		this.section = newSection;
 		this.inventoryRoot.SetActive(newSection == JournalSection.INVENTORY);
+		this.craftingRoot.SetActive(newSection == JournalSection.CRAFTING);
 		this.characterRoot.SetActive(newSection == JournalSection.CHARACTER);
+		this.skillsRoot.SetActive(newSection == JournalSection.SKILLS);
 		this.dirty = true;
 
 		for(int i=0; i < this.tabs.Length; i++){

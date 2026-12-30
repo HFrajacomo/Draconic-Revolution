@@ -14,7 +14,8 @@ Shaders that read a new StructuredBuffer must add it to FALLBACK_NAMES and FALLB
 [InitializeOnLoad]
 public static class ShaderBufferFallback{
 	private static readonly string[] FALLBACK_NAMES = new string[]{
-		"_VisibleFoliage",           // Foliage.hlsl
+		"_VisibleFoliage",           // FoliageCommon.hlsl
+		"_GroundCoverMesh",          // GroundCover.hlsl
 		"_ItemShadowPivots",         // ItemShadow.shader
 		"_AnimatedSlots",            // AnimatedObjects.hlsl
 		"_AnimatedObjectClips",      // AnimatedObjects.hlsl
@@ -22,6 +23,7 @@ public static class ShaderBufferFallback{
 	};
 	private static readonly int[] FALLBACK_STRIDES = new int[]{
 		FoliageRenderer.VISIBLE_STRIDE,
+		GroundCoverMesh.WALL_STRIDE,
 		ItemShadowRenderer.PIVOT_STRIDE,
 		AnimatedSlot.SIZE,
 		AnimatedClipInfo.SIZE,
