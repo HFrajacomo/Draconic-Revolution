@@ -125,7 +125,21 @@
 	// Weapons and tools
 	"item.BASE_Torch.name": "Tocha",
 	"item.BASE_Bastard_Sword.name": "Espada Bastarda (Teste)",
-	"item.BASE_Pickaxe.name": "Picareta (Teste)",
+	"item.BASE_Flint_Pickaxe.name": "Picareta de Sílex",
+	"item.BASE_Copper_Pickaxe.name": "Picareta de Cobre",
+	"item.BASE_Bronze_Pickaxe.name": "Picareta de Bronze",
+	"item.BASE_Hellstone_Marble_Pickaxe.name": "Picareta de Mármore Infernal",
+	"item.BASE_Iron_Pickaxe.name": "Picareta de Ferro",
+	"item.BASE_Steel_Pickaxe.name": "Picareta de Aço",
+	"item.BASE_Emerium_Pickaxe.name": "Picareta de Emerium",
+	"item.BASE_Mithril_Pickaxe.name": "Picareta de Mithril",
+	"item.BASE_Alumite_Pickaxe.name": "Picareta de Alumite",
+	"item.BASE_Cobalt_Pickaxe.name": "Picareta de Cobalto",
+	"item.BASE_Ardite_Pickaxe.name": "Picareta de Ardita",
+	"item.BASE_Manilum_Pickaxe.name": "Picareta de Manilum",
+	"item.BASE_Wyvernium_Pickaxe.name": "Picareta de Wyvernium",
+	"item.BASE_Grandium_Pickaxe.name": "Picareta de Grandium",
+	"item.BASE_Draconium_Pickaxe.name": "Picareta de Draconium",
 
 	// Containers
 	"item.BASE_Chest.name": "Baú"

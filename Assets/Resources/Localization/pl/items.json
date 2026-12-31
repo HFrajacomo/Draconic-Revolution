@@ -125,7 +125,21 @@
 	// Weapons and tools
 	"item.BASE_Torch.name": "Pochodnia",
 	"item.BASE_Bastard_Sword.name": "Miecz półtoraręczny (test)",
-	"item.BASE_Pickaxe.name": "Kilof (test)",
+	"item.BASE_Flint_Pickaxe.name": "Krzemienny kilof",
+	"item.BASE_Copper_Pickaxe.name": "Miedziany kilof",
+	"item.BASE_Bronze_Pickaxe.name": "Brązowy kilof",
+	"item.BASE_Hellstone_Marble_Pickaxe.name": "Kilof z piekielnego marmuru",
+	"item.BASE_Iron_Pickaxe.name": "Żelazny kilof",
+	"item.BASE_Steel_Pickaxe.name": "Stalowy kilof",
+	"item.BASE_Emerium_Pickaxe.name": "Kilof z Emerium",
+	"item.BASE_Mithril_Pickaxe.name": "Kilof z Mithril",
+	"item.BASE_Alumite_Pickaxe.name": "Kilof z Alumite",
+	"item.BASE_Cobalt_Pickaxe.name": "Kobaltowy kilof",
+	"item.BASE_Ardite_Pickaxe.name": "Kilof z Ardite",
+	"item.BASE_Manilum_Pickaxe.name": "Kilof z Manilum",
+	"item.BASE_Wyvernium_Pickaxe.name": "Kilof z Wyvernium",
+	"item.BASE_Grandium_Pickaxe.name": "Kilof z Grandium",
+	"item.BASE_Draconium_Pickaxe.name": "Kilof z Draconium",
 
 	// Containers
 	"item.BASE_Chest.name": "Skrzynia"

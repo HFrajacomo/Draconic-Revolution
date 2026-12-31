@@ -70,7 +70,7 @@ BASE_RuinaCrystal
 BASE_SolumCrystal
 BASE_VentusCrystal
 BASE_Bastard_Sword
-BASE_Pickaxe
+BASE_Iron_Pickaxe
 BASE_Chest
 BASE_Cold_Grass_Block
 BASE_Dry_Grass_Block
@@ -111,3 +111,17 @@ BASE_Draconium_Ore
 BASE_Iridium_Ore
 BASE_Mithril_Ore
 BASE_Mithril_Ore_Block
+BASE_Flint_Pickaxe
+BASE_Copper_Pickaxe
+BASE_Bronze_Pickaxe
+BASE_Hellstone_Marble_Pickaxe
+BASE_Steel_Pickaxe
+BASE_Emerium_Pickaxe
+BASE_Mithril_Pickaxe
+BASE_Alumite_Pickaxe
+BASE_Cobalt_Pickaxe
+BASE_Ardite_Pickaxe
+BASE_Manilum_Pickaxe
+BASE_Wyvernium_Pickaxe
+BASE_Grandium_Pickaxe
+BASE_Draconium_Pickaxe

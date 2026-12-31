@@ -125,7 +125,21 @@
 	// Weapons and tools
 	"item.BASE_Torch.name": "Fackel",
 	"item.BASE_Bastard_Sword.name": "Bastardschwert (Test)",
-	"item.BASE_Pickaxe.name": "Spitzhacke (Test)",
+	"item.BASE_Flint_Pickaxe.name": "Feuersteinspitzhacke",
+	"item.BASE_Copper_Pickaxe.name": "Kupferspitzhacke",
+	"item.BASE_Bronze_Pickaxe.name": "Bronzespitzhacke",
+	"item.BASE_Hellstone_Marble_Pickaxe.name": "Höllenmarmorspitzhacke",
+	"item.BASE_Iron_Pickaxe.name": "Eisenspitzhacke",
+	"item.BASE_Steel_Pickaxe.name": "Stahlspitzhacke",
+	"item.BASE_Emerium_Pickaxe.name": "Emeriumspitzhacke",
+	"item.BASE_Mithril_Pickaxe.name": "Mithrilspitzhacke",
+	"item.BASE_Alumite_Pickaxe.name": "Alumitspitzhacke",
+	"item.BASE_Cobalt_Pickaxe.name": "Kobaltspitzhacke",
+	"item.BASE_Ardite_Pickaxe.name": "Arditspitzhacke",
+	"item.BASE_Manilum_Pickaxe.name": "Manilumspitzhacke",
+	"item.BASE_Wyvernium_Pickaxe.name": "Wyverniumspitzhacke",
+	"item.BASE_Grandium_Pickaxe.name": "Grandiumspitzhacke",
+	"item.BASE_Draconium_Pickaxe.name": "Draconiumspitzhacke",
 
 	// Containers
 	"item.BASE_Chest.name": "Truhe"

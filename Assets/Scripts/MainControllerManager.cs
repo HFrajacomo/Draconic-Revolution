@@ -335,7 +335,7 @@ public class MainControllerManager : MonoBehaviour {
         buffer[length++] = hotbarID;
         length += EmptyPlayerInventorySlot.WriteBlank(buffer, length);
         length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Bastard_Sword"), 1000, 0, EnchantmentType.NONE, hotbarID, 1).SaveToBuffer(buffer, length);
-        length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Pickaxe"), 1000, 0, EnchantmentType.NONE, hotbarID, 2).SaveToBuffer(buffer, length);
+        length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Iron_Pickaxe"), 1000, 0, EnchantmentType.NONE, hotbarID, 2).SaveToBuffer(buffer, length);
         length += new SubWeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Torch"), 0, 50, hotbarID, 3).SaveToBuffer(buffer, length);
         length += new ItemPlayerInventorySlot(ItemLoader.GetID("BASE_Stone"), 50, hotbarID, 4).SaveToBuffer(buffer, length);
         length += new ItemPlayerInventorySlot(ItemLoader.GetID("BASE_Chest"), 50, hotbarID, 5).SaveToBuffer(buffer, length);

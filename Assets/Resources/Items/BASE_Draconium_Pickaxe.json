@@ -1,7 +1,7 @@
 {
     // Item
-    "codename": "BASE_Pickaxe",
-    "name": "Pickaxe (Test)",
+    "codename": "BASE_Draconium_Pickaxe",
+    "name": "Draconium Pickaxe",
     "tooltipType": "WEAPON",                    // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
     "memoryType": 2,
     "stacksize": 1,
@@ -24,7 +24,7 @@
             "material": "BasicTextureWithColor",
             "properties": [
                 // Colour of the metal: multiplies the parts of the texture whose alpha is 0. White shows the texture as it is painted
-                {"name": "_Color", "type": "color", "colorValue": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1}},
+                {"name": "_Color", "type": "color", "colorValue": {"r": 0.839, "g": 0.149, "b": 0.204, "a": 1}},
                 // Texture in Resources/ItemModels/Textures
                 {"name": "_Texture", "type": "texture", "textureValue": "BASE_Pickaxe"}
             ]

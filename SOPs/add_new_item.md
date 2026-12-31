@@ -107,6 +107,11 @@ Then add the texture and the colour to the item's file:
 
 `_Color` multiplies the metal, so white shows it as painted. For the same sword in another metal, create another item with the same texture and another `_Color`. If the metal needs its own details, give it its own texture and keep `_Color` white.
 
+**Pickaxes** work like this: they all share the model and the texture `BASE_Pickaxe`, which isn't an item. To add one in another metal:
+1. Copy `BASE_Iron_Pickaxe.json`, and change `codename`, `name` and `_Color`. The metal of the texture is light gray, so a vivid color needs values a bit above 1, up to about 1.25, like the ones of `BASE_Copper_Pickaxe`.
+2. Copy its icon and multiply the gray pixels (the head) by the same color. Leave the handle as it is, and keep the outline a very dark shade of the metal.
+3. Register it, translate its name, and add its recipe (`SOPs/add_new_recipe.md`).
+
 ## Registering the Item
 
 Open the *Assets\Resources\Textures\Items\ITEM_LIST.txt* file and append your item's name to the end of the file. This tells Draconic Revolution that this item is registered and ready to be processed in the game. Items that are not registered in this file are considered "work in progress" and will not be imported.

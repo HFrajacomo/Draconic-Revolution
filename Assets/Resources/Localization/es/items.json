@@ -125,7 +125,21 @@
 	// Weapons and tools
 	"item.BASE_Torch.name": "Antorcha",
 	"item.BASE_Bastard_Sword.name": "Espada Bastarda (Prueba)",
-	"item.BASE_Pickaxe.name": "Pico (Prueba)",
+	"item.BASE_Flint_Pickaxe.name": "Pico de Pedernal",
+	"item.BASE_Copper_Pickaxe.name": "Pico de Cobre",
+	"item.BASE_Bronze_Pickaxe.name": "Pico de Bronce",
+	"item.BASE_Hellstone_Marble_Pickaxe.name": "Pico de Mármol Infernal",
+	"item.BASE_Iron_Pickaxe.name": "Pico de Hierro",
+	"item.BASE_Steel_Pickaxe.name": "Pico de Acero",
+	"item.BASE_Emerium_Pickaxe.name": "Pico de Emerium",
+	"item.BASE_Mithril_Pickaxe.name": "Pico de Mithril",
+	"item.BASE_Alumite_Pickaxe.name": "Pico de Alumite",
+	"item.BASE_Cobalt_Pickaxe.name": "Pico de Cobalto",
+	"item.BASE_Ardite_Pickaxe.name": "Pico de Ardite",
+	"item.BASE_Manilum_Pickaxe.name": "Pico de Manilum",
+	"item.BASE_Wyvernium_Pickaxe.name": "Pico de Wyvernium",
+	"item.BASE_Grandium_Pickaxe.name": "Pico de Grandium",
+	"item.BASE_Draconium_Pickaxe.name": "Pico de Draconium",
 
 	// Containers
 	"item.BASE_Chest.name": "Cofre"
