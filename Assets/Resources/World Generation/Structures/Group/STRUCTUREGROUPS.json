@@ -1360,6 +1360,32 @@
 				}
 			]
 		},
+		/*
+		BASE_Highlands_Mithril: Mithril veins, only for the Grassy and Snowy Highlands. They spawn exactly like the Emerium veins of BASE_Surface_Many_Ores, the ores of both biomes
+		*/
+		{
+			"name": "BASE_Highlands_Mithril",
+			"structData": [
+				{
+					"structName": "BASE_MithrilVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MithrilVeinB",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				}
+			]
+		},
 		{
 			"name": "BASE_Dirt_Patches",
 			"structData": [

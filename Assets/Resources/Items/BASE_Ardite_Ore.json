@@ -1,23 +1,12 @@
 {
-    "codename": "BASE_Ardite_Ore",
-    "name":  "Ardite Ore",
-    "tooltipType": "ORE",                       // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
-    "memoryType": 1,
-    "stacksize": 50,
-    "hasDurability": false
+	"codename": "BASE_Ardite_Ore",
+	"name":  "Ardite Ore",
+	"tooltipType": "ORE",                          // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+	"memoryType": 1,
+	"stacksize": 50,
+	"hasDurability": false
 }
 --->Behaviours
-{
-    "onCreateAction": "IT_GetItemActionBehaviour",
-    "onUseClient": "IT_PlaceBlockBehaviour"
-}
---->IT_GetItemActionBehaviour
-{
-    "name": "BASE_BlockPlace"
-}
---->IT_PlaceBlockBehaviour
-{
-    "blockName": "BASE_Ardite_Ore"
-}
+{}
 --->Type
 Item

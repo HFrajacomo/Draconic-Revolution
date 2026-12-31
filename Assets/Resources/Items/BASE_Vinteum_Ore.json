@@ -7,17 +7,6 @@
 	"hasDurability": false
 }
 --->Behaviours
-{
-    "onCreateAction": "IT_GetItemActionBehaviour",
-    "onUseClient": "IT_PlaceBlockBehaviour"
-}
---->IT_GetItemActionBehaviour
-{
-    "name": "BASE_BlockPlace"
-}
---->IT_PlaceBlockBehaviour
-{
-    "blockName": "BASE_Vinteum_Ore"
-}
+{}
 --->Type
 Item

@@ -33,9 +33,9 @@ Every item must have a `tooltipType`, written after `name`. It decides how the i
 
 | tooltipType | Use it for | Shown as |
 |:--:|:--:|:--:|
-| BLOCK | Placeable building blocks | "Block", in brown |
+| BLOCK | Placeable building blocks, and ore blocks | "Block", in brown |
 | MATERIAL | Crafting materials, like the magic crystals | "Material", in light blue |
-| ORE | Ores | "Ore", in grey-blue |
+| ORE | Ores: the minerals that ore blocks drop | "Ore", in grey-blue |
 | WEAPON | Weapons and tools, and the Torch | "Weapon", in red-orange. Weapons and SubWeapons also list their `damage` and `impact` |
 | CARRY | Items carried in the hands | "Carry", in yellow |
 | CONTAINER | Placeable containers that store items, like the Chest | "Container", in teal |
@@ -110,6 +110,23 @@ Then add the texture and the colour to the item's file:
 ## Registering the Item
 
 Open the *Assets\Resources\Textures\Items\ITEM_LIST.txt* file and append your item's name to the end of the file. This tells Draconic Revolution that this item is registered and ready to be processed in the game. Items that are not registered in this file are considered "work in progress" and will not be imported.
+
+## Ores
+
+An ore has two items:
+
+| Codename | Name | What it is |
+|:--:|:--:|:--:|
+| `BASE_<Ore>_Ore` | Iron Ore | The mineral. It can't be placed, so its `--->Behaviours` section is `{}`. `tooltipType` is `ORE` |
+| `BASE_<Ore>_Ore_Block` | Iron Ore Block | Places the block of the same codename. `tooltipType` is `BLOCK` |
+
+The block drops the mineral, with the `droppedItem` of its `VX_BreakDropItemBehaviour`. Draconium and Iridium only have the mineral for now.
+
+The minerals of gems don't have "Ore" in their names: `BASE_Quartz`, `BASE_Ruby` and `BASE_Emerald`. Their blocks do, like `BASE_Ruby_Ore_Block`.
+
+To spawn in the world, the ore needs veins: structures in `Assets/Resources/World Generation/Structures/Standalone/`, registered in `STRUCTURE_LIST.txt` and spawned by a group of `STRUCTUREGROUPS.json` that the biomes list. Their `blockdata_raw` has the voxels in the order height, X, Z, written with the code of each block: its position in `BLOCK_LIST.txt`, from 0, counting only the entries that have a JSON file. Blocks listed in `structureArray` (`Compression.cs`), like air, are followed by how many there are in a row. Any other block, like Mithril, is written once per voxel. If you change `structureArray`, change `STRUCTURE_PALETTE` (`DevScripts/Code Gen/patch_structure_generator.py`) too, and the structures that use the block.
+
+Caves are made of ores too, so also add the block to `naturalBlocks` in `Resources/Audio/AMBIENT_SOUNDS.json`.
 
 ## Adding it to a Family
 

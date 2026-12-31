@@ -1,0 +1,12 @@
+{
+	"codename": "BASE_Emerald",
+	"name":  "Emerald",
+	"tooltipType": "ORE",                          // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+	"memoryType": 1,
+	"stacksize": 50,
+	"hasDurability": false
+}
+--->Behaviours
+{}
+--->Type
+Item

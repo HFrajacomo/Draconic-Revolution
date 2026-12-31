@@ -86,9 +86,9 @@ The clips are balanced to the same loudness (-24 LUFS), so equal volumes sound e
             "BASE_Grass", "BASE_Cold_Grass", "BASE_Dry_Grass", "BASE_Dirt", "BASE_Clay", "BASE_Sand", "BASE_Gravel", "BASE_Gravel_Fine", "BASE_Snow", "BASE_Ice",
             "BASE_Stone", "BASE_Basalt", "BASE_Sandstone", "BASE_Gabbro", "BASE_Limestone", "BASE_Obsidian", "BASE_Moonstone", "BASE_Sunstone",
             "BASE_Hell_Marble", "BASE_White_Marble", "BASE_Black_Marble", "BASE_Acaster", "BASE_Bone",
-            "BASE_Iron_Ore", "BASE_Coal_Ore", "BASE_Magnetite_Ore", "BASE_Aluminium_Ore", "BASE_Copper_Ore", "BASE_Tin_Ore", "BASE_Gold_Ore", "BASE_Emerium_Ore",
-            "BASE_Uranium_Ore", "BASE_Emerald_Ore", "BASE_Ruby_Ore", "BASE_Cobalt_Ore", "BASE_Ardite_Ore", "BASE_Grandium_Ore", "BASE_Steonyx_Ore",
-            "BASE_Vinteum_Ore", "BASE_Quartz_Ore"
+            "BASE_Iron_Ore_Block", "BASE_Coal_Ore_Block", "BASE_Magnetite_Ore_Block", "BASE_Aluminium_Ore_Block", "BASE_Copper_Ore_Block", "BASE_Tin_Ore_Block", "BASE_Gold_Ore_Block", "BASE_Emerium_Ore_Block",
+            "BASE_Uranium_Ore_Block", "BASE_Emerald_Ore_Block", "BASE_Ruby_Ore_Block", "BASE_Cobalt_Ore_Block", "BASE_Ardite_Ore_Block", "BASE_Grandium_Ore_Block", "BASE_Steonyx_Ore_Block",
+            "BASE_Vinteum_Ore_Block", "BASE_Quartz_Ore_Block", "BASE_Mithril_Ore_Block"
         ]
     },
     "rainCover": {
