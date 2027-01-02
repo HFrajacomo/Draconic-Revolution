@@ -24,7 +24,7 @@ public class CharacterLook{
 		{ModelType.CLOTHES, new Color[]{new Color(.57f, .55f, .275f), new Color(.761f, .54f, .286f)}},
 		{ModelType.LEGS, new Color[]{new Color(.447f, .49f, .37f), new Color(.588f, .43f, .2f)}},
 		{ModelType.FOOTGEAR, new Color[]{new Color(.478f, .26f, .14f), new Color(.388f, .353f, .333f)}},
-		{ModelType.HEADGEAR, new Color[]{new Color(.51f, .396f, .27f), new Color(.64f, .8f, .44f)}},
+		{ModelType.HEADGEAR, new Color[]{new Color(.51f, .396f, .27f), new Color(.485f, .333f, .204f)}},
 		{ModelType.HAIR, new Color[]{new Color(.54f, .37f, .2f), new Color(.7f, .6f, .5f)}},
 		{ModelType.FACE, new Color[]{new Color(.7f, .42f, .114f), new Color(.62f, .34f, .28f)}}
 	};
@@ -104,12 +104,17 @@ public class CharacterLook{
 				found |= info.name == this.models[type];
 
 			if(!found)
-				this.models[type] = DEFAULT_MODELS[type];
+				TakeOff(type);
 		}
 	}
 
 	public void SetModel(ModelType type, string name){
 		this.models[type] = name;
+	}
+
+	// Goes back to the default model, like "<No Top>"
+	public void TakeOff(ModelType type){
+		this.models[type] = DEFAULT_MODELS[type];
 	}
 
 	public void SetColor(ModelType type, int index, Color color){

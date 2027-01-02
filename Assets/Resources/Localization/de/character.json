@@ -42,6 +42,9 @@
 	"character.appearance.skin_color": "Hautfarbe",
 	// Title of the list of attributes the chosen race changes
 	"character.appearance.race_bonus": "Was dieses Volk mitbringt",
+	// Clothes that only characters with a skill can wear. {0} is the name of the skill
+	"character.appearance.locked": "Benötigt {0} als Haupt- oder Nebenfertigkeit",
+	"character.status.clothes_removed": "Kleidung für {0} abgelegt. Wähle andere unter Aussehen",
 	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Farbton",
 	"character.color.saturation": "Sättigung",

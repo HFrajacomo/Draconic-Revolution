@@ -4,5 +4,6 @@ What an action is shown as in its tooltip (ItemTooltip), set by the onTooltip be
 */
 public enum ActionTooltipType : byte {
 	PLACE, // Places a block (EA_PlaceBlockBehaviour)
-	NORMAL_ATTACK // The basic attack of the equipped weapons (EA_EquipmentBehaviour): also lists its damage
+	NORMAL_ATTACK, // The basic attack of the equipped weapons (EA_EquipmentBehaviour): also lists its damage
+	SKILL // From an ACTIVE node of a skill tree (EA_SkillBehaviour)
 }

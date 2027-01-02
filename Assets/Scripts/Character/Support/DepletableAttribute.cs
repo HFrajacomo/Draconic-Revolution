@@ -38,6 +38,15 @@ public class DepletableAttribute{
 		return this.current == 0 && !CAN_GO_BELOW_ZERO;
 	}
 
+	// Changes the maximum. What a higher one adds is also gained, unless the bar is at 0: a dead player doesn't come back
+	public void SetMaximum(ushort max){
+		if(max > this.maximum && this.current > 0)
+			this.current = (ushort)(this.current + max - this.maximum);
+
+		this.maximum = max;
+		this.current = (ushort)Mathf.Min(this.current, max);
+	}
+
 	// Sets the DepletableAttribute to go below zero (especially useful for Rage mode, where your HP can go below zero)
 	public void SetBelowZeroFlag(bool value){
 		this.CAN_GO_BELOW_ZERO = value;

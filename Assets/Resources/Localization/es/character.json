@@ -42,6 +42,9 @@
 	"character.appearance.skin_color": "Color de Piel",
 	// Title of the list of attributes the chosen race changes
 	"character.appearance.race_bonus": "Lo que añade esta raza",
+	// Clothes that only characters with a skill can wear. {0} is the name of the skill
+	"character.appearance.locked": "Requiere {0} como habilidad Principal o Secundaria",
+	"character.status.clothes_removed": "Ropa de {0} retirada. Elige otra en Apariencia",
 	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Tono",
 	"character.color.saturation": "Saturación",

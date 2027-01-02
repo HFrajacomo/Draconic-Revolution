@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Upuszcza jeden przedmiot: trzymany lub, w dzienniku, ten pod kursorem.",
 	"options.controls.whole_stack": "Cały stos",
 	"options.controls.whole_stack.description": "Gdy przytrzymany, Upuszczenie wyrzuca wszystkie przedmioty z miejsca.",
+	"options.controls.serial_mining": "Wydobycie seryjne",
+	"options.controls.serial_mining.description": "Gdy przytrzymany, z niszczonym blokiem pękają też połączone z nim bloki. Tylko z Fenomenem Wydobycie seryjne z Górnictwa.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Miejsce 1",
 	"options.controls.slot_2": "Miejsce 2",
@@ -366,6 +368,11 @@
 	// {0} = seconds left
 	"death.respawn_in": "Odrodzenie za {0}",
 
+	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
+	"hud.extract_denied": "{2} wymaga: {0}, poziom {1}",
+	"hud.weapon_low": "{0}: broń zaraz się zepsuje",
+	"hud.weapon_broken": "{0}: broń się zepsuła",
+
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
 	"tooltip.type.block": "Blok",
@@ -377,11 +384,14 @@
 	// A weapon's stats; the value is written after them
 	"tooltip.damage": "Obrażenia",
 	"tooltip.impact": "Uderzenie",
+	"tooltip.durability": "Wytrzymałość",
+	"tooltip.broken": "Wyczerpana",
 
 	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
 	// The action's type, shown under its name
 	"tooltip.action.place": "Postaw",
 	"tooltip.action.normal_attack": "Zwykły atak",
+	"tooltip.action.skill": "Umiejętność",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Bez broni",
 
@@ -420,6 +430,8 @@
 	"journal.bar.poise": "Postawa",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Wartość bazowa",
+	"journal.source.skills": "Umiejętności",
+	"journal.source.prodigies": "Fenomeny",
 	"journal.source.equipment": "Wyposażenie",
 	"journal.source.effects": "Efekty",
 	"journal.source.multiplier": "Mnożnik",
@@ -433,6 +445,39 @@
 	"journal.skills.main": "Główna umiejętność",
 	"journal.skills.secondary": "Poboczna umiejętność",
 	"journal.skills.unavailable.description": "Ta umiejętność jest obecnie niedostępna",
+	"journal.skills.open": "Kliknij, aby otworzyć drzewko umiejętności",
+
+	// Skill tree of a skill, in the Skills section. The texts of a single node are "skill_tree.<skill>.<node>.name" and ".description": only the nodes that do more than letting the player extract something have them
+	"skill_tree.passive": "Umiejętność pasywna",
+	"skill_tree.active": "Umiejętność aktywna",
+	"skill_tree.requires": "Wymaga poziomu {0}",
+	"skill_tree.unlocked": "Odblokowana",
+	"skill_tree.locked": "Zablokowana",
+	// Followed by an amount
+	"skill_tree.block_exp": "PD za blok",
+	// {0} is an item, like Iron Ore
+	"skill_tree.extract": "Możesz wydobywać: {0}. Poniżej tego poziomu bloki pękają i nic z nich nie wypada.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Fenomeny  {0} / {1}",
+	"skill_tree.prodigy_passive": "Fenomen pasywny",
+	"skill_tree.prodigy_active": "Fenomen aktywny",
+	"skill_tree.requires_attribute": "Wymaga: {0} {1}",
+	"skill_tree.you_have": "{0} (masz {1})",
+	"skill_tree.taken": "Zdobyty",
+	"skill_tree.available": "Dostępny",
+	"skill_tree.no_slots": "Brak miejsca na Fenomeny",
+	"skill_tree.take": "Zdobądź",
+	"skill_tree.take_confirm": "Zdobądź na zawsze",
+	"skill_tree.take_hint": "Postać może mieć tylko {0} Fenomeny ze wszystkich umiejętności.",
+	"skill_tree.take_warning": "Na pewno? To na zawsze zajmie jedno z twoich miejsc na Fenomeny (masz {0}). Fenomenu nigdy nie można oddać.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(brak klawisza)",
+	"skill_tree.mining.deep_armor.name": "Pancerz głębin",
+	"skill_tree.mining.deep_armor.description": "Dodaje {0} pkt odporności na lód.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Wydobycie seryjne",
+	"skill_tree.mining.serial_mining.description": "Przytrzymaj {2}, niszcząc blok, aby zniszczyć też połączone z nim bloki tego samego typu, łącznie do {0}. Wymaga kilofa, który za każdy dodatkowy blok traci wytrzymałość równą jego PŻ plus {1}%.",
+	"skill_tree.hold_hint": "Kliknij tę umiejętność na lewej stronie, aby ją podnieść, a potem kliknij miejsce na pasku akcji.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
 	"crafting.station.free_crafting": "Wytwarzanie",

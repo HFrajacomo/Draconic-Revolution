@@ -3,7 +3,6 @@ using UnityEngine;
 public class SwimmingMovePreset : BaseMovePreset {
 	
 	public SwimmingMovePreset(CharacterSheet sheet) : base(sheet){
-    	this.maxNaturalSpeed = 2 + (sheet.GetSpeed().GetFinal())/10f;
 		this.drag = 15f;
 		this.jumpHeight = 2.5f;
 		this.momentumGrowth = 1f;
@@ -17,6 +16,8 @@ public class SwimmingMovePreset : BaseMovePreset {
         this.maximumImpactAngleTolerance = -0.7f;
         this.maximumAllowedMomentumAfterImpact = 0.1f;
 	}
+
+	public override void RefreshSpeed(){this.maxNaturalSpeed = 2 + (this.playerSheet.GetSpeed().GetFinal())/10f;}
 
 	// Swimming is never grounded, so it's never airborne either
 	public override bool IsAirborne(MovementFlags flags){return false;}

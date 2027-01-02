@@ -23,6 +23,9 @@ public class AppearancePage{
 	private static readonly float PICTURE_SIZE = 162f;
 	private static readonly float GRID_SPACING = 12f;
 	private static readonly float NAME_HEIGHT = 58f;
+	// The icon of the skill that gives the clothes, in a corner of their picture. One unit per pixel
+	private static readonly float SKILL_ICON_SIZE = 32f;
+	private static readonly float SKILL_ICON_MARGIN = 10f;
 
 	private static readonly Vector2 SKIN_SIZE = new Vector2(220f, 48f);
 	private static readonly int SKIN_PIXELS = 104;
@@ -56,7 +59,7 @@ public class AppearancePage{
 	private ModelType gridType;
 	private bool gridIsMale;
 	private string[] gridNames; // In ModelHandler
-	private string[] gridModels; // Without the gender
+	private ModelInfo[] gridModels;
 	private CreationOption[] gridOptions;
 	private TextMeshProUGUI[] gridLabels;
 	private RawImage[] gridImages;
@@ -178,10 +181,13 @@ public class AppearancePage{
 			BuildGrid(part);
 
 		for(int i=0; i < this.gridOptions.Length; i++){
-			bool selected = this.gridModels[i] == look.GetModel(part);
+			bool selected = this.gridModels[i].name == look.GetModel(part);
+			bool locked = this.menu.IsLocked(this.gridModels[i]);
 
 			this.gridOptions[i].SetStyle(selected ? CreationOptionStyle.SLOT_SELECTED : CreationOptionStyle.SLOT);
+			this.gridOptions[i].SetDimmed(locked);
 			this.gridLabels[i].color = selected ? JournalArt.VALUE : JournalArt.INK;
+			this.gridLabels[i].alpha = locked ? CreationOption.DIMMED_ALPHA : 1f;
 		}
 
 		this.colors.SetActive(hasPrimary || look.UsesColor(part, 1));
@@ -343,7 +349,7 @@ public class AppearancePage{
 		this.gridType = part;
 		this.gridIsMale = this.menu.GetLook().IsMale();
 		this.gridNames = new string[available.Count];
-		this.gridModels = new string[available.Count];
+		this.gridModels = new ModelInfo[available.Count];
 		this.gridOptions = new CreationOption[available.Count];
 		this.gridLabels = new TextMeshProUGUI[available.Count];
 		this.gridImages = new RawImage[available.Count];
@@ -365,14 +371,18 @@ public class AppearancePage{
 		RectTransform picture;
 
 		this.gridNames[index] = info.GetHandlerName();
-		this.gridModels[index] = info.name;
-		this.gridOptions[index] = CreationOption.Create(cell, "Picture", CreationOptionStyle.SLOT, 0f, 0f, PICTURE_SIZE, PICTURE_SIZE, () => this.menu.SetModel(info.type, info.name));
+		this.gridModels[index] = info;
+		this.gridOptions[index] = CreationOption.Create(cell, "Picture", CreationOptionStyle.SLOT, 0f, 0f, PICTURE_SIZE, PICTURE_SIZE, () => this.menu.SetModel(info));
 
 		picture = JournalArt.CreateRect(this.gridOptions[index].transform, "Image");
 		JournalArt.Fill(picture, 12f);
 		this.gridImages[index] = picture.gameObject.AddComponent<RawImage>();
 		this.gridImages[index].raycastTarget = false;
 		this.gridImages[index].enabled = false;
+
+		// Beside the picture and not in it, so it isn't dimmed with it
+		if(info.skill != null)
+			JournalArt.CreateBlock(cell, "SkillIcon", Color.white, PICTURE_SIZE - SKILL_ICON_SIZE - SKILL_ICON_MARGIN, SKILL_ICON_MARGIN, SKILL_ICON_SIZE, SKILL_ICON_SIZE).sprite = SkillUI.GetIcon((SkillType)info.skill);
 
 		// Names like "<No Top>" lose their brackets, which TMP could read as a tag
 		this.gridLabels[index] = CreationArt.Wrap(JournalArt.CreateText(cell, "Name", 0f, PICTURE_SIZE + 4f, PICTURE_SIZE, NAME_HEIGHT - 4f, 26f, JournalArt.INK, TextAlignmentOptions.Top));

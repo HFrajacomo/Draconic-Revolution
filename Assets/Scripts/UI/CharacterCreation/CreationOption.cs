@@ -11,7 +11,7 @@ Client only. Something that can be clicked in character creation: a race, a skil
 	A dimmed option can still be clicked, so the menu can say why it isn't allowed
 */
 public class CreationOption : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler{
-	private static readonly float DIMMED_ALPHA = 0.45f;
+	public static readonly float DIMMED_ALPHA = 0.45f;
 
 	private CreationOptionStyle style;
 	private Image background;

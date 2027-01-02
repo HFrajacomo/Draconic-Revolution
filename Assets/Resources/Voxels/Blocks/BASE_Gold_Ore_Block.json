@@ -1,0 +1,34 @@
+﻿{
+    "codename": "BASE_Gold_Ore_Block",
+    "name":  "Gold Ore Block",
+    "shaderIndex": 0,
+    "solid":  true,
+    "transparent": false,
+    "invisible":  false,
+    "affectLight":  true,
+    "liquid":  false,
+    "seamless": false,
+    "luminosity": 0,
+    "hasLoadEvent": false,
+    "washable": false,
+    "needsRotation": false,
+    "customBreak": false,
+    "customPlace": false,
+    "drawLiquid": false,
+    "maxHP":  350,
+    "indestructible": false,
+    "soundProfile": "Stone",
+    "tileTop":  "BASE_Gold_Ore_Block",
+    "tileSide":  "BASE_Gold_Ore_Block",
+    "tileBottom":  "BASE_Gold_Ore_Block"
+}
+--->Behaviours
+{
+    "onBreak": "VX_BreakDropItemBehaviour"
+}
+--->VX_BreakDropItemBehaviour
+{
+    "droppedItem": "BASE_Gold_Ore",
+    "minDropQuantity": 1,
+    "maxDropQuantity": 1
+}

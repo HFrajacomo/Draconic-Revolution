@@ -69,9 +69,9 @@ public class ItemStack : ClickableSlot {
 		this.isFull = b;
 	}
 
-	// Clones this element
+	// Clones this element. The item keeps its state, like the wear of a weapon
 	public ItemStack Clone(){
-		return new ItemStack(this.GetID(), this.GetAmount());
+		return new ItemStack(this.item.Copy(), this.GetAmount());
 	}
 
 	// Compares two stacks to check whether they have the same ItemID
@@ -84,6 +84,10 @@ public class ItemStack : ClickableSlot {
 			if(this.GetID() == its.GetID())
 				return true;
 		return false;
+	}
+	// Whether both can be put together in a slot. Items that don't stack, like weapons, aren't the same thing even with the same ID: each has its own state
+	public bool CanStackWith(ItemStack its){
+		return IsEqual(its) && GetStacksize() > 1;
 	}
 	public override int GetHashCode(){
 		return (int)this.GetID();
@@ -221,7 +225,7 @@ public class ItemStack : ClickableSlot {
 
 		data[pos] = (byte)MemoryStorageType.WEAPON;
 		NetDecoder.WriteUshort(weap.GetID(), data, pos+1);
-		NetDecoder.WriteUint(weap.currentDurability, data, pos+3);
+		NetDecoder.WriteUint(weap.wear, data, pos+3);
 		data[pos+7] = weap.refineLevel;
 		data[pos+8] = (byte)weap.extraEffect;
 
@@ -234,7 +238,7 @@ public class ItemStack : ClickableSlot {
 
 		data[pos] = (byte)MemoryStorageType.SUBWEAPON;
 		NetDecoder.WriteUshort(sub.GetID(), data, pos+1);
-		NetDecoder.WriteUint(sub.currentDurability, data, pos+3);
+		NetDecoder.WriteUint(sub.wear, data, pos+3);
 		data[pos+7] = this.GetAmount();
 
 		return 8;

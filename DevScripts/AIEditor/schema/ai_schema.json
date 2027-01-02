@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "c3b7de26826e7fdde2c9ffc04cddc9c8079b57d5",
-    "newestTicks": 639342097309181835,
-    "count": 162
+    "hash": "8ff721c8e8a6265fa18c663ec3f1550af537d548",
+    "newestTicks": 639344601067230960,
+    "count": 163
   },
   "version": 1,
-  "generated": "2026-12-30T02:29:19Z",
+  "generated": "2027-01-02T04:16:11Z",
   "documents": [
     {
       "title": "Entities",
@@ -813,6 +813,14 @@
         {
           "key": "voxelNonBreakMultiplier",
           "doc": "Fraction of damage that isn't VOXEL_BREAK that voxels take, rounded up (0 to 1). VOXEL_BREAK (pickaxes) is never reduced by it",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "voxelMissingLevelMultiplier",
+          "doc": "Fraction of damage that voxels take from players without the skill level they need to drop (the skill trees), rounded up (0 to 1). It's on top of voxelNonBreakMultiplier",
           "optional": false,
           "array": false,
           "type": "float",
@@ -1981,7 +1989,7 @@
       ]
     },
     "DT_WeaponDamage": {
-      "doc": "Damage of the attacker's main weapon × multiplier. 0 for monsters and unarmed players",
+      "doc": "Damage of the attacker's main weapon × multiplier. 0 for monsters, unarmed players and broken weapons",
       "polymorphic": true,
       "fields": [
         {

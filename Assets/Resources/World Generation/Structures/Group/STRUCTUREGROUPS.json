@@ -1136,6 +1136,24 @@
 					"hardSetDepth": 40,
 					"hasRange": true,
 					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
 				}
 			]
 		},
@@ -1353,6 +1371,50 @@
 					"structName": "BASE_RubyVeinB",
 					"quantity": 1,
 					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				}
+			]
+		},
+		/*
+		BASE_Highlands_Mithril: Mithril veins, only for the Grassy and Snowy Highlands. They spawn exactly like the Emerium veins of BASE_Surface_Many_Ores, the ores of both biomes
+		*/
+		{
+			"name": "BASE_Highlands_Mithril",
+			"structData": [
+				{
+					"structName": "BASE_MithrilVeinA",
+					"quantity": 2,
+					"chance": 0.4,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_MithrilVeinB",
+					"quantity": 2,
+					"chance": 0.4,
 					"depth": 0,
 					"hardSetDepth": 40,
 					"hasRange": true,
@@ -1714,6 +1776,24 @@
 				},
 				{
 					"structName": "BASE_RubyVeinB",
+					"quantity": 2,
+					"chance": 0.9,
+					"depth": 0,
+					"hardSetDepth": 200,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 2,
+					"chance": 0.9,
+					"depth": 0,
+					"hardSetDepth": 200,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
 					"quantity": 2,
 					"chance": 0.9,
 					"depth": 0,

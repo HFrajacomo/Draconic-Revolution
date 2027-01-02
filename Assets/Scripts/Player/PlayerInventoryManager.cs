@@ -61,6 +61,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	private byte[] buffer = new byte[30000];
 
+	// The last WEAPONWEAR received. Sent with the inventory, so the Server knows how recent the wear of its weapons is
+	private uint lastWearCounter = 0;
+
 	// Slots changed by the inventory being loaded: x is the inventory, y the slot
 	private List<int2> changedSlots = new List<int2>();
 
@@ -72,6 +75,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private Material draggedActionMaterial;
 	private byte draggedStackOriginInventory;
 	private ushort draggedStackOriginSlot;
+	private bool draggedFromSkillTree = false; // What is held started as an action of a skill tree, which has no slot to go back to
 
 	// Constants
 	private readonly Item NULL_ITEM = ItemLoader.GetItem(0);
@@ -162,7 +166,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		// Cached variables
 		ushort id;
 		byte quantity;
-		uint currentDur;
+		uint wear;
 		byte refineLv;
 		EnchantmentType enchant;
 		ItemStack its, actionIts;
@@ -226,7 +230,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 					case MemoryStorageType.WEAPON:
 						id = NetDecoder.ReadUshort(data, bytesRead);
 						bytesRead += 2;
-						currentDur = NetDecoder.ReadUint(data, bytesRead);
+						wear = NetDecoder.ReadUint(data, bytesRead);
 						bytesRead += 4;
 						refineLv = data[bytesRead];
 						bytesRead++;
@@ -236,9 +240,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 						its = this.inventory[currentInventory].GetSlot(i);
 						weapon = its != null && its.GetID() == id ? its.GetItem() as Weapon : null;
 
-						if(weapon == null || weapon.currentDurability != currentDur || weapon.refineLevel != refineLv || weapon.extraEffect != enchant){
+						if(weapon == null || weapon.wear != wear || weapon.refineLevel != refineLv || weapon.extraEffect != enchant){
 							weapon = (Weapon)ItemLoader.GetCopy(id);
-							weapon.SetDurability(currentDur);
+							weapon.SetWear(wear);
 							weapon.SetExtraEffects(enchant);
 							weapon.SetRefineLevel(refineLv);
 							ReplaceStack(currentInventory, i, new ItemStack(weapon, 1));
@@ -249,7 +253,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 					case MemoryStorageType.SUBWEAPON:
 						id = NetDecoder.ReadUshort(data, bytesRead);
 						bytesRead += 2;
-						currentDur = NetDecoder.ReadUint(data, bytesRead);
+						wear = NetDecoder.ReadUint(data, bytesRead);
 						bytesRead += 4;
 						quantity = data[bytesRead];
 						bytesRead++;
@@ -258,11 +262,11 @@ public class PlayerInventoryManager : MonoBehaviour {
 						subWeapon = its != null && its.GetID() == id ? its.GetItem() as SubWeapon : null;
 
 						// Stacks that were split share their item, so another durability needs a new copy
-						if(subWeapon != null && subWeapon.currentDurability == currentDur)
+						if(subWeapon != null && subWeapon.wear == wear)
 							ChangeAmount(currentInventory, i, its, quantity);
 						else{
 							subWeapon = (SubWeapon)ItemLoader.GetCopy(id);
-							subWeapon.SetDurability(currentDur);
+							subWeapon.SetWear(wear);
 							ReplaceStack(currentInventory, i, new ItemStack(subWeapon, quantity));
 						}
 
@@ -463,7 +467,7 @@ public class PlayerInventoryManager : MonoBehaviour {
     	int inventorySize = SerializeInventory();
 
 		NetMessage message = new NetMessage(NetCode.SENDINVENTORY);
-		message.SendInventory(this.buffer, inventorySize);
+		message.SendInventory(this.buffer, inventorySize, this.lastWearCounter);
 		this.cl.client.Send(message);
     }
 
@@ -517,7 +521,6 @@ public class PlayerInventoryManager : MonoBehaviour {
     		if(its == null)
     			return;
 
-	        ushort id = its.GetID();
 	        byte amount;
 
 	        if(!ctrl){
@@ -528,7 +531,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 	                SetNull(inventoryCode, slot);
 	            }
 
-	            its = new ItemStack(id, amount);
+	            its = new ItemStack(its.GetItem(), amount);
 	            DrawSlot(inventoryCode, slot);
 	        }
 	        else{
@@ -555,7 +558,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 
         NetMessage message = new NetMessage(NetCode.DROPITEM);
         Vector3 origin = WorldOrigin.ToAbsolute(this.mainControllerManager.playerCamera.position);
-        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its.GetID(), its.GetAmount(), slot);       
+        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its, slot);       
         this.cl.client.Send(message);
 
         SendInventoryDataToServer();
@@ -599,6 +602,10 @@ public class PlayerInventoryManager : MonoBehaviour {
     		DrawSlotAction(inventoryCode, slot);
     }
     private void DrawSlotItem(byte inventoryCode, ushort slot){
+    	// The Normal Attack has the durability of the equipped weapon
+    	if(inventoryCode == EQUIPMENT_CODE)
+    		RefreshActionBars();
+
     	DrawItem(this.slotImages[inventoryCode][slot], this.slotText[inventoryCode][slot], this.inventory[inventoryCode], slot);
 
     	// The journal shows the used slots of the bag, what the equipment gives, and what can be crafted with everything else
@@ -621,6 +628,73 @@ public class PlayerInventoryManager : MonoBehaviour {
     	}
 
     	image.enabled = ea != null;
+    	DurabilityBar.Show(image, ea == null ? null : ea.GetShownWeapon(this.cl));
+    }
+
+    // Durability of the weapons used by actions, in the action hotbar of the journal and the one shown while playing
+    private void RefreshActionBars(){
+    	EntityAction ea;
+    	Image[] images;
+
+    	if(this.slotImages.TryGetValue(ACTION_HOTBAR_CODE, out images)){
+	    	for(ushort i=0; i < images.Length; i++){
+	    		if(images[i] == null)
+	    			continue;
+
+	    		ea = this.inventory[ACTION_HOTBAR_CODE].GetPos(i);
+	    		DurabilityBar.Show(images[i], ea == null ? null : ea.GetShownWeapon(this.cl));
+	    	}
+	    }
+
+    	this.cl.hotbarHandler.RefreshActionBars();
+    }
+
+    /*
+    One of the player's weapons lost durability (WEAPONWEAR). It may have been moved since, so it's found by its item and the wear it had
+    	From the last slot to the first, like the Server does (WeaponWearLog), then in the cursor. Nothing happens when it's gone (dropped, or in a container)
+    */
+    public void ApplyWeaponWear(WeaponWearChange change){
+    	ItemStack its;
+
+    	this.lastWearCounter = change.counter;
+
+    	for(int i=this.inventory.Count-1; i >= 0; i--){
+    		if(!this.inventory[i].itemInventory)
+    			continue;
+
+    		for(int j=this.inventory[i].GetLimit()-1; j >= 0; j--){
+    			if(!ApplyWear(this.inventory[i].GetSlot((ushort)j), change))
+    				continue;
+
+    			// A closed journal is drawn when it opens
+    			if(this.gameObject.activeInHierarchy)
+    				DrawSlot((byte)i, (ushort)j);
+    			else if(i == EQUIPMENT_CODE)
+    				this.cl.hotbarHandler.RefreshActionBars();
+
+    			if(i == HOTBAR_CODE)
+    				this.cl.hotbarHandler.DrawHotbarSlot((byte)j);
+    			return;
+    		}
+    	}
+
+    	its = this.draggedStack as ItemStack;
+    	ApplyWear(its, change);
+    }
+
+    private static bool ApplyWear(ItemStack its, WeaponWearChange change){
+    	BaseWeapon weapon;
+
+    	if(its == null || its.GetID() != change.itemID)
+    		return false;
+
+    	weapon = its.GetItem() as BaseWeapon;
+
+    	if(weapon == null || weapon.wear != change.before)
+    		return false;
+
+    	weapon.SetWear(change.after);
+    	return true;
     }
 
     // Draws the stack of an item slot, or the slot's default picture (like a hand) when it's empty. Also used for the slots of containers
@@ -642,6 +716,7 @@ public class PlayerInventoryManager : MonoBehaviour {
     	image.material.SetTexture("_Texture", texture);
     	image.enabled = texture != null;
     	text.text = its != null && its.GetStacksize() > 1 ? its.GetAmount().ToString() : "";
+    	DurabilityBar.Show(image, its == null ? null : its.GetItem() as BaseWeapon);
     }
 
     // Activates on Left Click of a slot
@@ -823,8 +898,8 @@ public class PlayerInventoryManager : MonoBehaviour {
 						SendInventoryDataToServer();
 			            SendEquipDataToServer(inventoryCode, this.draggedStack, aux);
     				}
-		    		// If items are different
-		    		else if(!((ItemStack)this.draggedStack).IsEqual(this.inventory[inventoryCode].GetSlot(slot))){
+		    		// If items are different, or can't stack, like two weapons with another durability
+		    		else if(!((ItemStack)this.draggedStack).CanStackWith(this.inventory[inventoryCode].GetSlot(slot))){
 						ItemStack aux = this.draggedStack as ItemStack;
 						AddToCounter(aux);
 						this.draggedStack = this.inventory[inventoryCode].GetSlot(slot);
@@ -910,6 +985,9 @@ public class PlayerInventoryManager : MonoBehaviour {
     			}
     			// And clicked an action inventory
     			else{
+    				if(!CanSwapHeldAction(inventoryCode, slot))
+    					return;
+
     				EntityAction clickedSlot = this.inventory[inventoryCode].AddStack((EntityAction)this.draggedStack, slot);
 
     				if(clickedSlot != null){
@@ -1020,7 +1098,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 		    			}
 		    		}
 		    		// Case 2: Clicks on a slot with the same item
-		    		else if(((ItemStack)this.draggedStack).IsEqual(this.inventory[inventoryCode].GetSlot(slot))){
+		    		else if(((ItemStack)this.draggedStack).CanStackWith(this.inventory[inventoryCode].GetSlot(slot))){
 		    			if(this.inventory[inventoryCode].GetSlot(slot).IsFull())
 		    				return;
 
@@ -1040,8 +1118,8 @@ public class PlayerInventoryManager : MonoBehaviour {
 		    			DrawSlot(inventoryCode, slot);
 		    			SendInventoryDataToServer();
 		    		}
-		    		// Case 3: Clicks a slot that contains a different item
-		    		else if(this.draggedStack.GetID() != this.inventory[inventoryCode].GetSlot(slot).GetID()){
+		    		// Case 3: Clicks a slot that contains a different item, or one that can't stack
+		    		else{
 		    			if(!CanSwitchToInventory(this.draggedStack, inventoryCode, slot))
 		    				return;
 
@@ -1110,6 +1188,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 				}
 				// while draggin an action
 				else{
+    				if(!CanSwapHeldAction(inventoryCode, slot))
+    					return;
+
     				this.draggedStack = this.inventory[inventoryCode].AddStack((EntityAction)this.draggedStack, slot);
 
     				if(this.draggedStack == null)
@@ -1284,6 +1365,29 @@ public class PlayerInventoryManager : MonoBehaviour {
     public void ResetSelection(){
     	this.ToggleHighlight(false, null);
     	this.draggedStack = null;
+    	this.draggedFromSkillTree = false;
+	}
+
+	/*
+	Puts the action of an ACTIVE node on the cursor, from its skill tree. It's then put in the action hotbar like any other action
+		It isn't connected to an item (connectedToStack is false in its JSON). Whatever was held is put away first
+	*/
+	public void HoldSkillAction(SkillNode node){
+		if(!StowHeld())
+			return;
+
+		this.draggedStack = ActionLoader.GetCopy(node.action);
+		this.draggedStackOriginInventory = ACTION_HOTBAR_CODE;
+		this.draggedStackOriginSlot = byte.MaxValue; // No slot
+		this.draggedFromSkillTree = true;
+		ToggleHighlight(true, this.draggedStack);
+	}
+
+	// An action that must always be in the hotbar goes back to the slot the held one came from, so it can't be swapped with one that came from no slot
+	private bool CanSwapHeldAction(byte inventoryCode, ushort slot){
+		EntityAction current = this.inventory[inventoryCode].GetPos(slot);
+
+		return !this.draggedFromSkillTree || current == null || !current.keepInHotbar;
 	}
 
 	// The held action goes back to its slot if it must always be in the hotbar. Any other one is removed
@@ -1311,7 +1415,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	/*
 	Shows a section of the journal, from its tab or its key. An open container is closed
-		Only the Inventory section has slots, so the held stack is put away before the other ones. If nothing has room for it, the section doesn't change
+		Only the Inventory section has slots for items, so the held stack is put away before the other ones. If nothing has room for it, the section doesn't change
 	*/
 	public void ShowSection(JournalSection section){
 		if(section != JournalSection.INVENTORY && !StowHeld())
@@ -1319,6 +1423,12 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 		this.containerManager.Close(notifyServer:true);
 		this.journal.SetSection(section);
+	}
+
+	// Opens the skill tree of a skill, from the Skills section. ShowSection(SKILLS) goes back to the list of skills
+	public void ShowSkillTree(SkillType skill){
+		if(StowHeld())
+			this.journal.ShowSkillTree(skill);
 	}
 
 	// Values shown by the journal changed: a new sheet or new bars came from the Server

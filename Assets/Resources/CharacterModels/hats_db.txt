@@ -1,6 +1,13 @@
-# Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided	Skill
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
+# Skill is the one that gives the clothes (a SkillType, like MINING): they stay locked in character creation until it's the main or secondary skill. - is for everyone
 
-<No Hat>	-	M	-	N	N	N
+<No Hat>	-	M	-	N	N	N	-
 
-<No Hat>	-	F	-	N	N	N
+<No Hat>	-	F	-	N	N	N	-
+
+Miner's Cap	C3_Hat_Mining_Vest_M	M	C3_Hat_Mining_Vest_M	N	Y	N	MINING
+Hauler's Headband	C3_Hat_Mining_Hauler_M	M	C3_Hat_Mining_Hauler_M	N	Y	N	MINING
+
+Miner's Cap	C3_Hat_Mining_Vest_F	F	C3_Hat_Mining_Vest_F	N	Y	N	MINING
+Hauler's Headband	C3_Hat_Mining_Hauler_F	F	C3_Hat_Mining_Hauler_F	N	Y	N	MINING

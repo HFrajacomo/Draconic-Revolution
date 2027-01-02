@@ -1,0 +1,23 @@
+{
+	"codename": "BASE_Steonyx_Ore_Block",
+	"name":  "Steonyx Ore Block",
+	"tooltipType": "BLOCK",                        // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+	"memoryType": 1,
+	"stacksize": 50,
+	"hasDurability": false
+}
+--->Behaviours
+{
+    "onCreateAction": "IT_GetItemActionBehaviour",
+    "onUseClient": "IT_PlaceBlockBehaviour"
+}
+--->IT_GetItemActionBehaviour
+{
+    "name": "BASE_BlockPlace"
+}
+--->IT_PlaceBlockBehaviour
+{
+    "blockName": "BASE_Steonyx_Ore_Block"
+}
+--->Type
+Item

@@ -25,6 +25,7 @@ public class ActionLoader : BaseLoader {
 		return true;
 	}
 
+	public static bool Contains(string codename){return codename != null && codenameToID.ContainsKey(codename);}
 	public static ushort GetID(string codename){return codenameToID[codename];}
 	public static EntityAction GetAction(ushort id){return actionBook[id];}
 	public static EntityAction GetAction(string codename){return actionBook[codenameToID[codename]];}

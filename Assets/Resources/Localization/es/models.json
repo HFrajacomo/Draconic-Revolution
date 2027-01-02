@@ -10,17 +10,25 @@
 	// Clothes
 	"model.clothes.no_top.name": "<Sin Camisa>",
 	"model.clothes.basic_with_gloves.name": "Básica con Guantes",
+	"model.clothes.miner_s_vest.name": "Chaleco de Minero",
+	"model.clothes.hauler_s_shirt.name": "Camisa de Cargador",
 
 	// Legs
 	"model.legs.no_pants.name": "<Sin Pantalones>",
 	"model.legs.simple_pants.name": "Pantalones Simples",
+	"model.legs.miner_s_pants.name": "Pantalones de Minero",
+	"model.legs.hauler_s_pants.name": "Pantalones de Cargador",
 
 	// Boots
 	"model.footgear.no_boots.name": "<Sin Botas>",
 	"model.footgear.simple_boots.name": "Botas Simples",
+	"model.footgear.miner_s_boots.name": "Botas de Minero",
+	"model.footgear.hauler_s_shoes.name": "Zapatos de Cargador",
 
 	// Hats
 	"model.headgear.no_hat.name": "<Sin Sombrero>",
+	"model.headgear.miner_s_cap.name": "Gorra de Minero",
+	"model.headgear.hauler_s_headband.name": "Cinta de Cargador",
 
 	// Hair
 	"model.hair.no_hair.name": "<Sin Cabello>",

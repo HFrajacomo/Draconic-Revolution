@@ -109,6 +109,10 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 		CharacterCreationData.SetSkillAttributes((SkillType)this.main, (SkillType)this.secondary);
 	}
 
+	public bool HasSkill(SkillType skill){
+		return this.main == skill || this.secondary == skill;
+	}
+
 	private int GetPointsLeft(){
 		int left = POINTS;
 
@@ -167,11 +171,19 @@ public class CharacterCreationStatusMenu : CharacterCreationStep{
 	}
 
 	private void ClickRole(bool isMain){
+		SkillType? undressed;
+
 		if(this.viewedSkill == null)
 			return;
 
 		ToggleRole((SkillType)this.viewedSkill, isMain, ref this.main, ref this.secondary);
 		Changed();
+
+		// The character was wearing clothes of a skill it doesn't have anymore
+		undressed = FindStep<CharacterCreationMenu>().OnSkillsChanged();
+
+		if(undressed != null)
+			this.shell.ShowMessage(Localization.Format("character.status.clothes_removed", SkillUI.GetName((SkillType)undressed)));
 	}
 
 	private void ViewAttribute(int index){

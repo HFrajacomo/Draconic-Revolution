@@ -1,0 +1,35 @@
+{
+    // Item
+    "codename": "BASE_Ardite_Pickaxe",
+    "name": "Ardite Pickaxe",
+    "tooltipType": "WEAPON",                    // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+    "memoryType": 2,
+    "stacksize": 1,
+    "hasDurability": true,
+    "tags": ["Weapon"],
+    // Weapon
+    "weaponType": "PICKAXE",
+    "damage": 100,
+    "impact": 4,
+    "maxDurability": 30000,
+    "refineLevel": 0,
+    "requiredLevels": {
+        "COMBAT": 1
+    }
+}
+--->Attachment
+{
+    "materials": [
+        {
+            "material": "BasicTextureWithColor",
+            "properties": [
+                // Colour of the metal: multiplies the parts of the texture whose alpha is 0. White shows the texture as it is painted
+                {"name": "_Color", "type": "color", "colorValue": {"r": 1.25, "g": 0.92, "b": 0.28, "a": 1}},
+                // Texture in Resources/ItemModels/Textures
+                {"name": "_Texture", "type": "texture", "textureValue": "BASE_Pickaxe"}
+            ]
+        }
+    ]
+}
+--->Type
+Weapon

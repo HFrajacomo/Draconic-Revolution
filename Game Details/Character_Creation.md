@@ -18,6 +18,7 @@ The three screens that create a character, drawn as the journal of the inventory
 
 - The page has a row of parts. General has the name, race, gender, skin and what the race adds to the attributes. The other parts have a picture of each model.
 - **Color buttons** only show for colors that paint something of the chosen model: `ModelInfo.usesPrimary` and `usesSecondary`, read from the channels of its texture. Hair always has its Primary, because it also paints the eyebrows.
+- **Clothes of a skill** are always there, with the icon of their skill. They're dimmed until it's the Main or the Secondary skill, and clicking one says so. Taking the skill away in the Skills step also takes the clothes off, with a message, and swapping Main and Secondary keeps them. Each gender only sees its own cut.
 - The camera moves closer to the open part, if the stage has a [view](Menu_Stages.md#camera) with its name.
 - Dragging over the right half of the screen turns the character.
 - With Debug Mode on, a Debug button creates a default character and enters the world.
@@ -50,6 +51,7 @@ Everything is in [Assets/Scripts/UI/CharacterCreation/](../Assets/Scripts/UI/Cha
 
 - **The scene has no pages.** Each menu only has an empty Canvas (`mainObject`) and the list of steps. The pages are built in code when the step is first opened, and again if the UI theme or the language changed since.
 - **A step writes its page once per frame at most**, and only after `Changed` (the player chose something) or `MarkDirty`.
+- **A step that changes another** finds it with `FindStep`: the race limits the religions (`OnRaceChanged`), and the skills limit the clothes (`OnSkillsChanged`, `IsLocked` and `HasSkill`).
 - **Choices live in the menus**, and are given to `CharacterCreationData` whenever a step is left. `CharacterCreationData.CommitCharacter` creates the character from there.
 
 ## Pictures of the models
@@ -64,6 +66,7 @@ A second character stands 60 blocks behind the menu's camera. For each picture i
 ## Changing it
 
 - **A new model** needs nothing here: its picture and its color buttons are automatic. See [add_new_character_model.md](../SOPs/add_new_character_model.md).
+- **The clothes of a skill** are models with that skill in the `Skill` column of their db file. See [Clothes of a skill](../SOPs/add_new_character_model.md#clothes-of-a-skill).
 - **A new skill, religion or race** needs its texts in `character.json`. Religions and races also go in the lists at the top of `CharacterCreationReligionMenu` and `AppearancePage`. The skill list has 3 columns of 7, so a 22nd skill needs a new layout.
 - **A new step** is a `CharacterCreationStep` on a menu of the scene, added to `Steps` in all of them, with its `MenuID`.
 - **Colors** come from the [UI theme](../SOPs/add_new_ui_theme.md). `points` and `alert` are only used here.

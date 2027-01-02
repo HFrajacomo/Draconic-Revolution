@@ -529,17 +529,22 @@ public struct NetMessage
 		this.size = 18;
 	}
 
+	// Flags of PLAYERATTACK
+	public const int ATTACK_HAS_VOXEL = 1;
+	public const int ATTACK_SERIAL_MINING = 2;
+
 	// Client tells the Server that a swing of its battle style landed (AN_AttackHitBehaviour). The Server checks and resolves the hit
 	// Voxel: the voxel of the player's crosshair, damaged when the swing hits no entity (the Server checks its reach)
-	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][HasVoxel][ChunkPos][Local 2]
-	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel){
+	// serialMining: the Serial Mining key is held. The Server checks that the player has that Prodigy
+	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][Flags: 1 HasVoxel, 2 SerialMining][ChunkPos][Local 2]
+	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel, bool serialMining){
 		Reset();
 		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
 		NetDecoder.WriteByte(comboHit, NetMessage.buffer, 3);
 		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 4);
 		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 6);
 		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 8);
-		NetDecoder.WriteBool(hasVoxel, NetMessage.buffer, 12);
+		NetDecoder.WriteByte((byte)((hasVoxel ? ATTACK_HAS_VOXEL : 0) | (serialMining ? ATTACK_SERIAL_MINING : 0)), NetMessage.buffer, 12);
 
 		if(hasVoxel){
 			NetDecoder.WriteChunkPos(voxel.GetChunkPos(), NetMessage.buffer, 13);
@@ -653,26 +658,54 @@ public struct NetMessage
 		this.size = 6;
 	}
 
-	// Client sends item information for server to create a Dropped Item Entity
-	public void DropItem(float posX, float posY, float posZ, float moveX, float moveY, float moveZ, ushort itemCode, byte amount, byte slotId){
+	// Client sends item information for server to create a Dropped Item Entity, with the item's state (InventorySlotCodec)
+	// {CODE}[Pos 12][Move 12][Slot 1][Item, 4 to 9]
+	public void DropItem(float posX, float posY, float posZ, float moveX, float moveY, float moveZ, ItemStack its, byte slotId){
 		Reset();
 		NetDecoder.WriteFloat3(posX, posY, posZ, NetMessage.buffer, 1);
 		NetDecoder.WriteFloat3(moveX, moveY, moveZ, NetMessage.buffer, 13);
-		NetDecoder.WriteUshort(itemCode, NetMessage.buffer, 25);
-		NetDecoder.WriteByte(amount, NetMessage.buffer, 27);
-		NetDecoder.WriteByte(slotId, NetMessage.buffer, 28);
-		this.size = 29;
+		NetDecoder.WriteByte(slotId, NetMessage.buffer, 25);
+		this.size = 26 + InventorySlotCodec.Write(its, NetMessage.buffer, 26);
 	}
 
 	/*
 	Characters and Inventory
 	*/
 
-	// Server or Client sends inventory information
+	// Server sends a player its inventory
+	// {CODE}[Inventory]
 	public void SendInventory(byte[] data, int length){
 		Reset();
 		Array.Copy(data, 0, NetMessage.buffer, 1, length);
 		this.size = 1 + length;
+	}
+
+	// Client sends its inventory. wearCounter is the one of the last WEAPONWEAR it received, so the Server knows which ones the inventory is missing
+	// {CODE}[WearCounter 4][Inventory]
+	public void SendInventory(byte[] data, int length, uint wearCounter){
+		Reset();
+		NetDecoder.WriteUint(wearCounter, NetMessage.buffer, 1);
+		Array.Copy(data, 0, NetMessage.buffer, 5, length);
+		this.size = 5 + length;
+	}
+
+	// Server tells a player that one of its weapons wore out a bit more. The weapon is the one with that item and wear
+	// {CODE}[Counter 4][ItemID 2][WearBefore 4][WearAfter 4]
+	public void WeaponWear(WeaponWearChange change){
+		Reset();
+		NetDecoder.WriteUint(change.counter, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(change.itemID, NetMessage.buffer, 5);
+		NetDecoder.WriteUint(change.before, NetMessage.buffer, 7);
+		NetDecoder.WriteUint(change.after, NetMessage.buffer, 11);
+		this.size = 15;
+	}
+
+	// Server tells clients that the weapon of a player broke, so they play its sound (CombatSoundPlayer)
+	// {CODE}[AccountID 8]
+	public void WeaponBreak(ulong accountID){
+		Reset();
+		NetDecoder.WriteLong(accountID, NetMessage.buffer, 1);
+		this.size = 9;
 	}
 
 	// Client asks for existance of Character ID. Used before World load
@@ -1043,6 +1076,41 @@ public struct NetMessage
 		this.size = 4;
 	}
 
+	// Server tells a player the new level and EXP of one of its skills
+	// {CODE}[Skill 1][Level 1][EXP 4]
+	public void SendSkillExp(SkillType skill, SkillExp exp){
+		Reset();
+		NetDecoder.WriteByte((byte)skill, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(exp.GetLevel(), NetMessage.buffer, 2);
+		NetDecoder.WriteInt(exp.GetCurrentExp(), NetMessage.buffer, 3);
+		this.size = 7;
+	}
+
+	// Server tells a player that the voxel it hit won't drop anything, because its skill level is too low. Sent on every hit. The client has the same skill trees
+	// {CODE}[Voxel 2]
+	public void ExtractDenied(ushort voxel){
+		Reset();
+		NetDecoder.WriteUshort(voxel, NetMessage.buffer, 1);
+		this.size = 3;
+	}
+
+	// Client asks to take a Prodigy of a skill tree. The Server answers with PRODIGIES, taken or not
+	// {CODE}[Skill 1][Number 1]
+	public void TakeProdigy(Prodigy prodigy){
+		Reset();
+		NetDecoder.WriteByte((byte)prodigy.skill, NetMessage.buffer, 1);
+		NetDecoder.WriteByte((byte)prodigy.number, NetMessage.buffer, 2);
+		this.size = 3;
+	}
+
+	// Server tells a player which Prodigies it has
+	// {CODE}[Skill 1][Number 1] x 3
+	public void SendProdigies(CharacterSheet sheet){
+		Reset();
+		NetDecoder.WriteProdigies(sheet, NetMessage.buffer, 1);
+		this.size = 1 + CharacterSheet.PRODIGY_SLOTS * 2;
+	}
+
 	// A UTF-16 char never takes more than 3 bytes in UTF-8
 	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
 		int messageLength = entry.message == null ? 0 : entry.message.Length;
@@ -1133,7 +1201,13 @@ public enum NetCode : byte{
 	PLAYERHURT, // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
 	ITEMPICKUP, // An entity took a dropped item (Server to the clients that see it): they play its sound
 	CRAFTREQUEST, // The player wants to craft (client to Server): asks if the Server has the recipe
-	CRAFTANSWER // If the player can craft it (Server to its client)
+	CRAFTANSWER, // If the player can craft it (Server to its client)
+	SKILLEXP, // The EXP or the level of a skill of the player changed (Server to its client)
+	EXTRACTDENIED, // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
+	WEAPONWEAR, // A weapon of the player lost durability (Server to its client)
+	WEAPONBREAK, // The weapon of a player lost the last of its durability (Server to the clients that see the player): they play its sound
+	TAKEPRODIGY, // The player wants to take a Prodigy of a skill tree (client to Server)
+	PRODIGIES // The Prodigies the player has (Server to its client), which answers TAKEPRODIGY
 }
 
 public enum NetBroadcast{

@@ -131,6 +131,12 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Health and poise of the player on the HUD, built next to the hotbar (see PlayerBarsHUD)
     [System.NonSerialized]
     public PlayerBarsHUD playerBarsHUD;
+    // One line above the inactive hotbar, like the level a block needs to drop something (see HUDMessage)
+    [System.NonSerialized]
+    public HUDMessage hudMessage;
+    // The EXP the player earns, in the top right corner (see SkillExpHUD)
+    [System.NonSerialized]
+    public SkillExpHUD skillExpHUD;
     // The clock of the HUD, which sets itself here
     [System.NonSerialized]
     public TimerUpdate clock;
@@ -219,8 +225,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.projectileVisuals = new ProjectileVisuals(this);
         this.slashTrails = new SlashTrailRenderer(this);
         this.firstPersonOverlay = new FirstPersonOverlay(this);
-        if(this.hotbarHandler != null)
+        if(this.hotbarHandler != null){
             this.playerBarsHUD = PlayerBarsHUD.Create(this.hotbarHandler);
+            this.hudMessage = HUDMessage.Create(this.hotbarHandler);
+            this.skillExpHUD = SkillExpHUD.Create(this.hotbarHandler);
+        }
         this.playerDeathHandler = PlayerDeathHandler.Create(this);
         this.gameMenu = GameMenu.Create(this);
         this.foliage = new FoliageRenderer(this, GetPlayerCamera, GetShadowLight);
@@ -326,6 +335,7 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.rend = null;
         this.hotbarHandler = null;
         this.playerBarsHUD = null;
+        this.hudMessage = null;
         this.playerDeathHandler = null;
         this.playerModelHandler = null;
         this.time = null;

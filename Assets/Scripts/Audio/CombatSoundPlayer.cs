@@ -6,6 +6,7 @@ Client only. Plays the swings and hits of attacks, and weapons being drawn and p
 	Swings come from the animations every client plays: AN_SwingSoundBehaviour (players) and MobVisual (MOBs). Nothing is sent for them
 	Hits come from the Server (ATTACKHIT), since only it knows what an attack hit
 	Players being hurt or dying come from the Server too (PLAYERHURT). MOBs being hurt are played by MobSoundPlayer
+	Weapons breaking come from the Server as well (WEAPONBREAK)
 	Unsheathes and sheathes come from the animations too: AN_SheatheSoundBehaviour
 	Attacks and styles that COMBAT_SOUNDS doesn't list are silent
 */
@@ -26,6 +27,7 @@ public class CombatSoundPlayer{
 	private Sound lastPlayerHurt;
 	private Sound lastPlayerDeath;
 	private Sound lastDodge;
+	private Sound lastWeaponBreak;
 
 	// Priorities of AudioSource (0 to 256, 128 for all other sounds): the highest numbers are dropped first when too many sounds play
 	private static readonly int SWING_PRIORITY = 135;
@@ -59,6 +61,7 @@ public class CombatSoundPlayer{
 		Preload(cl, this.settings.playerHurts);
 		Preload(cl, this.settings.playerDeaths);
 		Preload(cl, this.settings.dodges);
+		Preload(cl, this.settings.weaponBreaks);
 
 		foreach(SheatheSound sound in this.settings.styles){
 			if(this.styles.ContainsKey(sound.style))
@@ -147,6 +150,14 @@ public class CombatSoundPlayer{
 
 		if(sound != null && this.pool.Play(sound, position, this.settings.dodgeVolume, GetPitch(), HIT_PRIORITY, directional))
 			this.lastDodge = sound;
+	}
+
+	// The weapon of a player broke, in a Unity position. directional: false for the local player
+	public void PlayWeaponBreak(Vector3 position, bool directional){
+		Sound sound = SoundPicker.Pick(this.settings.weaponBreaks, this.lastWeaponBreak);
+
+		if(sound != null && this.pool.Play(sound, position, this.settings.weaponBreakVolume, GetPitch(), HIT_PRIORITY, directional))
+			this.lastWeaponBreak = sound;
 	}
 
 	public void Dispose(){

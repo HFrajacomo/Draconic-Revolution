@@ -1,0 +1,3 @@
+# Skills that have a skill tree. Each line is a skill of SkillType.cs, with its tree in a JSON of the same name in this folder
+
+MINING

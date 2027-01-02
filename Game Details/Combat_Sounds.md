@@ -67,6 +67,10 @@ Heard together with the attack's hit sound, only when health was really lost (no
 - **Monsters**: `hurtSounds` and `hurtVolume`, and the optional `deathSounds` and `deathVolume`, of the entity's `model`. `EntityHandler.SetMobHealth` plays them when `MOBHEALTH` lowers the health, through `MobSoundPlayer`. Nothing extra is sent.
 - **Players**: `playerHurtSounds` and `playerHurtVolume` of `COMBAT_SOUNDS.json`, the same for every character. Clients only know their own health, so `CombatSystem.Finish` sends `PLAYERHURT` to the clients that have the chunk, at most once per player per tick. When the player dies, `CombatSystem.Kill` sends it with its `Died` flag instead, and `playerDeathSounds` and `playerDeathVolume` are used (empty: a hurt sound). The local player hears its own without a direction.
 
+## Breaking weapons
+
+`weaponBreakSounds` and `weaponBreakVolume` of `COMBAT_SOUNDS.json`, the same for every weapon. Heard together with the hit that took the last of the durability, only once, because a broken weapon doesn't wear out any more. `Server.WearWeapon` sends `WEAPONBREAK` to the clients that have the player's chunk, and `EntityHandler.PlayerWeaponBreak` plays it at the player. The local player hears its own without a direction. See [Combat.md](Combat.md#weapon-durability).
+
 ## Dodging
 
 `dodgeSounds` and `dodgeVolume` of `COMBAT_SOUNDS.json`, played by `CombatSoundPlayer.PlayDodge`. **Nothing calls it yet**: combat has no dodging (Evasion isn't used). When it does, the Server must tell the clients who dodged, like `PLAYERHURT`.

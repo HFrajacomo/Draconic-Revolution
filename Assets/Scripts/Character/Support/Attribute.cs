@@ -3,12 +3,16 @@
  * baseAtt: the base attribute the character has naturally
  * equipped: the additional bonus it gains from armor
  * effect: the additional bonus it gains from enhancements (e.g. music/leadership shouts, etc.)
+ * skills: what the levels of the skills add to it (CharacterSheet.RefreshGrowth)
+ * prodigies: what the Prodigies of the character add to it (CharacterSheet.RefreshGrowth)
  * multiplier: the multiplier of all the additional bonuses (e.g. like battle style perks, potions)
  */
 public class Attribute{
 	private short baseAtt; 
 	private short equipped; // Not saved
 	private short effect; // Not saved
+	private short skills; // Not saved: it comes from the levels
+	private short prodigies; // Not saved: it comes from the Prodigies
 	private float multiplier;
 
 	public Attribute(){}
@@ -34,6 +38,8 @@ public class Attribute{
 	public short GetBase(){return this.baseAtt;}
 	public short GetEquipped(){return this.equipped;}
 	public short GetEffect(){return this.effect;}
+	public short GetSkills(){return this.skills;}
+	public short GetProdigies(){return this.prodigies;}
 	public float GetMultiplier(){return this.multiplier;}
 
 	public void AddBase(short add){this.baseAtt += add;}
@@ -46,8 +52,16 @@ public class Attribute{
 	public void HardSetEffect(short val){this.effect = val;}
 	public void HardSetMultiplier(float val){this.multiplier = val;}
 
+	public void SetGrowth(short skills, short prodigies){
+		this.skills = skills;
+		this.prodigies = prodigies;
+	}
+
+	// What the character always has, without equipment and effects. The requirements of Prodigies and the maximum of the bars go by it
+	public short GetPermanent(){return (short)(this.baseAtt + this.skills + this.prodigies);}
+
 	// Gets the calculates attribute
-	public int GetFinal(){return (int)((this.baseAtt + this.equipped + this.effect)*multiplier);}
+	public int GetFinal(){return (int)((this.baseAtt + this.skills + this.prodigies + this.equipped + this.effect)*multiplier);}
 
 	public override string ToString(){
 		return baseAtt + " | " + equipped + " | " + effect + " | " + multiplier;

@@ -1,7 +1,7 @@
 {
     "codename": "BASE_Iron_Ore_Block",
     "name":  "Iron Ore Block",
-    "tooltipType": "ORE",                       // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+    "tooltipType": "BLOCK",                     // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
     "memoryType": 1,
     "stacksize": 50,
     "hasDurability": false
@@ -21,7 +21,7 @@
                 "arguments": [
                     {
                         "key": "blockName",
-                        "value": "BASE_Iron_Ore"
+                        "value": "BASE_Iron_Ore_Block"
                     }
                 ]
             }
@@ -30,7 +30,7 @@
 }
 --->IT_PlaceBlockBehaviour
 {
-    "blockName": "BASE_Iron_Ore"
+    "blockName": "BASE_Iron_Ore_Block"
 }
 --->Type
 Item

@@ -81,10 +81,11 @@ public static class DamageResolver{
 
 	/*
 	PLACEHOLDER, like Mitigate: the damage a VOXEL packet deals to a voxel. Rounded up, so a hit that wasn't fully resisted deals at least 1
-		amount × (VOXEL_BREAK ? 1 : voxelNonBreakMultiplier) × 100 / (100 + defense) × (1 - resistance / 100)
+		amount × (VOXEL_BREAK ? 1 : voxelNonBreakMultiplier) × (missingLevel ? voxelMissingLevelMultiplier : 1) × 100 / (100 + defense) × (1 - resistance / 100)
+		missingLevel: the attacker is a player without the skill level the voxel needs (Server.IsMissingNode)
 		defense and resistance come from the voxel's JSON (VoxelDefense). Air, liquids and indestructible voxels take nothing
 	*/
-	public static int ResolveVoxel(in DamagePacket packet, ushort block){
+	public static int ResolveVoxel(in DamagePacket packet, ushort block, bool missingLevel){
 		VoxelDefense defense;
 		float amount = packet.amount;
 		float resistance;
@@ -99,6 +100,8 @@ public static class DamageResolver{
 
 		if(packet.element != Element.VOXEL_BREAK)
 			amount *= AttackLoader.GetConfig().voxelNonBreakMultiplier;
+		if(missingLevel)
+			amount *= AttackLoader.GetConfig().voxelMissingLevelMultiplier;
 
 		amount *= DEFENSE_SCALE / (DEFENSE_SCALE + Mathf.Max(0f, armor));
 		amount *= 1f - resistance / MAX_RESISTANCE;

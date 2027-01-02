@@ -83,7 +83,7 @@ public class JournalEquipmentPage{
 			attackingHand = GetAttackingHand(items, weapons);
 
 			if(attackingHand >= 0 && weapons[attackingHand] != null)
-				damage -= weapons[attackingHand].damage;
+				damage -= GetDamage(weapons[attackingHand]);
 
 			if(damage > 0)
 				bonus = "<color=#" + ColorUtility.ToHtmlStringRGB(JournalArt.BONUS) + ">+" + damage + "</color>";
@@ -102,7 +102,7 @@ public class JournalEquipmentPage{
 
 		if(weapon != null){
 			column.Set(weapon.GetDisplayName(), JournalArt.INK,
-				damageLabel, attacking && bonus != "" ? weapon.damage + " " + bonus : weapon.damage.ToString(),
+				damageLabel, attacking && bonus != "" ? GetDamage(weapon) + " " + bonus : GetDamage(weapon).ToString(),
 				Localization.Get("tooltip.impact"), weapon.impact.ToString());
 		}
 		else if(attacking){
@@ -124,6 +124,11 @@ public class JournalEquipmentPage{
 		}
 
 		return -1;
+	}
+
+	// A broken weapon adds no damage
+	private static int GetDamage(BaseWeapon weapon){
+		return weapon.IsBroken() ? 0 : weapon.damage;
 	}
 
 	private BaseWeapon GetWeapon(int hand){

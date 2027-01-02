@@ -122,3 +122,7 @@ BASE_Pine_Tree_Fallen_River_8
 BASE_Pine_Tree_Fallen_River_10
 BASE_Pine_Tree_Fallen_River_12
 BASE_Pine_Tree_Fallen_River_14
+BASE_MithrilVeinA
+BASE_MithrilVeinB
+BASE_DiamondVeinA
+BASE_DiamondVeinB

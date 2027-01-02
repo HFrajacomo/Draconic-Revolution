@@ -1,0 +1,12 @@
+{
+	"codename": "BASE_Mithril_Ore",
+	"name":  "Mithril Ore",
+	"tooltipType": "ORE",                          // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+	"memoryType": 1,
+	"stacksize": 50,
+	"hasDurability": false
+}
+--->Behaviours
+{}
+--->Type
+Item

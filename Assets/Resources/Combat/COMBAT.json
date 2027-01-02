@@ -8,6 +8,7 @@ Damage formulas live in the attacks (Combat/Attacks) and in DamageResolver, not 
     "poiseRegenPerSecond": 10,                      // Poise regained per second once it comes back, up to the maximum
     "staggerSeconds": 0.6,                          // How long a monster stays staggered when its poise breaks: its action stops, then starts again
     "voxelNonBreakMultiplier": 0.1,                 // Voxels take this fraction (rounded up) of damage that isn't VOXEL_BREAK, so only tools like pickaxes mine fast
+    "voxelMissingLevelMultiplier": 0.1,             // Voxels take this fraction (rounded up) of damage by players without the skill level they need (Resources/Skills), on top of the one above
 
     "deathFallSeconds": 2,                          // A dying monster plays its death animation for this long before lying in its fallen pose. Entities can override it ("death")
     "corpseSeconds": 30,                            // A dead monster lies this long in its fallen pose before sinking into the ground. Entities can override it

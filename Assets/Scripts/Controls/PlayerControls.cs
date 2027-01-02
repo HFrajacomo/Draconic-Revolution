@@ -383,6 +383,16 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""SerialMining"",
+                    ""type"": ""Value"",
+                    ""id"": ""3634b6f5-6757-4dd1-a1ce-81d651af901c"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Drop"",
                     ""type"": ""Button"",
                     ""id"": ""b4f31072-d67b-454a-bc61-482b58c6a476"",
@@ -1086,6 +1096,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""38677ade-4d42-499c-a31d-c753947e59ab"",
+                    ""path"": ""<Keyboard>/leftCtrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""SerialMining"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""45637a04-cdfe-4a5e-8cad-d593c4b5d56c"",
+                    ""path"": """",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard and Mouse"",
+                    ""action"": ""SerialMining"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""317abd14-8f6e-43cd-af6f-cfa879d6e844"",
                     ""path"": ""<Keyboard>/q"",
                     ""interactions"": """",
@@ -1236,6 +1268,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_OpenCharacter = m_Player.FindAction("OpenCharacter", throwIfNotFound: true);
         m_Player_OpenSkills = m_Player.FindAction("OpenSkills", throwIfNotFound: true);
         m_Player_Ctrl = m_Player.FindAction("Ctrl", throwIfNotFound: true);
+        m_Player_SerialMining = m_Player.FindAction("SerialMining", throwIfNotFound: true);
         m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
         m_Player_LeaveWorld = m_Player.FindAction("LeaveWorld", throwIfNotFound: true);
         m_Player_DebugKey2 = m_Player.FindAction("DebugKey2", throwIfNotFound: true);
@@ -1349,6 +1382,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_OpenCharacter;
     private readonly InputAction m_Player_OpenSkills;
     private readonly InputAction m_Player_Ctrl;
+    private readonly InputAction m_Player_SerialMining;
     private readonly InputAction m_Player_Drop;
     private readonly InputAction m_Player_LeaveWorld;
     private readonly InputAction m_Player_DebugKey2;
@@ -1481,6 +1515,10 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Ctrl => m_Wrapper.m_Player_Ctrl;
         /// <summary>
+        /// Provides access to the underlying input action "Player/SerialMining".
+        /// </summary>
+        public InputAction @SerialMining => m_Wrapper.m_Player_SerialMining;
+        /// <summary>
         /// Provides access to the underlying input action "Player/Drop".
         /// </summary>
         public InputAction @Drop => m_Wrapper.m_Player_Drop;
@@ -1609,6 +1647,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Ctrl.started += instance.OnCtrl;
             @Ctrl.performed += instance.OnCtrl;
             @Ctrl.canceled += instance.OnCtrl;
+            @SerialMining.started += instance.OnSerialMining;
+            @SerialMining.performed += instance.OnSerialMining;
+            @SerialMining.canceled += instance.OnSerialMining;
             @Drop.started += instance.OnDrop;
             @Drop.performed += instance.OnDrop;
             @Drop.canceled += instance.OnDrop;
@@ -1719,6 +1760,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Ctrl.started -= instance.OnCtrl;
             @Ctrl.performed -= instance.OnCtrl;
             @Ctrl.canceled -= instance.OnCtrl;
+            @SerialMining.started -= instance.OnSerialMining;
+            @SerialMining.performed -= instance.OnSerialMining;
+            @SerialMining.canceled -= instance.OnSerialMining;
             @Drop.started -= instance.OnDrop;
             @Drop.performed -= instance.OnDrop;
             @Drop.canceled -= instance.OnDrop;
@@ -1987,6 +2031,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCtrl(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "SerialMining" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSerialMining(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Drop" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

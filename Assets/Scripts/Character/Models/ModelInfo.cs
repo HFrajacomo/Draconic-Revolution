@@ -21,8 +21,9 @@ public struct ModelInfo{
 	public bool hasFixedSecondary;
 	public Color fixedPrimary;
 	public Color fixedSecondary;
+	public SkillType? skill; // The skill whose characters can wear it, as their Main or Secondary one. null = everyone
 
-	public ModelInfo(ModelType t, string n, string br, char s, string tex, char ch, bool hm, bool ds, bool usesPrimary, bool usesSecondary, bool hasFixedPrimary=false, Color fixedPrimary=default, bool hasFixedSecondary=false, Color fixedSecondary=default){
+	public ModelInfo(ModelType t, string n, string br, char s, string tex, char ch, bool hm, bool ds, bool usesPrimary, bool usesSecondary, bool hasFixedPrimary=false, Color fixedPrimary=default, bool hasFixedSecondary=false, Color fixedSecondary=default, SkillType? skill=null){
 		this.type = t;
 		this.name = n;
 		this.blenderReference = br;
@@ -37,6 +38,7 @@ public struct ModelInfo{
 		this.fixedPrimary = fixedPrimary;
 		this.hasFixedSecondary = hasFixedSecondary;
 		this.fixedSecondary = fixedSecondary;
+		this.skill = skill;
 	}
 
 	// Colours of a part without colour pickers (head, addons): its fixed colours, or the skin colour where it has none

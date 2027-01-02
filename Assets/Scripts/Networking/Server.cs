@@ -423,6 +423,9 @@ public class Server {
 		if(now >= this.nextSheetFlush){
 			this.nextSheetFlush = now + Constants.SERVER_SHEET_FLUSH_SECONDS;
 			this.entityHandler.FlushSheets();
+
+			if(this.cl.playerServerInventory != null)
+				this.cl.playerServerInventory.FlushWear();
 		}
 	}
 
@@ -583,7 +586,7 @@ public class Server {
 				ClientChunk(data, id);
 				break;
 			case NetCode.DROPITEM:
-				DropItem(data, id);
+				DropItem(data, length, id);
 				break;
 			case NetCode.BATCHLOADBUD:
 				BatchLoadBUD(data, id);
@@ -639,6 +642,9 @@ public class Server {
 			case NetCode.CRAFTREQUEST:
 				CraftRequest(data, length, id);
 				break;
+			case NetCode.TAKEPRODIGY:
+				TakeProdigy(data, id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -657,6 +663,7 @@ public class Server {
 			case NetCode.EQUIPITEM:
 			case NetCode.CONTAINEROP:
 			case NetCode.CRAFTREQUEST:
+			case NetCode.TAKEPRODIGY:
 				return true;
 			default:
 				return false;
@@ -733,6 +740,7 @@ public class Server {
 
 			// Sends player inventory data
 			NetMessage inventoryMessage = new NetMessage(NetCode.SENDINVENTORY);
+			this.cl.playerServerInventory.ForgetWearLog(accountID);
 			inventoryLength = this.cl.playerServerInventory.LoadInventoryIntoBuffer(accountID, out isEmptyInventory);
 			inventoryMessage.SendInventory(this.cl.playerServerInventory.GetBuffer(), inventoryLength);
 			this.Send(inventoryMessage.GetMessage(), inventoryMessage.size, accountID);
@@ -1081,6 +1089,10 @@ public class Server {
 				VoxelLoader.GetObject(blockCode).OnPlayerPlace(chunkPos, lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, facing, id, cl);
 			}
 
+			// Blocks of a skill tree only give EXP when they're natural (see TryExtract)
+			if(SkillTreeLoader.GetNode(blockCode) != null)
+				chunk.metadata.SetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, PlacedFlag.Set(chunk.metadata.GetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ)));
+
 			// Sends the updated voxel to loaded clients
 			SendBlockUpdate(BUDCode.PLACE, chunkPos, lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, blockCode, chunk.metadata.GetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ), chunk.metadata.GetHP(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ));
 			this.cl.regionHandler.SaveChunk(chunk);
@@ -1219,17 +1231,22 @@ public class Server {
 		Debug.Log("Player " + id + " would spawn inside terrain at " + pos + " and was moved to " + pdat.GetPosition());
 	}
 
-	// Breaks the voxel in a position, running its break events
-	public void ApplyBreak(ChunkPos pos, int x, int y, int z){
+	/*
+	Breaks the voxel in a position, running its break events
+		breaker: who broke it, or null. A voxel in a skill tree only drops for a player with its node (TryExtract), but it always breaks
+	*/
+	public void ApplyBreak(ChunkPos pos, int x, int y, int z, AbstractAI breaker=null){
 		Chunk chunk;
 		ushort blockCode;
 		CastCoord lastCoord;
+		bool placed;
 
 		if(!this.cl.Contains(pos))
 			return;
 
 		chunk = this.cl.GetChunk(pos);
 		blockCode = chunk.data.GetCell(x, y, z);
+		placed = PlacedFlag.IsPlaced(chunk.metadata.GetState(x, y, z)); // Before the metadata is reset
 		lastCoord = new CastCoord(pos, x, y, z);
 
 		// If doesn't has special break handling
@@ -1239,10 +1256,12 @@ public class Server {
 			chunk.metadata.Reset(x, y, z);
 
 			// Triggers OnBreak
-			if(blockCode <= ushort.MaxValue/2)
-				VoxelLoader.GetBlock(blockCode).OnBreak(pos, x, y, z, this.cl);
-			else
-				VoxelLoader.GetObject(blockCode).OnBreak(pos, x, y, z, this.cl);
+			if(TryExtract(blockCode, placed, breaker)){
+				if(blockCode <= ushort.MaxValue/2)
+					VoxelLoader.GetBlock(blockCode).OnBreak(pos, x, y, z, this.cl);
+				else
+					VoxelLoader.GetObject(blockCode).OnBreak(pos, x, y, z, this.cl);
+			}
 
 			EmitBlockUpdate(BUDCode.BREAK, lastCoord.GetWorldX(), lastCoord.GetWorldY(), lastCoord.GetWorldZ(), 0, this.cl);
 		}
@@ -1258,6 +1277,136 @@ public class Server {
 		this.entityHandler.SetRefreshVision(pos);
 		SendBlockUpdate(BUDCode.BREAK, pos, x, y, z, 0, ushort.MaxValue, ushort.MaxValue);
 		this.cl.regionHandler.SaveChunk(chunk);
+	}
+
+	/*
+	Whether a broken voxel gives its items to who broke it, going by the node it has in a skill tree (SkillTreeLoader). Players with the node get its EXP
+		Anything that isn't a player counts as level 1. Players without the node were already told which one they need (WarnExtract)
+		placed: a player placed the voxel (PlacedFlag). It needs the node too, but gives no EXP
+	*/
+	private bool TryExtract(ushort blockCode, bool placed, AbstractAI breaker){
+		SkillNode node = SkillTreeLoader.GetNode(blockCode);
+		SkillExp skill;
+
+		if(node == null)
+			return true;
+
+		skill = GetPlayerSkill(node.skill, breaker);
+
+		if(skill == null)
+			return node.IsReached(1);
+		if(!node.IsReached(skill.GetLevel()))
+			return false;
+
+		if(!placed && node.exp > 0 && !skill.IsMaxLevel()){
+			if(skill.Add(node.exp))
+				RefreshGrowth(breaker);
+
+			SendSkillExp(breaker, node.skill, skill);
+		}
+
+		return true;
+	}
+
+	// Puts a skill of a player at the start of a level, with the attributes that it gives (SetLevelCommand)
+	public void SetSkillLevel(AbstractAI player, SkillType skill, byte level){
+		SkillExp exp = new SkillExp(level, 0);
+
+		this.entityHandler.GetSheet(player.entityCode).SetSkill(skill, exp);
+		RefreshGrowth(player);
+		SendSkillExp(player, skill, exp);
+	}
+
+	// The EXP or the level of a skill of a player changed: it's saved, and its client is told
+	private void SendSkillExp(AbstractAI player, SkillType skill, SkillExp exp){
+		NetMessage message = new NetMessage(NetCode.SKILLEXP);
+
+		this.entityHandler.MarkSheetDirty(player.entityCode);
+		message.SendSkillExp(skill, exp);
+		this.Send(message.GetMessage(), message.size, player.entityCode);
+	}
+
+	// What gives attributes to a player changed. Its client calculates the same, and gets the health and poise
+	private void RefreshGrowth(AbstractAI player){
+		this.entityHandler.GetSheet(player.entityCode).RefreshGrowth();
+		this.entityHandler.combat.MarkBarsChanged(player);
+	}
+
+	/*
+	A player wants to take a Prodigy. It uses one of its slots and is never given back
+		The answer has every Prodigy of the player, so its client is right even if it was refused
+	*/
+	private void TakeProdigy(byte[] data, ulong id){
+		Prodigy prodigy = SkillTreeLoader.GetProdigy((SkillType)data[1], data[2]);
+		AbstractAI player;
+		CharacterSheet sheet;
+		NetMessage message;
+
+		if(prodigy == null || !this.entityHandler.ContainsSheet(id))
+			return;
+		if(!this.entityHandler.registry.TryGet(new EntityKey(EntityType.PLAYER, id), out player) || player.markedForDelete)
+			return;
+
+		sheet = this.entityHandler.GetSheet(id);
+
+		if(sheet.CanTakeProdigy(prodigy)){
+			sheet.AddProdigy(prodigy);
+			RefreshGrowth(player);
+			this.entityHandler.MarkSheetDirty(id);
+		}
+
+		message = new NetMessage(NetCode.PRODIGIES);
+		message.SendProdigies(sheet);
+		this.Send(message.GetMessage(), message.size, id);
+	}
+
+	// Whether an attacker is a player without the node of a voxel, so they damage it less (DamageResolver.ResolveVoxel) and it drops nothing for them
+	public bool IsMissingNode(ushort blockCode, AbstractAI attacker){
+		SkillNode node = SkillTreeLoader.GetNode(blockCode);
+		SkillExp skill;
+
+		if(node == null)
+			return false;
+
+		skill = GetPlayerSkill(node.skill, attacker);
+		return skill != null && !node.IsReached(skill.GetLevel());
+	}
+
+	// Tells a player who damaged a voxel without having its node (IsMissingNode) that it will drop nothing. Sent on every hit (VoxelDamageApplier), so they can stop before it breaks
+	public void WarnExtract(ushort blockCode, AbstractAI attacker){
+		NetMessage message = new NetMessage(NetCode.EXTRACTDENIED);
+
+		message.ExtractDenied(blockCode);
+		this.Send(message.GetMessage(), message.size, attacker.entityCode);
+	}
+
+	// Takes durability from the weapon in a player's main hand, and tells its client. If that broke it, everyone close hears it. Called by the CombatSystem for what the player's hits dealt
+	public void WearWeapon(ulong id, uint amount){
+		BaseWeaponPlayerInventorySlot slot = BattleStyleDeterminator.GetMainWeaponSlot(this.cl, id);
+		WeaponWearChange change;
+		NetMessage message;
+
+		if(slot == null || !this.cl.playerServerInventory.AddWear(id, slot, amount, out change))
+			return;
+
+		message = new NetMessage(NetCode.WEAPONWEAR);
+		message.WeaponWear(change);
+		this.Send(message.GetMessage(), message.size, id);
+
+		// A broken weapon doesn't wear out any more (AddWear), so this happens once
+		if(slot.IsBroken()){
+			message = new NetMessage(NetCode.WEAPONBREAK);
+			message.WeaponBreak(id);
+			this.SendToClients(id, message);
+		}
+	}
+
+	// A skill of a player. Null for anything else, like a monster
+	private SkillExp GetPlayerSkill(SkillType skill, AbstractAI entity){
+		if(entity == null || entity.type != EntityType.PLAYER || !this.entityHandler.ContainsSheet(entity.entityCode))
+			return null;
+
+		return this.entityHandler.GetSheet(entity.entityCode).GetSkill(skill);
 	}
 
 	// Tells a client its placement was denied, echoing the origin of the placed item so it can be given back to the same slot,
@@ -1620,7 +1769,9 @@ public class Server {
 		ushort code = NetDecoder.ReadUshort(data, 1);
 		float pitch = NetDecoder.ReadAngle(data, 4);
 		float yaw = NetDecoder.ReadAngle(data, 6);
-		bool hasVoxel = NetDecoder.ReadBool(data, 12);
+		int flags = NetDecoder.ReadByte(data, 12);
+		bool hasVoxel = (flags & NetMessage.ATTACK_HAS_VOXEL) != 0;
+		bool serialMining = (flags & NetMessage.ATTACK_SERIAL_MINING) != 0;
 		ChunkPos voxelChunk = NetDecoder.ReadChunkPos(data, 13);
 		int voxelX, voxelY, voxelZ;
 		AttackAim aim;
@@ -1649,7 +1800,7 @@ public class Server {
 
 		// The crosshair voxel is only a claim: the delivery checks its reach and sight (AD_Melee)
 		if(hasVoxel)
-			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ));
+			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ), serialMining);
 		else
 			aim = new AttackAim(yaw, pitch, null);
 
@@ -1885,22 +2036,31 @@ public class Server {
 	}
 
 	// Receives a Drop Item notification and creates the DropItemAI Entity
-	private void DropItem(byte[] data, ulong id){
+	private void DropItem(byte[] data, int length, ulong id){
 		float3 pos = NetDecoder.ReadFloat3(data, 1);
 		float3 move = NetDecoder.ReadFloat3(data, 13);
-		ushort itemCode = NetDecoder.ReadUshort(data, 25);
-		byte amount = data[27];
-		byte slot = data[28];
+		byte slot = data[25];
+		ItemStack dropped;
 		NetMessage unholdMessage;
 
+		if(!InventorySlotCodec.IsValid(data, 26, length)){
+			Debug.LogWarning("DROPITEM refused from player " + id + ": it doesn't have a valid item");
+			return;
+		}
+
+		// With its state, like the wear of a weapon
+		dropped = InventorySlotCodec.Read(data, 26, out int bytesRead);
+
+		if(dropped == null)
+			return;
+
 		// The new entity is spawned for the clients by the EntityHandler
-		this.entityHandler.AddItem(pos, new float3(0,0,0), move, itemCode, amount, id, this.cl);
+		this.entityHandler.AddItem(pos, new float3(0,0,0), move, dropped, id, this.cl);
 
 		if(slot != byte.MaxValue){
 			// If quantity becomes zero or less, runs OnUnhold
-			if(this.cl.playerServerInventory.GetQuantity(id, slot) - amount <= 0){
-				ItemStack its = new ItemStack(itemCode, amount);
-				ItemLoader.GetItem(itemCode).OnUnholdServer(this.cl, its , id);
+			if(this.cl.playerServerInventory.GetQuantity(id, slot) - dropped.GetAmount() <= 0){
+				dropped.GetItem().OnUnholdServer(this.cl, dropped, id);
 
 				unholdMessage = new NetMessage(NetCode.SENDITEMINHAND);
 				unholdMessage.SendItemInHand(GetPlayerNetID(id), true, 0, 0);
@@ -2014,6 +2174,9 @@ public class Server {
 
 		ulong charID = NetDecoder.ReadUlong(data, 1);
 		CharacterSheet sheet = NetDecoder.ReadCharacterSheetNet(data, 9, compactAppearance:false);
+
+		// They're only taken inside the world
+		sheet.ClearProdigies();
 
 		if(this.entityHandler.ContainsSheet(charID))
 			this.entityHandler.ReplaceSheet(charID, sheet);

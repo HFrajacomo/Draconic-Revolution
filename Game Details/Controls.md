@@ -18,7 +18,7 @@ The keys of the player's actions, picked in Options > Controls. Only the keyboar
 
 ## Rules
 
-- An action has up to two keys, and a key belongs to one action. Giving it to another one **takes it** from the first, and the menu says so. An action without keys is written in the alert color, and its group gets a `!`.
+- An action has up to two keys, and a key belongs to one action. Giving it to another one **takes it** from the first, and the menu says so. The only exception is an action with `sharesWith` in `KEYBINDS.json`, which can have the same key as the action named there, because they're never used at the same time: Serial Mining and Whole Stack, both Left Ctrl by default. An action without keys is written in the alert color, and its group gets a `!`.
 - `KeyBinds` is loaded, saved and undone with `Configurations`, so Save and Cancel work like in the other tabs.
 - In `controls.cfg`, an action without a line, or with a key that doesn't exist, uses its default key, unless another action has it.
 - **Esc** cancels picking a key, so only Close, which has it by default, can use it.
@@ -36,7 +36,11 @@ The keys of the player's actions, picked in Options > Controls. Only the keyboar
 
 ## Held actions
 
-Jump, Shifting (Run) and Ctrl (Whole Stack) are **Value** actions without interactions. `PlayerInput` sends their message when the first of their keys goes down and when the last one goes up, and the handler reads `InputValue.isPressed`. A Button action only sends the first message.
+Jump, Shifting (Run), Ctrl (Whole Stack) and SerialMining are **Value** actions without interactions. `PlayerInput` sends their message when the first of their keys goes down and when the last one goes up, and the handler reads `InputValue.isPressed`. A Button action only sends the first message.
+
+## Showing a key in a text
+
+`KeyBinds.GetKeyText(name)` gives the names of the keys of an action, such as "Left Ctrl / F", or an empty text if it has none. The description of the Serial Mining Prodigy uses it.
 
 ## Adding an action
 

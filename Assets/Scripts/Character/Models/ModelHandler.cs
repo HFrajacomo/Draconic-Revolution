@@ -468,23 +468,33 @@ public static class ModelHandler{
 
 	/*
 	 * Column layout of every *_db file (tab-separated). "-" fills Blender_obj_name and Texture of entries without a model
-	 *   CLOTHES, LEGS, FOOTGEAR, ESSENTIAL, FACE: Name	Blender_obj_name	Sex	Texture	DoubleSided
+	 *   ESSENTIAL, FACE:                          Name	Blender_obj_name	Sex	Texture	DoubleSided
+	 *   CLOTHES, LEGS, FOOTGEAR:                  Name	Blender_obj_name	Sex	Texture	DoubleSided	Skill
 	 *   ADDON:                                    Name	Blender_obj_name	Sex	Texture	Primary	Secondary	DoubleSided
 	 *   HAIR:                                     Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided
-	 *   HEADGEAR:                                 Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided
+	 *   HEADGEAR:                                 Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided	Skill
 	 * An addon's Primary and Secondary are fixed sRGB hex colours (like 111111), or "-" for the skin colour
+	 * Skill is a SkillType (like MINING): character creation only lets characters with that Main or Secondary skill wear the model. "-" is for everyone
 	 */
 	private static int GetDBColumnCount(ModelType t){
 		switch(t){
 			case ModelType.HEADGEAR:
-				return 7;
+				return 8;
 			case ModelType.ADDON:
 				return 7;
 			case ModelType.HAIR:
+			case ModelType.CLOTHES:
+			case ModelType.LEGS:
+			case ModelType.FOOTGEAR:
 				return 6;
 			default:
 				return 5;
 		}
+	}
+
+	// Skill is the last column of what can be worn
+	private static bool HasSkillColumn(ModelType t){
+		return t == ModelType.CLOTHES || t == ModelType.LEGS || t == ModelType.FOOTGEAR || t == ModelType.HEADGEAR;
 	}
 
 	private static void ProcessTextAsset(ModelType t, string dbPath, string text){
@@ -500,6 +510,7 @@ public static class ModelHandler{
 		bool usesPrimary, usesSecondary;
 		bool hasFixedPrimary, hasFixedSecondary;
 		Color fixedPrimary, fixedSecondary;
+		SkillType? skill;
 		string texture;
 
 		ushort i = 0;
@@ -549,7 +560,14 @@ public static class ModelHandler{
 					break;
 			}
 
-			doubleSided = ParseDBYesNo(lineElements[columnCount-1], "DoubleSided", dbPath, lineIndex);
+			if(HasSkillColumn(t)){
+				doubleSided = ParseDBYesNo(lineElements[columnCount-2], "DoubleSided", dbPath, lineIndex);
+				skill = ParseDBSkill(lineElements[columnCount-1], "Skill", dbPath, lineIndex);
+			}
+			else{
+				doubleSided = ParseDBYesNo(lineElements[columnCount-1], "DoubleSided", dbPath, lineIndex);
+				skill = null;
+			}
 
 			if(hasModel && (lineElements[1] == NO_ENTRY || texture == NO_ENTRY))
 				throw new System.FormatException($"[ModelHandler] {dbPath} line {lineIndex+1}: a model that is drawn needs a Blender object and a Texture -> \"{line}\"");
@@ -568,7 +586,7 @@ public static class ModelHandler{
 
 			name = BuildName(lineElements);
 
-			models[t].Add(name, new ModelInfo(t, lineElements[0], lineElements[1], sex, texture, coverHair, hasModel, doubleSided, usesPrimary, usesSecondary, hasFixedPrimary, fixedPrimary, hasFixedSecondary, fixedSecondary));
+			models[t].Add(name, new ModelInfo(t, lineElements[0], lineElements[1], sex, texture, coverHair, hasModel, doubleSided, usesPrimary, usesSecondary, hasFixedPrimary, fixedPrimary, hasFixedSecondary, fixedSecondary, skill));
 			codeMaps[t].Add(i, name);
 
 			if(!defaultCodes[t].ContainsKey(sex))
@@ -596,6 +614,20 @@ public static class ModelHandler{
 			return false;
 
 		throw new System.FormatException($"[ModelHandler] {dbPath} line {lineIndex+1}: column '{column}' must be 'Y' or 'N' but was \"{value}\"");
+	}
+
+	// The name of a SkillType (like MINING). "-" means none: returns null
+	private static SkillType? ParseDBSkill(string value, string column, string dbPath, int lineIndex){
+		SkillType skill;
+
+		if(value == NO_ENTRY)
+			return null;
+
+		// TryParse also takes numbers, which aren't names
+		if(System.Enum.TryParse(value, out skill) && skill.ToString() == value)
+			return skill;
+
+		throw new System.FormatException($"[ModelHandler] {dbPath} line {lineIndex+1}: column '{column}' must be a SkillType (like MINING) or '-' but was \"{value}\"");
 	}
 
 	// A fixed colour as an sRGB hex (like 111111). "-" means none (the skin colour is used): returns false

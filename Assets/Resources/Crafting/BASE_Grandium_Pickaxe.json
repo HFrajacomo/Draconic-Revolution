@@ -1,0 +1,29 @@
+/*
+RECIPE: what is spent to craft an item, what comes out of it, where and how fast (see SOPs/add_new_recipe.md).
+Everything here is for one craft. The player picks how many to do, one after the other
+This is a general recipe: its stick uses a family of FAMILIES.json, so it can be of any wood
+*/
+{
+	"name": "",							// Name of the recipe. Empty uses the name of the item it makes, which is already translated
+	"stations": ["Free Crafting"],		// Where it can be crafted: tags of STATION_LIST.txt. It can have several
+	"craftingTime": 1.0,				// Seconds that one craft takes, at least 0.1
+
+	// What one craft spends: up to 4 different items
+	"materials": [
+		{
+			"family": "Wood",			// Family of the item (FAMILIES.json), instead of "item"
+			"form": "stick",			// Form of that family
+			"amount": 1					// How many of it
+		},
+		{
+			"item": "BASE_Grandium_Ore",	// Codename of the item (ITEM_LIST.txt)
+			"amount": 2					// How many of it
+		}
+	],
+
+	// What one craft makes
+	"output": {
+		"item": "BASE_Grandium_Pickaxe",	// Codename of the item (ITEM_LIST.txt)
+		"amount": 1						// How many of it
+	}
+}

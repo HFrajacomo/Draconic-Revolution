@@ -1,23 +1,12 @@
 {
-    "codename": "BASE_Aluminium_Ore",
-    "name":  "Aluminium Ore",
-    "tooltipType": "ORE",                       // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
-    "memoryType": 1,
-    "stacksize": 50,
-    "hasDurability": false
+	"codename": "BASE_Aluminium_Ore",
+	"name":  "Aluminium Ore",
+	"tooltipType": "ORE",                          // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
+	"memoryType": 1,
+	"stacksize": 50,
+	"hasDurability": false
 }
 --->Behaviours
-{
-    "onCreateAction": "IT_GetItemActionBehaviour",
-    "onUseClient": "IT_PlaceBlockBehaviour"
-}
---->IT_GetItemActionBehaviour
-{
-    "name": "BASE_BlockPlace"
-}
---->IT_PlaceBlockBehaviour
-{
-    "blockName": "BASE_Aluminium_Ore"
-}
+{}
 --->Type
 Item

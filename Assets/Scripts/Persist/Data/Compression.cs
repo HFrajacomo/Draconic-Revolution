@@ -60,10 +60,10 @@ public static class Compression{
 	private static ushort[] coreArray = new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Moonstone"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"), ushort.MaxValue/2};
 
 	private static ushort[] structureArray =
-						 new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Iron_Ore"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"),
-										VoxelLoader.GetBlockID("BASE_Coal_Ore"), VoxelLoader.GetBlockID("BASE_Copper_Ore"), VoxelLoader.GetBlockID("BASE_Tin_Ore"), VoxelLoader.GetBlockID("BASE_Aluminium_Ore"),
-										VoxelLoader.GetBlockID("BASE_Magnetite_Ore"), VoxelLoader.GetBlockID("BASE_Emerium_Ore"), VoxelLoader.GetBlockID("BASE_Gold_Ore"), VoxelLoader.GetBlockID("BASE_Cobalt_Ore"), VoxelLoader.GetBlockID("BASE_Ardite_Ore"), VoxelLoader.GetBlockID("BASE_Grandium_Ore"),
-										VoxelLoader.GetBlockID("BASE_Steonyx_Ore"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Bone"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"),
+						 new ushort[]{VoxelLoader.GetBlockID("BASE_Air"), VoxelLoader.GetBlockID("BASE_Grass"), VoxelLoader.GetBlockID("BASE_Dirt"), VoxelLoader.GetBlockID("BASE_Stone"), VoxelLoader.GetBlockID("BASE_Iron_Ore_Block"), VoxelLoader.GetBlockID("BASE_Water"), VoxelLoader.GetBlockID("BASE_Leaves"),
+										VoxelLoader.GetBlockID("BASE_Coal_Ore_Block"), VoxelLoader.GetBlockID("BASE_Copper_Ore_Block"), VoxelLoader.GetBlockID("BASE_Tin_Ore_Block"), VoxelLoader.GetBlockID("BASE_Aluminium_Ore_Block"),
+										VoxelLoader.GetBlockID("BASE_Magnetite_Ore_Block"), VoxelLoader.GetBlockID("BASE_Emerium_Ore_Block"), VoxelLoader.GetBlockID("BASE_Gold_Ore_Block"), VoxelLoader.GetBlockID("BASE_Cobalt_Ore_Block"), VoxelLoader.GetBlockID("BASE_Ardite_Ore_Block"), VoxelLoader.GetBlockID("BASE_Grandium_Ore_Block"),
+										VoxelLoader.GetBlockID("BASE_Steonyx_Ore_Block"), VoxelLoader.GetBlockID("BASE_Gravel"), VoxelLoader.GetBlockID("BASE_Bone"), VoxelLoader.GetBlockID("BASE_Pine_Leaves"), VoxelLoader.GetBlockID("BASE_Silverwood_Leaves"),
 										VoxelLoader.GetBlockID("BASE_Beach_Log"), VoxelLoader.GetBlockID("BASE_Beach_Leaves"),
 										VoxelLoader.GetBlockID("BASE_Desert_Log"), VoxelLoader.GetBlockID("BASE_Desert_Leaves")}; 
 

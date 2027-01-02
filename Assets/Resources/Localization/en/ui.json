@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Drops one item: the one you hold or, in the journal, the one under the cursor.",
 	"options.controls.whole_stack": "Whole Stack",
 	"options.controls.whole_stack.description": "While it's held, Drop drops all the items of the slot.",
+	"options.controls.serial_mining": "Serial Mining",
+	"options.controls.serial_mining.description": "While it's held, the block you break takes the ones connected to it along. Only with the Serial Mining Prodigy of Mining.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Slot 1",
 	"options.controls.slot_2": "Slot 2",
@@ -366,6 +368,11 @@
 	// {0} = seconds left
 	"death.respawn_in": "Respawning in {0}",
 
+	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
+	"hud.extract_denied": "You need {0} level {1} to extract {2}",
+	"hud.weapon_low": "Your {0} is about to break",
+	"hud.weapon_broken": "Your {0} broke",
+
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
 	"tooltip.type.block": "Block",
@@ -377,11 +384,14 @@
 	// A weapon's stats; the value is written after them
 	"tooltip.damage": "Damage",
 	"tooltip.impact": "Impact",
+	"tooltip.durability": "Durability",
+	"tooltip.broken": "Broken",
 
 	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
 	// The action's type, shown under its name
 	"tooltip.action.place": "Place",
 	"tooltip.action.normal_attack": "Normal Attack",
+	"tooltip.action.skill": "Skill",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Unarmed",
 
@@ -420,6 +430,8 @@
 	"journal.bar.poise": "Poise",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Base",
+	"journal.source.skills": "Skills",
+	"journal.source.prodigies": "Prodigies",
 	"journal.source.equipment": "Equipment",
 	"journal.source.effects": "Effects",
 	"journal.source.multiplier": "Multiplier",
@@ -433,6 +445,39 @@
 	"journal.skills.main": "Main skill",
 	"journal.skills.secondary": "Secondary skill",
 	"journal.skills.unavailable.description": "This skill is currently unavailable",
+	"journal.skills.open": "Click to open its skill tree",
+
+	// Skill tree of a skill, in the Skills section. The texts of a single node are "skill_tree.<skill>.<node>.name" and ".description": only the nodes that do more than letting the player extract something have them
+	"skill_tree.passive": "Passive skill",
+	"skill_tree.active": "Active skill",
+	"skill_tree.requires": "Requires level {0}",
+	"skill_tree.unlocked": "Unlocked",
+	"skill_tree.locked": "Locked",
+	// Followed by an amount
+	"skill_tree.block_exp": "EXP per block",
+	// {0} is an item, like Iron Ore
+	"skill_tree.extract": "You can extract {0}. Below this level, its blocks break without dropping anything.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Prodigies  {0} / {1}",
+	"skill_tree.prodigy_passive": "Passive Prodigy",
+	"skill_tree.prodigy_active": "Active Prodigy",
+	"skill_tree.requires_attribute": "Requires {0} {1}",
+	"skill_tree.you_have": "{0} (you have {1})",
+	"skill_tree.taken": "Taken",
+	"skill_tree.available": "Available",
+	"skill_tree.no_slots": "No free Prodigy slots",
+	"skill_tree.take": "Take",
+	"skill_tree.take_confirm": "Take forever",
+	"skill_tree.take_hint": "A character can only have {0} Prodigies of all the skills.",
+	"skill_tree.take_warning": "Are you sure? This uses one of your {0} Prodigy slots forever. You can never give a Prodigy back.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(no key)",
+	"skill_tree.mining.deep_armor.name": "Deep Armor",
+	"skill_tree.mining.deep_armor.description": "Adds {0} points of ice resistance.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Serial Mining",
+	"skill_tree.mining.serial_mining.description": "Hold {2} while you break a block to also break the ones of the same type connected to it, up to {0} in total. Needs a pickaxe, which loses the HP of each extra block plus {1}% as durability.",
+	"skill_tree.hold_hint": "Click this skill on the left page to pick it up, then click a slot of the action hotbar.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
 	"crafting.station.free_crafting": "Crafting",

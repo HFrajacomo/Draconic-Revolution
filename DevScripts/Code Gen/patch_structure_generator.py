@@ -23,10 +23,10 @@ OUTPUT_DIR = os.path.join(ROOT, "Assets", "Resources", "World Generation", "Stru
 
 # Blocks that the structure compression writes as (code, count) runs. Any other block is written once per voxel
 # Must match Compression.structureArray
-STRUCTURE_PALETTE = ["BASE_Air", "BASE_Grass", "BASE_Dirt", "BASE_Stone", "BASE_Iron_Ore", "BASE_Water", "BASE_Leaves",
-                     "BASE_Coal_Ore", "BASE_Copper_Ore", "BASE_Tin_Ore", "BASE_Aluminium_Ore",
-                     "BASE_Magnetite_Ore", "BASE_Emerium_Ore", "BASE_Gold_Ore", "BASE_Cobalt_Ore", "BASE_Ardite_Ore", "BASE_Grandium_Ore",
-                     "BASE_Steonyx_Ore", "BASE_Gravel", "BASE_Bone", "BASE_Pine_Leaves", "BASE_Silverwood_Leaves",
+STRUCTURE_PALETTE = ["BASE_Air", "BASE_Grass", "BASE_Dirt", "BASE_Stone", "BASE_Iron_Ore_Block", "BASE_Water", "BASE_Leaves",
+                     "BASE_Coal_Ore_Block", "BASE_Copper_Ore_Block", "BASE_Tin_Ore_Block", "BASE_Aluminium_Ore_Block",
+                     "BASE_Magnetite_Ore_Block", "BASE_Emerium_Ore_Block", "BASE_Gold_Ore_Block", "BASE_Cobalt_Ore_Block", "BASE_Ardite_Ore_Block", "BASE_Grandium_Ore_Block",
+                     "BASE_Steonyx_Ore_Block", "BASE_Gravel", "BASE_Bone", "BASE_Pine_Leaves", "BASE_Silverwood_Leaves",
                      "BASE_Beach_Log", "BASE_Beach_Leaves", "BASE_Desert_Log", "BASE_Desert_Leaves"]
 
 SIDE_CHANCE = 0.6       # Chance of a fringe voxel on the sides of the core

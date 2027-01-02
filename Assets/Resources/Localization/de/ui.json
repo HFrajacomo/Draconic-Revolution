@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Lässt einen Gegenstand fallen: den gehaltenen oder im Tagebuch den unter dem Mauszeiger.",
 	"options.controls.whole_stack": "Ganzer Stapel",
 	"options.controls.whole_stack.description": "Solange gedrückt, lässt „Fallen lassen“ alle Gegenstände des Platzes fallen.",
+	"options.controls.serial_mining": "Serienabbau",
+	"options.controls.serial_mining.description": "Solange gedrückt, zerbrechen mit dem abgebauten Block auch die mit ihm verbundenen. Nur mit dem Wundertalent Serienabbau des Bergbaus.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Platz 1",
 	"options.controls.slot_2": "Platz 2",
@@ -366,6 +368,11 @@
 	// {0} = seconds left
 	"death.respawn_in": "Wiederbelebung in {0}",
 
+	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
+	"hud.extract_denied": "{2} erfordert {0} Stufe {1}",
+	"hud.weapon_low": "{0} geht bald kaputt",
+	"hud.weapon_broken": "{0} ist kaputt",
+
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
 	"tooltip.type.block": "Block",
@@ -377,11 +384,14 @@
 	// A weapon's stats; the value is written after them
 	"tooltip.damage": "Schaden",
 	"tooltip.impact": "Wucht",
+	"tooltip.durability": "Haltbarkeit",
+	"tooltip.broken": "Kaputt",
 
 	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
 	// The action's type, shown under its name
 	"tooltip.action.place": "Platzieren",
 	"tooltip.action.normal_attack": "Normaler Angriff",
+	"tooltip.action.skill": "Fertigkeit",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Unbewaffnet",
 
@@ -420,6 +430,8 @@
 	"journal.bar.poise": "Haltung",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Grundwert",
+	"journal.source.skills": "Fertigkeiten",
+	"journal.source.prodigies": "Wundertalente",
 	"journal.source.equipment": "Ausrüstung",
 	"journal.source.effects": "Effekte",
 	"journal.source.multiplier": "Multiplikator",
@@ -433,6 +445,39 @@
 	"journal.skills.main": "Hauptfertigkeit",
 	"journal.skills.secondary": "Nebenfertigkeit",
 	"journal.skills.unavailable.description": "Diese Fertigkeit ist derzeit nicht verfügbar",
+	"journal.skills.open": "Klicken, um den Fertigkeitsbaum zu öffnen",
+
+	// Skill tree of a skill, in the Skills section. The texts of a single node are "skill_tree.<skill>.<node>.name" and ".description": only the nodes that do more than letting the player extract something have them
+	"skill_tree.passive": "Passive Fertigkeit",
+	"skill_tree.active": "Aktive Fertigkeit",
+	"skill_tree.requires": "Erfordert Stufe {0}",
+	"skill_tree.unlocked": "Freigeschaltet",
+	"skill_tree.locked": "Gesperrt",
+	// Followed by an amount
+	"skill_tree.block_exp": "EP pro Block",
+	// {0} is an item, like Iron Ore
+	"skill_tree.extract": "Du kannst Folgendes abbauen: {0}. Unter dieser Stufe zerbrechen die Blöcke, ohne etwas fallen zu lassen.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Wundertalente  {0} / {1}",
+	"skill_tree.prodigy_passive": "Passives Wundertalent",
+	"skill_tree.prodigy_active": "Aktives Wundertalent",
+	"skill_tree.requires_attribute": "Erfordert {0} {1}",
+	"skill_tree.you_have": "{0} (du hast {1})",
+	"skill_tree.taken": "Erlernt",
+	"skill_tree.available": "Verfügbar",
+	"skill_tree.no_slots": "Kein Platz für Wundertalente",
+	"skill_tree.take": "Erlernen",
+	"skill_tree.take_confirm": "Für immer erlernen",
+	"skill_tree.take_hint": "Ein Charakter kann über alle Fertigkeiten hinweg nur {0} Wundertalente haben.",
+	"skill_tree.take_warning": "Bist du sicher? Das belegt einen deiner {0} Plätze für Wundertalente für immer. Ein Wundertalent kann nie zurückgegeben werden.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(keine Taste)",
+	"skill_tree.mining.deep_armor.name": "Tiefenpanzer",
+	"skill_tree.mining.deep_armor.description": "Erhöht die Eisresistenz um {0} Punkte.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Serienabbau",
+	"skill_tree.mining.serial_mining.description": "Halte {2} gedrückt, während du einen Block abbaust, um auch die verbundenen Blöcke derselben Art abzubauen, insgesamt bis zu {0}. Erfordert eine Spitzhacke, die je Zusatzblock dessen LP plus {1} % an Haltbarkeit verliert.",
+	"skill_tree.hold_hint": "Klicke auf der linken Seite auf diese Fertigkeit, um sie aufzunehmen, und dann auf einen Platz der Aktionsleiste.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
 	"crafting.station.free_crafting": "Herstellung",

@@ -10,6 +10,7 @@ public class KeyBind{
 	public string action = "";
 	public string part = "";
 	public string key = "";
+	public string sharesWith = "";
 
 	[NonSerialized]
 	public string[] keys; // SLOTS of them, made by KeyBinds. Input System paths, like <Keyboard>/w. Empty for no key
@@ -22,6 +23,11 @@ public class KeyBind{
 		}
 
 		return false;
+	}
+
+	// Two actions never have the same key, except the ones that can't be used at the same time (sharesWith in either of them)
+	public bool CanShareWith(KeyBind other){
+		return other != this && ((!string.IsNullOrEmpty(this.sharesWith) && this.sharesWith == other.name) || (!string.IsNullOrEmpty(other.sharesWith) && other.sharesWith == this.name));
 	}
 
 	// Escape cancels picking a key, so only the action that has it by default can use it

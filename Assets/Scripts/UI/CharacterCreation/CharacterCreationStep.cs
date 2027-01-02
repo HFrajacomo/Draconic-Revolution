@@ -79,6 +79,16 @@ public abstract class CharacterCreationStep : Menu{
 	public int GetStepCount(){return this.steps.Length;}
 	public CharacterCreationStep GetStep(int index){return this.steps[index];}
 
+	// The step of a class, for what one step changes in another. null if this menu's list doesn't have it
+	protected T FindStep<T>() where T : CharacterCreationStep{
+		foreach(CharacterCreationStep step in this.steps){
+			if(step is T)
+				return (T)step;
+		}
+
+		return null;
+	}
+
 	// Opens a step, from its tab. If one before it isn't finished, opens that one instead and says what is missing
 	public void GoTo(int index){
 		DeselectClickedButton();

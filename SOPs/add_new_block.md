@@ -52,7 +52,16 @@ Blocks like logs can point along the Y, X or Z axis. To do that, in the block's 
 
 When placed, the block points up if the player is looking at least `uprightPitch` degrees up or down. Otherwise, it lies along their view (X or Z). The clicked face doesn't matter.
 
-The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Leaves use the first bit the same way: on, they opt out of tree felling and leaf decay (leaves placed by a player, and the leaves of bushes). Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.
+The axis is kept in bits 1 and 2 of the state (0 = Y, 1 = X, 2 = Z), so `state = axis*2 + first bit`. The first bit is free for other behaviours of the block, like the placed flag of logs. Leaves use the first bit the same way: on, they opt out of tree felling and leaf decay (leaves placed by a player, and the leaves of bushes). The Server also turns it on for every block of a skill tree that a player places (`PlacedFlag`, see [Skills.md](../Game%20Details/Skills.md#extracting-blocks)). Other behaviours must not use the rest of the state. Structures can use these states in `statedata_raw`, and they are turned along with the structure.
+
+## Light (Optional)
+
+`luminosity` in the block's JSON has two numbers in one: `light + 16 * last state`.
+
+- **Light**, from 0 to 15: how strong it is.
+- **Last state**, from 0 to 15: the block only gives light in states from 0 to this one.
+
+Lava has 15: full light, only in state 0. Sunstone has 31 (15 + 16 * 1): full light in states 0 and 1, because state 1 is a Sunstone placed by a player. Any block of a skill tree that gives light needs this, and the game doesn't open without it.
 
 ## Natural Rotation (Optional)
 
@@ -117,7 +126,7 @@ Attacks damage a voxel when they hit no entity, and players mine through their s
 - `magicalDefense`: lowers MAGIC damage the same way. TRUE damage ignores both.
 - `fireResistance`, `coldResistance`, `lightningResistance`, `poisonResistance`, `curseResistance`, `voxelBreakResistance`: percentages taken off the damage of that element (negative values make it take more).
 
-Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.
+Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`), and so is the damage of players without the skill level the block needs (`voxelMissingLevelMultiplier`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.
 
 ## Sounds
 

@@ -21,6 +21,7 @@ public class MainControllerManager : MonoBehaviour {
     public static bool shifting = false;
     public static bool inventory = false;
     public static bool ctrl = false;
+    public static bool serialMining = false; // Its key is held. The Server decides if the player can use it (SerialMining)
 
     // Player State
     public static bool InUI = false;
@@ -90,6 +91,7 @@ public class MainControllerManager : MonoBehaviour {
         this.mouseX = 0f;
         this.mouseY = 0f;
         MainControllerManager.ctrl = false;
+        MainControllerManager.serialMining = false;
         ApplyHeldInputs();
     }
 
@@ -170,11 +172,12 @@ public class MainControllerManager : MonoBehaviour {
         MainControllerManager.InUI = false;
         MainControllerManager.shifting = false;
         MainControllerManager.ctrl = false;
+        MainControllerManager.serialMining = false;
         MainControllerManager.inventory = false;
     }
 
 	/*
-	Actions that are held (Jump, Shifting and Ctrl) are Value actions in PlayerControls, which send a message when they're pressed and another when
+	Actions that are held (Jump, Shifting, Ctrl and SerialMining) are Value actions in PlayerControls, which send a message when they're pressed and another when
 	they're released. With two keys, that is when the first one goes down and the last one goes up
 	*/
     public void OnJump(InputValue val){
@@ -335,7 +338,7 @@ public class MainControllerManager : MonoBehaviour {
         buffer[length++] = hotbarID;
         length += EmptyPlayerInventorySlot.WriteBlank(buffer, length);
         length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Bastard_Sword"), 1000, 0, EnchantmentType.NONE, hotbarID, 1).SaveToBuffer(buffer, length);
-        length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Pickaxe"), 1000, 0, EnchantmentType.NONE, hotbarID, 2).SaveToBuffer(buffer, length);
+        length += new WeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Iron_Pickaxe"), 1000, 0, EnchantmentType.NONE, hotbarID, 2).SaveToBuffer(buffer, length);
         length += new SubWeaponPlayerInventorySlot(ItemLoader.GetID("BASE_Torch"), 0, 50, hotbarID, 3).SaveToBuffer(buffer, length);
         length += new ItemPlayerInventorySlot(ItemLoader.GetID("BASE_Stone"), 50, hotbarID, 4).SaveToBuffer(buffer, length);
         length += new ItemPlayerInventorySlot(ItemLoader.GetID("BASE_Chest"), 50, hotbarID, 5).SaveToBuffer(buffer, length);
@@ -498,6 +501,11 @@ public class MainControllerManager : MonoBehaviour {
         MainControllerManager.ctrl = val.isPressed;
     }
 
+    // Sent with every swing that lands while it's held (AN_AttackHitBehaviour)
+    public void OnSerialMining(InputValue val){
+        MainControllerManager.serialMining = val.isPressed;
+    }
+
     // Drops from the picked slot of the hotbar, or from the slot under the cursor in the journal. Holding Ctrl drops the whole stack
     public void OnDrop(){
         if(LOCK_DROP || this.inGameMenu)
@@ -517,7 +525,7 @@ public class MainControllerManager : MonoBehaviour {
         if(hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot) == null)
             return;
 
-        ushort id = hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetID();
+        Item item = hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetItem();
         ItemStack its;
         byte amount;
 
@@ -532,7 +540,7 @@ public class MainControllerManager : MonoBehaviour {
                 hotbarHandler.DrawHotbarSlot(PlayerHotbarHandler.hotbarSlot);
             }
 
-            its = new ItemStack(id, amount);
+            its = new ItemStack(item, amount);
             hotbarHandler.DrawActionHotbar();
         }
         else{
@@ -540,7 +548,7 @@ public class MainControllerManager : MonoBehaviour {
             playerInventoryManager.SubToCounter(hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetID(), amount);
             playerInventoryManager.SetNull(1, PlayerHotbarHandler.hotbarSlot);
 
-            its = new ItemStack(id, amount);
+            its = new ItemStack(item, amount);
             hotbarHandler.DrawActionHotbar();
         }
 
@@ -554,7 +562,7 @@ public class MainControllerManager : MonoBehaviour {
         Vector3 origin = WorldOrigin.ToAbsolute(this.playerCamera.position);
 
         NetMessage message = new NetMessage(NetCode.DROPITEM);
-        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its.GetID(), its.GetAmount(), hotbarSlot);       
+        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its, hotbarSlot);       
         this.cl.client.Send(message);
 
         if(hotbarSlot != byte.MaxValue){

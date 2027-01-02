@@ -437,6 +437,19 @@ public class EntityHandler
 			this.cl.combatSounds.PlayPlayerHurt(player.transform.position + Vector3.up * PLAYER_SOUND_HEIGHT, died, true);
 	}
 
+	// The weapon of a player broke (WEAPONBREAK): plays its sound, without a direction for the local player
+	public void PlayerWeaponBreak(ulong code){
+		GameObject player;
+
+		if(this.cl.combatSounds == null)
+			return;
+
+		if(code == Configurations.accountID)
+			this.cl.combatSounds.PlayWeaponBreak(this.cl.playerCharacter.transform.position, false);
+		else if(this.playerObject.TryGetValue(code, out player) && player != null && player.activeInHierarchy)
+			this.cl.combatSounds.PlayWeaponBreak(player.transform.position + Vector3.up * PLAYER_SOUND_HEIGHT, true);
+	}
+
 	// The player a MOB targets (MOBTARGET, MOBSPAWN). A MOB that targets the local player shows its health bar
 	public void SetMobTarget(ulong code, ulong accountID){
 		MobVisual visual;

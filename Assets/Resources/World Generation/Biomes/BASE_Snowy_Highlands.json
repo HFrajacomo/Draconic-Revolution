@@ -19,7 +19,8 @@ Its biome code is 6, its position in BIOME_LIST. Chunks save and send that code,
         "BASE_Gravel_Patches",
         "BASE_Gravel_Surface_Patches",
         "BASE_AuraFew",
-        "BASE_Pine_Bushes"
+        "BASE_Pine_Bushes",
+        "BASE_Highlands_Mithril"
     ],
 
     /*

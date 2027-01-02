@@ -46,6 +46,27 @@ public class SkillExp{
 	public int GetCurrentExp(){return this.currentExp;}
 	public bool IsMaxLevel(){return this.level >= MAX_LEVEL;}
 
+	// Gains EXP. What's left after a level up counts for the next level. Returns true if the level went up
+	public bool Add(int amount){
+		bool leveled = false;
+
+		if(amount <= 0 || IsMaxLevel())
+			return false;
+
+		this.currentExp += amount;
+
+		while(!IsMaxLevel() && this.currentExp >= GetFinalExp()){
+			this.currentExp -= GetFinalExp();
+			this.level++;
+			leveled = true;
+		}
+
+		if(IsMaxLevel())
+			this.currentExp = 0;
+
+		return leveled;
+	}
+
 	// EXP that the current level takes. The maximum level has no next one
 	public int GetFinalExp(){return IsMaxLevel() ? 0 : SkillExp.levelCap[this.level];}
 

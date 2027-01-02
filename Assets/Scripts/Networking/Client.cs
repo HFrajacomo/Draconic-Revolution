@@ -274,6 +274,9 @@ public class Client
 			case NetCode.PLAYERHURT:
 				this.entityHandler.PlayerHurt(NetDecoder.ReadUlong(data, 1), NetDecoder.ReadBool(data, 9));
 				break;
+			case NetCode.WEAPONBREAK:
+				this.entityHandler.PlayerWeaponBreak(NetDecoder.ReadUlong(data, 1));
+				break;
 			case NetCode.ITEMPICKUP:
 				ItemPickup(data);
 				break;
@@ -285,6 +288,18 @@ public class Client
 				break;
 			case NetCode.PLAYERBARS:
 				PlayerBars(data);
+				break;
+			case NetCode.SKILLEXP:
+				ReceiveSkillExp(data);
+				break;
+			case NetCode.PRODIGIES:
+				ReceiveProdigies(data);
+				break;
+			case NetCode.EXTRACTDENIED:
+				ExtractDenied(data);
+				break;
+			case NetCode.WEAPONWEAR:
+				WeaponWear(data);
 				break;
 			case NetCode.PLAYERDEATH:
 				PlayerDeath(data);
@@ -750,6 +765,85 @@ public class Client
 
 		if(this.cl.playerBarsHUD != null)
 			this.cl.playerBarsHUD.SetBars(health, maxHealth, poise, maxPoise, instant:false);
+	}
+
+	// The player gained EXP in a skill
+	private void ReceiveSkillExp(byte[] data){
+		SkillType skill = (SkillType)data[1];
+		SkillExp exp = NetDecoder.ReadSkillEXP(data, 2);
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+		SkillExp before;
+
+		if(sheet == null)
+			return;
+
+		before = sheet.GetSkill(skill);
+		sheet.SetSkill(skill, exp);
+
+		if(before == null || before.GetLevel() != exp.GetLevel())
+			RefreshGrowth(sheet);
+
+		if(before != null && this.cl.skillExpHUD != null)
+			this.cl.skillExpHUD.Show(skill, before, exp);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.RefreshJournal();
+	}
+
+	// The Prodigies of the player, after it asked to take one
+	private void ReceiveProdigies(byte[] data){
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+
+		if(sheet == null)
+			return;
+
+		NetDecoder.ReadProdigies(sheet, data, 1);
+		RefreshGrowth(sheet);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.RefreshJournal();
+	}
+
+	// What gives attributes to the player changed
+	private void RefreshGrowth(CharacterSheet sheet){
+		sheet.RefreshGrowth();
+
+		if(this.cl.playerMovement != null)
+			this.cl.playerMovement.RefreshSpeed();
+	}
+
+	// The voxel the player hit won't drop anything: says which level of which skill it needs
+	private void ExtractDenied(byte[] data){
+		SkillNode node = SkillTreeLoader.GetNode(NetDecoder.ReadUshort(data, 1));
+
+		if(node == null || this.cl.hudMessage == null)
+			return;
+
+		this.cl.hudMessage.Show(Localization.Format("hud.extract_denied", SkillUI.GetName(node.skill), node.level, ItemLoader.GetItem(node.icon).GetDisplayName()));
+	}
+
+	// A weapon of the player lost durability. Says it once when it's about to break, and when it breaks
+	private void WeaponWear(byte[] data){
+		WeaponWearChange change = new WeaponWearChange();
+		BaseWeapon weapon;
+
+		change.counter = NetDecoder.ReadUint(data, 1);
+		change.itemID = NetDecoder.ReadUshort(data, 5);
+		change.before = NetDecoder.ReadUint(data, 7);
+		change.after = NetDecoder.ReadUint(data, 11);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.ApplyWeaponWear(change);
+
+		weapon = ItemLoader.GetItem(change.itemID) as BaseWeapon;
+
+		if(weapon == null || this.cl.hudMessage == null)
+			return;
+
+		if(weapon.IsBrokenAt(change.after))
+			this.cl.hudMessage.Show(Localization.Format("hud.weapon_broken", weapon.GetDisplayName()));
+		else if(weapon.IsLowAt(change.after) && !weapon.IsLowAt(change.before))
+			this.cl.hudMessage.Show(Localization.Format("hud.weapon_low", weapon.GetDisplayName()));
 	}
 
 	// A MOB plays an animator state once (an attack), then goes back to its stance

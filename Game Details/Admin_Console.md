@@ -88,6 +88,8 @@ The layout of both messages is in [Networking](Networking.md#message-layouts).
 | `SeeTrailPoints <true\|false>` | Client | Shows (true) or hides (false) the base-to-tip segment of every sample of every slash trail (magenta), and keeps finished trails frozen for 3 s. See [Slash_Trails.md](Slash_Trails.md#tuning-seetrailpoints) |
 | `ChunkCulling <on\|off>` | Client | Turns the hiding of chunks that can't be seen on or off, and prints how many chunks are shown, only casting shadows and hidden. See [Chunk_Renderer.md](Chunk_Renderer.md#chunk-visibility) |
 | `SeeHitboxes <client\|both\|off>` | Server | Shows the hitbox of every MOB (green), other player (cyan) and dropped item (yellow) as a wireframe box where your client shows them. `both` also shows where the Server has them (magenta), within 48 blocks. See [SeeHitboxes](#seehitboxes) |
+| `Give <item> <quantity>` | Server | Gives you items, by codename or name. What doesn't fit in the inventory drops on the ground |
+| `Set_Level <skill> <level>` | Server | Sets the level of one of your skills, from 1 to 100, and the attributes it gives |
 | `Rules` | Server | Lists the world's rules (`rules.cfg`) with their values and what they do |
 | `SetRule <rule> <value>` | Server | Changes a world rule and saves `rules.cfg` at once, e.g. `SetRule mobVoxelDamage false`. See [World_Save.md](World_Save.md#world-rules) |
 
@@ -97,9 +99,9 @@ Parameters shown as `[name]` are optional and can be left out. Command names and
 
 1. `ConsoleCommands.Execute(line)` splits the line on spaces. The first word is the command, found by `ConsoleCommands.Find`. An unknown command answers "Invalid command".
 2. With `-h`, the help is printed and nothing runs.
-3. `ConsoleCommand.Validate` checks the number of arguments, then the command's own `ValidateArguments`. A wrong line prints the error and the usage.
+3. `ConsoleCommand.Validate` checks the number of arguments, then the command's own `ValidateArguments`. Before that, a command can join words into one argument (`GroupArguments`), for names with spaces. A wrong line prints the error and the usage.
 4. Client commands run at once in `ExecuteClient`.
-5. Server commands need a world: `ChunkLoader` registers its `Client` with `ConsoleCommands.SetClient` once the player spawned, and clears it when leaving. The line is sent in `CONSOLECOMMAND` and `Execute` returns `Pending`, which prints nothing. The Server answers with `CONSOLERESULT`, which is printed when it arrives.
+5. Server commands need a world: `ChunkLoader` registers its `Client` with `ConsoleCommands.SetClient` once the player spawned, and clears it when leaving. The line is sent in `CONSOLECOMMAND` (a command can change it first in `GetServerLine`, if it has something only the Client knows) and `Execute` returns `Pending`, which prints nothing. The Server answers with `CONSOLERESULT`, which is printed when it arrives.
 6. On the Server, `ConsoleCommands.ExecuteOnServer` parses and validates the line again, since a Client can't be trusted, checks the player's permission, logs `[Console] <AccountID> ran: <line>` and runs `ExecuteServer`. An exception becomes a failed result and is logged.
 
 Successful answers are shown in white and failures in red. Answers can have many lines.
@@ -118,7 +120,7 @@ Debug Mode is a Client option, so Servers don't trust it. `Server.IsAdmin(accoun
 - **First word**: every command whose name starts with it, shown as its syntax and description. Accepting one types the name.
 - **After the name**: a row with the syntax, where the parameter being typed is highlighted and described. That row can't be selected. Below it come the parameter's `options` that start with the typed word, and `-h` at the first parameter.
 
-`ConsoleCommands.Complete(line, suggestion)` replaces the word being typed with the suggestion and adds a space.
+`ConsoleCommands.Complete(line, suggestion)` replaces the word being typed with the suggestion and adds a space. Commands whose values have spaces override `FindTyped` and `AddSuggestions`, and their suggestions replace more than one word (`typedWords`).
 
 ### SetTime
 
@@ -144,6 +146,18 @@ These test the [Entity AI](Entity_AI.md) and will stay useful once monsters spaw
 - **Spawn**: the MOBs are spread around the point 3 blocks in front of the player. Each one is placed on the first spot of its column, from 3 blocks above the player's feet to 8 below, where its hitbox fits (no solid or liquid voxels) on ground that adds to the collider. Spots with no room are skipped, and the answer says how many.
 - **Despawn**: removes the MOBs and tells every client. Dropped items and players are never removed.
 - **Entities**: "awake" entities are the ones in the active lists (see [Sleeping entities](Entity_AI.md#sleeping-entities)). Path statistics are the requests started in the last tick, the requests waiting, and the totals since the Server started: paths, failures, average nodes searched and average snapshot copy time.
+
+### Give
+
+`Give <item> <quantity>` works like picking the items up (`PlayerAI.TakeItems`): it fills stacks of the same item, then empty slots. What is left drops where the player is, in full stacks.
+
+- **item**: a codename (`Give BASE_Iron_Ore 10`) or a name (`Give Iron Ore 10`), in English or in the player's language. The Client sends the codename, since the Server only knows the English names. Suggestions find both, and Tab writes the codename.
+- **quantity**: from 1 to 64 full stacks of the item. That's 3200 for most of them, and 64 for the ones that don't stack.
+- It fails while the player is dead.
+
+### Set_Level
+
+`Set_Level <skill> <level>` puts a skill at the start of a level, higher or lower (`Server.SetSkillLevel`). The attributes and the bars follow, as in a level up: see [Skills.md](Skills.md#attributes). Prodigies already taken stay, even if their requirements aren't met any more. A higher level also shows the EXP panel, with the EXP between both.
 
 ### SpawnInfo
 

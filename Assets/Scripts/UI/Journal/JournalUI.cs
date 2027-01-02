@@ -11,7 +11,7 @@ Client only. The inventory screen, drawn as an open book. See Game Details/Journ
 		Inventory: the equipment on the left page, or the open container, and the backpack on the right one. Both hotbars are under the book
 		Crafting: JournalCraftingPage, on both pages, with the recipes of the Free Crafting station
 		Character: JournalCharacterPage, on both pages
-		Skills: JournalSkillsPage, on both pages
+		Skills: JournalSkillsPage, on both pages. Clicking a skill shows its skill tree there instead (JournalSkillTreePage)
 	Keys and tabs change sections through PlayerInventoryManager.ShowSection, which first puts away what the cursor holds
 
 	Pages are only written again when something they show changed: MarkDirty sets a flag, checked once per frame while the journal is open
@@ -54,6 +54,8 @@ public class JournalUI : MonoBehaviour {
 	private GameObject craftingRoot;
 	private GameObject characterRoot;
 	private GameObject skillsRoot;
+	private GameObject skillTreeRoot; // null until a skill tree is opened
+	private GameObject trayRoot; // Both hotbars
 	private RectTransform equipmentRoot;
 	private RectTransform containerRoot;
 	private RectTransform itemHotbar;
@@ -64,6 +66,8 @@ public class JournalUI : MonoBehaviour {
 	private JournalCraftingPage craftingPage;
 	private JournalCharacterPage characterPage;
 	private JournalSkillsPage skillsPage;
+	private JournalSkillTreePage skillTreePage; // The last one opened
+	private bool showsSkillTree = false; // In the Skills section: the skill tree, and not the list of skills
 
 	// Tabs, in the order of JournalSection
 	private Button[] tabs = new Button[SECTIONS];
@@ -126,7 +130,7 @@ public class JournalUI : MonoBehaviour {
 	}
 
 	private void Build(){
-		RectTransform inventory, crafting, character, skills, bag, tray;
+		RectTransform inventory, crafting, character, skills, bag, hotbars, tray;
 
 		// The tabs are behind the book, which covers their lower edge
 		BuildTabs();
@@ -149,9 +153,12 @@ public class JournalUI : MonoBehaviour {
 		this.bagScroll = CreatePageScroll(bag);
 		CreatePageButton(bag, "Sort", Localization.Get("journal.sort"), (PAGE_WIDTH - SORT_WIDTH) / 2f, SORT_WIDTH, this.manager.SortBag);
 
-		tray = JournalArt.CreatePicture(inventory, "HotbarTray", JournalArt.TRAY, 556f, 880f, 808f, 190f).rectTransform;
+		// Both hotbars, also shown under the skill trees with ACTIVE nodes
+		hotbars = JournalArt.CreateRect(this.rect, "Hotbars");
+		this.trayRoot = hotbars.gameObject;
+		tray = JournalArt.CreatePicture(hotbars, "HotbarTray", JournalArt.TRAY, 556f, 880f, 808f, 190f).rectTransform;
 		this.itemHotbar = JournalArt.CreateRect(tray, "HotbarSlots", 28f, 10f, 752f, JournalArt.SLOT_SIZE);
-		JournalArt.CreateBlock(inventory, "HotbarTrayShadow", JournalArt.SHADOW, 556f, 1070f, 808f, SHADOW_HEIGHT);
+		JournalArt.CreateBlock(hotbars, "HotbarTrayShadow", JournalArt.SHADOW, 556f, 1070f, 808f, SHADOW_HEIGHT);
 		this.actionHotbar = JournalArt.CreateRect(tray, "ActionHotbarSlots", 28f, 98f, 752f, JournalArt.SLOT_SIZE);
 
 		// Crafting section
@@ -232,7 +239,10 @@ public class JournalUI : MonoBehaviour {
 			return;
 		}
 		if(this.section == JournalSection.SKILLS){
-			this.skillsPage.Refresh();
+			if(this.showsSkillTree)
+				this.skillTreePage.Refresh();
+			else
+				this.skillsPage.Refresh();
 			return;
 		}
 
@@ -252,10 +262,16 @@ public class JournalUI : MonoBehaviour {
 	// Shows a section. Use PlayerInventoryManager.ShowSection, which also deals with the held stack and the open container
 	public void SetSection(JournalSection newSection){
 		this.section = newSection;
+		this.showsSkillTree = false;
 		this.inventoryRoot.SetActive(newSection == JournalSection.INVENTORY);
 		this.craftingRoot.SetActive(newSection == JournalSection.CRAFTING);
 		this.characterRoot.SetActive(newSection == JournalSection.CHARACTER);
 		this.skillsRoot.SetActive(newSection == JournalSection.SKILLS);
+		this.trayRoot.SetActive(newSection == JournalSection.INVENTORY);
+
+		if(this.skillTreeRoot != null)
+			this.skillTreeRoot.SetActive(false);
+
 		this.dirty = true;
 
 		for(int i=0; i < this.tabs.Length; i++){
@@ -269,6 +285,29 @@ public class JournalUI : MonoBehaviour {
 			else
 				JournalArt.SetButtonSprites(this.tabs[i], JournalArt.TAB_HOVER, JournalArt.TAB_HOVER);
 		}
+	}
+
+	/*
+	Shows the skill tree of a skill in place of the list of skills, until SetSection. Use PlayerInventoryManager.ShowSkillTree
+		Its pages are only built when it's opened, and kept until the tree of another skill is
+	*/
+	public void ShowSkillTree(SkillType skill){
+		RectTransform tree;
+
+		if(this.skillTreePage == null || this.skillTreePage.GetSkill() != skill){
+			if(this.skillTreeRoot != null)
+				Destroy(this.skillTreeRoot);
+
+			tree = JournalArt.CreateRect(this.rect, "SkillTree");
+			this.skillTreeRoot = tree.gameObject;
+			this.skillTreePage = new JournalSkillTreePage(this.manager, skill, CreatePage(tree, "LeftPage", LEFT_PAGE_X), CreatePage(tree, "RightPage", RIGHT_PAGE_X));
+		}
+
+		this.showsSkillTree = true;
+		this.skillsRoot.SetActive(false);
+		this.skillTreeRoot.SetActive(true);
+		this.trayRoot.SetActive(this.skillTreePage.HasActiveNodes());
+		this.skillTreePage.Open();
 	}
 
 	// Swaps the left page of the Inventory section between the equipment and the open container

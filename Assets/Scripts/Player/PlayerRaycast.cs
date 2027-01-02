@@ -347,6 +347,13 @@ public class PlayerRaycast : MonoBehaviour
 		Destroy(screenshot);
 	}
 
+	// State a voxel has in a prefab. Blocks of a skill tree are natural in it, even when the prefab was built by hand, or they would give no EXP in the world
+	private ushort GetPrefabState(Chunk chunk, int x, int y, int z){
+		ushort state = chunk.metadata.GetState(x, y, z);
+
+		return SkillTreeLoader.GetNode(chunk.data.GetCell(x, y, z)) != null ? PlacedFlag.Clear(state) : state;
+	}
+
 	// Runs Prefab read and returns the arrays needed to create the prefab
 	public void PrefabRead(bool blockBased){
 		if(!Raycast())
@@ -480,7 +487,7 @@ public class PlayerRaycast : MonoBehaviour
 											sbState.Append("0,");
 										}
 										else{
-											sbState.Append(loader.Get(newPos).metadata.GetState(x,y,z));
+											sbState.Append(GetPrefabState(loader.Get(newPos), x, y, z));
 											sbState.Append(",");
 										}
 									}

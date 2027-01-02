@@ -62,6 +62,8 @@ public class GameSettingsApplier{
 
 		if(this.cl.clock != null)
 			this.cl.clock.RefreshTheme();
+		if(this.cl.skillExpHUD != null)
+			this.cl.skillExpHUD.RefreshTheme();
 	}
 
 	private void Remember(){
