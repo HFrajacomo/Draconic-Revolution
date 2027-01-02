@@ -653,26 +653,46 @@ public struct NetMessage
 		this.size = 6;
 	}
 
-	// Client sends item information for server to create a Dropped Item Entity
-	public void DropItem(float posX, float posY, float posZ, float moveX, float moveY, float moveZ, ushort itemCode, byte amount, byte slotId){
+	// Client sends item information for server to create a Dropped Item Entity, with the item's state (InventorySlotCodec)
+	// {CODE}[Pos 12][Move 12][Slot 1][Item, 4 to 9]
+	public void DropItem(float posX, float posY, float posZ, float moveX, float moveY, float moveZ, ItemStack its, byte slotId){
 		Reset();
 		NetDecoder.WriteFloat3(posX, posY, posZ, NetMessage.buffer, 1);
 		NetDecoder.WriteFloat3(moveX, moveY, moveZ, NetMessage.buffer, 13);
-		NetDecoder.WriteUshort(itemCode, NetMessage.buffer, 25);
-		NetDecoder.WriteByte(amount, NetMessage.buffer, 27);
-		NetDecoder.WriteByte(slotId, NetMessage.buffer, 28);
-		this.size = 29;
+		NetDecoder.WriteByte(slotId, NetMessage.buffer, 25);
+		this.size = 26 + InventorySlotCodec.Write(its, NetMessage.buffer, 26);
 	}
 
 	/*
 	Characters and Inventory
 	*/
 
-	// Server or Client sends inventory information
+	// Server sends a player its inventory
+	// {CODE}[Inventory]
 	public void SendInventory(byte[] data, int length){
 		Reset();
 		Array.Copy(data, 0, NetMessage.buffer, 1, length);
 		this.size = 1 + length;
+	}
+
+	// Client sends its inventory. wearCounter is the one of the last WEAPONWEAR it received, so the Server knows which ones the inventory is missing
+	// {CODE}[WearCounter 4][Inventory]
+	public void SendInventory(byte[] data, int length, uint wearCounter){
+		Reset();
+		NetDecoder.WriteUint(wearCounter, NetMessage.buffer, 1);
+		Array.Copy(data, 0, NetMessage.buffer, 5, length);
+		this.size = 5 + length;
+	}
+
+	// Server tells a player that one of its weapons wore out a bit more. The weapon is the one with that item and wear
+	// {CODE}[Counter 4][ItemID 2][WearBefore 4][WearAfter 4]
+	public void WeaponWear(WeaponWearChange change){
+		Reset();
+		NetDecoder.WriteUint(change.counter, NetMessage.buffer, 1);
+		NetDecoder.WriteUshort(change.itemID, NetMessage.buffer, 5);
+		NetDecoder.WriteUint(change.before, NetMessage.buffer, 7);
+		NetDecoder.WriteUint(change.after, NetMessage.buffer, 11);
+		this.size = 15;
 	}
 
 	// Client asks for existance of Character ID. Used before World load
@@ -1153,7 +1173,8 @@ public enum NetCode : byte{
 	CRAFTREQUEST, // The player wants to craft (client to Server): asks if the Server has the recipe
 	CRAFTANSWER, // If the player can craft it (Server to its client)
 	SKILLEXP, // The EXP or the level of a skill of the player changed (Server to its client)
-	EXTRACTDENIED // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
+	EXTRACTDENIED, // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
+	WEAPONWEAR // A weapon of the player lost durability (Server to its client)
 }
 
 public enum NetBroadcast{

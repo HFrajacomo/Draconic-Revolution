@@ -5,8 +5,8 @@ using UnityEngine;
 Reads and writes a single inventory slot using the MemoryStorageType layout of inventory saves (ItemStack.ConvertToMemory)
 	EMPTY		[Type 1]
 	ITEM		[Type 1][ItemID 2][Amount 1]
-	WEAPON		[Type 1][ItemID 2][Durability 4][RefineLevel 1][Enchantment 1]
-	SUBWEAPON	[Type 1][ItemID 2][Durability 4][Amount 1]
+	WEAPON		[Type 1][ItemID 2][Wear 4][RefineLevel 1][Enchantment 1]
+	SUBWEAPON	[Type 1][ItemID 2][Wear 4][Amount 1]
 
 Used by container messages and container files, so their layout must be kept
 */
@@ -39,7 +39,7 @@ public static class InventorySlotCodec{
 
 				id = NetDecoder.ReadUshort(data, pos+1);
 				weapon = (Weapon)ItemLoader.GetCopy(id);
-				weapon.SetDurability(NetDecoder.ReadUint(data, pos+3));
+				weapon.SetWear(NetDecoder.ReadUint(data, pos+3));
 				weapon.SetRefineLevel(data[pos+7]);
 				weapon.SetExtraEffects((EnchantmentType)data[pos+8]);
 				bytesRead = 9;
@@ -49,7 +49,7 @@ public static class InventorySlotCodec{
 
 				id = NetDecoder.ReadUshort(data, pos+1);
 				subWeapon = (SubWeapon)ItemLoader.GetCopy(id);
-				subWeapon.SetDurability(NetDecoder.ReadUint(data, pos+3));
+				subWeapon.SetWear(NetDecoder.ReadUint(data, pos+3));
 				amount = data[pos+7];
 				bytesRead = 8;
 				return new ItemStack(subWeapon, amount);

@@ -68,8 +68,10 @@ public static class BattleStyleDeterminator {
 		return items;
 	}
 
-	// The weapon in the main hand of a player's equipment, or null when unarmed (or only carrying a SubWeapon). Used by DT_WeaponDamage
-	public static BaseWeapon GetMainWeapon(ChunkLoader_Server cl, ulong playerCode){
+	// The slot of the weapon in the main hand of a player's equipment, or null when unarmed (or only carrying a SubWeapon). It has the wear of the weapon
+	public static BaseWeaponPlayerInventorySlot GetMainWeaponSlot(ChunkLoader_Server cl, ulong playerCode){
+		PlayerServerInventorySlot first;
+
 		if(!cl.playerServerInventory.HasInventory(playerCode))
 			return null;
 
@@ -78,7 +80,35 @@ public static class BattleStyleDeterminator {
 		if(items.rightHand == 0)
 			return null;
 
-		return ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+		first = cl.playerServerInventory.GetSlot(playerCode, EQUIPMENT_INVENTORY_CODE, FIRST_SLOT);
+
+		if(first.GetItemID() == items.rightHand)
+			return first as BaseWeaponPlayerInventorySlot;
+
+		return cl.playerServerInventory.GetSlot(playerCode, EQUIPMENT_INVENTORY_CODE, SECOND_SLOT) as BaseWeaponPlayerInventorySlot;
+	}
+
+	// Whether a player attacks with a weapon that has no durability left
+	public static bool IsMainWeaponBroken(ChunkLoader_Server cl, ulong playerCode){
+		BaseWeaponPlayerInventorySlot slot = GetMainWeaponSlot(cl, playerCode);
+
+		return slot != null && slot.IsBroken();
+	}
+
+	// The weapon in the main hand of the local player, with its wear (client). null when unarmed
+	public static BaseWeapon GetLocalMainWeapon(PlayerInventoryManager pim){
+		BaseWeapon first = GetWeapon(pim.GetItemStack((byte)EQUIPMENT_INVENTORY_CODE, FIRST_SLOT));
+		BaseWeapon second = GetWeapon(pim.GetItemStack((byte)EQUIPMENT_INVENTORY_CODE, SECOND_SLOT));
+
+		if(first == null && second == null)
+			return null;
+
+		ResolveWeapons(first, second, out string style, out AttachmentItems items);
+
+		if(items.rightHand == 0)
+			return null;
+
+		return GetID(first) == items.rightHand ? first : second;
 	}
 
 	/*

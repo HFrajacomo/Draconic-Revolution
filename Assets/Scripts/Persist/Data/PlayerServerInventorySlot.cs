@@ -23,7 +23,7 @@ public abstract class PlayerServerInventorySlot{
 	public bool IsInGlobalWhitelist(ItemStack its){return InventoryLoader.GetInventory(GetInventoryType()).IsInGlobalWhitelist(its);}
 	public bool IsInLocalWhitelist(ItemStack its){return InventoryLoader.GetInventory(GetInventoryType()).IsInLocalWhitelist(its, this.slotID);}
 	public override string ToString(){return $"{this.GetType().Name} - {this.GetItemID()}";}
-	// A copy of the item the slot holds, with its state (durability, refine, enchantment). Used to drop it (a player's death)
+	// A copy of the item the slot holds, with its state (wear, refine, enchantment). Used to drop it (a player's death)
 	public virtual Item BuildItem(){return ItemLoader.GetCopy(this.itemID);}
 
 	public static List<PlayerServerInventorySlot> BuildInventory(byte[] data, int init, ref int bytesWritten, int readSize = -1){
@@ -33,7 +33,7 @@ public abstract class PlayerServerInventorySlot{
 		MemoryStorageType cachedType;
 		ushort cachedId;
 		byte cachedQuantity;
-		uint cachedDurability;
+		uint cachedWear;
 		byte cachedRefine;
 		EnchantmentType cachedEnchant;
 
@@ -74,22 +74,22 @@ public abstract class PlayerServerInventorySlot{
 					case MemoryStorageType.WEAPON:
 						cachedId = NetDecoder.ReadUshort(data, currentPosition);
 						currentPosition += 2;
-						cachedDurability = NetDecoder.ReadUint(data, currentPosition);
+						cachedWear = NetDecoder.ReadUint(data, currentPosition);
 						currentPosition += 4;
 						cachedRefine = NetDecoder.ReadByte(data, currentPosition);
 						currentPosition++;
 						cachedEnchant = (EnchantmentType)NetDecoder.ReadByte(data, currentPosition);
 						currentPosition++;
-						slots.Add(new WeaponPlayerInventorySlot(cachedId, cachedDurability, cachedRefine, cachedEnchant, invType, i));
+						slots.Add(new WeaponPlayerInventorySlot(cachedId, cachedWear, cachedRefine, cachedEnchant, invType, i));
 						break;
 					case MemoryStorageType.SUBWEAPON:
 						cachedId = NetDecoder.ReadUshort(data, currentPosition);
 						currentPosition += 2;
-						cachedDurability = NetDecoder.ReadUint(data, currentPosition);
+						cachedWear = NetDecoder.ReadUint(data, currentPosition);
 						currentPosition += 4;
 						cachedQuantity = NetDecoder.ReadByte(data, currentPosition);
 						currentPosition++;
-						slots.Add(new SubWeaponPlayerInventorySlot(cachedId, cachedDurability, cachedQuantity, invType, i));
+						slots.Add(new SubWeaponPlayerInventorySlot(cachedId, cachedWear, cachedQuantity, invType, i));
 						break;
 					case MemoryStorageType.ACTION:
 						cachedId = NetDecoder.ReadUshort(data, currentPosition);
@@ -181,12 +181,25 @@ public class ItemPlayerInventorySlot : PlayerServerInventorySlot {
 Inventory Slot that contains anything that can be equipped as a Weapon
 */
 public abstract class BaseWeaponPlayerInventorySlot : PlayerServerInventorySlot {
-	protected uint currentDurability;
+	protected uint wear;
 
 	public override bool IsItem(){return true;}
 
-	public void SetDurability(uint dur){
-		this.currentDurability = dur;
+	public uint GetWear(){
+		return this.wear;
+	}
+
+	public void SetWear(uint wear){
+		this.wear = wear;
+	}
+
+	// The item of the slot as it was loaded, without the slot's state
+	public BaseWeapon GetWeapon(){
+		return ItemLoader.GetItem(this.itemID) as BaseWeapon;
+	}
+
+	public bool IsBroken(){
+		return GetWeapon().IsBrokenAt(this.wear);
 	}
 
 	public override Item BuildItem(){
@@ -194,7 +207,7 @@ public abstract class BaseWeaponPlayerInventorySlot : PlayerServerInventorySlot 
 		BaseWeapon weapon = item as BaseWeapon;
 
 		if(weapon != null)
-			weapon.currentDurability = this.currentDurability;
+			weapon.wear = this.wear;
 
 		return item;
 	}
@@ -207,11 +220,11 @@ public class WeaponPlayerInventorySlot : BaseWeaponPlayerInventorySlot {
 	private byte refineLevel;
 	private EnchantmentType enchant;
 
-	public WeaponPlayerInventorySlot(ushort id, uint currentDurability, byte refineLevel, EnchantmentType enchant, byte invType, byte slotID){
+	public WeaponPlayerInventorySlot(ushort id, uint wear, byte refineLevel, EnchantmentType enchant, byte invType, byte slotID){
 		this.type = MemoryStorageType.WEAPON;
 		this.slotMemorySize = 9;
 		this.itemID = id;
-		this.currentDurability = currentDurability;
+		this.wear = wear;
 		this.refineLevel = refineLevel;
 		this.enchant = enchant;
 		this.inventoryType = invType;
@@ -221,7 +234,7 @@ public class WeaponPlayerInventorySlot : BaseWeaponPlayerInventorySlot {
 	public override int SaveToBuffer(byte[] buffer, int init){
 		NetDecoder.WriteByte((byte)this.type, buffer, init);
 		NetDecoder.WriteUshort(this.itemID, buffer, init+1);
-		NetDecoder.WriteUint(this.currentDurability, buffer, init+3);
+		NetDecoder.WriteUint(this.wear, buffer, init+3);
 		NetDecoder.WriteByte(this.refineLevel, buffer, init+7);
 		NetDecoder.WriteByte((byte)this.enchant, buffer, init+8);
 		return this.slotMemorySize;
@@ -245,11 +258,11 @@ Inventory Slot that contains a SubWeapon
 SubWeapons are stackable, so they store the quantity after the durability
 */
 public class SubWeaponPlayerInventorySlot : BaseWeaponPlayerInventorySlot {
-	public SubWeaponPlayerInventorySlot(ushort id, uint currentDurability, byte quantity, byte invType, byte slotID){
+	public SubWeaponPlayerInventorySlot(ushort id, uint wear, byte quantity, byte invType, byte slotID){
 		this.type = MemoryStorageType.SUBWEAPON;
 		this.slotMemorySize = 8;
 		this.itemID = id;
-		this.currentDurability = currentDurability;
+		this.wear = wear;
 		this.quantity = quantity;
 		this.inventoryType = invType;
 		this.slotID = slotID;
@@ -258,7 +271,7 @@ public class SubWeaponPlayerInventorySlot : BaseWeaponPlayerInventorySlot {
 	public override int SaveToBuffer(byte[] buffer, int init){
 		NetDecoder.WriteByte((byte)this.type, buffer, init);
 		NetDecoder.WriteUshort(this.itemID, buffer, init+1);
-		NetDecoder.WriteUint(this.currentDurability, buffer, init+3);
+		NetDecoder.WriteUint(this.wear, buffer, init+3);
 		NetDecoder.WriteByte(this.quantity, buffer, init+7);
 		return this.slotMemorySize;
 	}

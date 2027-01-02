@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "30586f4fd814ee3f646f90fea08f3aa7c6bb1d0a",
-    "newestTicks": 639344461137002421,
+    "hash": "d5d943cd29adb93db7ed2f008aa51d1ca66a4367",
+    "newestTicks": 639344486953087307,
     "count": 162
   },
   "version": 1,
-  "generated": "2027-01-02T00:28:04Z",
+  "generated": "2027-01-02T01:10:56Z",
   "documents": [
     {
       "title": "Entities",
@@ -1989,7 +1989,7 @@
       ]
     },
     "DT_WeaponDamage": {
-      "doc": "Damage of the attacker's main weapon × multiplier. 0 for monsters and unarmed players",
+      "doc": "Damage of the attacker's main weapon × multiplier. 0 for monsters, unarmed players and broken weapons",
       "polymorphic": true,
       "fields": [
         {

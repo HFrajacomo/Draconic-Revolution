@@ -195,6 +195,7 @@ public class ChunkLoader_Server : MonoBehaviour
 
         // Send first player inventory info
         NetMessage inventoryMessage = new NetMessage(NetCode.SENDINVENTORY);
+        this.playerServerInventory.ForgetWearLog(this.server.firstConnectedID);
         inventoryLength = this.playerServerInventory.LoadInventoryIntoBuffer(this.server.firstConnectedID, out isEmptyInventory);
         inventoryMessage.SendInventory(this.playerServerInventory.GetBuffer(), inventoryLength);
 

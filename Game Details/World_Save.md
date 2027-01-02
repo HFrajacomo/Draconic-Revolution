@@ -126,11 +126,12 @@ The entities of a chunk (dropped items and MOBs; players are saved in their own 
 | Record | Layout |
 |---|---|
 | DROP, item | `[DROP][ITEM][State 1][ItemID 2][Amount 1][Age 4][Pos 12]` |
-| DROP, weapon | `[DROP][WEAPON][State 1][ItemID 2][Durability 4][RefineLevel 1][Enchantment 1][Age 4][Pos 12]` |
-| DROP, sub-weapon | `[DROP][SUBWEAPON][State 1][ItemID 2][Durability 4][Amount 1][Age 4][Pos 12]` |
+| DROP, weapon | `[DROP][WEAPON][State 1][ItemID 2][Wear 4][RefineLevel 1][Enchantment 1][Age 4][Pos 12]` |
+| DROP, sub-weapon | `[DROP][SUBWEAPON][State 1][ItemID 2][Wear 4][Amount 1][Age 4][Pos 12]` |
 | MOB | `[MOB][RecordLength 2][DefinitionID 2][Pos 12][Yaw 2][Age 4][Health 2][Mana 2][Power 2][Sanity 2][Protection 2][Poise 2]` |
 
 - **Ages** are in ticks of `TimeOfDay.tickRate`. When a chunk is loaded, the time it spent unloaded is added, and entities past their lifespan aren't recreated.
+- **Wear** is the durability a weapon lost: 0 is a new one. Player inventories and containers keep it the same way.
 - **State** of a drop is 1 when it was resting.
 - **MOB records** start with the number of bytes after the length (32 now), so later fields (inventory) can be appended: readers use the fields they know and skip the rest. The six bars are the current values of the MOB's `MonsterSheet`; their maximums come from the definition, so saved values are clamped to them. Records saved before the bars existed (20 bytes) load with full bars. A record with an unknown `DefinitionID` (its line in `ENTITY_LIST`), or one that isn't a MOB definition, is skipped. A loaded MOB starts in the `initialState` of its brain, with no target or path.
 

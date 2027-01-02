@@ -391,12 +391,12 @@ public static class NetDecoder
 		Weapon weap;
 
 		ushort id = NetDecoder.ReadUshort(data, pos);
-		uint durability = NetDecoder.ReadUint(data, pos+2);
+		uint wear = NetDecoder.ReadUint(data, pos+2);
 		byte refineLevel = NetDecoder.ReadByte(data, pos+6);
 		byte extraEffect = NetDecoder.ReadByte(data, pos+7);
 
 		weap = (Weapon)ItemLoader.GetCopy(id);
-		weap.SetDurability(durability);
+		weap.SetWear(wear);
 		weap.SetRefineLevel(refineLevel);
 		weap.SetExtraEffects((EnchantmentType)extraEffect);
 
@@ -408,10 +408,10 @@ public static class NetDecoder
 		SubWeapon sub;
 
 		ushort id = NetDecoder.ReadUshort(data, pos);
-		uint durability = NetDecoder.ReadUint(data, pos+2);
+		uint wear = NetDecoder.ReadUint(data, pos+2);
 
 		sub = (SubWeapon)ItemLoader.GetCopy(id);
-		sub.SetDurability(durability);
+		sub.SetWear(wear);
 
 		return sub;
 	}
@@ -596,7 +596,7 @@ public static class NetDecoder
 	}
 	private static int HelperWeapon(Weapon it, byte[] data, int pos){
 		NetDecoder.WriteUshort(it.GetID(), data, pos);
-		NetDecoder.WriteUint(it.currentDurability, data, pos+2);
+		NetDecoder.WriteUint(it.wear, data, pos+2);
 		NetDecoder.WriteByte(it.refineLevel, data, pos+6);
 		NetDecoder.WriteByte((byte)it.extraEffect, data, pos+7);
 
@@ -605,7 +605,7 @@ public static class NetDecoder
 	// A single SubWeapon is sent, so no quantity is needed
 	private static int HelperSubWeapon(SubWeapon it, byte[] data, int pos){
 		NetDecoder.WriteUshort(it.GetID(), data, pos);
-		NetDecoder.WriteUint(it.currentDurability, data, pos+2);
+		NetDecoder.WriteUint(it.wear, data, pos+2);
 
 		return 7;
 	}

@@ -423,6 +423,9 @@ public class Server {
 		if(now >= this.nextSheetFlush){
 			this.nextSheetFlush = now + Constants.SERVER_SHEET_FLUSH_SECONDS;
 			this.entityHandler.FlushSheets();
+
+			if(this.cl.playerServerInventory != null)
+				this.cl.playerServerInventory.FlushWear();
 		}
 	}
 
@@ -583,7 +586,7 @@ public class Server {
 				ClientChunk(data, id);
 				break;
 			case NetCode.DROPITEM:
-				DropItem(data, id);
+				DropItem(data, length, id);
 				break;
 			case NetCode.BATCHLOADBUD:
 				BatchLoadBUD(data, id);
@@ -733,6 +736,7 @@ public class Server {
 
 			// Sends player inventory data
 			NetMessage inventoryMessage = new NetMessage(NetCode.SENDINVENTORY);
+			this.cl.playerServerInventory.ForgetWearLog(accountID);
 			inventoryLength = this.cl.playerServerInventory.LoadInventoryIntoBuffer(accountID, out isEmptyInventory);
 			inventoryMessage.SendInventory(this.cl.playerServerInventory.GetBuffer(), inventoryLength);
 			this.Send(inventoryMessage.GetMessage(), inventoryMessage.size, accountID);
@@ -1321,6 +1325,20 @@ public class Server {
 
 		message.ExtractDenied(blockCode);
 		this.Send(message.GetMessage(), message.size, attacker.entityCode);
+	}
+
+	// Takes durability from the weapon in a player's main hand, and tells its client. Called by the CombatSystem for what the player's hits dealt
+	public void WearWeapon(ulong id, uint amount){
+		BaseWeaponPlayerInventorySlot slot = BattleStyleDeterminator.GetMainWeaponSlot(this.cl, id);
+		WeaponWearChange change;
+		NetMessage message;
+
+		if(slot == null || !this.cl.playerServerInventory.AddWear(id, slot, amount, out change))
+			return;
+
+		message = new NetMessage(NetCode.WEAPONWEAR);
+		message.WeaponWear(change);
+		this.Send(message.GetMessage(), message.size, id);
 	}
 
 	// A skill of a player. Null for anything else, like a monster
@@ -1956,22 +1974,31 @@ public class Server {
 	}
 
 	// Receives a Drop Item notification and creates the DropItemAI Entity
-	private void DropItem(byte[] data, ulong id){
+	private void DropItem(byte[] data, int length, ulong id){
 		float3 pos = NetDecoder.ReadFloat3(data, 1);
 		float3 move = NetDecoder.ReadFloat3(data, 13);
-		ushort itemCode = NetDecoder.ReadUshort(data, 25);
-		byte amount = data[27];
-		byte slot = data[28];
+		byte slot = data[25];
+		ItemStack dropped;
 		NetMessage unholdMessage;
 
+		if(!InventorySlotCodec.IsValid(data, 26, length)){
+			Debug.LogWarning("DROPITEM refused from player " + id + ": it doesn't have a valid item");
+			return;
+		}
+
+		// With its state, like the wear of a weapon
+		dropped = InventorySlotCodec.Read(data, 26, out int bytesRead);
+
+		if(dropped == null)
+			return;
+
 		// The new entity is spawned for the clients by the EntityHandler
-		this.entityHandler.AddItem(pos, new float3(0,0,0), move, itemCode, amount, id, this.cl);
+		this.entityHandler.AddItem(pos, new float3(0,0,0), move, dropped, id, this.cl);
 
 		if(slot != byte.MaxValue){
 			// If quantity becomes zero or less, runs OnUnhold
-			if(this.cl.playerServerInventory.GetQuantity(id, slot) - amount <= 0){
-				ItemStack its = new ItemStack(itemCode, amount);
-				ItemLoader.GetItem(itemCode).OnUnholdServer(this.cl, its , id);
+			if(this.cl.playerServerInventory.GetQuantity(id, slot) - dropped.GetAmount() <= 0){
+				dropped.GetItem().OnUnholdServer(this.cl, dropped, id);
 
 				unholdMessage = new NetMessage(NetCode.SENDITEMINHAND);
 				unholdMessage.SendItemInHand(GetPlayerNetID(id), true, 0, 0);

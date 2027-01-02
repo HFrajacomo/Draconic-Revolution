@@ -11,7 +11,7 @@
     "weaponType": "PICKAXE",
     "damage": 100,
     "impact": 4,
-    "maxDurability": 12000,
+    "maxDurability": 30000,
     "refineLevel": 0,
     "requiredLevels": {
         "COMBAT": 1

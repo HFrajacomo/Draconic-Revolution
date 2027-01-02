@@ -12,7 +12,7 @@ public class Weapon : BaseWeapon {
 	Saved Fields:
 
 	ItemID (2)
-	CurrentDurability (4)
+	Wear (4)
 	RefineLevel (1)
 	ExtraEffect (1)
 	*/

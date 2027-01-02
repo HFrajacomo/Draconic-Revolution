@@ -99,6 +99,8 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **Skills.** Two messages go only to the player who mines a voxel that is in a node of a skill tree (`Resources/Skills/`). `SKILLEXP` has the new level and EXP of the skill, sent when the voxel breaks and gives EXP (`Server.TryExtract`). `EXTRACTDENIED` is sent on every hit when the player's level is too low for the voxel to drop anything (`Server.WarnExtract`). The client has the same trees, so the voxel is enough for it to write which skill and level are missing. See [Skills.md](Skills.md).
 
+**Weapon durability.** `WEAPONWEAR` tells a player that one of its weapons lost durability. The weapon isn't known by its slot, because the client may have moved it meanwhile: it's the one with that item and that wear before the hit. The client sends its whole inventory when it moves something, so one sent before a `WEAPONWEAR` arrived would bring the older wear back. To avoid that, the client's `SENDINVENTORY` starts with the counter of the last `WEAPONWEAR` it received, and the Server makes the newer changes again on top of it (`WeaponWearLog`, which keeps the last 64). A weapon put in a container or dropped in the moment between the hit and the message keeps the older wear. See [Combat.md](Combat.md#weapon-durability).
+
 **Positions** in every message and save file are absolute world coordinates. The client uses a Floating Origin (see Chunk_Renderer.md, Far from the World Origin), so it converts at the boundary: received positions go through `WorldOrigin.ToUnity` in `Client.cs` before reaching `EntityHandler` and `SmoothMovement`, and sent positions (`CLIENTPLAYERPOSITION`, `DROPITEM`) go through `WorldOrigin.ToAbsolute`. Chunk and block coordinates are always absolute.
 
 ## Chunk synchronization
@@ -188,13 +190,14 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | ITEMPICKUP | S→C | TakerType 1, TakerCode 8, Pos 12 (absolute, of the item) |
 | SKILLEXP | S→owner | Skill 1, Level 1, Exp 4 |
 | EXTRACTDENIED | S→owner | Voxel 2 |
+| WEAPONWEAR | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 |
 | HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |
 | HITBOXES | S→admin | Count 2, Count × (DefinitionID 2 (line in `ENTITY_LIST`, gives the hitbox size), Pos 12 (absolute, middle of the feet)), at most 1024. Every 2 ticks to admins with `SeeHitboxes both`: the MOBs, other players and dropped items within 48 blocks. Sent even when empty |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |
 | ENTITYDELETE | S→C | EntityType 1, ID 4 |
 | ENTITYDELETEBATCH | S→C | PlayerCount 2, NetIDs, DropCount 2, IDs, MobCount 2, IDs |
-| DROPITEM | C→S | Pos 12, Move 12, ItemID 2, Amount 1, Slot 1 |
-| SENDINVENTORY | Both | Inventory bytes (save layout) |
+| DROPITEM | C→S | Pos 12, Move 12, Slot 1, Item 4 to 9 (`InventorySlotCodec`, so it keeps its wear, refine and enchantment) |
+| SENDINVENTORY | Both | Inventory bytes (save layout). C→S has WearCounter 4 before them |
 | REQUESTCHARACTEREXISTENCE / REQUESTCHARACTERSHEET | C→S | AccountID 8 |
 | SENDCHARACTERPRELOAD | S→C | Exists 1, then if it exists: CharacterAppearance 247, IsMale 1 |
 | SENDCHARSHEET | Both | AccountID 8, network CharacterSheet with full appearance. C→S only over a temporary connection (character creation) |

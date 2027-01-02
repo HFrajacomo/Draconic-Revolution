@@ -292,6 +292,9 @@ public class Client
 			case NetCode.EXTRACTDENIED:
 				ExtractDenied(data);
 				break;
+			case NetCode.WEAPONWEAR:
+				WeaponWear(data);
+				break;
 			case NetCode.PLAYERDEATH:
 				PlayerDeath(data);
 				break;
@@ -786,6 +789,30 @@ public class Client
 			return;
 
 		this.cl.hudMessage.Show(Localization.Format("hud.extract_denied", SkillUI.GetName(node.skill), node.level, ItemLoader.GetItem(node.icon).GetDisplayName()));
+	}
+
+	// A weapon of the player lost durability. Says it once when it's about to break, and when it breaks
+	private void WeaponWear(byte[] data){
+		WeaponWearChange change = new WeaponWearChange();
+		BaseWeapon weapon;
+
+		change.counter = NetDecoder.ReadUint(data, 1);
+		change.itemID = NetDecoder.ReadUshort(data, 5);
+		change.before = NetDecoder.ReadUint(data, 7);
+		change.after = NetDecoder.ReadUint(data, 11);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.ApplyWeaponWear(change);
+
+		weapon = ItemLoader.GetItem(change.itemID) as BaseWeapon;
+
+		if(weapon == null || this.cl.hudMessage == null)
+			return;
+
+		if(weapon.IsBrokenAt(change.after))
+			this.cl.hudMessage.Show(Localization.Format("hud.weapon_broken", weapon.GetDisplayName()));
+		else if(weapon.IsLowAt(change.after) && !weapon.IsLowAt(change.before))
+			this.cl.hudMessage.Show(Localization.Format("hud.weapon_low", weapon.GetDisplayName()));
 	}
 
 	// A MOB plays an animator state once (an attack), then goes back to its stance

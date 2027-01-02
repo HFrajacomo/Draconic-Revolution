@@ -331,6 +331,14 @@ public class EntityAction : ClickableSlot {
 		this.onIconDrawBehaviour[0].OnIconDraw(cl, this, its, ref symbol, ref itemIcon);
 	}
 
+	// The weapon whose durability is drawn in the slot of this action (DurabilityBar). null for none
+	public BaseWeapon GetShownWeapon(ChunkLoader cl){
+		if(this.onIconDrawBehaviour == null || this.onIconDrawBehaviour.Count == 0)
+			return null;
+
+		return this.onIconDrawBehaviour[0].GetShownWeapon(cl);
+	}
+
 	public virtual string OnStackDraw(ChunkLoader cl, ItemStack its){
 		if(this.onStackDrawBehaviour == null || this.onStackDrawBehaviour.Count == 0){
 			return "";

@@ -368,6 +368,8 @@
 
 	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
 	"hud.extract_denied": "{2} erfordert {0} Stufe {1}",
+	"hud.weapon_low": "{0} geht bald kaputt",
+	"hud.weapon_broken": "{0} ist kaputt",
 
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
@@ -380,6 +382,8 @@
 	// A weapon's stats; the value is written after them
 	"tooltip.damage": "Schaden",
 	"tooltip.impact": "Wucht",
+	"tooltip.durability": "Haltbarkeit",
+	"tooltip.broken": "Kaputt",
 
 	// Inventory: action tooltip (shown when hovering an action of the action hotbar)
 	// The action's type, shown under its name

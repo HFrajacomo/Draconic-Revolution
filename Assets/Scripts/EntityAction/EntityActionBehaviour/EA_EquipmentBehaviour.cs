@@ -25,6 +25,10 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 
 		symbol = SYMBOL;
 	}
+
+	public override BaseWeapon GetShownWeapon(ChunkLoader cl){
+		return BattleStyleDeterminator.GetLocalMainWeapon(cl.playerInventoryManager);
+	}
 	
 	/*
 	Normal Attack: named after the equipped weapons (main hand & off-hand, or "Unarmed"), with the damage of the first swing of their battle style
@@ -56,7 +60,7 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 	/*
 	Estimates the first swing of the battle style of what's equipped now. Also used by the journal's equipment page
 		The style is resolved from the client's own equipment, like the Server does it, and the damage is the attack's terms over the player's
-		sheet (DamageTerm.Estimate): weapon damage plus the Strength bonus, before the target's defenses
+		sheet (DamageTerm.Estimate): weapon damage (0 when it's broken) plus the Strength bonus, before the target's defenses
 		items receives the main hand (rightHand) and off-hand items, 0 when empty. Returns false if the style has no attack
 	*/
 	public static bool EstimateNormalAttack(ChunkLoader cl, out AttachmentItems items, out int damage){
@@ -66,7 +70,7 @@ public class EA_EquipmentBehaviour : EntityActionBehaviour {
 
 		damage = 0;
 		BattleStyleDeterminator.ResolveLocal(cl.playerInventoryManager, out style, out items);
-		mainWeapon = items.rightHand == 0 ? null : ItemLoader.GetItem(items.rightHand) as BaseWeapon;
+		mainWeapon = BattleStyleDeterminator.GetLocalMainWeapon(cl.playerInventoryManager);
 		attackCode = AnimationLoader.GetBattleStyle(style).GetFirstAttackCode();
 
 		if(!AttackLoader.IsValidCode(attackCode))

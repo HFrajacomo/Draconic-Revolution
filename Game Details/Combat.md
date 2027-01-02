@@ -126,6 +126,17 @@ Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, 
 - **Skill levels:** `VoxelDamageApplier` passes the attacker to `Server.ApplyBreak`. If the voxel is in a node of a skill tree (`Resources/Skills/MINING.json`, read by `SkillTreeLoader`), it only drops its items when the player has the level of that node, and breaking it gives the node's EXP. It always breaks, but players without the level deal less damage to it and are warned on every hit (`Server.WarnExtract`). Whatever isn't a player counts as level 1. Voxels in no node always drop and give no EXP. See [Skills.md](Skills.md).
 - **World rule:** with `mobVoxelDamage=false` in the world's `rules.cfg` (see [World_Save.md](World_Save.md#world-rules)), voxel hits whose attacker isn't a player are dropped.
 
+### Weapon durability
+
+Attacks wear out the weapon in the player's main hand. Every weapon has 30000 `maxDurability` for now, in its item JSON.
+- **How much:** the raw amount of the `Damage` packet (weapon + Strength bonus), before defenses, resistances, `voxelNonBreakMultiplier` and `voxelMissingLevelMultiplier`. Rounded, at least 1. Every target counts, so a swing that hits 3 monsters takes 3 times the damage. Hitting nothing, or a voxel that takes no damage, takes nothing.
+- **Where:** `CombatSystem.Resolve` adds it up per player (`AddWeaponWear`) and takes it once at its end: `Server.WearWeapon`, then `PlayerServerInventory.AddWear`. It's saved with the character sheets (`FlushWear`), not on every hit.
+- **Stored as wear:** items, saves and messages keep what was *taken* (`BaseWeapon.wear`), so 0 is a new weapon and changing `maxDurability` needs no change in saves. Ask `GetDurability`, `IsLow` (below 20%) and `IsBroken`.
+- **Broken:** the weapon stays equipped, but `WeaponDamage` terms give 0, and its VOXEL_BREAK becomes NONE against voxels, so only the Strength bonus is left. Nothing repairs weapons yet: a repair only has to lower the wear.
+- **No durability:** items without `hasDurability`, like the Torch.
+- **On the client:** `WEAPONWEAR` tells the owner (see [Networking.md](Networking.md)), who sees it in the slots and the tooltip (see [Journal_UI.md](Journal_UI.md)).
+- **Projectiles of players** don't exist yet. When they do, they'll wear the weapon held when they hit, not the one that launched them.
+
 **Mining is attacking.** There is no separate block break any more: a drawn tool mines with its swing, at the swing's reach and speed. While sheathed nothing swings, so nothing mines. The pickaxe deals VOXEL_BREAK and mines at full damage; every other swing deals 10% to voxels. The old Break All debug option is gone.
 
 ### Effects and terms
@@ -363,6 +374,7 @@ These commands run on the Server and need admin rights:
 | `PLAYERATTACK` | C→S | Attack 2, ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
 | `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4 (to clients with the launch chunk) |
 | `PROJEND` | S→C | ID 4, Position 12, Hit 1 |
+| `WEAPONWEAR` | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 (the weapon lost durability) |
 | `BLOCKDAMAGE` | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 (a voxel's new HP) |
 | `ATTACKHIT` | S→C | Attack 2, IsVoxel 1, Pos 12 (an attack did damage there, for its hit sound: [Combat_Sounds.md](Combat_Sounds.md)) |
 | `PLAYERHURT` | S→C | AccountID 8, Died 1 (a player lost health or died, for its hurt or death sound: [Combat_Sounds.md](Combat_Sounds.md)) |
@@ -383,6 +395,7 @@ See [Networking.md](Networking.md).
 - **One projectile:** per tick, gravity, a voxel walk of at most a cell or two, and a slab test per entity in 1–4 chunks (about 1–3 µs; 100 projectiles ≈ 0.2 ms). Clients move one pooled object per frame.
 - **Voxel hits:** one short voxel walk when a swing hit nobody, then one array lookup per defense and the same HP code mining always had.
 - **Network:** about 28 B per player swing (24 B message) and 17 B per monster attack; 39 B + 22 B per projectile (spawn and end), with no per-tick updates. Bars: 13 B per monster hit, at most 10 × 13 B per second while a monster's poise refills, 14 B per target change, 9 B per change of a player's bars.
+- **Weapon durability:** one addition per hit, one slot lookup per player that hit something in the tick, and a 15 B message to it. No disk write per hit.
 - **Bars on the client:** one count check per frame without bars; with bars, 24 vertices each rebuilt per frame and one draw call for all. The HUD costs nothing while idle.
 
 ## Adding things

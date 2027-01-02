@@ -225,7 +225,7 @@ public class EntityFileHandler{
 		byte amount, refineLevel, enchantment, state;
 		int currentTick;
 		float3 position;
-		uint currentDurability;
+		uint wear;
 		Item item = ItemLoader.GetCopy("BASE_Stone");
 		Weapon weapon = item as Weapon;
 		SubWeapon subWeapon = null;
@@ -257,7 +257,7 @@ public class EntityFileHandler{
 						i++;
 						itemID = NetDecoder.ReadUshort(mainBuffer, i);
 						i += 2;
-						currentDurability = NetDecoder.ReadUint(mainBuffer, i);
+						wear = NetDecoder.ReadUint(mainBuffer, i);
 						i += 4;
 						refineLevel = mainBuffer[i];
 						i++;
@@ -268,7 +268,7 @@ public class EntityFileHandler{
 						position = NetDecoder.ReadFloat3(mainBuffer, i);
 						i += 12;
 						weapon = (Weapon)ItemLoader.GetCopy(itemID);;
-						weapon.currentDurability = currentDurability;
+						weapon.wear = wear;
 						weapon.refineLevel = refineLevel;
 						weapon.extraEffect = (EnchantmentType)enchantment;
 						amount = 1;
@@ -278,7 +278,7 @@ public class EntityFileHandler{
 						i++;
 						itemID = NetDecoder.ReadUshort(mainBuffer, i);
 						i += 2;
-						currentDurability = NetDecoder.ReadUint(mainBuffer, i);
+						wear = NetDecoder.ReadUint(mainBuffer, i);
 						i += 4;
 						amount = mainBuffer[i];
 						i++;
@@ -287,7 +287,7 @@ public class EntityFileHandler{
 						position = NetDecoder.ReadFloat3(mainBuffer, i);
 						i += 12;
 						subWeapon = (SubWeapon)ItemLoader.GetCopy(itemID);
-						subWeapon.currentDurability = currentDurability;
+						subWeapon.wear = wear;
 						break;
 					default:
 						currentTick = 0;
@@ -468,7 +468,7 @@ public class EntityFileHandler{
 				mainIndex++;
 				NetDecoder.WriteUshort((ushort)this.cachedWeapon.GetID(), mainBuffer, mainIndex);
 				mainIndex += 2;
-				NetDecoder.WriteUint(this.cachedWeapon.currentDurability, mainBuffer, mainIndex);
+				NetDecoder.WriteUint(this.cachedWeapon.wear, mainBuffer, mainIndex);
 				mainIndex += 4;
 				mainBuffer[mainIndex] = this.cachedWeapon.refineLevel;
 				mainIndex++;
@@ -488,7 +488,7 @@ public class EntityFileHandler{
 				mainIndex++;
 				NetDecoder.WriteUshort((ushort)this.cachedSubWeapon.GetID(), mainBuffer, mainIndex);
 				mainIndex += 2;
-				NetDecoder.WriteUint(this.cachedSubWeapon.currentDurability, mainBuffer, mainIndex);
+				NetDecoder.WriteUint(this.cachedSubWeapon.wear, mainBuffer, mainIndex);
 				mainIndex += 4;
 				mainBuffer[mainIndex] = this.cachedIts.GetAmount();
 				mainIndex++;

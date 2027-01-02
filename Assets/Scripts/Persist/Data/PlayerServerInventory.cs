@@ -10,6 +10,10 @@ public class PlayerServerInventory{
     private byte[] buffer = new byte[16000];
 
     private byte[] emptyInventoryBuffer;
+
+    // Changes of wear sent to each player, and the inventories that changed wear since they were last written to disk
+    private Dictionary<ulong, WeaponWearLog> wearLogs = new Dictionary<ulong, WeaponWearLog>();
+    private HashSet<ulong> unsavedWear = new HashSet<ulong>();
     
     public PlayerServerInventory(){
         this.inventoryHandler = new InventoryFileHandler();
@@ -18,21 +22,19 @@ public class PlayerServerInventory{
     /*
     Adds and updates inventories of players
     Used whenever a slot changes type (goes empty or picks something)
+    data is the SENDINVENTORY of the client: [Code 1][Counter of the last WEAPONWEAR it received 4][Inventory]
     */
     // Length is the amount of valid bytes in data. Received network buffers can be bigger than the message
     public void AddInventory(ulong playerId, byte[] data, int length=-1){
         int refVoid = 0;
+        List<PlayerServerInventorySlot> inv = PlayerServerInventorySlot.BuildInventory(data, 5, ref refVoid, readSize:length);
+        WeaponWearLog log;
 
-        // If it's a pre-existing inventory in RAM that is being changed
-        if(this.inventories.ContainsKey(playerId)){
-            this.inventories[playerId] = PlayerServerInventorySlot.BuildInventory(data, 1, ref refVoid, readSize:length);
-            this.inventoryHandler.SaveInventory(playerId, this.inventories[playerId]);
-        }
-        // If player doesn't exist yet
-        else{
-            this.inventories.Add(playerId, PlayerServerInventorySlot.BuildInventory(data, 1, ref refVoid, readSize:length));
-            this.inventoryHandler.SaveInventory(playerId, this.inventories[playerId]);
-        }
+        // Changes of wear the client didn't know about when it sent the inventory
+        if(this.wearLogs.TryGetValue(playerId, out log))
+            log.Reapply(NetDecoder.ReadUint(data, 1), inv);
+
+        AddInventory(playerId, inv);
     }
 
     public void AddInventory(ulong playerId, List<PlayerServerInventorySlot> inv){
@@ -169,6 +171,8 @@ public class PlayerServerInventory{
     Removes inventory from this handler
     */
     public void RemoveInventory(ulong playerId){
+        FlushWear();
+        this.wearLogs.Remove(playerId);
         this.inventories.Remove(playerId);
         this.inventoryHandler.UnloadIndex();
     }
@@ -209,7 +213,7 @@ public class PlayerServerInventory{
 
     /*
     Empties every item slot of the player's HOTBAR and PLAYER inventories and adds what they held to items: a copy of each item with its
-        state (durability, refine, enchantment) and its amount. The EQUIPMENT inventory and storage items stay. Used when a player dies (PlayerAI.Die)
+        state (wear, refine, enchantment) and its amount. The EQUIPMENT inventory and storage items stay. Used when a player dies (PlayerAI.Die)
         Actions connected to a taken item are removed, as the client would do on load (it warns about broken connections). Other actions stay
         Returns whether anything was taken. The inventory is saved
     */
@@ -271,11 +275,45 @@ public class PlayerServerInventory{
         return (byte)(this.inventories[playerId][slotId].GetQuantity());
     }
 
-    public void ChangeDurability(ulong playerId, byte slotId, uint durability){
-        if(this.inventories.ContainsKey(playerId)){
-            ((BaseWeaponPlayerInventorySlot)this.inventories[playerId][slotId]).SetDurability(durability);
-            SaveInventory(playerId);
-        }        
+    /*
+    Takes durability from the weapon of a slot of the player. Returns false if it has none left, or never wears out
+        Written to disk by FlushWear, or with the next change of the inventory
+    */
+    public bool AddWear(ulong playerId, BaseWeaponPlayerInventorySlot slot, uint amount, out WeaponWearChange change){
+        BaseWeapon weapon = slot.GetWeapon();
+        uint before = slot.GetWear();
+        WeaponWearLog log;
+
+        change = new WeaponWearChange();
+
+        if(!weapon.WearsOut() || weapon.IsBrokenAt(before) || amount == 0)
+            return false;
+
+        slot.SetWear(weapon.AddWear(before, amount));
+
+        if(!this.wearLogs.TryGetValue(playerId, out log)){
+            log = new WeaponWearLog();
+            this.wearLogs.Add(playerId, log);
+        }
+
+        change = log.Add((ushort)slot.GetItemID(), before, slot.GetWear());
+        this.unsavedWear.Add(playerId);
+        return true;
+    }
+
+    // A player joined: its client has received no change yet
+    public void ForgetWearLog(ulong playerId){
+        this.wearLogs.Remove(playerId);
+    }
+
+    // Writes the inventories whose weapons wore out since they were last saved. Runs with EntityHandler_Server.FlushSheets, instead of on every hit
+    public void FlushWear(){
+        foreach(ulong playerId in this.unsavedWear){
+            if(this.inventories.ContainsKey(playerId))
+                this.inventoryHandler.SaveInventory(playerId, this.inventories[playerId]);
+        }
+
+        this.unsavedWear.Clear();
     }
 
     public byte[] GetBuffer(){
@@ -287,6 +325,7 @@ public class PlayerServerInventory{
     }
 
     public void Destroy(){
+        FlushWear();
         this.inventoryHandler.Close();
     }
 
@@ -362,9 +401,9 @@ public class PlayerServerInventory{
                 return new ItemPlayerInventorySlot(its.GetID(), amount, invType, slotID);
             case MemoryStorageType.WEAPON:
                 Weapon weapon = (Weapon)item;
-                return new WeaponPlayerInventorySlot(its.GetID(), weapon.currentDurability, weapon.refineLevel, weapon.extraEffect, invType, slotID);
+                return new WeaponPlayerInventorySlot(its.GetID(), weapon.wear, weapon.refineLevel, weapon.extraEffect, invType, slotID);
             case MemoryStorageType.SUBWEAPON:
-                return new SubWeaponPlayerInventorySlot(its.GetID(), ((SubWeapon)item).currentDurability, amount, invType, slotID);
+                return new SubWeaponPlayerInventorySlot(its.GetID(), ((SubWeapon)item).wear, amount, invType, slotID);
             default:
                 // STORAGE ITEMS NOT IMPLEMENTED
                 return new EmptyPlayerInventorySlot(invType, slotID);

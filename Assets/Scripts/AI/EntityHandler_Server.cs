@@ -318,8 +318,8 @@ public class EntityHandler_Server
 	// Dropped items -----------------------------------------
 
 	// Issued by a player dropping an item. The new item is spawned for the clients that have its chunk
-	public ulong AddItem(float3 pos, float3 rot, float3 move, ushort itemCode, byte amount, ulong playerCode, ChunkLoader_Server cl){
-		return AddDrop(pos, rot, move, new ItemStack(itemCode, amount), playerCode, 0, true);
+	public ulong AddItem(float3 pos, float3 rot, float3 move, ItemStack its, ulong playerCode, ChunkLoader_Server cl){
+		return AddDrop(pos, rot, move, its, playerCode, 0, true);
 	}
 
 	// Issued from EntityFileHandler. age is in ticks. Clients receive it when they receive its chunk

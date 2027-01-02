@@ -9,7 +9,7 @@ Tooltip shown next to the cursor while it hovers a slot of an inventory UI (bag,
 	Built in code by PlayerInventoryManager.Init (no scene objects), in the root Canvas of the game UI, with its own Canvas drawn above the inventory
 	InventoryButton tells PlayerInventoryManager which slot is hovered. While one is, the slot's item or action is looked up every frame,
 		so the tooltip follows clicks, container updates and equipment changes, but its text is only rebuilt when what it shows changes
-	Items: the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage and impact
+	Items: the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage, impact and durability
 	Actions: what the action's onTooltip behaviour fills (ActionTooltip): a name (two joined with " & "), its ActionTooltipType and, for
 		NORMAL_ATTACK, the damage of the attack with the player's Strength bonus. Actions without onTooltip show nothing
 	Empty equipment slots: the name of the slot
@@ -34,6 +34,8 @@ public class ItemTooltip : MonoBehaviour {
 	public static readonly string DESCRIPTION_COLOR = "#D8CFC4";
 	private static readonly string DAMAGE_COLOR = "#FF5A5A";
 	private static readonly string IMPACT_COLOR = "#FFA040";
+	private static readonly string DURABILITY_COLOR = "#8FD694";
+	private static readonly string LOW_DURABILITY_COLOR = "#FF3B3B"; // The alert color of some themes is too dark for the tooltip's background
 
 	// Text key and colour of each ItemTooltipType, in the enum's order
 	private static readonly string[] TYPE_KEYS = new string[]{"tooltip.type.block", "tooltip.type.material", "tooltip.type.ore", "tooltip.type.weapon", "tooltip.type.carry", "tooltip.type.container"};
@@ -68,6 +70,7 @@ public class ItemTooltip : MonoBehaviour {
 	private byte hoveredInventory;
 	private ushort hoveredSlot;
 	private Item shownItem;
+	private uint shownWear; // A hovered weapon can lose durability
 	private bool showingAction;
 	private ActionTooltip shownAction;
 	private bool showingText; // An empty slot's name or a hovered text
@@ -155,6 +158,10 @@ public class ItemTooltip : MonoBehaviour {
 		if(type == ItemTooltipType.WEAPON && item is BaseWeapon weapon){
 			AppendStat(sb, "tooltip.damage", DAMAGE_COLOR, weapon.damage);
 			AppendStat(sb, "tooltip.impact", IMPACT_COLOR, weapon.impact);
+
+			if(weapon.WearsOut())
+				AppendStat(sb, "tooltip.durability", weapon.IsLow() ? LOW_DURABILITY_COLOR : DURABILITY_COLOR,
+					weapon.IsBroken() ? Localization.Get("tooltip.broken") : weapon.GetDurability() + " / " + weapon.maxDurability);
 		}
 
 		if(!string.IsNullOrEmpty(description))
@@ -238,9 +245,10 @@ public class ItemTooltip : MonoBehaviour {
 		if(item != null){
 			ShowBox();
 
-			if(item != this.shownItem){
+			if(item != this.shownItem || GetWear(item) != this.shownWear){
 				ForgetShown();
 				this.shownItem = item;
+				this.shownWear = GetWear(item);
 				ApplyText(BuildText(item));
 			}
 		}
@@ -334,8 +342,18 @@ public class ItemTooltip : MonoBehaviour {
 		ApplyText(this.sb.ToString());
 	}
 
-	// A stat line: its label, then its value in the stat's colour
+	private static uint GetWear(Item item){
+		BaseWeapon weapon = item as BaseWeapon;
+
+		return weapon == null ? 0 : weapon.wear;
+	}
+
 	private static void AppendStat(StringBuilder sb, string labelKey, string valueColor, int value){
+		AppendStat(sb, labelKey, valueColor, value.ToString());
+	}
+
+	// A stat line: its label, then its value in the stat's colour
+	private static void AppendStat(StringBuilder sb, string labelKey, string valueColor, string value){
 		sb.Append("\n<color=").Append(LABEL_COLOR).Append(">").Append(Localization.Get(labelKey)).Append("</color>  <color=").Append(valueColor).Append(">").Append(value).Append("</color>");
 	}
 

@@ -7,10 +7,11 @@ Server only. Applies a VOXEL packet to its voxel, at the end of the entity tick 
 	get its new HP (BLOCKDAMAGE), and redraw its chunk when the crack decal changed
 	Voxels in a skill tree only drop for players with their node (Server.ApplyBreak), so it's told who broke them. Players without it deal less damage
 	(voxelMissingLevelMultiplier) and are warned on every hit (Server.WarnExtract)
+	Apply returns whether the voxel was damaged, which wears out the weapon of the player who did it (CombatSystem)
 	This is the only way voxels take damage: players mine by attacking (see Game Details/Combat.md)
 */
 public static class VoxelDamageApplier{
-	public static void Apply(ChunkLoader_Server cl, in DamagePacket packet){
+	public static bool Apply(ChunkLoader_Server cl, in DamagePacket packet){
 		CastCoord voxel = packet.voxel;
 		ChunkPos pos;
 		Chunk chunk;
@@ -21,12 +22,12 @@ public static class VoxelDamageApplier{
 		bool missingLevel;
 
 		if(cl == null || !voxel.active)
-			return;
+			return false;
 
 		pos = voxel.GetChunkPos();
 
 		if(!cl.Contains(pos))
-			return;
+			return false;
 
 		chunk = cl.GetChunk(pos);
 		block = chunk.data.GetCell(voxel.blockX, voxel.blockY, voxel.blockZ);
@@ -35,7 +36,7 @@ public static class VoxelDamageApplier{
 		damage = DamageResolver.ResolveVoxel(in packet, block, missingLevel);
 
 		if(damage == 0)
-			return;
+			return false;
 		if(missingLevel)
 			cl.server.WarnExtract(block, attacker);
 
@@ -49,7 +50,7 @@ public static class VoxelDamageApplier{
 
 		if(currentHP <= 0){
 			cl.server.ApplyBreak(pos, voxel.blockX, voxel.blockY, voxel.blockZ, attacker);
-			return;
+			return true;
 		}
 
 		decalAfter = cl.server.GetDecalCode(block, currentHP);
@@ -59,6 +60,7 @@ public static class VoxelDamageApplier{
 		message.BlockHP(pos, voxel.blockX, voxel.blockY, voxel.blockZ, (ushort)currentHP, decalBefore != decalAfter);
 		cl.server.SendToClients(pos, message);
 		cl.regionHandler.SaveChunk(chunk);
+		return true;
 	}
 
 	public static int GetMaxHP(ushort block){

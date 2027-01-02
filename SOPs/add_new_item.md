@@ -36,7 +36,7 @@ Every item must have a `tooltipType`, written after `name`. It decides how the i
 | BLOCK | Placeable building blocks, and ore blocks | "Block", in brown |
 | MATERIAL | Crafting materials, like the magic crystals | "Material", in light blue |
 | ORE | Ores: the minerals that ore blocks drop | "Ore", in grey-blue |
-| WEAPON | Weapons and tools, and the Torch | "Weapon", in red-orange. Weapons and SubWeapons also list their `damage` and `impact` |
+| WEAPON | Weapons and tools, and the Torch | "Weapon", in red-orange. Weapons and SubWeapons also list their `damage`, `impact` and durability |
 | CARRY | Items carried in the hands | "Carry", in yellow |
 | CONTAINER | Placeable containers that store items, like the Chest | "Container", in teal |
 
@@ -69,6 +69,16 @@ SubWeapons have two extra rules:
 | carryStyle | str | (Optional) Name of the Third Person Carry Style in *Assets\Resources\CarryStyles\\* used when this item is carried in the off-hand. See the Battle Style SOP |
 
 At least one of the two fields must be set. Two SubWeapons can never be equipped at the same time, and a SubWeapon can only be carried together with a Weapon whose BattleStyle has `allowsCarry` set.
+
+### Durability (Weapons and SubWeapons)
+
+```json
+    "hasDurability": true,
+    // Weapon
+    "maxDurability": 30000,
+```
+
+Each hit takes the damage of the attack from the weapon, before the target's defenses. With 100 damage, 30000 lasts up to 300 hits. At 0 the weapon stays, but adds no damage and isn't a tool. Use `"hasDurability": false` for what never wears out, like the Torch and anything else that stacks: a stack has a single durability. Saves keep what was lost, so `maxDurability` can change at any time. See [Combat.md](../Game%20Details/Combat.md#weapon-durability).
 
 ## Held Model (Weapons and SubWeapons)
 

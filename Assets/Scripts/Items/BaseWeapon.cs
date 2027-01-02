@@ -6,6 +6,8 @@ using UnityEngine;
 /*
 Everything that can be equipped as a Weapon (Weapons and SubWeapons)
 	Holds the data shared by both, such as damage, durability and the WeaponType that decides BattleStyles
+	Durability is kept as wear: what was taken from maxDurability. 0 is a new weapon, so a change of maxDurability needs no change in saves
+	Only the Server wears weapons out (Server.WearWeapon). At maxDurability the weapon is broken: it stays, but adds no damage and isn't a tool
 	Refinement and Enchantments are exclusive to Weapons
 */
 [Serializable]
@@ -14,12 +16,16 @@ public abstract class BaseWeapon : Item {
 	Saved Fields:
 
 	ItemID (2)
-	CurrentDurability (4)
+	Wear (4)
 	*/
+
+	// Below this fraction of its durability a weapon is shown as about to break
+	private static readonly float LOW_DURABILITY = 0.2f;
 
 	public ushort damage;
 	public uint maxDurability;
-	public uint currentDurability;
+	[System.NonSerialized]
+	public uint wear;
 	public ushort impact;
 	public string weaponType;
 	[System.NonSerialized]
@@ -29,7 +35,7 @@ public abstract class BaseWeapon : Item {
 
 	public virtual void SetDamage(ushort damage){this.damage = damage;}
 	public virtual void SetMaxDurability(uint dur){this.maxDurability = dur;}
-	public virtual void SetDurability(uint dur){this.currentDurability = dur;}
+	public virtual void SetWear(uint wear){this.wear = wear;}
 	public virtual void SetImpact(ushort imp){this.impact = imp;}
 	public virtual void SetRequirements(Dictionary<SkillType, byte> requirements){this.requiredLevels = requirements;}
 	public virtual void SetWeaponType(WeaponType type){this.type = type;}
@@ -43,16 +49,21 @@ public abstract class BaseWeapon : Item {
 	}
 
 
-	// Returns false if item should be broken
-	public virtual bool LowerDurability(ushort damage){
-		if(damage >= currentDurability){
-			currentDurability = 0;
-			return false;
-		}
+	// Whether it has a durability at all. Torches don't
+	public bool WearsOut(){return this.hasDurability && this.maxDurability > 0;}
 
-		currentDurability -= damage;
-		return true;
-	}
+	// What is left of its durability
+	public uint GetDurability(){return GetDurabilityAt(this.wear);}
+	public bool IsBroken(){return IsBrokenAt(this.wear);}
+	public bool IsLow(){return IsLowAt(this.wear);}
+
+	// The same for any wear, like the one of an inventory slot of the Server, which holds no item
+	public uint GetDurabilityAt(uint wear){return wear >= this.maxDurability ? 0 : this.maxDurability - wear;}
+	public bool IsBrokenAt(uint wear){return WearsOut() && wear >= this.maxDurability;}
+	public bool IsLowAt(uint wear){return WearsOut() && GetDurabilityAt(wear) < this.maxDurability * LOW_DURABILITY;}
+
+	// The wear after taking an amount of durability
+	public uint AddWear(uint wear, uint amount){return amount >= GetDurabilityAt(wear) ? this.maxDurability : wear + amount;}
 
 	// Subclasses pass their own empty instance so copies keep their concrete type
 	protected BaseWeapon CopyFieldsTo(BaseWeapon copy){
@@ -79,7 +90,7 @@ public abstract class BaseWeapon : Item {
 
 		copy.damage = this.damage;
 		copy.maxDurability = this.maxDurability;
-		copy.currentDurability = this.currentDurability;
+		copy.wear = this.wear;
 		copy.impact = this.impact;
 		copy.type = this.type;
 		copy.requiredLevels = this.requiredLevels != null ? new Dictionary<SkillType, byte>(this.requiredLevels) : null;

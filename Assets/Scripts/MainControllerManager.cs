@@ -517,7 +517,7 @@ public class MainControllerManager : MonoBehaviour {
         if(hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot) == null)
             return;
 
-        ushort id = hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetID();
+        Item item = hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetItem();
         ItemStack its;
         byte amount;
 
@@ -532,7 +532,7 @@ public class MainControllerManager : MonoBehaviour {
                 hotbarHandler.DrawHotbarSlot(PlayerHotbarHandler.hotbarSlot);
             }
 
-            its = new ItemStack(id, amount);
+            its = new ItemStack(item, amount);
             hotbarHandler.DrawActionHotbar();
         }
         else{
@@ -540,7 +540,7 @@ public class MainControllerManager : MonoBehaviour {
             playerInventoryManager.SubToCounter(hotbarHandler.hotbar.GetSlot(PlayerHotbarHandler.hotbarSlot).GetID(), amount);
             playerInventoryManager.SetNull(1, PlayerHotbarHandler.hotbarSlot);
 
-            its = new ItemStack(id, amount);
+            its = new ItemStack(item, amount);
             hotbarHandler.DrawActionHotbar();
         }
 
@@ -554,7 +554,7 @@ public class MainControllerManager : MonoBehaviour {
         Vector3 origin = WorldOrigin.ToAbsolute(this.playerCamera.position);
 
         NetMessage message = new NetMessage(NetCode.DROPITEM);
-        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its.GetID(), its.GetAmount(), hotbarSlot);       
+        message.DropItem(origin.x, origin.y, origin.z, force.x, force.y, force.z, its, hotbarSlot);       
         this.cl.client.Send(message);
 
         if(hotbarSlot != byte.MaxValue){

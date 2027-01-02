@@ -12,6 +12,8 @@ Server only. Resolves every hit of the simulation, owned by the EntityHandler_Se
 
 	Poise: a DAMAGE packet takes its poise from the target's poise bar. Poise refills poiseRegenPerSecond after poiseRegenDelaySeconds
 	without hits (COMBAT.json). At 0 it refills at once and a non-player target is staggered (AIBrain.Stagger)
+	Durability: what a player's attack deals, before the target's defenses and the block multipliers, is taken from the weapon in its main hand, once per
+	target it damaged. It's added up during Resolve and taken at its end (Server.WearWeapon). A broken weapon adds no damage and isn't a tool
 	Death: a target whose health reaches 0 dies (AbstractAI.Die): a MOB falls, lies and sinks into the ground (AbstractAI.TickDeath),
 	a player drops its inventory and lies until it respawns (PlayerAI.Die, playerRespawnSeconds), anything else is despawned.
 	An immortal target's health stops at 1
@@ -32,6 +34,9 @@ public class CombatSystem{
 	// Entities whose bars changed and still have to be sent
 	private List<AbstractAI> barsChanged = new List<AbstractAI>();
 	private HashSet<AbstractAI> barsChangedSet = new HashSet<AbstractAI>();
+
+	// Durability taken from the weapon of each player in this Resolve
+	private Dictionary<ulong, uint> weaponWear = new Dictionary<ulong, uint>();
 
 	// SeeHitArea: account IDs of the players shown the area of every attack resolved near them (HITAREA)
 	private HashSet<ulong> hitAreaViewers = new HashSet<ulong>();
@@ -91,6 +96,7 @@ public class CombatSystem{
 		AttackEffect[] effects;
 		ChunkLoader_Server cl;
 		bool damages = false;
+		bool brokenTool;
 
 		if(hit.attack == null || !hit.attack.damagesVoxels || !hit.voxel.active)
 			return;
@@ -103,9 +109,14 @@ public class CombatSystem{
 		}
 
 		effects = hit.attack.effects;
+		brokenTool = hit.attacker != null && hit.attackerType == EntityType.PLAYER && BattleStyleDeterminator.IsMainWeaponBroken(hit.attacker.GetChunkLoader(), hit.attacker.entityCode);
 
 		for(int i=0; i < effects.Length; i++){
 			if(effects[i].BuildVoxel(in hit, out packet)){
+				// Only the Strength bonus is left, and it breaks voxels like any weapon that isn't a tool
+				if(brokenTool && packet.element == Element.VOXEL_BREAK)
+					packet.element = Element.NONE;
+
 				this.queued.Add(packet);
 				damages = true;
 			}
@@ -265,14 +276,42 @@ public class CombatSystem{
 			this.summaries.Clear();
 			this.summaryIndexes.Clear();
 
-			for(int i=0; i < this.voxelPackets.Count; i++)
-				VoxelDamageApplier.Apply(this.handler.GetChunkLoader(), this.voxelPackets[i]);
+			for(int i=0; i < this.voxelPackets.Count; i++){
+				if(VoxelDamageApplier.Apply(this.handler.GetChunkLoader(), this.voxelPackets[i]))
+					AddWeaponWear(this.voxelPackets[i]);
+			}
 
 			this.voxelPackets.Clear();
+
+			if(this.weaponWear.Count > 0)
+				WearWeapons();
 		}
 
 		if(this.barsChanged.Count > 0)
 			SendBars();
+	}
+
+	// A hit of a player damaged something: its raw amount is taken from the weapon
+	private void AddWeaponWear(in DamagePacket packet){
+		uint wear;
+
+		if(packet.attackerType != EntityType.PLAYER || packet.amount <= 0f || !packet.IsAttackerValid())
+			return;
+
+		this.weaponWear.TryGetValue(packet.attacker.entityCode, out wear);
+		this.weaponWear[packet.attacker.entityCode] = wear + (uint)Mathf.Max(1, Mathf.RoundToInt(packet.amount));
+	}
+
+	// Once per player, whatever the amount of targets
+	private void WearWeapons(){
+		ChunkLoader_Server cl = this.handler.GetChunkLoader();
+
+		if(cl != null && cl.server != null){
+			foreach(KeyValuePair<ulong, uint> entry in this.weaponWear)
+				cl.server.WearWeapon(entry.Key, entry.Value);
+		}
+
+		this.weaponWear.Clear();
 	}
 
 	private void ResolvePacket(DamagePacket packet){
@@ -295,6 +334,7 @@ public class CombatSystem{
 			case DamagePacketKind.DAMAGE:
 				summary.damage += ApplyDamage(in packet, sheet);
 				summary.hit = true;
+				AddWeaponWear(in packet);
 
 				if(packet.poise > 0f && ApplyPoise(packet.target, sheet, packet.poise))
 					summary.staggered = true;
