@@ -37,6 +37,7 @@ public class CombatSystem{
 
 	// Durability taken from the weapon of each player in this Resolve
 	private Dictionary<ulong, uint> weaponWear = new Dictionary<ulong, uint>();
+	private SerialMining serialMining = new SerialMining();
 
 	// SeeHitArea: account IDs of the players shown the area of every attack resolved near them (HITAREA)
 	private HashSet<ulong> hitAreaViewers = new HashSet<ulong>();
@@ -253,6 +254,7 @@ public class CombatSystem{
 	// Once per tick, after every awake entity ticked
 	public void Resolve(){
 		List<DamagePacket> swap;
+		ushort broken;
 
 		RegenPoise();
 
@@ -277,8 +279,13 @@ public class CombatSystem{
 			this.summaryIndexes.Clear();
 
 			for(int i=0; i < this.voxelPackets.Count; i++){
-				if(VoxelDamageApplier.Apply(this.handler.GetChunkLoader(), this.voxelPackets[i]))
-					AddWeaponWear(this.voxelPackets[i]);
+				if(!VoxelDamageApplier.Apply(this.handler.GetChunkLoader(), this.voxelPackets[i], out broken))
+					continue;
+
+				AddWeaponWear(this.voxelPackets[i]);
+
+				if(broken != 0 && (this.voxelPackets[i].flags & DamagePacket.FLAG_SERIAL_MINING) != 0)
+					MineSerially(this.voxelPackets[i], broken);
 			}
 
 			this.voxelPackets.Clear();
@@ -300,6 +307,20 @@ public class CombatSystem{
 
 		this.weaponWear.TryGetValue(packet.attacker.entityCode, out wear);
 		this.weaponWear[packet.attacker.entityCode] = wear + (uint)Mathf.Max(1, Mathf.RoundToInt(packet.amount));
+	}
+
+	// Breaks the voxels connected to the one a player just broke. Their durability is taken with the one of the hit, which is already counted
+	private void MineSerially(in DamagePacket packet, ushort block){
+		uint wear;
+
+		if(packet.attackerType != EntityType.PLAYER || !packet.IsAttackerValid())
+			return;
+
+		this.weaponWear.TryGetValue(packet.attacker.entityCode, out wear);
+		wear += this.serialMining.Mine(this.handler.GetChunkLoader(), in packet, block, wear);
+
+		if(wear > 0)
+			this.weaponWear[packet.attacker.entityCode] = wear;
 	}
 
 	// Once per player, whatever the amount of targets

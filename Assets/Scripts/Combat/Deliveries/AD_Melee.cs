@@ -183,7 +183,7 @@ public class AD_Melee : AttackDelivery{
 		}
 
 		if(voxelHit)
-			handler.combat.HitVoxel(new VoxelHit(attack, attacker, attacker.type, voxel, voxelPoint, null));
+			handler.combat.HitVoxel(new VoxelHit(attack, attacker, attacker.type, voxel, voxelPoint, null, aim.serialMining));
 
 		for(int i=0; i < count; i++){
 			other = candidates[i].target;

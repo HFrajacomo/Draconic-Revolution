@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Text;
 
 /*
@@ -36,6 +38,35 @@ public abstract class ConsoleCommand {
 		}
 
 		return ValidateArguments(args, out error);
+	}
+
+	// Turns the words typed after the command into its arguments. For commands with a parameter that can have spaces
+	public virtual string[] GroupArguments(string[] words){return words;}
+
+	// The line the client sends to the Server, after the arguments were validated. For values that only the client knows, like names in the player's language
+	public virtual string GetServerLine(string line, string[] args){return line;}
+
+	/*
+	The parameter being typed, for the suggestions. It's after the last one if they were all typed
+		words: what was typed after the command. partial: what was typed of that parameter. typedWords: how many words that is, which a suggestion replaces
+	*/
+	public virtual int FindTyped(string[] words, bool endsWithSpace, out string partial, out int typedWords){
+		partial = endsWithSpace ? "" : words[words.Length-1];
+		typedWords = endsWithSpace ? 0 : 1;
+		return endsWithSpace ? words.Length : words.Length - 1;
+	}
+
+	// Adds the values of a parameter that start with what was typed
+	public virtual void AddSuggestions(int parameterIndex, string partial, int typedWords, List<ConsoleSuggestion> output){
+		string[] options = parameterIndex < this.parameters.Length ? this.parameters[parameterIndex].GetOptions() : null;
+
+		if(options == null)
+			return;
+
+		for(int i=0; i < options.Length; i++){
+			if(options[i].StartsWith(partial, StringComparison.OrdinalIgnoreCase))
+				output.Add(new ConsoleSuggestion(options[i], options[i], typedWords));
+		}
 	}
 
 	// Parameters that can't be left out (the ones before the first optional one)

@@ -8,10 +8,11 @@ Server only. Applies a VOXEL packet to its voxel, at the end of the entity tick 
 	Voxels in a skill tree only drop for players with their node (Server.ApplyBreak), so it's told who broke them. Players without it deal less damage
 	(voxelMissingLevelMultiplier) and are warned on every hit (Server.WarnExtract)
 	Apply returns whether the voxel was damaged, which wears out the weapon of the player who did it (CombatSystem)
+		broken: the code of the voxel if it broke, which SerialMining goes on from. 0 if it didn't
 	This is the only way voxels take damage: players mine by attacking (see Game Details/Combat.md)
 */
 public static class VoxelDamageApplier{
-	public static bool Apply(ChunkLoader_Server cl, in DamagePacket packet){
+	public static bool Apply(ChunkLoader_Server cl, in DamagePacket packet, out ushort broken){
 		CastCoord voxel = packet.voxel;
 		ChunkPos pos;
 		Chunk chunk;
@@ -20,6 +21,8 @@ public static class VoxelDamageApplier{
 		NetMessage message;
 		AbstractAI attacker;
 		bool missingLevel;
+
+		broken = 0;
 
 		if(cl == null || !voxel.active)
 			return false;
@@ -50,6 +53,7 @@ public static class VoxelDamageApplier{
 
 		if(currentHP <= 0){
 			cl.server.ApplyBreak(pos, voxel.blockX, voxel.blockY, voxel.blockZ, attacker);
+			broken = block;
 			return true;
 		}
 

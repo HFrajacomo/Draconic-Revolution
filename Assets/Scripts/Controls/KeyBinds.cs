@@ -11,7 +11,7 @@ Client only. The keys of the player's actions, picked in Options > Controls
 	and written with it (Configurations). Apply gives them to the actions of PlayerControls.inputactions when a world opens, and when they change inside one
 	A key is saved by its position on the keyboard, under the name it has in an American one: <Keyboard>/w is Z on a French keyboard. KeyNames gives the
 	name that the player sees
-	Two actions never have the same key: SetKey takes it from the one that had it
+	Two actions never have the same key: SetKey takes it from the one that had it. Only actions that are never used together can share one (sharesWith)
 See Game Details/Controls.md
 */
 public static class KeyBinds{
@@ -43,6 +43,9 @@ public static class KeyBinds{
 		if(path != ""){
 			foreach(KeyBindGroup group in GetGroups()){
 				foreach(KeyBind other in group.binds){
+					if(bind.CanShareWith(other))
+						continue;
+
 					if(RemoveKey(other, path) && other != bind && group.IsVisible())
 						loser = other;
 				}
@@ -60,10 +63,32 @@ public static class KeyBinds{
 		}
 	}
 
+	// The names of the keys of an action, like "Left Ctrl / F". Empty if it has none
+	public static string GetKeyText(string name){
+		StringBuilder sb = new StringBuilder();
+
+		foreach(KeyBindGroup group in GetGroups()){
+			foreach(KeyBind bind in group.binds){
+				if(bind.name != name)
+					continue;
+
+				foreach(string path in bind.keys){
+					if(path != "")
+						sb.Append(sb.Length > 0 ? " / " : "").Append(KeyNames.Get(path));
+				}
+
+				return sb.ToString();
+			}
+		}
+
+		Debug.LogError($"[KeyBinds] The action \"{name}\" isn't in Resources/{PROFILE_RESPATH}");
+		return "";
+	}
+
 	// Reads the player's keys, which undoes the changes since the last Save
 	public static void Load(){
 		Dictionary<string, string[]> lines;
-		HashSet<string> used = new HashSet<string>();
+		Dictionary<string, KeyBind> used = new Dictionary<string, KeyBind>(); // The first action that took each key
 
 		LoadProfile();
 		lines = ReadFile();
@@ -77,7 +102,7 @@ public static class KeyBinds{
 					continue;
 
 				for(int i=0; i < KeyBind.SLOTS; i++)
-					bind.keys[i] = keys[i] == "" || (keys[i] == ESCAPE && !bind.CanUseEscape()) || !used.Add(keys[i]) ? "" : keys[i];
+					bind.keys[i] = keys[i] == "" || (keys[i] == ESCAPE && !bind.CanUseEscape()) || !TryUse(used, keys[i], bind) ? "" : keys[i];
 			}
 		}
 
@@ -88,7 +113,7 @@ public static class KeyBinds{
 
 				SetDefault(bind);
 
-				if(!used.Add(bind.key))
+				if(!TryUse(used, bind.key, bind))
 					bind.keys[0] = "";
 			}
 		}
@@ -158,6 +183,18 @@ public static class KeyBinds{
 		}
 
 		Debug.LogError($"[KeyBinds] The action \"{bind.action}\" has no binding {slot + 1} for {bind.name} in {actions.name}");
+	}
+
+	// Takes a key for an action while loading. False if another action has it, or this one in its other slot
+	private static bool TryUse(Dictionary<string, KeyBind> used, string path, KeyBind bind){
+		KeyBind owner;
+
+		if(!used.TryGetValue(path, out owner)){
+			used.Add(path, bind);
+			return true;
+		}
+
+		return bind.CanShareWith(owner);
 	}
 
 	private static bool IsUsed(string path){

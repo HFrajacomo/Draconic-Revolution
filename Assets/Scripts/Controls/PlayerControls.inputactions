@@ -267,6 +267,15 @@
                     "initialStateCheck": true
                 },
                 {
+                    "name": "SerialMining",
+                    "type": "Value",
+                    "id": "3634b6f5-6757-4dd1-a1ce-81d651af901c",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
                     "name": "Drop",
                     "type": "Button",
                     "id": "b4f31072-d67b-454a-bc61-482b58c6a476",
@@ -961,6 +970,28 @@
                     "processors": "",
                     "groups": "Keyboard and Mouse",
                     "action": "Ctrl",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "38677ade-4d42-499c-a31d-c753947e59ab",
+                    "path": "<Keyboard>/leftCtrl",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard and Mouse",
+                    "action": "SerialMining",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "45637a04-cdfe-4a5e-8cad-d593c4b5d56c",
+                    "path": "",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard and Mouse",
+                    "action": "SerialMining",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Larga um item: o que você segura ou, no diário, o que está sob o cursor.",
 	"options.controls.whole_stack": "Pilha Inteira",
 	"options.controls.whole_stack.description": "Enquanto pressionado, Largar solta todos os itens do espaço.",
+	"options.controls.serial_mining": "Mineração em Série",
+	"options.controls.serial_mining.description": "Enquanto pressionado, o bloco que você quebra leva junto os que estão ligados a ele. Só com o Prodígio Mineração em Série, de Mineração.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Espaço 1",
 	"options.controls.slot_2": "Espaço 2",
@@ -428,6 +430,8 @@
 	"journal.bar.poise": "Postura",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Base",
+	"journal.source.skills": "Habilidades",
+	"journal.source.prodigies": "Prodígios",
 	"journal.source.equipment": "Equipamento",
 	"journal.source.effects": "Efeitos",
 	"journal.source.multiplier": "Multiplicador",
@@ -453,6 +457,26 @@
 	"skill_tree.block_exp": "EXP por bloco",
 	// {0} is an item, like Iron Ore
 	"skill_tree.extract": "Você consegue extrair {0}. Abaixo deste nível, seus blocos quebram sem deixar nada.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Prodígios  {0} / {1}",
+	"skill_tree.prodigy_passive": "Prodígio passivo",
+	"skill_tree.prodigy_active": "Prodígio ativo",
+	"skill_tree.requires_attribute": "Requer {0} {1}",
+	"skill_tree.you_have": "{0} (você tem {1})",
+	"skill_tree.taken": "Adquirido",
+	"skill_tree.available": "Disponível",
+	"skill_tree.no_slots": "Sem espaço para Prodígios",
+	"skill_tree.take": "Adquirir",
+	"skill_tree.take_confirm": "Adquirir para sempre",
+	"skill_tree.take_hint": "Um personagem só pode ter {0} Prodígios, somando todas as habilidades.",
+	"skill_tree.take_warning": "Tem certeza? Isto usa um dos seus {0} espaços de Prodígio para sempre. Um Prodígio nunca pode ser devolvido.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(sem tecla)",
+	"skill_tree.mining.deep_armor.name": "Armadura Profunda",
+	"skill_tree.mining.deep_armor.description": "Adiciona {0} pontos de resistência a gelo.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Mineração em Série",
+	"skill_tree.mining.serial_mining.description": "Segure {2} ao quebrar um bloco para quebrar também os do mesmo tipo ligados a ele, até {0} no total. Precisa de uma picareta, que perde em durabilidade o HP de cada bloco extra mais {1}%.",
 	"skill_tree.hold_hint": "Clique nesta habilidade na página esquerda para pegá-la e depois clique em um espaço da barra de ações.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)

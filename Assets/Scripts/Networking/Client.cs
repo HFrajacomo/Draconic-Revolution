@@ -292,6 +292,9 @@ public class Client
 			case NetCode.SKILLEXP:
 				ReceiveSkillExp(data);
 				break;
+			case NetCode.PRODIGIES:
+				ReceiveProdigies(data);
+				break;
 			case NetCode.EXTRACTDENIED:
 				ExtractDenied(data);
 				break;
@@ -777,11 +780,36 @@ public class Client
 		before = sheet.GetSkill(skill);
 		sheet.SetSkill(skill, exp);
 
+		if(before == null || before.GetLevel() != exp.GetLevel())
+			RefreshGrowth(sheet);
+
 		if(before != null && this.cl.skillExpHUD != null)
 			this.cl.skillExpHUD.Show(skill, before, exp);
 
 		if(this.cl.playerInventoryManager != null)
 			this.cl.playerInventoryManager.RefreshJournal();
+	}
+
+	// The Prodigies of the player, after it asked to take one
+	private void ReceiveProdigies(byte[] data){
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+
+		if(sheet == null)
+			return;
+
+		NetDecoder.ReadProdigies(sheet, data, 1);
+		RefreshGrowth(sheet);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.RefreshJournal();
+	}
+
+	// What gives attributes to the player changed
+	private void RefreshGrowth(CharacterSheet sheet){
+		sheet.RefreshGrowth();
+
+		if(this.cl.playerMovement != null)
+			this.cl.playerMovement.RefreshSpeed();
 	}
 
 	// The voxel the player hit won't drop anything: says which level of which skill it needs

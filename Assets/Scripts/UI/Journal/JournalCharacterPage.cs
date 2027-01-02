@@ -7,7 +7,7 @@ using TMPro;
 /*
 Client only. The journal's Character section, on both pages. Everything comes from the player's CharacterSheet
 	Left: the portrait, who the character is and its bars. Right: attributes and resistances
-	Hovering an attribute or a resistance explains it and shows where its value comes from (base, equipment and effects)
+	Hovering an attribute or a resistance explains it and shows where its value comes from (base, skills, Prodigies, equipment and effects)
 */
 public class JournalCharacterPage{
 	// Layout of the pages
@@ -139,6 +139,8 @@ public class JournalCharacterPage{
 		sb.Append(ItemTooltip.BuildText(Localization.Get(nameKey) + " " + attribute.GetFinal(), Localization.Get(descriptionKey)));
 		sb.Append('\n');
 		AppendPart(sb, "journal.source.base", attribute.GetBase().ToString());
+		AppendPart(sb, "journal.source.skills", attribute.GetSkills().ToString("+0;-0;0"));
+		AppendPart(sb, "journal.source.prodigies", attribute.GetProdigies().ToString("+0;-0;0"));
 		AppendPart(sb, "journal.source.equipment", attribute.GetEquipped().ToString("+0;-0;0"));
 		AppendPart(sb, "journal.source.effects", attribute.GetEffect().ToString("+0;-0;0"));
 

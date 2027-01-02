@@ -119,7 +119,7 @@ Every skill has two pictures in `Resources/UI/Skills/`, named like its `SkillTyp
 
 - `Logos/<SKILL>` (320x320) was made to go faded behind the whole open book, with the texts over it.
 - `Icons/<SKILL>` (32x32) is the skill's icon. It's drawn on its own, with fewer details.
-- `Nodes/` (44x44) has the frames of the nodes of skill trees, drawn by [skill_nodes.py](../DevScripts/Art/skill_nodes.py).
+- `Nodes/` (44x44, and 50x50 for the stars of Prodigies) has the frames of the nodes of skill trees, and `Prodigies/` (20x20) the icons of Prodigies. Both are drawn by [skill_nodes.py](../DevScripts/Art/skill_nodes.py).
 - `Marks/main` and `Marks/secondary` (11x11) are the stars of the main and secondary skills. They're drawn by hand, not by the script.
 
 They're the same in every theme, so they don't go through `UITheme`. They have the same import settings as the rest of the journal's art.

@@ -101,6 +101,16 @@ public class PlayerAI : AbstractAI
 		return true;
 	}
 
+	// Sends the items taken outside of a tick (GiveCommand) at once, since a player that does nothing may be asleep
+	public void SendTakenItems(){OnTickEnd();}
+
+	// Drops a stack where the player is, like the items of a broken voxel. It doesn't come from its inventory
+	public void DropItem(ItemStack stack){
+		Vector3 origin = this.position + Vector3.up*0.5f;
+
+		this.entityHandler.AddItem(new float3(origin.x, origin.y, origin.z), Item.GenerateForceVector(), stack.GetItem(), stack.GetAmount(), this.cl);
+	}
+
 	protected override void OnTickEnd(){
 		if(!this.receivedItems)
 			return;

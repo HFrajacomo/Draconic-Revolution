@@ -34,6 +34,8 @@ public static class ConsoleCommands {
 		new SeeHitboxesCommand(),
 		new SeeTrailPointsCommand(),
 		new ChunkCullingCommand(),
+		new GiveCommand(),
+		new SetLevelCommand(),
 		new SetRuleCommand(),
 		new RulesCommand()
 	};
@@ -87,7 +89,7 @@ public static class ConsoleCommands {
 			return ConsoleCommandResult.Fail("Not connected to a world");
 
 		NetMessage message = new NetMessage(NetCode.CONSOLECOMMAND);
-		message.SendConsoleCommand(line);
+		message.SendConsoleCommand(command.GetServerLine(line, args));
 		ConsoleCommands.client.Send(message);
 
 		return ConsoleCommandResult.Pending();
@@ -140,6 +142,7 @@ public static class ConsoleCommands {
 	// The command of a line and its arguments. Null if the line is empty or the command doesn't exist
 	private static ConsoleCommand Parse(string line, out string[] args){
 		string[] tokens = Tokenize(line);
+		ConsoleCommand command;
 
 		args = new string[0];
 
@@ -149,7 +152,12 @@ public static class ConsoleCommands {
 		args = new string[tokens.Length - 1];
 		Array.Copy(tokens, 1, args, 0, args.Length);
 
-		return Find(tokens[0]);
+		command = Find(tokens[0]);
+
+		if(command != null)
+			args = command.GroupArguments(args);
+
+		return command;
 	}
 
 	private static bool HasHelpFlag(string[] args){
@@ -180,13 +188,15 @@ public static class ConsoleCommands {
 			return;
 
 		bool endsWithSpace = char.IsWhiteSpace(line[line.Length-1]);
-		int wordIndex = endsWithSpace ? tokens.Length : tokens.Length - 1;
-		string partial = endsWithSpace ? "" : tokens[tokens.Length-1];
+		string partial;
+		int typedWords;
 
-		if(wordIndex == 0){
+		if(tokens.Length == 1 && !endsWithSpace){
+			partial = tokens[0];
+
 			for(int i=0; i < COMMANDS.Length; i++){
 				if(COMMANDS[i].name.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
-					output.Add(new ConsoleSuggestion(FormatCommand(COMMANDS[i], -1, true), COMMANDS[i].name));
+					output.Add(new ConsoleSuggestion(FormatCommand(COMMANDS[i], -1, true), COMMANDS[i].name, 1));
 			}
 
 			return;
@@ -197,28 +207,27 @@ public static class ConsoleCommands {
 		if(command == null)
 			return;
 
-		int parameterIndex = wordIndex - 1;
-		output.Add(new ConsoleSuggestion(FormatCommand(command, parameterIndex, false), null));
+		string[] words = new string[tokens.Length - 1];
+		Array.Copy(tokens, 1, words, 0, words.Length);
 
-		string[] options = parameterIndex < command.parameters.Length ? command.parameters[parameterIndex].GetOptions() : null;
-
-		if(options != null){
-			for(int i=0; i < options.Length; i++){
-				if(options[i].StartsWith(partial, StringComparison.OrdinalIgnoreCase))
-					output.Add(new ConsoleSuggestion(options[i], options[i]));
-			}
-		}
+		int parameterIndex = command.FindTyped(words, endsWithSpace, out partial, out typedWords);
+		output.Add(new ConsoleSuggestion(FormatCommand(command, parameterIndex, false), null, 0));
+		command.AddSuggestions(parameterIndex, partial, typedWords, output);
 
 		if(parameterIndex == 0 && HELP_FLAG.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
-			output.Add(new ConsoleSuggestion(HELP_FLAG + Colorize("  " + HELP_FLAG_DESCRIPTION, DESCRIPTION_COLOR), HELP_FLAG));
+			output.Add(new ConsoleSuggestion(HELP_FLAG + Colorize("  " + HELP_FLAG_DESCRIPTION, DESCRIPTION_COLOR), HELP_FLAG, typedWords));
 	}
 
-	// The line with the word being typed replaced by a suggestion, followed by a space for the next word
+	// The line with what is being typed replaced by a suggestion, followed by a space for the next word
 	public static string Complete(string line, ConsoleSuggestion suggestion){
 		int start = line.Length;
 
-		while(start > 0 && !char.IsWhiteSpace(line[start-1]))
-			start--;
+		for(int i=0; i < suggestion.typedWords; i++){
+			while(start > 0 && char.IsWhiteSpace(line[start-1]))
+				start--;
+			while(start > 0 && !char.IsWhiteSpace(line[start-1]))
+				start--;
+		}
 
 		return line.Substring(0, start) + suggestion.completion + " ";
 	}

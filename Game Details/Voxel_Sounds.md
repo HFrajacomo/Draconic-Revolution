@@ -27,7 +27,7 @@ Volumes go from 0 to 5 because 3D SFX play at 0.2 of an AudioSource's volume (`A
 
 ## When each sound plays
 
-- **Break**: a `BLOCKUPDATE` of type BREAK, with the voxel that was there before.
+- **Break**: a `BLOCKUPDATE` of type BREAK, with the voxel that was there before. At most 4 sound per frame, so the voxels of [Serial Mining](Skills.md#serial-mining) aren't too loud together.
 - **Fell**: a `BLOCKUPDATE` of type FELL, which `VX_TreeBehaviour` sends when breaking a log takes at least one more log down with it. It replaces the break sound: the normal BREAK comes right after, finds air and is silent. Trees without an `assignedLeaf` (cacti) don't send it.
 - **Place**: a `BLOCKUPDATE` of type PLACE that changes the voxel. Some voxels are sent twice, and only the first one sounds.
 - **Hit**: a `BLOCKDAMAGE`. The Server only sends it for hits that deal damage and don't break the voxel.

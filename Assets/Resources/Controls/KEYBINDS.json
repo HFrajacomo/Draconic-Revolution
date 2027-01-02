@@ -15,6 +15,7 @@ The parameters of every action:
 	key			The default key. Keys have the name of their position on an American keyboard: <Keyboard>/w is Z on a French one. The mouse has
 				<Mouse>/leftButton, rightButton, middleButton, backButton, forwardButton, scroll/up and scroll/down. Two actions can't have the same one.
 				The action that has <Keyboard>/escape here is the only one that can use it
+	sharesWith	Optional. The name of one other action that can have the same key. Only for two actions that are never used at the same moment
 
 fixedBinds are keys that can't be picked, with only a name, an action and a key. One stops working if the player gives its key to another action
 */
@@ -44,7 +45,9 @@ fixedBinds are keys that can't be picked, with only a name, an action and a key.
 				{"name": "interact", "action": "Interact", "key": "<Keyboard>/e"},
 				{"name": "sheathe", "action": "Sheathe", "key": "<Keyboard>/r"},
 				{"name": "drop", "action": "Drop", "key": "<Keyboard>/q"},
-				{"name": "whole_stack", "action": "Ctrl", "key": "<Keyboard>/leftCtrl"}
+				{"name": "whole_stack", "action": "Ctrl", "key": "<Keyboard>/leftCtrl"},
+				// Only does something for players with the Prodigy of Mining
+				{"name": "serial_mining", "action": "SerialMining", "key": "<Keyboard>/leftCtrl", "sharesWith": "whole_stack"}
 			]
 		},
 

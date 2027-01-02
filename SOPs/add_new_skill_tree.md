@@ -6,7 +6,8 @@ How skill trees work: [Skills.md](../Game%20Details/Skills.md).
 
 1. Create `Assets/Resources/Skills/<SKILL>.json`, named like the skill in `SkillType`. Copy the header comment and the comments of the first node from `MINING.json`.
 2. Write the nodes in the order of their levels.
-3. Add `<SKILL>` to `Assets/Resources/Skills/SKILL_LIST.txt`.
+3. Write its 2 [Prodigies](#a-prodigy). A tree can't have more or less.
+4. Add `<SKILL>` to `Assets/Resources/Skills/SKILL_LIST.txt`.
 
 The skill stops saying "Unavailable" in the journal, and clicking it opens the tree.
 
@@ -26,14 +27,31 @@ The skill stops saying "Unavailable" in the journal, and clicking it opens the t
 
 **A block that gives light** needs 16 added to its `luminosity`, like the 31 of Sunstone, or it goes dark when a player places it. See Light in [add_new_block.md](add_new_block.md#light-optional).
 
+## A Prodigy
+
+The `prodigies` of the JSON. They have the `id`, `level`, `type` and `action` of a node, without `blocks` or `exp`, and also:
+
+| Field | What it is |
+|---|---|
+| `number` | 1 or 2. Characters are saved with it, so **never change it** |
+| `attribute`, `attributeLevel` | The attribute it needs, from `AttributeName`, and how much |
+| `icon` | A 20x20 picture in `Assets/Resources/UI/Skills/Prodigies/`, drawn in `DevScripts/Art/skill_nodes.py` |
+| `bonuses` | The attributes it raises, and by how much. Can be empty |
+| `ability` | What it does in code, from `ProdigyAbility`, or `NONE` |
+| `maxBlocks`, `wearMultiplier` | Only for `SERIAL_MINING` |
+
+For a new ability, add it to `ProdigyAbility` and ask `CharacterSheet.FindAbility` for it where the Server runs its effect. If it has values of its own, also check them in `SkillTreeLoader.ValidateAbility` and give them to its description in `SkillUI.GetDescriptionValues`.
+
 ## Texts
 
-A node that only lets the player extract something needs no texts: it uses the name of its `icon` and a description that is the same for all of them. Any other node needs these keys in the `ui.json` of every language:
+A node that only lets the player extract something needs no texts: it uses the name of its `icon` and a description that is the same for all of them. Any other node, and every Prodigy, needs these keys in the `ui.json` of every language:
 
 ```
 "skill_tree.<skill>.<id>.name": "...",
 "skill_tree.<skill>.<id>.description": "...",
 ```
+
+In the description of a Prodigy, `{0}`, `{1}`... are the points of its `bonuses`, in their order, or the values of its ability.
 
 Then run `python DevScripts/Localization/localization_check.py`.
 

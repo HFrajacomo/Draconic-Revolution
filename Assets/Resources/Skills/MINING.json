@@ -1,5 +1,6 @@
 /*
 SKILL TREE of Mining: what each level of the skill gives. It's a single line of nodes, without choices: the player has every node up to its level.
+The "prodigies", at the end, are the exception: the player takes them by hand, and has at most 3 of all the skills
 The nodes must be in the order of their levels. Both the Client and the Server read this file, so a change needs both builds
 A block that's in no node always drops, and gives no EXP
 */
@@ -276,6 +277,43 @@ A block that's in no node always drops, and gives no EXP
 			"blocks": [],
 			"exp": 3000,
 			"action": ""
+		}
+	],
+
+	// The two special skills of the tree, shown as stars in the group of their level. Taking one uses one of the 3 slots of the character, and can't be undone
+	"prodigies": [
+		{
+			"number": 1,					// 1 or 2. Characters are saved with it, so it never changes
+			"id": "deep_armor",				// Name of the Prodigy in the code and in its texts ("skill_tree.mining.<id>.name" and ".description" of ui.json)
+			"level": 50,					// Level of this skill needed to take it, from 1 to 100
+			"attribute": "ICE_RESISTANCE",	// Attribute needed to take it (AttributeName). ICE_RESISTANCE is Cold Resistance
+			"attributeLevel": 20,			// How much of that attribute is needed, without equipment and effects
+			"type": "PASSIVE",				// PASSIVE: always works. ACTIVE: an action to use from the action hotbar. Both are stars
+			"icon": "deep_armor",			// Its picture in Resources/UI/Skills/Prodigies, drawn by DevScripts/Art/skill_nodes.py
+			"action": "",					// ACTIVE only: the action that goes to the action hotbar (ACTION_LIST.txt)
+			"bonuses": [					// What it adds to attributes: any amount of them, or none
+				{
+					"attribute": "ICE_RESISTANCE",	// The attribute (AttributeName)
+					"amount": 50					// Points added to it
+				}
+			],
+			"ability": "NONE",				// What it does besides the bonuses, which is written in code (ProdigyAbility). NONE: nothing
+			"maxBlocks": 0,					// Only for the ability SERIAL_MINING: blocks that break at once, with the first one
+			"wearMultiplier": 0				// Only for the ability SERIAL_MINING: durability that each extra block takes, x its HP
+		},
+		{
+			"number": 2,
+			"id": "serial_mining",
+			"level": 50,
+			"attribute": "STRENGTH",
+			"attributeLevel": 40,
+			"type": "PASSIVE",
+			"icon": "serial_mining",
+			"action": "",
+			"bonuses": [],
+			"ability": "SERIAL_MINING",
+			"maxBlocks": 20,
+			"wearMultiplier": 1.5
 		}
 	]
 }

@@ -529,17 +529,22 @@ public struct NetMessage
 		this.size = 18;
 	}
 
+	// Flags of PLAYERATTACK
+	public const int ATTACK_HAS_VOXEL = 1;
+	public const int ATTACK_SERIAL_MINING = 2;
+
 	// Client tells the Server that a swing of its battle style landed (AN_AttackHitBehaviour). The Server checks and resolves the hit
 	// Voxel: the voxel of the player's crosshair, damaged when the swing hits no entity (the Server checks its reach)
-	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][HasVoxel][ChunkPos][Local 2]
-	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel){
+	// serialMining: the Serial Mining key is held. The Server checks that the player has that Prodigy
+	// {CODE}[Attack 2][ComboHit][Pitch 2][Yaw 2][Timestamp 4][Flags: 1 HasVoxel, 2 SerialMining][ChunkPos][Local 2]
+	public void PlayerAttack(ushort attack, byte comboHit, float pitch, float yaw, uint timestamp, bool hasVoxel, CastCoord voxel, bool serialMining){
 		Reset();
 		NetDecoder.WriteUshort(attack, NetMessage.buffer, 1);
 		NetDecoder.WriteByte(comboHit, NetMessage.buffer, 3);
 		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 4);
 		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 6);
 		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 8);
-		NetDecoder.WriteBool(hasVoxel, NetMessage.buffer, 12);
+		NetDecoder.WriteByte((byte)((hasVoxel ? ATTACK_HAS_VOXEL : 0) | (serialMining ? ATTACK_SERIAL_MINING : 0)), NetMessage.buffer, 12);
 
 		if(hasVoxel){
 			NetDecoder.WriteChunkPos(voxel.GetChunkPos(), NetMessage.buffer, 13);
@@ -1089,6 +1094,23 @@ public struct NetMessage
 		this.size = 3;
 	}
 
+	// Client asks to take a Prodigy of a skill tree. The Server answers with PRODIGIES, taken or not
+	// {CODE}[Skill 1][Number 1]
+	public void TakeProdigy(Prodigy prodigy){
+		Reset();
+		NetDecoder.WriteByte((byte)prodigy.skill, NetMessage.buffer, 1);
+		NetDecoder.WriteByte((byte)prodigy.number, NetMessage.buffer, 2);
+		this.size = 3;
+	}
+
+	// Server tells a player which Prodigies it has
+	// {CODE}[Skill 1][Number 1] x 3
+	public void SendProdigies(CharacterSheet sheet){
+		Reset();
+		NetDecoder.WriteProdigies(sheet, NetMessage.buffer, 1);
+		this.size = 1 + CharacterSheet.PRODIGY_SLOTS * 2;
+	}
+
 	// A UTF-16 char never takes more than 3 bytes in UTF-8
 	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
 		int messageLength = entry.message == null ? 0 : entry.message.Length;
@@ -1183,7 +1205,9 @@ public enum NetCode : byte{
 	SKILLEXP, // The EXP or the level of a skill of the player changed (Server to its client)
 	EXTRACTDENIED, // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
 	WEAPONWEAR, // A weapon of the player lost durability (Server to its client)
-	WEAPONBREAK // The weapon of a player lost the last of its durability (Server to the clients that see the player): they play its sound
+	WEAPONBREAK, // The weapon of a player lost the last of its durability (Server to the clients that see the player): they play its sound
+	TAKEPRODIGY, // The player wants to take a Prodigy of a skill tree (client to Server)
+	PRODIGIES // The Prodigies the player has (Server to its client), which answers TAKEPRODIGY
 }
 
 public enum NetBroadcast{

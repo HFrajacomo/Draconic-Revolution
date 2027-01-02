@@ -5,6 +5,7 @@ using UnityEngine;
 /*
 Loads the skill trees registered in SKILL_LIST (Resources/Skills). Needs the items, the voxels and the actions
 	A tree is a line of nodes, in the order of their levels: the player has every node up to its level
+	Every tree also has 2 Prodigies, which the player takes by hand (Prodigy)
 	Nodes with blocks decide who can extract them: a block only drops its items, and gives EXP, to a player with its node (Server.ApplyBreak)
 */
 public class SkillTreeLoader : BaseLoader{
@@ -12,6 +13,7 @@ public class SkillTreeLoader : BaseLoader{
 	private static readonly string SKILL_LIST_RESPATH = "Skills/SKILL_LIST";
 
 	private static Dictionary<SkillType, SkillNode[]> trees = new Dictionary<SkillType, SkillNode[]>();
+	private static Dictionary<SkillType, Prodigy[]> prodigies = new Dictionary<SkillType, Prodigy[]>(); // By their number, from 1
 	private static SkillNode[] blockNodes; // Indexed by block code. Null: anyone can extract the block
 	private static Dictionary<ushort, SkillNode> actionNodes = new Dictionary<ushort, SkillNode>(); // By the ID of the action of ACTIVE nodes
 
@@ -22,6 +24,7 @@ public class SkillTreeLoader : BaseLoader{
 		SkillType skill;
 
 		trees.Clear();
+		prodigies.Clear();
 		actionNodes.Clear();
 		blockNodes = new SkillNode[VoxelLoader.GetLoadedBlockCount()];
 
@@ -53,6 +56,20 @@ public class SkillTreeLoader : BaseLoader{
 		return trees.TryGetValue(skill, out nodes) ? nodes : null;
 	}
 
+	// The Prodigies of a skill, in the order of their numbers. Null if it has no tree
+	public static Prodigy[] GetProdigies(SkillType skill){
+		Prodigy[] found;
+
+		return prodigies.TryGetValue(skill, out found) ? found : null;
+	}
+
+	// A Prodigy by its number, which starts at 1. Null if it doesn't exist
+	public static Prodigy GetProdigy(SkillType skill, int number){
+		Prodigy[] found = GetProdigies(skill);
+
+		return found == null || number < 1 || number > found.Length ? null : found[number - 1];
+	}
+
 	// The node a player needs to extract a voxel. Null if anyone can
 	public static SkillNode GetNode(ushort voxel){
 		if(blockNodes == null || voxel >= blockNodes.Length)
@@ -71,6 +88,7 @@ public class SkillTreeLoader : BaseLoader{
 	private void LoadTree(string name, SkillType skill){
 		TextAsset textAsset = Resources.Load<TextAsset>($"{SKILL_RESPATH}{name}");
 		HashSet<string> ids = new HashSet<string>();
+		SkillNode.SkillNodeList list;
 		SkillNode[] nodes;
 		int lastLevel = 1;
 
@@ -80,7 +98,8 @@ public class SkillTreeLoader : BaseLoader{
 		}
 
 		try{
-			nodes = JsonUtility.FromJson<SkillNode.SkillNodeList>(JsonFormatter.RemoveComments(textAsset.text)).nodes;
+			list = JsonUtility.FromJson<SkillNode.SkillNodeList>(JsonFormatter.RemoveComments(textAsset.text));
+			nodes = list.nodes;
 		}
 		catch(Exception e){
 			Error(name, $"isn't a valid JSON: {e.Message}");
@@ -115,7 +134,76 @@ public class SkillTreeLoader : BaseLoader{
 			RegisterBlocks(name, node);
 		}
 
+		LoadProdigies(name, skill, list.prodigies, ids);
 		trees.Add(skill, nodes);
+	}
+
+	private void LoadProdigies(string name, SkillType skill, Prodigy[] list, HashSet<string> ids){
+		Prodigy[] sorted = new Prodigy[Prodigy.PER_TREE];
+
+		if(list == null || list.Length != Prodigy.PER_TREE){
+			Error(name, $"has {(list == null ? 0 : list.Length)} prodigies. Every tree has {Prodigy.PER_TREE}");
+			return;
+		}
+
+		foreach(Prodigy prodigy in list){
+			prodigy.skill = skill;
+
+			if(string.IsNullOrEmpty(prodigy.id) || !ids.Add(prodigy.id))
+				Error(name, $"has a prodigy without an id, or with the id \"{prodigy.id}\" of another node");
+
+			if(prodigy.number < 1 || prodigy.number > Prodigy.PER_TREE || sorted[prodigy.number - 1] != null)
+				Error(name, $"has the number {prodigy.number} in the prodigy \"{prodigy.id}\". They must be from 1 to {Prodigy.PER_TREE}, without repeating");
+			else
+				sorted[prodigy.number - 1] = prodigy;
+
+			if(prodigy.level < 1 || prodigy.level > SkillExp.MAX_LEVEL)
+				Error(name, $"has the prodigy \"{prodigy.id}\" at level {prodigy.level}. It must be from 1 to {SkillExp.MAX_LEVEL}");
+
+			if(string.IsNullOrEmpty(prodigy.icon))
+				Error(name, $"has no icon in the prodigy \"{prodigy.id}\"");
+
+			if((prodigy.blocks != null && prodigy.blocks.Length > 0) || prodigy.exp != 0)
+				Error(name, $"has blocks or exp in the prodigy \"{prodigy.id}\". Only nodes have them");
+
+			ValidateType(name, prodigy);
+			ValidateAttributes(name, prodigy);
+			ValidateAbility(name, prodigy);
+		}
+
+		prodigies.Add(skill, sorted);
+	}
+
+	private void ValidateAttributes(string name, Prodigy prodigy){
+		if(!TryParseAttribute(prodigy.attribute, out prodigy.attributeName))
+			Error(name, $"has the attribute \"{prodigy.attribute}\" in the prodigy \"{prodigy.id}\", which isn't in AttributeName");
+
+		if(prodigy.bonuses == null)
+			return;
+
+		foreach(Prodigy.Bonus bonus in prodigy.bonuses){
+			if(!TryParseAttribute(bonus.attribute, out bonus.attributeName))
+				Error(name, $"has a bonus of \"{bonus.attribute}\" in the prodigy \"{prodigy.id}\", which isn't in AttributeName");
+		}
+	}
+
+	private static bool TryParseAttribute(string text, out AttributeName attribute){
+		return Enum.TryParse(text, out attribute) && Enum.IsDefined(typeof(AttributeName), attribute);
+	}
+
+	private void ValidateAbility(string name, Prodigy prodigy){
+		if(string.IsNullOrEmpty(prodigy.ability))
+			prodigy.abilityType = ProdigyAbility.NONE;
+		else if(!Enum.TryParse(prodigy.ability, out prodigy.abilityType) || !Enum.IsDefined(typeof(ProdigyAbility), prodigy.abilityType))
+			Error(name, $"has the ability \"{prodigy.ability}\" in the prodigy \"{prodigy.id}\", which isn't in ProdigyAbility");
+
+		if(prodigy.abilityType != ProdigyAbility.SERIAL_MINING)
+			return;
+
+		if(prodigy.maxBlocks < 2)
+			Error(name, $"has maxBlocks {prodigy.maxBlocks} in the prodigy \"{prodigy.id}\". It must be at least 2");
+		if(prodigy.wearMultiplier < 0f)
+			Error(name, $"has a negative wearMultiplier in the prodigy \"{prodigy.id}\"");
 	}
 
 	private void ValidateType(string name, SkillNode node){

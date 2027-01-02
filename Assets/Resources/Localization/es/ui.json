@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Suelta un objeto: el que sostienes o, en el diario, el que está bajo el cursor.",
 	"options.controls.whole_stack": "Pila Entera",
 	"options.controls.whole_stack.description": "Mientras se mantiene, Soltar suelta todos los objetos de la ranura.",
+	"options.controls.serial_mining": "Minería en Serie",
+	"options.controls.serial_mining.description": "Mientras se mantiene, el bloque que rompes se lleva los que están unidos a él. Solo con el Prodigio Minería en Serie, de Minería.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Ranura 1",
 	"options.controls.slot_2": "Ranura 2",
@@ -428,6 +430,8 @@
 	"journal.bar.poise": "Postura",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Base",
+	"journal.source.skills": "Habilidades",
+	"journal.source.prodigies": "Prodigios",
 	"journal.source.equipment": "Equipamiento",
 	"journal.source.effects": "Efectos",
 	"journal.source.multiplier": "Multiplicador",
@@ -453,6 +457,26 @@
 	"skill_tree.block_exp": "EXP por bloque",
 	// {0} is an item, like Iron Ore
 	"skill_tree.extract": "Puedes extraer {0}. Por debajo de este nivel, sus bloques se rompen sin soltar nada.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Prodigios  {0} / {1}",
+	"skill_tree.prodigy_passive": "Prodigio pasivo",
+	"skill_tree.prodigy_active": "Prodigio activo",
+	"skill_tree.requires_attribute": "Requiere {0} {1}",
+	"skill_tree.you_have": "{0} (tienes {1})",
+	"skill_tree.taken": "Adquirido",
+	"skill_tree.available": "Disponible",
+	"skill_tree.no_slots": "Sin espacio para Prodigios",
+	"skill_tree.take": "Adquirir",
+	"skill_tree.take_confirm": "Adquirir para siempre",
+	"skill_tree.take_hint": "Un personaje solo puede tener {0} Prodigios entre todas las habilidades.",
+	"skill_tree.take_warning": "¿Seguro? Esto usa uno de tus {0} espacios de Prodigio para siempre. Un Prodigio nunca se puede devolver.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(sin tecla)",
+	"skill_tree.mining.deep_armor.name": "Armadura Profunda",
+	"skill_tree.mining.deep_armor.description": "Añade {0} puntos de resistencia al hielo.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Minería en Serie",
+	"skill_tree.mining.serial_mining.description": "Mantén {2} al romper un bloque para romper también los del mismo tipo unidos a él, hasta {0} en total. Necesita un pico, que pierde en durabilidad los PV de cada bloque extra más un {1}%.",
 	"skill_tree.hold_hint": "Haz clic en esta habilidad en la página izquierda para cogerla y luego en una casilla de la barra de acciones.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)

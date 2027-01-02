@@ -98,7 +98,7 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **Crafting.** Before an order starts, the client sends `CRAFTREQUEST` with the whole recipe as a text, and the Server answers `CRAFTANSWER`: allowed only if it has exactly the same one. The request ID lets the client ignore answers to orders it gave up on. See [Crafting.md](Crafting.md#the-server).
 
-**Skills.** Two messages go only to the player who mines a voxel that is in a node of a skill tree (`Resources/Skills/`). `SKILLEXP` has the new level and EXP of the skill, sent when the voxel breaks and gives EXP (`Server.TryExtract`). `EXTRACTDENIED` is sent on every hit when the player's level is too low for the voxel to drop anything (`Server.WarnExtract`). The client has the same trees, so the voxel is enough for it to write which skill and level are missing. See [Skills.md](Skills.md).
+**Skills.** Two messages go only to the player who mines a voxel that is in a node of a skill tree (`Resources/Skills/`). `SKILLEXP` has the new level and EXP of the skill, sent when the voxel breaks and gives EXP (`Server.TryExtract`). `EXTRACTDENIED` is sent on every hit when the player's level is too low for the voxel to drop anything (`Server.WarnExtract`). The client has the same trees, so the voxel is enough for it to write which skill and level are missing. `TAKEPRODIGY` asks for a Prodigy of a tree, and `PRODIGIES` answers with all the ones the player has, also when it was refused. See [Skills.md](Skills.md).
 
 **Weapon durability.** `WEAPONWEAR` tells a player that one of its weapons lost durability. The weapon isn't known by its slot, because the client may have moved it meanwhile: it's the one with that item and that wear before the hit. The client sends its whole inventory when it moves something, so one sent before a `WEAPONWEAR` arrived would bring the older wear back. To avoid that, the client's `SENDINVENTORY` starts with the counter of the last `WEAPONWEAR` it received, and the Server makes the newer changes again on top of it (`WeaponWearLog`, which keeps the last 64). A weapon put in a container or dropped in the moment between the hit and the message keeps the older wear. See [Combat.md](Combat.md#weapon-durability).
 
@@ -178,7 +178,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | MOBTARGET | S→C | ID 4, Target 8 (AccountID of the targeted player, 0 for none) |
 | PLAYERBARS | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 | MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
-| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
+| PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, Flags 1 (1: has a voxel, 2: the Serial Mining key is held), ChunkPos 9, Local 2 (crosshair voxel) |
 | PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4 |
 | PROJEND | S→C | ID 4, Pos 12, Hit 1 |
 | PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
@@ -191,6 +191,8 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | ITEMPICKUP | S→C | TakerType 1, TakerCode 8, Pos 12 (absolute, of the item) |
 | SKILLEXP | S→owner | Skill 1, Level 1, Exp 4 |
 | EXTRACTDENIED | S→owner | Voxel 2 |
+| TAKEPRODIGY | C→S | Skill 1, Number 1 |
+| PRODIGIES | S→owner | 3 × (Skill 1, Number 1), one per slot. A number of 0 is a free slot |
 | WEAPONWEAR | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 |
 | WEAPONBREAK | S→C | AccountID 8 |
 | HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |

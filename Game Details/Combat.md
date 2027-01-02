@@ -126,6 +126,10 @@ Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, 
 - **Skill levels:** `VoxelDamageApplier` passes the attacker to `Server.ApplyBreak`. If the voxel is in a node of a skill tree (`Resources/Skills/MINING.json`, read by `SkillTreeLoader`), it only drops its items when the player has the level of that node, and breaking it gives the node's EXP. It always breaks, but players without the level deal less damage to it and are warned on every hit (`Server.WarnExtract`). Whatever isn't a player counts as level 1. Voxels in no node always drop and give no EXP. See [Skills.md](Skills.md).
 - **World rule:** with `mobVoxelDamage=false` in the world's `rules.cfg` (see [World_Save.md](World_Save.md#world-rules)), voxel hits whose attacker isn't a player are dropped.
 
+### Serial Mining
+
+With its Prodigy and its key held, a player who breaks a voxel also breaks the ones connected to it. The key comes in the flags of `PLAYERATTACK` and goes with the hit (`AttackAim`, `VoxelHit`, `DamagePacket.FLAG_SERIAL_MINING`). `CombatSystem.MineSerially` runs [SerialMining.cs](../Assets/Scripts/Combat/SerialMining.cs) after the wear of the hit, and adds the wear of the extra voxels to it. See [Skills.md](Skills.md#serial-mining).
+
 ### Weapon durability
 
 Attacks wear out the weapon in the player's main hand. Every weapon has 30000 `maxDurability` for now, in its item JSON.

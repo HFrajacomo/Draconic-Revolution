@@ -12,6 +12,11 @@ public class VoxelSoundPlayer{
 	// Priorities of AudioSource (0 to 256, 128 for all other sounds): the highest numbers are dropped first when too many sounds play
 	private static readonly int STEP_PRIORITY = 200;
 	private static readonly int VOXEL_PRIORITY = 140;
+	// Voxels that break together (SerialMining) would add up to a very loud sound
+	private static readonly int MAX_BREAKS_PER_FRAME = 4;
+
+	private int breakFrame = -1;
+	private int breaks = 0;
 
 
 	public VoxelSoundPlayer(ChunkLoader cl){
@@ -38,7 +43,7 @@ public class VoxelSoundPlayer{
 		float pitch;
 		int priority;
 
-		if(profile == null)
+		if(profile == null || (action == VoxelSoundAction.BREAK && !CountBreak()))
 			return null;
 
 		sound = profile.Pick(action, previous != null ? previous : profile.GetLastPlayed(action));
@@ -55,6 +60,17 @@ public class VoxelSoundPlayer{
 		profile.SetLastPlayed(action, sound);
 
 		return sound;
+	}
+
+	// Returns false if enough voxels already broke in this frame
+	private bool CountBreak(){
+		if(this.breakFrame != Time.frameCount){
+			this.breakFrame = Time.frameCount;
+			this.breaks = 0;
+		}
+
+		this.breaks++;
+		return this.breaks <= MAX_BREAKS_PER_FRAME;
 	}
 
 	public void Dispose(){

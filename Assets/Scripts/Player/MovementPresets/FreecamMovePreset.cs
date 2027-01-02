@@ -4,7 +4,6 @@ public class FreecamMovePreset : BaseMovePreset {
 	
 	public FreecamMovePreset(CharacterSheet sheet) : base(sheet){
 		this.ignoreModifiers = true;
-    	this.maxNaturalSpeed = 15;
 		this.drag = 100f;
 		this.jumpHeight = 5.4f;
 		this.momentumGrowth = 999f;
@@ -18,6 +17,9 @@ public class FreecamMovePreset : BaseMovePreset {
         this.maximumImpactAngleTolerance = -999f;
         this.maximumAllowedMomentumAfterImpact = 1f;
 	}
+
+	// The same for every player
+	public override void RefreshSpeed(){this.maxNaturalSpeed = 15;}
 
 	public override bool IsAirborne(MovementFlags flags){return false;}
 

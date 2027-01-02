@@ -100,6 +100,37 @@ public abstract class CreatureSheet{
 	public void SetHasBlood(bool h) {this.hasBlood = h;}
 	public void SetIsImortal(bool i) {this.isImortal = i;}
 
+	public Attribute GetAttribute(AttributeName name){
+		switch(name){
+			case AttributeName.STRENGTH:
+				return this.strength;
+			case AttributeName.PRECISION:
+				return this.precision;
+			case AttributeName.VITALITY:
+				return this.vitality;
+			case AttributeName.EVASION:
+				return this.evasion;
+			case AttributeName.MAGIC:
+				return this.magic;
+			case AttributeName.CHARISMA:
+				return this.charisma;
+			case AttributeName.FIRE_RESISTANCE:
+				return this.fireResistance;
+			case AttributeName.ICE_RESISTANCE:
+				return this.coldResistance;
+			case AttributeName.LIGHTNING_RESISTANCE:
+				return this.lightningResistance;
+			case AttributeName.POISON_RESISTANCE:
+				return this.poisonResistance;
+			case AttributeName.CURSE_RESISTANCE:
+				return this.curseResistance;
+			case AttributeName.SPEED:
+				return this.speed;
+			default:
+				return null;
+		}
+	}
+
 	// Walking speed in blocks per second, from the Speed attribute (the same formula players move with)
 	public float GetMoveSpeed(){
 		if(this.speed == null)

@@ -35,6 +35,8 @@ public struct DamagePacket{
 	public static readonly int FLAG_IGNORE_DEFENSE = 1;
 	// Reserved for critical hits
 	public static readonly int FLAG_CRITICAL = 2;
+	// VOXEL: a player held the Serial Mining key (SerialMining)
+	public static readonly int FLAG_SERIAL_MINING = 4;
 
 
 	public DamagePacket(DamagePacketKind kind, AbstractAI attacker, AbstractAI target, int attackCode, Vector3 hitPoint){
@@ -61,6 +63,9 @@ public struct DamagePacket{
 		this = new DamagePacket(DamagePacketKind.VOXEL, hit.attacker, null, hit.attack != null ? hit.attack.code : -1, hit.hitPoint);
 		this.attackerType = hit.attackerType;
 		this.voxel = hit.voxel;
+
+		if(hit.serialMining)
+			this.flags |= FLAG_SERIAL_MINING;
 	}
 
 	// The target is still the same living entity

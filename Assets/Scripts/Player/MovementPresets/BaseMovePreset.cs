@@ -4,7 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 
 public abstract class BaseMovePreset {
-	private CharacterSheet playerSheet;
+	protected CharacterSheet playerSheet;
     protected bool ignoreModifiers = false;
 
     // Movement variables
@@ -41,7 +41,7 @@ public abstract class BaseMovePreset {
 
     public BaseMovePreset(CharacterSheet sheet){
     	this.playerSheet = sheet;
-    	this.maxNaturalSpeed = SecondaryAttributeCalculator.CalculateMoveSpeed(sheet.GetSpeed().GetFinal());
+    	RefreshSpeed();
 		this.drag = 3.5f;
 		this.jumpHeight = 5.4f;
 		this.momentumGrowth = 2.4f;
@@ -61,6 +61,9 @@ public abstract class BaseMovePreset {
             for(int i=0; i < Enum.GetNames(typeof(MovePresetProperty)).Length; i++){BaseMovePreset.modifier[i] = new List<MathOperation>();}
         }
     }
+
+    // The Speed of the player changed
+    public virtual void RefreshSpeed(){this.maxNaturalSpeed = SecondaryAttributeCalculator.CalculateMoveSpeed(this.playerSheet.GetSpeed().GetFinal());}
 
     public void Reset(){
         for(int i=0; i < Enum.GetNames(typeof(MovePresetProperty)).Length; i++){BaseMovePreset.modifier[i].Clear();}

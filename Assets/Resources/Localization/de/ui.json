@@ -269,6 +269,8 @@
 	"options.controls.drop.description": "Lässt einen Gegenstand fallen: den gehaltenen oder im Tagebuch den unter dem Mauszeiger.",
 	"options.controls.whole_stack": "Ganzer Stapel",
 	"options.controls.whole_stack.description": "Solange gedrückt, lässt „Fallen lassen“ alle Gegenstände des Platzes fallen.",
+	"options.controls.serial_mining": "Serienabbau",
+	"options.controls.serial_mining.description": "Solange gedrückt, zerbrechen mit dem abgebauten Block auch die mit ihm verbundenen. Nur mit dem Wundertalent Serienabbau des Bergbaus.",
 	// The nine slots of the hotbar share one description
 	"options.controls.slot_1": "Platz 1",
 	"options.controls.slot_2": "Platz 2",
@@ -428,6 +430,8 @@
 	"journal.bar.poise": "Haltung",
 	// Tooltip of an attribute: where its value comes from; the value is written after them
 	"journal.source.base": "Grundwert",
+	"journal.source.skills": "Fertigkeiten",
+	"journal.source.prodigies": "Wundertalente",
 	"journal.source.equipment": "Ausrüstung",
 	"journal.source.effects": "Effekte",
 	"journal.source.multiplier": "Multiplikator",
@@ -453,6 +457,26 @@
 	"skill_tree.block_exp": "EP pro Block",
 	// {0} is an item, like Iron Ore
 	"skill_tree.extract": "Du kannst Folgendes abbauen: {0}. Unter dieser Stufe zerbrechen die Blöcke, ohne etwas fallen zu lassen.",
+	// Prodigies: the special skills that the player takes by hand. {1} of requires_attribute is the amount, and {0} of you_have is the whole requirement
+	"skill_tree.slots": "Wundertalente  {0} / {1}",
+	"skill_tree.prodigy_passive": "Passives Wundertalent",
+	"skill_tree.prodigy_active": "Aktives Wundertalent",
+	"skill_tree.requires_attribute": "Erfordert {0} {1}",
+	"skill_tree.you_have": "{0} (du hast {1})",
+	"skill_tree.taken": "Erlernt",
+	"skill_tree.available": "Verfügbar",
+	"skill_tree.no_slots": "Kein Platz für Wundertalente",
+	"skill_tree.take": "Erlernen",
+	"skill_tree.take_confirm": "Für immer erlernen",
+	"skill_tree.take_hint": "Ein Charakter kann über alle Fertigkeiten hinweg nur {0} Wundertalente haben.",
+	"skill_tree.take_warning": "Bist du sicher? Das belegt einen deiner {0} Plätze für Wundertalente für immer. Ein Wundertalent kann nie zurückgegeben werden.",
+	// Shown in place of the key of an action that has none
+	"skill_tree.no_key": "(keine Taste)",
+	"skill_tree.mining.deep_armor.name": "Tiefenpanzer",
+	"skill_tree.mining.deep_armor.description": "Erhöht die Eisresistenz um {0} Punkte.",
+	// {0} is the amount of blocks, {1} the extra durability and {2} the key that the player picked
+	"skill_tree.mining.serial_mining.name": "Serienabbau",
+	"skill_tree.mining.serial_mining.description": "Halte {2} gedrückt, während du einen Block abbaust, um auch die verbundenen Blöcke derselben Art abzubauen, insgesamt bis zu {0}. Erfordert eine Spitzhacke, die je Zusatzblock dessen LP plus {1} % an Haltbarkeit verliert.",
 	"skill_tree.hold_hint": "Klicke auf der linken Seite auf diese Fertigkeit, um sie aufzunehmen, und dann auf einen Platz der Aktionsleiste.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)

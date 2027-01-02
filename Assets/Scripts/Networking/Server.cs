@@ -642,6 +642,9 @@ public class Server {
 			case NetCode.CRAFTREQUEST:
 				CraftRequest(data, length, id);
 				break;
+			case NetCode.TAKEPRODIGY:
+				TakeProdigy(data, id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -660,6 +663,7 @@ public class Server {
 			case NetCode.EQUIPITEM:
 			case NetCode.CONTAINEROP:
 			case NetCode.CRAFTREQUEST:
+			case NetCode.TAKEPRODIGY:
 				return true;
 			default:
 				return false;
@@ -1282,7 +1286,6 @@ public class Server {
 	*/
 	private bool TryExtract(ushort blockCode, bool placed, AbstractAI breaker){
 		SkillNode node = SkillTreeLoader.GetNode(blockCode);
-		NetMessage message;
 		SkillExp skill;
 
 		if(node == null)
@@ -1296,15 +1299,65 @@ public class Server {
 			return false;
 
 		if(!placed && node.exp > 0 && !skill.IsMaxLevel()){
-			skill.Add(node.exp);
-			this.entityHandler.MarkSheetDirty(breaker.entityCode);
+			if(skill.Add(node.exp))
+				RefreshGrowth(breaker);
 
-			message = new NetMessage(NetCode.SKILLEXP);
-			message.SendSkillExp(node.skill, skill);
-			this.Send(message.GetMessage(), message.size, breaker.entityCode);
+			SendSkillExp(breaker, node.skill, skill);
 		}
 
 		return true;
+	}
+
+	// Puts a skill of a player at the start of a level, with the attributes that it gives (SetLevelCommand)
+	public void SetSkillLevel(AbstractAI player, SkillType skill, byte level){
+		SkillExp exp = new SkillExp(level, 0);
+
+		this.entityHandler.GetSheet(player.entityCode).SetSkill(skill, exp);
+		RefreshGrowth(player);
+		SendSkillExp(player, skill, exp);
+	}
+
+	// The EXP or the level of a skill of a player changed: it's saved, and its client is told
+	private void SendSkillExp(AbstractAI player, SkillType skill, SkillExp exp){
+		NetMessage message = new NetMessage(NetCode.SKILLEXP);
+
+		this.entityHandler.MarkSheetDirty(player.entityCode);
+		message.SendSkillExp(skill, exp);
+		this.Send(message.GetMessage(), message.size, player.entityCode);
+	}
+
+	// What gives attributes to a player changed. Its client calculates the same, and gets the health and poise
+	private void RefreshGrowth(AbstractAI player){
+		this.entityHandler.GetSheet(player.entityCode).RefreshGrowth();
+		this.entityHandler.combat.MarkBarsChanged(player);
+	}
+
+	/*
+	A player wants to take a Prodigy. It uses one of its slots and is never given back
+		The answer has every Prodigy of the player, so its client is right even if it was refused
+	*/
+	private void TakeProdigy(byte[] data, ulong id){
+		Prodigy prodigy = SkillTreeLoader.GetProdigy((SkillType)data[1], data[2]);
+		AbstractAI player;
+		CharacterSheet sheet;
+		NetMessage message;
+
+		if(prodigy == null || !this.entityHandler.ContainsSheet(id))
+			return;
+		if(!this.entityHandler.registry.TryGet(new EntityKey(EntityType.PLAYER, id), out player) || player.markedForDelete)
+			return;
+
+		sheet = this.entityHandler.GetSheet(id);
+
+		if(sheet.CanTakeProdigy(prodigy)){
+			sheet.AddProdigy(prodigy);
+			RefreshGrowth(player);
+			this.entityHandler.MarkSheetDirty(id);
+		}
+
+		message = new NetMessage(NetCode.PRODIGIES);
+		message.SendProdigies(sheet);
+		this.Send(message.GetMessage(), message.size, id);
 	}
 
 	// Whether an attacker is a player without the node of a voxel, so they damage it less (DamageResolver.ResolveVoxel) and it drops nothing for them
@@ -1716,7 +1769,9 @@ public class Server {
 		ushort code = NetDecoder.ReadUshort(data, 1);
 		float pitch = NetDecoder.ReadAngle(data, 4);
 		float yaw = NetDecoder.ReadAngle(data, 6);
-		bool hasVoxel = NetDecoder.ReadBool(data, 12);
+		int flags = NetDecoder.ReadByte(data, 12);
+		bool hasVoxel = (flags & NetMessage.ATTACK_HAS_VOXEL) != 0;
+		bool serialMining = (flags & NetMessage.ATTACK_SERIAL_MINING) != 0;
 		ChunkPos voxelChunk = NetDecoder.ReadChunkPos(data, 13);
 		int voxelX, voxelY, voxelZ;
 		AttackAim aim;
@@ -1745,7 +1800,7 @@ public class Server {
 
 		// The crosshair voxel is only a claim: the delivery checks its reach and sight (AD_Melee)
 		if(hasVoxel)
-			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ));
+			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ), serialMining);
 		else
 			aim = new AttackAim(yaw, pitch, null);
 
@@ -2119,6 +2174,9 @@ public class Server {
 
 		ulong charID = NetDecoder.ReadUlong(data, 1);
 		CharacterSheet sheet = NetDecoder.ReadCharacterSheetNet(data, 9, compactAppearance:false);
+
+		// They're only taken inside the world
+		sheet.ClearProdigies();
 
 		if(this.entityHandler.ContainsSheet(charID))
 			this.entityHandler.ReplaceSheet(charID, sheet);

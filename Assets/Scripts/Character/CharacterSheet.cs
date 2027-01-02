@@ -47,6 +47,16 @@ public class CharacterSheet : CreatureSheet{
 	// Helpers and Handlers
 	private Dictionary<SkillType, SkillExp> skillDict = new Dictionary<SkillType, SkillExp>();
 
+	// Special skills taken from the skill trees (Prodigy). Null for a free slot. They're never given back
+	public static readonly int PRODIGY_SLOTS = 3;
+	private Prodigy[] prodigies = new Prodigy[PRODIGY_SLOTS];
+
+	// Levels of a skill that give its attributes once (AttributeIncreaseTable)
+	private static readonly int LEVELS_PER_GROWTH = 10;
+	// Part of the sanity that doesn't come from Magic, the same that CharacterCreationData gives
+	private static readonly ushort SANITY_LEVELS = 13;
+	private static readonly AttributeName[] ATTRIBUTES = (AttributeName[])Enum.GetValues(typeof(AttributeName));
+
 	// DEBUG
 	private List<string> DEBUG_LIST = new List<string>();
 
@@ -97,6 +107,7 @@ public class CharacterSheet : CreatureSheet{
 	public byte GetHotbarSlot() {return this.hotbarSlot;}
 	public byte GetAttackHotbarSlot() {return this.attackHotbarSlot;}
 	public bool IsInNormalHotbar() {return this.isInNormalHotbar;}
+	public Prodigy GetProdigy(int slot) {return this.prodigies[slot];}
 
 
 	// Setter
@@ -117,6 +128,111 @@ public class CharacterSheet : CreatureSheet{
 	public void SetHotbarSlot(byte slot) {this.hotbarSlot = slot;}
 	public void SetAttackHotbarSlot(byte slot) {this.attackHotbarSlot = slot;}
 	public void SetIsInNormalHotbar(bool b) {this.isInNormalHotbar = b;}
+
+	/*
+	Calculates what the skills and the Prodigies add to the attributes, and the maximum of the bars that depend on them
+		None of it is saved, so this runs when a sheet is read (NetDecoder), when a skill levels up and when a Prodigy is taken, on both the Server and the Client
+		Every 10 levels of a skill give its attributes of the AttributeIncreaseTable once
+	*/
+	public void RefreshGrowth(){
+		foreach(AttributeName name in ATTRIBUTES){
+			Attribute attribute = GetAttribute(name);
+			int skills = 0;
+			int prodigies = 0;
+
+			if(attribute == null)
+				continue;
+
+			foreach(KeyValuePair<SkillType, SkillExp> entry in this.skillDict){
+				if(entry.Value != null)
+					skills += AttributeIncreaseTable.GetAttributeIncrease(entry.Key, name) * (entry.Value.GetLevel() / LEVELS_PER_GROWTH);
+			}
+
+			foreach(Prodigy prodigy in this.prodigies){
+				if(prodigy != null)
+					prodigies += prodigy.GetBonus(name);
+			}
+
+			attribute.SetGrowth((short)skills, (short)prodigies);
+		}
+
+		RefreshBars();
+	}
+
+	// The same formulas of CharacterCreationData.CreateCharacterSheet
+	private void RefreshBars(){
+		short vitality = GetVitality().GetPermanent();
+		short magic = GetMagic().GetPermanent();
+		ushort weight = SecondaryAttributeCalculator.CalculateEquipmentWeight(vitality);
+
+		GetHealth().SetMaximum(SecondaryAttributeCalculator.CalculateHealth(vitality));
+		GetPoise().SetMaximum(SecondaryAttributeCalculator.CalculatePoise(vitality));
+		GetMana().SetMaximum(SecondaryAttributeCalculator.CalculateMana(magic, GetSkillLevel(SkillType.SORCERY)));
+		GetPower().SetMaximum(SecondaryAttributeCalculator.CalculatePower(GetSkillLevel(SkillType.WITCHCRAFT)));
+		GetSanity().SetMaximum(SecondaryAttributeCalculator.CalculateSanity(magic, SANITY_LEVELS));
+
+		// What is carried doesn't change with how much can be
+		this.equipmentWeight = new DepletableAttribute(Math.Min(this.equipmentWeight.GetCurrentValue(), weight), weight);
+	}
+
+	public bool HasProdigy(Prodigy prodigy){return prodigy != null && Array.IndexOf(this.prodigies, prodigy) >= 0;}
+
+	public int CountProdigies(){
+		int count = 0;
+
+		foreach(Prodigy prodigy in this.prodigies){
+			if(prodigy != null)
+				count++;
+		}
+
+		return count;
+	}
+
+	// The Prodigy of the character that has an ability. Null if none does
+	public Prodigy FindAbility(ProdigyAbility ability){
+		foreach(Prodigy prodigy in this.prodigies){
+			if(prodigy != null && prodigy.abilityType == ability)
+				return prodigy;
+		}
+
+		return null;
+	}
+
+	public bool MeetsLevel(Prodigy prodigy){return prodigy.IsReached(GetSkillLevel(prodigy.skill));}
+	public bool MeetsAttribute(Prodigy prodigy){return GetAttribute(prodigy.attributeName).GetPermanent() >= prodigy.attributeLevel;}
+
+	// Without looking at the free slots
+	public bool MeetsRequirements(Prodigy prodigy){return MeetsLevel(prodigy) && MeetsAttribute(prodigy);}
+
+	public bool CanTakeProdigy(Prodigy prodigy){
+		return MeetsRequirements(prodigy) && !HasProdigy(prodigy) && CountProdigies() < PRODIGY_SLOTS;
+	}
+
+	// Puts a Prodigy in a free slot, without checking its requirements
+	public void AddProdigy(Prodigy prodigy){
+		int slot = Array.IndexOf(this.prodigies, null);
+
+		if(slot < 0 || HasProdigy(prodigy))
+			return;
+
+		this.prodigies[slot] = prodigy;
+		RefreshGrowth();
+	}
+
+	// For what is read from a save or a message, which calls RefreshGrowth after all of them
+	public void SetProdigy(int slot, Prodigy prodigy) {this.prodigies[slot] = prodigy;}
+
+	public void ClearProdigies(){
+		Array.Clear(this.prodigies, 0, this.prodigies.Length);
+		RefreshGrowth();
+	}
+
+	// Whether the player has a node of a skill tree: Prodigies are taken, and the others come with the level
+	public bool HasNode(SkillNode node){
+		Prodigy prodigy = node as Prodigy;
+
+		return prodigy != null ? HasProdigy(prodigy) : node.IsReached(GetSkillLevel(node.skill));
+	}
 
 	public void DebugPrint(){
 		this.DEBUG_LIST.Add("Name: " + GetName());

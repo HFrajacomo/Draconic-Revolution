@@ -197,10 +197,11 @@ public static class NetDecoder
 		return new SpecialEffect((EffectType)NetDecoder.ReadUshort(data, pos), (EffectUsecase)NetDecoder.ReadByte(data, pos+2), NetDecoder.ReadByte(data, pos+3), NetDecoder.ReadUshort(data, pos+4), NetDecoder.ReadBool(data, pos+6));
 	}
 
-	// Save file layout. Size = 1203
+	// Save file layout. Size = 1209. The file keeps 1226 bytes for each one, and the rest are 0
 	public static CharacterSheet ReadCharacterSheet(byte[] data, int pos){
 		CharacterSheet cs = new CharacterSheet();
 		SpecialEffect cachedFX;
+		int effectsPos;
 
 		cs.SetName(NetDecoder.ReadFixedString(data, pos, CHARACTER_NAME_SIZE));
 		pos += CHARACTER_NAME_SIZE;
@@ -211,6 +212,7 @@ public static class NetDecoder
 		pos++;
 		cs.SetAttackHotbarSlot(NetDecoder.ReadByte(data, pos));
 		pos++;
+		effectsPos = pos;
 
 		for(int i=0; i < MAX_SAVED_EFFECTS; i++){
 			cachedFX = NetDecoder.ReadSpecialEffect(data, pos);
@@ -222,6 +224,8 @@ public static class NetDecoder
 			cs.GetSpecialEffectHandler().Add(cachedFX);
 		}
 
+		ReadProdigies(cs, data, effectsPos + MAX_SAVED_EFFECTS * 7);
+		cs.RefreshGrowth();
 		return cs;
 	}
 
@@ -257,7 +261,23 @@ public static class NetDecoder
 			pos += 7;
 		}
 
+		ReadProdigies(cs, data, pos);
+		cs.RefreshGrowth();
 		return cs;
+	}
+
+	// The Prodigies of a character, 2 bytes per slot: the skill and the number. A number of 0 is a free slot. Size = 6
+	public static void ReadProdigies(CharacterSheet cs, byte[] data, int pos){
+		for(int i=0; i < CharacterSheet.PRODIGY_SLOTS; i++){
+			byte skill = data[pos + i*2];
+			byte number = data[pos + i*2 + 1];
+			Prodigy prodigy = number == 0 ? null : SkillTreeLoader.GetProdigy((SkillType)skill, number);
+
+			if(number != 0 && prodigy == null)
+				Debug.LogWarning($"[NetDecoder] The Prodigy {number} of {(SkillType)skill} doesn't exist any more, so its slot is free again");
+
+			cs.SetProdigy(i, prodigy);
+		}
 	}
 
 	// Every CharacterSheet field between the name and the appearance. Returns the position after it. Size = 234
@@ -799,7 +819,7 @@ public static class NetDecoder
 		}
 	}
 
-	// Save file layout. Size = 1203
+	// Save file layout. Size = 1209. The file keeps 1226 bytes for each one, and the rest are 0
 	public static void WriteCharacterSheet(CharacterSheet sheet, byte[] data, int pos){
 		NetDecoder.WriteFixedString(sheet.GetName(), data, pos, CHARACTER_NAME_SIZE);
 		pos += CHARACTER_NAME_SIZE;
@@ -821,11 +841,23 @@ public static class NetDecoder
 
 			pos += 7;
 		}
+
+		WriteProdigies(sheet, data, pos);
+	}
+
+	// Read by ReadProdigies. Size = 6
+	public static void WriteProdigies(CharacterSheet sheet, byte[] data, int pos){
+		for(int i=0; i < CharacterSheet.PRODIGY_SLOTS; i++){
+			Prodigy prodigy = sheet.GetProdigy(i);
+
+			data[pos + i*2] = prodigy == null ? (byte)0 : (byte)prodigy.skill;
+			data[pos + i*2 + 1] = prodigy == null ? (byte)0 : (byte)prodigy.number;
+		}
 	}
 
 	/*
 	Network layout of a CharacterSheet. Returns the amount of bytes written
-		[Name (string8)] | Body (234) | Appearance (247, or 58 if compact) | [Hotbar][AttackHotbar][EffectCount] | EffectCount x SpecialEffect (7)
+		[Name (string8)] | Body (234) | Appearance (247, or 58 if compact) | [Hotbar][AttackHotbar][EffectCount] | EffectCount x SpecialEffect (7) | Prodigies (6)
 	*/
 	public static int WriteCharacterSheetNet(CharacterSheet sheet, byte[] data, int pos, bool compactAppearance){
 		int initialPos = pos;
@@ -858,6 +890,9 @@ public static class NetDecoder
 			NetDecoder.WriteSpecialEffect(sfxList[i], data, pos);
 			pos += 7;
 		}
+
+		WriteProdigies(sheet, data, pos);
+		pos += CharacterSheet.PRODIGY_SLOTS * 2;
 
 		return pos - initialPos;
 	}
