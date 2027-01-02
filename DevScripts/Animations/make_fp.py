@@ -31,6 +31,8 @@ draws only the arms and torso. How a clip is made:
 	5. run (FP-only clips, no third-person counterpart): the arms hold the style's FP idle pose, and the hands bob
 	   with the hips of "Run Forward" (RUN_BOB): a small, step-timed bob, without the run's arm pump.
 	   "Run Forward" does not close exactly, so its end-to-start gap is spread over the cycle: the FP loops are seamless.
+	6. path (throws): the right arm follows keys designed for the camera (FP_PATHS), with the third-person clip's timing,
+	   and everything else holds the pose with no arm in view (PATH_BODY).
 	Later additions (see the constants): STYLE_PLACE moves a style's FP hand from the old idle; SWING draws sword and
 	pickaxe attacks from the third-person swing as the camera would see it, the weapon aimed at its tip; held items
 	keep the FP grip on every frame; runs are framed for the run's wider view (RUN_FOV) with RUN_BOB / RUN_PUMP;
@@ -44,6 +46,7 @@ from mathutils import Matrix, Quaternion, Vector
 ARMATURE = 'CharacterArmature'
 SLOT = 'OB' + ARMATURE
 REF_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fp_reference.json')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 CAMERA = Vector((0, 0, 3.8))	# CharacterBuilder: the FP rig sits 3.8 below the camera
 FINGERS = ('Fingers', 'FingerTips', 'Thumb', 'Index', 'IndexTip')
 LOOPS = ('Idle', 'Carry Hold', 'Run Forward')	# looping clips (their last frame repeats the first)
@@ -102,6 +105,43 @@ FP_CLIPS['Carry Hold - Torch -FP'] = ('Carry Hold - Torch', 'full', 'Carry Torch
 FP_CLIPS['Carry Draw - Torch -FP'] = ('Carry Draw - Torch', 'in', 'Carry Torch')
 FP_CLIPS['Carry Stow - Torch -FP'] = ('Carry Stow - Torch', 'out', 'Carry Torch')
 FP_CLIPS['Carry Run - Torch -FP'] = ('Run Forward', 'run', 'Carry Torch')
+FP_CLIPS['Action - StartingThrow -FP'] = ('Action - StartingThrow', 'path', 'Unarmed')
+FP_CLIPS['Action - Throw -FP'] = ('Action - Throw', 'path', 'Unarmed')
+
+# 'path' clips: the third-person hand goes where the camera can't see it (behind the head, in a throw), so the FP one is
+# designed here, with the third-person clip's length and timing. Everything but the right arm holds PATH_BODY, the pose
+# with no arm in view that the game rests on in first person while no weapon is drawn.
+PATH_BODY = ('Sheathe - Unarmed -FP', -1)	# (clip, frame; -1 is its last one)
+HIDDEN = 'hidden'		# the arm exactly as in PATH_BODY
+TWIST_SPREAD = 0.9		# share of the hand's turn around the forearm that the arm takes: half at the shoulder, half at the elbow
+PATH_EASE = 4			# frames in which the designed arm takes over from HIDDEN, or gives way to it
+# Per clip, keys of the right arm: (frame, wrist, fingers, palm, curl), or (frame, HIDDEN)
+#	wrist: (across, up, distance) as the camera sees it, in degrees and armature units
+#	fingers, palm: where the fingers point and the palm faces, as the camera sees it: (right, up, ahead). The fingers
+#		stay within about 25 degrees of the forearm toward the thumb or the little finger: a wrist can't bend more that way
+#	curl: how closed the fingers are, from 0 (open) to 1 (the fist of Idle - Unarmed)
+# Aiming: where StartingThrow ends and Throw starts. At the right edge of the view, so the hand leaves the path of the throw in sight.
+# ThrowAimLine.cs draws that path from the item in this hand: moving the hand needs its HAND_RIGHT and HAND_DOWN changed too
+_HOLD = ((42.0, -20.0, 1.34), (0.17, 0.86, 0.5), (-1.0, 0.15, 0.1), 0.45)
+# 'Action - EndingThrow -FP' isn't here: it's StartingThrow -FP played backwards, made by reverse_clip.py. Remake it after that one
+FP_PATHS = {
+	'Action - StartingThrow -FP': [
+		(0, HIDDEN),
+		(8, (48.0, -40.0, 1.18), (0.0, 1.0, 0.45), (-1.0, 0.1, 0.1), 0.45),
+		(15,) + _HOLD,
+		(19,) + _HOLD],
+	# The hand swings at frames 9 to 12 and lets go at 11 (releaseSeconds of the item's attack), like the third-person one
+	'Action - Throw -FP': [
+		(0,) + _HOLD,
+		(3,) + _HOLD,
+		(8, (36.0, -9.0, 1.12), (0.2, 0.95, 0.22), (-0.9, 0.15, 0.4), 0.5),
+		(10, (23.0, 2.0, 1.33), (0.05, 0.88, 0.5), (-0.7, -0.1, 0.8), 0.45),
+		(11, (10.0, -2.0, 1.42), (-0.15, 0.45, 1.0), (-0.4, -1.0, 0.4), 0.15),
+		(12, (-2.0, -15.0, 1.36), (-0.25, 0.05, 1.0), (-0.3, -1.0, 0.0), 0.1),
+		(14, (-9.0, -38.0, 1.18), (-0.35, 0.0, 1.0), (-0.3, -1.0, -0.1), 0.2),
+		(17, (-2.0, -62.0, 1.05), (-0.3, 0.2, 1.0), (-0.4, -1.0, 0.1), 0.2),
+		(26, HIDDEN)],
+}
 
 
 def parse_args():
@@ -291,6 +331,23 @@ def solve_arm(arm, P, side, target, hand_rot, grip):
 	return {ua: UA, la: LA, hd: HD, hj: HJ, it: IT}
 
 
+def spread_twist(arm, P, new, side, share):
+	"""How far the solved hand turns around the forearm, in radians, and (with a share) the arm with that turn spread over
+	it: the upper arm and the forearm roll around their own lines, so the wrist and the elbow stay where they are.
+	A wrist that takes the whole turn looks wrung: the mesh pinches there."""
+	ua, la, hd = 'UpperArm.' + side, 'LowerArm.' + side, 'Hand.' + side
+	q = ((new[la] @ rest_in_parent(arm, hd)).inverted() @ new[hd]).to_quaternion()
+	twist = 2 * math.atan2(q.y, q.w)
+	twist = (twist + math.pi) % (2 * math.pi) - math.pi
+	if share is None:
+		return twist, new
+	out = dict(new)
+	S, E, W = new[ua].translation, new[la].translation, new[hd].translation
+	for b, at, end, turn in ((ua, S, E, share * TWIST_SPREAD / 2), (la, E, W, share * TWIST_SPREAD)):
+		out[b] = Matrix.Translation(at) @ Quaternion((end - at).normalized(), turn).to_matrix().to_4x4() @ Matrix.Translation(-at) @ new[b]
+	return twist, out
+
+
 def write_channels(arm, act, n, vals, groups):
 	ad = arm.animation_data or arm.animation_data_create()
 	ad.action = act
@@ -312,7 +369,115 @@ def write_channels(arm, act, n, vals, groups):
 	ad.action = None
 
 
+def view_dir(v):
+	"""A (right, up, ahead) direction as the camera sees it, in armature space."""
+	return Vector((-v[0], -v[2], v[1])).normalized()
+
+
+def hand_turn(arm, fingers, palm):
+	"""The right hand's armature-space rotation with the fingers and the palm pointing there (armature-space directions).
+	At rest the arm hangs: the fingers follow the Hand bone and the palm faces the body (+X)."""
+	def frame(along, face):
+		y = along.normalized()
+		x = (face - y * face.dot(y)).normalized()
+		return Matrix((x, y, x.cross(y))).transposed()
+	bone = arm.data.bones['Hand.R']
+	rest = frame((bone.tail_local - bone.head_local), Vector((1, 0, 0)))
+	return (frame(fingers, palm) @ rest.transposed() @ bone.matrix_local.to_3x3()).to_quaternion()
+
+
+def smooth_keys(keys, n):
+	"""Vectors keyed by frame, [(frame, vector)], joined by a monotone cubic."""
+	from fp_steady import pchip
+	cols = [pchip([k[0] for k in keys], [k[1][i] for k in keys], n) for i in range(len(keys[0][1]))]
+	return [tuple(float(c[t]) for c in cols) for t in range(n)]
+
+
+def make_path(arm, fp_name, src_name, style):
+	"""A 'path' clip: PATH_BODY held, with the right arm solved along its FP_PATHS keys."""
+	n = Clip(arm, src_name).n
+	body = Clip(arm, PATH_BODY[0])
+	at = PATH_BODY[1] % body.n
+	B = body.pose[at]
+	idle = Clip(arm, STYLE_REF[style][1])
+	side = 'R'
+	bones = [b + side for b in ('UpperArm.', 'LowerArm.', 'Hand.', 'HandJoint.', 'Item.')]
+	curled = [b for b in idle.pose[0] if b.startswith(FINGERS) and b.endswith('.' + side) and idle.has_quat(b)]
+	rest = lambda b: rest_in_parent(arm, b)
+	local = lambda P, b: (P[arm.data.bones[b].parent.name] @ rest(b)).inverted() @ P[b]
+	grip = arm.data.bones['Hand.R'].matrix_local.inverted() @ arm.data.bones['Item.R'].matrix_local
+
+	keys = FP_PATHS[fp_name]
+	shown = [k for k in keys if k[1] != HIDDEN]
+	hidden = [k[0] for k in keys if k[1] == HIDDEN]
+	wrist = smooth_keys([(k[0], B['Hand.' + side].translation if k[1] == HIDDEN else from_view(*k[1])) for k in keys], n)
+	fingers = smooth_keys([(k[0], view_dir(k[2])) for k in shown], n)
+	palm = smooth_keys([(k[0], view_dir(k[3])) for k in shown], n)
+	curl = smooth_keys([(k[0], (0.0,) if k[1] == HIDDEN else (k[4],)) for k in keys], n)
+
+	def weight(t):			# 0 where the arm is hidden, 1 once the designed one took over
+		w = 1.0
+		for h in hidden:
+			before = h > shown[0][0]		# hidden after the keys, or before them
+			w = min(w, smoother(((h - t) if before else (t - h)) / PATH_EASE) if (t < h) == before else 0.0)
+		return w
+
+	vals = {k: [v[at]] * n for k, v in body.vals.items()}
+	groups = dict(body.groups)
+	out = {b: [] for b in ['Shoulder.' + side] + bones + curled}
+	last_twist = None
+	for t in range(n):
+		w = weight(t)
+		P = dict(B)
+		q0, q1 = body.quat('Shoulder.' + side, at), idle.quat('Shoulder.' + side, 0)
+		if q0.dot(q1) < 0:
+			q1.negate()
+		shoulder = (Vector((0, 0, 0)), q0.slerp(q1, smoother(w)))
+		out['Shoulder.' + side].append(shoulder)
+		sh = 'Shoulder.' + side
+		P[sh] = P['UpperTorso'] @ rest(sh) @ shoulder[1].to_matrix().to_4x4()
+		for b in bones:
+			P[b] = P[arm.data.bones[b].parent.name] @ rest(b) @ local(B, b)
+		new = solve_arm(arm, P, side, Vector(wrist[t]), hand_turn(arm, Vector(fingers[t]), Vector(palm[t])), grip)
+		twist = spread_twist(arm, P, new, side, None)[0]
+		if last_twist is not None:		# the same turn as the frame before, not the one the other way around
+			twist += 2 * math.pi * round((last_twist - twist) / (2 * math.pi))
+		last_twist = twist
+		new = spread_twist(arm, P, new, side, twist)[1]
+		parent = dict(P)
+		for b in bones:				# parent before child
+			par = parent[arm.data.bones[b].parent.name] @ rest(b)
+			loc0, a, _ = local(B, b).decompose()
+			loc1, z, _ = (par.inverted() @ new[b]).decompose()
+			if a.dot(z) < 0:
+				z.negate()
+			q, loc = a.slerp(z, w), loc0.lerp(loc1, w)
+			if out[b] and q.dot(out[b][-1][1]) < 0:
+				q.negate()
+			out[b].append((loc, q))
+			parent[b] = par @ Matrix.Translation(loc) @ q.to_matrix().to_4x4()
+		for b in curled:
+			out[b].append((None, body.quat(b, at).slerp(idle.quat(b, 0), curl[t][0]) if body.has_quat(b) else Quaternion().slerp(idle.quat(b, 0), curl[t][0])))
+	for b, rows in out.items():
+		for i in range(4):
+			vals[('pose.bones["%s"].rotation_quaternion' % b, i)] = [q[i] for _, q in rows]
+		if b in bones and (body.has_loc(b) or max(loc.length for loc, _ in rows) > 1e-5):
+			for i in range(3):
+				vals[('pose.bones["%s"].location' % b, i)] = [loc[i] for loc, _ in rows]
+	act = bpy.data.actions.get(fp_name)
+	if act is None:
+		act = bpy.data.actions[src_name].copy()		# a new clip: its channels are replaced below
+		act.name = fp_name
+		for k in list(act.keys()):
+			del act[k]
+	act.use_fake_user = True
+	write_channels(arm, act, n, vals, groups)
+	return {'fp': fp_name, 'from': src_name, 'mode': 'path', 'frames': n - 1}
+
+
 def make(arm, fp_name, src_name, mode, style, refs):
+	if mode == 'path':
+		return make_path(arm, fp_name, src_name, style)
 	src = Clip(arm, src_name)
 	ref_tp, ref_fp, offsets, anchor_old, kept, M0 = refs[style]
 	M = [anchor_old @ a.inverted() for a in anchors_of(src)]		# camera on the chest: whole-body move per frame
@@ -720,7 +885,7 @@ def main():
 	for name in todo:
 		if name not in FP_CLIPS:
 			raise SystemExit('"%s" is not an FP clip this script knows: %s' % (name, ', '.join(FP_CLIPS)))
-		if name not in bpy.data.actions:
+		if name not in bpy.data.actions and name not in FP_PATHS:
 			raise SystemExit('No action named "%s" in the file' % name)
 	refs = style_refs(arm, sorted({FP_CLIPS[n][2] for n in todo}))
 	for name in todo:

@@ -11,8 +11,11 @@ public struct ActionTooltip : IEquatable<ActionTooltip> {
 	public string secondName; // Joined to name with " & " (two equipped weapons). null when there's only one name
 	public bool hasDamage; // Whether a damage line is shown
 	public int damage; // Damage before the target's defenses (DamageResolver.EstimateOffense)
+	public bool hasRange; // Whether a range line is shown
+	public float range; // Blocks a thrown item goes
 
 	public bool Equals(ActionTooltip other){
-		return this.type == other.type && this.name == other.name && this.secondName == other.secondName && this.hasDamage == other.hasDamage && this.damage == other.damage;
+		return this.type == other.type && this.name == other.name && this.secondName == other.secondName && this.hasDamage == other.hasDamage && this.damage == other.damage
+			&& this.hasRange == other.hasRange && this.range == other.range;
 	}
 }

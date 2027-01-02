@@ -88,6 +88,7 @@ Since attachment switches and weapon effects come from the events of the owner's
 **Combat** (see [Combat.md](Combat.md)). The Server resolves every hit:
 - **`PLAYERATTACK`:** the client sends it when a swing of its battle style lands (the `AN_AttackHitBehaviour` event). It carries the attack code (the line in `ATTACK_LIST.txt`, the same on both builds), the aim and the voxel under the crosshair. `Server.PlayerAttack` checks the attack against the player's battle style and its cooldown, then resolves it from the player's Server position. The voxel is only a claim: it's damaged only when the swing hit no entity, after the Server checked its reach and sight. This is also how players mine: clients never send block damage.
 - **`PROJSPAWN` / `PROJEND`:** sent to the clients that have the chunk a projectile was launched from. Clients fly it themselves from its launch point and velocity, so there are no per-tick updates.
+- **`THROWITEM` / `THROWDENIED`:** a player throws an item of its inventory. The client uses it up at once, and the Server gives it back with `THROWDENIED` if it refuses the throw. See [Combat.md](Combat.md#throwing-items).
 - **`BLOCKDAMAGE`:** Server → client only: a voxel's new HP after an attack damaged it (`VoxelDamageApplier`).
 - **`ATTACKHIT`:** Server → client only: an attack damaged a creature or a voxel (`CombatSystem.Hit`/`HitVoxel`), one per target. Clients that have the chunk play the attack's hit sound (`CombatSoundPlayer`). Heals send nothing. See [Combat_Sounds.md](Combat_Sounds.md).
 - **`PLAYERHURT`:** Server → client only: a player lost health to a hit (`CombatSystem.Finish`) or died (`CombatSystem.Kill`), at most one per player per tick. Clients that have the chunk play its hurt or death sound.
@@ -179,7 +180,7 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | PLAYERBARS | S→owner | Health 2, MaxHealth 2, Poise 2, MaxPoise 2 |
 | MOBANIM | S→C | ID 4, StateHash 4 (`Animator.StringToHash` of the state), Timestamp 4 |
 | PLAYERATTACK | C→S | Attack 2 (line in `ATTACK_LIST`), ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, Flags 1 (1: has a voxel, 2: the Serial Mining key is held), ChunkPos 9, Local 2 (crosshair voxel) |
-| PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4 |
+| PROJSPAWN | S→C | ID 4, Attack 2 (line in `ATTACK_LIST`), Pos 12, Velocity 12 (blocks/s), Timestamp 4, ThrownItem 2 (the item it's drawn as, 0 for none) |
 | PROJEND | S→C | ID 4, Pos 12, Hit 1 |
 | PLAYERKNOCKBACK | S→owner | Velocity 12 (blocks/s) |
 | PLAYERDEATH | S→owner | Seconds 4 (float: until the automatic respawn) |
@@ -193,6 +194,8 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | EXTRACTDENIED | S→owner | Voxel 2 |
 | TAKEPRODIGY | C→S | Skill 1, Number 1 |
 | PRODIGIES | S→owner | 3 × (Skill 1, Number 1), one per slot. A number of 0 is a free slot |
+| THROWITEM | C→S | Pitch 2, Yaw 2, ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2 |
+| THROWDENIED | S→owner | ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2 |
 | WEAPONWEAR | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 |
 | WEAPONBREAK | S→C | AccountID 8 |
 | HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |

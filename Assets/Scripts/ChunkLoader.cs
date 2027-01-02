@@ -104,6 +104,11 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     // Projectiles the Server launched nearby, flown here from PROJSPAWN (see ProjectileVisuals)
     [System.NonSerialized]
     public ProjectileVisuals projectileVisuals;
+    // Where a throw lands, shown while the Use key is held (see ThrowAimLine)
+    private ThrowAimLine throwAimLine;
+    // The player aiming and throwing the item of the selected action (see PlayerThrow)
+    [System.NonSerialized]
+    public PlayerThrow playerThrow;
     // Ribbons left by swinging blades, started by animation events and MOB actions (see SlashTrailRenderer)
     [System.NonSerialized]
     public SlashTrailRenderer slashTrails;
@@ -223,6 +228,8 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         this.itemShadows = new ItemShadowRenderer();
         this.enemyBars = new EnemyHealthBars();
         this.projectileVisuals = new ProjectileVisuals(this);
+        this.throwAimLine = new ThrowAimLine(this);
+        this.playerThrow = new PlayerThrow(this);
         this.slashTrails = new SlashTrailRenderer(this);
         this.firstPersonOverlay = new FirstPersonOverlay(this);
         if(this.hotbarHandler != null){
@@ -401,6 +408,15 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
         if(this.windStreaks != null && this.WORLD_GENERATED)
             this.windStreaks.LateUpdate(Time.deltaTime);
 
+        if(this.throwAimLine != null && this.WORLD_GENERATED)
+            this.throwAimLine.LateUpdate();
+
+        // After the animators moved the hands this frame
+        if(this.playerThrow != null && this.client != null && this.WORLD_GENERATED){
+            this.playerThrow.LateUpdate();
+            this.client.entityHandler.UpdateHeldThrowItems();
+        }
+
         if(this.client != null)
             this.client.Flush();
     }
@@ -447,6 +463,16 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
     }
 
     private void DisposeProjectileVisuals(){
+        if(this.throwAimLine != null){
+            this.throwAimLine.Dispose();
+            this.throwAimLine = null;
+        }
+
+        if(this.playerThrow != null){
+            this.playerThrow.Dispose();
+            this.playerThrow = null;
+        }
+
         if(this.projectileVisuals == null)
             return;
 
@@ -638,6 +664,8 @@ public class ChunkLoader : MonoBehaviour, IChunkProvider
             // After MoveEntities and the floating origin, so bars sit above this frame's MOB positions
             if(this.enemyBars != null)
                 this.enemyBars.Render(this.client.entityHandler, this.playerRaycast.playerCamera);
+            if(this.playerThrow != null && this.WORLD_GENERATED)
+                this.playerThrow.Update();
             // After the floating origin, so projectiles are placed at this frame's positions
             if(this.projectileVisuals != null)
                 this.projectileVisuals.Update(Time.deltaTime);

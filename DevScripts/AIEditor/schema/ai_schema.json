@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "8ff721c8e8a6265fa18c663ec3f1550af537d548",
-    "newestTicks": 639344992292286088,
+    "hash": "ee0138cce85dd71615454190a2c73826141d4aa6",
+    "newestTicks": 639345063121329082,
     "count": 163
   },
   "version": 1,
-  "generated": "2027-01-02T04:16:11Z",
+  "generated": "2027-01-02T17:07:09Z",
   "documents": [
     {
       "title": "Entities",
@@ -755,6 +755,22 @@
             "NEVER"
           ],
           "default": ""
+        },
+        {
+          "key": "wearsWeapon",
+          "doc": "What it damages wears out the weapon of the player who used it. False for attacks that don't use the weapon, like thrown items. Left out: true",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "releaseSeconds",
+          "doc": "Only for the throwAttack of items: seconds from the click until the item leaves the player's hand, in their Throw animation. Can't be longer than cooldownSeconds. Left out: it leaves at once",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
         },
         {
           "key": "delivery",
@@ -1749,8 +1765,54 @@
       "fields": [
         {
           "key": "speed",
-          "doc": "Launch speed, in blocks per second",
-          "optional": false,
+          "doc": "Launch speed, in blocks per second. Use either speed or throwRange",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "throwRange",
+          "doc": "Blocks from the thrower where it lands on flat ground, used instead of speed. Aiming up makes a higher arc, never a farther one. Needs gravity",
+          "optional": true,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "rangeAttribute",
+          "doc": "Attribute of the thrower that adds to throwRange",
+          "optional": true,
+          "array": false,
+          "type": "string",
+          "values": [
+            "STRENGTH",
+            "PRECISION",
+            "VITALITY",
+            "EVASION",
+            "MAGIC",
+            "CHARISMA",
+            "FIRE_RESISTANCE",
+            "ICE_RESISTANCE",
+            "LIGHTNING_RESISTANCE",
+            "POISON_RESISTANCE",
+            "CURSE_RESISTANCE",
+            "SPEED"
+          ],
+          "default": ""
+        },
+        {
+          "key": "rangeStep",
+          "doc": "Points of rangeAttribute needed for each rangePerStep. Only full steps count",
+          "optional": true,
+          "array": false,
+          "type": "int",
+          "default": 0
+        },
+        {
+          "key": "rangePerStep",
+          "doc": "Blocks added to throwRange for every rangeStep points of rangeAttribute",
+          "optional": true,
           "array": false,
           "type": "float",
           "default": 0
@@ -1805,7 +1867,7 @@
         },
         {
           "key": "item",
-          "doc": "Item drawn as the projectile (like a dropped item). Use one of item, texture or prefab",
+          "doc": "Item drawn as the projectile (like a dropped item). Use one of item, texture, prefab or thrownItem",
           "optional": true,
           "array": false,
           "type": "string",
@@ -1814,7 +1876,7 @@
         },
         {
           "key": "texture",
-          "doc": "Picture of Resources (path without extension, e.g. Projectiles/Stone) drawn as the projectile, always facing the camera. Use one of item, texture or prefab",
+          "doc": "Picture of Resources (path without extension, e.g. Projectiles/Stone) drawn as the projectile, always facing the camera. Use one of item, texture, prefab or thrownItem",
           "optional": true,
           "array": false,
           "type": "string",
@@ -1823,12 +1885,20 @@
         },
         {
           "key": "prefab",
-          "doc": "Prefab of Resources drawn as the projectile (arrows, fireballs with trails). Use one of item, texture or prefab",
+          "doc": "Prefab of Resources drawn as the projectile (arrows, fireballs with trails). Use one of item, texture, prefab or thrownItem",
           "optional": true,
           "array": false,
           "type": "string",
           "ref": "RESOURCE",
           "default": ""
+        },
+        {
+          "key": "thrownItem",
+          "doc": "Draws the item that the player threw, always facing the camera. Only for the throwAttack of items. Use one of item, texture, prefab or thrownItem",
+          "optional": true,
+          "array": false,
+          "type": "bool",
+          "default": false
         },
         {
           "key": "spinDegrees",

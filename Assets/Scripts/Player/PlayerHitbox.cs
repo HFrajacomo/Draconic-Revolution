@@ -49,6 +49,11 @@ public static class PlayerHitbox{
 		return RADIUS * Mathf.Max(scale.x, scale.z);
 	}
 
+	// Height of the camera above the ground the player stands on, which is the bottom of the hitbox
+	public static float GetEyeHeightAboveFeet(Vector3 scale){
+		return GetEyeHeight(scale) - GetBottomOffset(scale);
+	}
+
 	// Distance from the root to the bottom of the hitbox
 	public static float GetBottomOffset(Vector3 scale){
 		return (CENTER_Y - HEIGHT/2f) * scale.y;

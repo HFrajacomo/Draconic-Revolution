@@ -38,6 +38,8 @@ public class AnimationHandler : MonoBehaviour {
 	private static readonly int EMPTY_STATE_HASH = Animator.StringToHash("Empty");
 	private static readonly int DEATH_STATE_HASH = Animator.StringToHash("Death");
 	private static readonly int FALLEN_STATE_HASH = Animator.StringToHash("Fallen");
+	// Throw End never starts later than this, so its mix is over before the exit time that leads to Idle
+	private static readonly float THROW_END_LAST_START = 0.8f;
 	// The local player's third-person body (see CharacterBuilder), hidden from its own camera
 	private static readonly int THIRD_PERSON_LAYER = 9;
 
@@ -142,19 +144,17 @@ public class AnimationHandler : MonoBehaviour {
 		}
 
 		if(skipThirdPerson){}
-		else if(VerifyLayerStates(givenMap.layers[0], currentMap.priority)){}
+		else if(VerifyLayerStates(givenMap.layers[0], currentMap.priority)){
+			// The legs took the Base layer back (e.g. an Idle asked for while walking). First person has no legs, so it still gets its state
+			if(overrideState && !ignoreFP)
+				PlayFirstPerson(stateName);
+		}
 		else if(overrideState){
 			StopLayer(givenMap.stopLayer);
 			RequestCrossFade(this.tpAnimator.GetLayerIndex(givenMap.layers[0]), stateName);
 
-			if(this.isPlayer && !ignoreFP){
-				if(this.fpAnimator.HasState(0, Animator.StringToHash(stateName))){
-					this.fpAnimator.CrossFade(stateName, this.animationCrossfadeTime);
-				}
-				else{
-					this.fpAnimator.CrossFade("Empty", this.animationCrossfadeTime);
-				}
-			}
+			if(!ignoreFP)
+				PlayFirstPerson(stateName);
 		}
 		else{
 			bool handled = false;
@@ -203,6 +203,17 @@ public class AnimationHandler : MonoBehaviour {
 		}
 	}
 
+	// Force plays a state in the First Person model only, or Empty if it doesn't have that state. Does nothing for other characters
+	public void PlayFirstPerson(string stateName){
+		if(!this.INIT || !this.isPlayer)
+			return;
+
+		if(!this.fpAnimator.HasState(0, Animator.StringToHash(stateName)))
+			stateName = "Empty";
+
+		this.fpAnimator.CrossFade(stateName, this.animationCrossfadeTime, 0, GetStartTime(this.fpAnimator, Animator.StringToHash(stateName), 0));
+	}
+
 	// Force plays a state for non-player characters (Used by Client)
 	public void Play(string state, int layer){
 		this.tpAnimator.CrossFade(state, this.animationCrossfadeTime, layer:layer);
@@ -210,7 +221,7 @@ public class AnimationHandler : MonoBehaviour {
 
 	// Force plays a state identified by its short name hash for non-player characters (Used by Client)
 	public void Play(int stateHash, int layer){
-		this.tpAnimator.CrossFade(stateHash, this.animationCrossfadeTime, layer);
+		this.tpAnimator.CrossFade(stateHash, this.animationCrossfadeTime, layer, GetStartTime(this.tpAnimator, stateHash, layer));
 	}
 
 	// Plays/Stops/Registers ShapeKey Animations based on the settings inputted
@@ -606,6 +617,35 @@ public class AnimationHandler : MonoBehaviour {
 		}
 	}
 
+	// State the Base layer is playing or transitioning into, and the seconds since it started. False when its Animator can't be read
+	public bool TryGetBaseState(bool firstPerson, out int stateHash, out float seconds){
+		Animator animator = firstPerson ? this.fpAnimator : this.tpAnimator;
+		AnimatorStateInfo stateInfo;
+
+		stateHash = 0;
+		seconds = 0f;
+
+		if(!this.INIT || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+			return false;
+
+		stateInfo = firstPerson ? GetStateFP(0) : GetState(0);
+		stateHash = stateInfo.shortNameHash;
+		seconds = stateInfo.normalizedTime * stateInfo.length;
+		return true;
+	}
+
+	// Whether the Base layer is in this state, and not leaving it, and its clip has played to the end. Only for clips that don't loop
+	public bool HasFinishedBaseState(bool firstPerson, int stateHash){
+		Animator animator = firstPerson ? this.fpAnimator : this.tpAnimator;
+		AnimatorStateInfo stateInfo;
+
+		if(!this.INIT || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+			return false;
+
+		stateInfo = firstPerson ? GetStateFP(0) : GetState(0);
+		return stateInfo.shortNameHash == stateHash && stateInfo.normalizedTime >= 1f;
+	}
+
 	// Returns the short name hash of the state a Third Person layer is playing, transitioning into or was just requested to play
 	public int GetTargetStateHash(int layer){
 		if(!this.INIT || layer < 0)
@@ -623,9 +663,39 @@ public class AnimationHandler : MonoBehaviour {
 	private void RequestCrossFade(int layer, string state){
 		EnsurePendingCapacity();
 
-		this.tpAnimator.CrossFade(state, this.animationCrossfadeTime, layer:layer);
 		this.pendingHash[layer] = Animator.StringToHash(state);
 		this.pendingFrame[layer] = Time.frameCount;
+		this.tpAnimator.CrossFade(state, this.animationCrossfadeTime, layer, GetStartTime(this.tpAnimator, this.pendingHash[layer], layer));
+	}
+
+	/*
+	Normalized time a state starts at
+		Throw End is Throw Aim played backwards, so when one takes the place of the other it starts at the same pose: an arm that was
+		only half up goes down from there. NegativeInfinity, which is Unity's default, for everything else
+	*/
+	private static float GetStartTime(Animator animator, int stateHash, int layer){
+		AnimatorStateInfo current;
+
+		if(stateHash != PlayerActionController.THROW_AIM_HASH && stateHash != PlayerActionController.THROW_END_HASH)
+			return float.NegativeInfinity;
+
+		current = animator.GetNextAnimatorStateInfo(layer);
+
+		if(current.shortNameHash == 0)
+			current = animator.GetCurrentAnimatorStateInfo(layer);
+
+		if(stateHash == PlayerActionController.THROW_AIM_HASH)
+			return current.shortNameHash == PlayerActionController.THROW_END_HASH ? 1f - Mathf.Clamp01(current.normalizedTime) : float.NegativeInfinity;
+
+		// A throw that is cut still has the arm up
+		if(current.shortNameHash == PlayerActionController.THROW_HASH)
+			return 0f;
+
+		// The aim only lasted a frame: the arm is still down
+		if(current.shortNameHash != PlayerActionController.THROW_AIM_HASH)
+			return THROW_END_LAST_START;
+
+		return Mathf.Min(1f - Mathf.Clamp01(current.normalizedTime), THROW_END_LAST_START);
 	}
 
 	/*

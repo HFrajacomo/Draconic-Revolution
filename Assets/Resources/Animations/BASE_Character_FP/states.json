@@ -119,6 +119,27 @@
 			"layer": "Left Arm",
 			"isBlendTree": false,
 			"isDefaultState": false
+		},
+		{
+			"name": "Throw Aim",						// Held while the player aims a throw (PlayerActionController.SetThrowAiming)
+			"layer": "",							// Base layer
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - StartingThrow -FP"		// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Throw",						// Played once per throw (PlayerActionController.PlayThrow). The item leaves the hand at the releaseSeconds of its attack
+			"layer": "",							// Base layer
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - Throw -FP"		// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Throw End",					// Lowers the arm when the player stops aiming without throwing, or a throw is cut (PlayerActionController.LowerThrowArm)
+			"layer": "",							// Base layer
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - EndingThrow -FP"		// Take of Characters.fbx played directly, never overridden by battle styles
 		}
 	]
 }

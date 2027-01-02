@@ -32,27 +32,8 @@ public class EA_PlaceBlockBehaviour : EntityActionBehaviour {
 			blockID = VoxelLoader.GetBlockID(this.blockName);
 		}
 
-		if(this.PlaceBlock(cl, blockID, it.GetID(), (byte)(connectedStack.GetAmount()-1), ea)){
-			cl.playerInventoryManager.SubToCounter(it.GetID(), 1);
-
-			if(connectedStack.Decrement()){
-				if(ea.GetConnectedStackInventory() == 1)
-					cl.hotbarHandler.hotbar.SetNull(ea.GetConnectedStackSlot());
-
-				cl.playerInventoryManager.SetNull(ea.GetConnectedStackInventory(), ea.GetConnectedStackSlot());
-				
-				if(cl.playerInventoryManager.GetItemCount(it.GetID()) <= 0){
-					cl.hotbarHandler.actionHotbar.SetNull(PlayerHotbarHandler.attackHotbarSlot);
-				}
-				connectedStack = null;
-			}
-
-			if(ea.GetConnectedStackInventory() == 1)
-				cl.hotbarHandler.DrawHotbarSlot(ea.GetConnectedStackSlot());
-
-			cl.hotbarHandler.DrawActionHotbar();
-			cl.hotbarHandler.playerInventoryManager.SendInventoryDataToServer();
-		}
+		if(this.PlaceBlock(cl, blockID, it.GetID(), (byte)(connectedStack.GetAmount()-1), ea))
+			ea.UseUpOne(cl);
 	}
 
 	// Place: named after the block it places (blockName, or the block of the connected item). No tooltip while no stack is connected

@@ -137,6 +137,12 @@ public class PlayerAI : AbstractAI
 		return this.position + Vector3.up * PlayerHitbox.GetEyeHeight(PlayerHitbox.GetScale(race));
 	}
 
+	public override float GetThrowHeight(){
+		CharacterSheet sheet = this.entityHandler.FindSheet(this.entityCode);
+
+		return PlayerHitbox.GetEyeHeightAboveFeet(PlayerHitbox.GetScale(sheet != null ? sheet.GetRace() : Race.HUMAN));
+	}
+
 	// Death ------------------------------------------------
 
 	public override void Die(){

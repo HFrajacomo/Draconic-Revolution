@@ -89,6 +89,16 @@ public class PlayerActionController : MonoBehaviour {
 	private bool isCrafting = false;
 	private static readonly string CRAFTING_STATE = "Crafting";
 	private static readonly int CRAFTING_HASH = Animator.StringToHash(CRAFTING_STATE);
+	// Throwing items (see PlayerThrow): the arm is held up while aiming, and a throw plays once over it
+	private bool isThrowAiming = false;
+	private bool isThrowing = false;
+	private bool throwBlocksRun = false;
+	public static readonly string THROW_AIM_STATE = "Throw Aim";
+	public static readonly string THROW_STATE = "Throw";
+	public static readonly string THROW_END_STATE = "Throw End";
+	public static readonly int THROW_AIM_HASH = Animator.StringToHash(THROW_AIM_STATE);
+	public static readonly int THROW_HASH = Animator.StringToHash(THROW_STATE);
+	public static readonly int THROW_END_HASH = Animator.StringToHash(THROW_END_STATE);
 
 	void Update(){
 		if(!this.INIT)
@@ -140,7 +150,9 @@ public class PlayerActionController : MonoBehaviour {
 			return;
 
 		KeepCrafting();
+		KeepThrowAim();
 		RunPlaylist();
+		TrackThrow();
 		ResetCombo();
 		TrackSheathe();
 		SendPendingAnimatorValues();
@@ -328,6 +340,9 @@ public class PlayerActionController : MonoBehaviour {
 		ForceSheathe(flag);
 	}
 	private void ForceSheathe(bool flag){
+		// First person only draws a weapon from Empty, so the throwing arm must be out of the way first
+		CutThrow();
+
 		float animationTime = GetSheatheClipLength(flag) - 0.05f;
 
 		RegisterRestriction(PlayerActionRestriction.SHEATHE, animationTime);
@@ -487,6 +502,8 @@ public class PlayerActionController : MonoBehaviour {
 
 		if(IsAttacking())
 			CancelCombo();
+
+		StopThrow();
 	}
 
 	// Plays Death or Fallen over everything (third person only: the first-person arms are hidden while dead)
@@ -518,13 +535,146 @@ public class PlayerActionController : MonoBehaviour {
 
 	// Attacks, drawing or putting away the weapon and new styles take the place of Crafting, so it's played again after them
 	private void KeepCrafting(){
-		if(!this.isCrafting || this.isDead || IsAttacking() || IsSheathePending() || HasRestriction(PlayerActionRestriction.SHEATHE))
+		if(!this.isCrafting || this.isDead || this.isThrowing || this.isThrowAiming || IsAttacking() || IsSheathePending() || HasRestriction(PlayerActionRestriction.SHEATHE))
 			return;
 
 		if(this.animationHandler.GetTargetStateHash(0) != CRAFTING_HASH)
 			AddToPlaylist(CRAFTING_STATE, igFP:true);
 	}
 
+	// The arm can only aim or throw with the weapon put away, once that animation is over
+	public bool CanPlayThrow(){
+		return this.INIT && !this.isDead && this.weaponSheathed && !IsSheathePending() && !IsAttacking();
+	}
+
+	// True from PlayThrow until its animation ends or is cut
+	public bool IsThrowing(){return this.isThrowing;}
+
+	// True while the arm is held up to throw: Throw Aim played to its end, and no throw has started since
+	public bool IsThrowAimReady(){
+		return this.INIT && this.isThrowAiming && !this.isThrowing && this.animationHandler.HasFinishedBaseState(true, THROW_AIM_HASH);
+	}
+
+	// Raises the arm and holds it up, or puts it down. A throw being played isn't cut: the arm goes up again after it
+	public void SetThrowAiming(bool aiming){
+		if(!this.INIT || this.isThrowAiming == aiming)
+			return;
+
+		this.isThrowAiming = aiming;
+
+		if(!aiming && !this.isThrowing)
+			LowerThrowArm();
+
+		RefreshThrowRestriction();
+	}
+
+	// Plays Throw from its start, even over a throw that is ending
+	public void PlayThrow(){
+		if(!CanPlayThrow())
+			return;
+
+		this.isThrowing = true;
+		AddToPlaylist(THROW_STATE, over:true);
+		RefreshThrowRestriction();
+	}
+
+	// Stops the aim and the throw, and the arm goes down. If the player keeps aiming, PlayerThrow asks for it again
+	public void StopThrow(){
+		if(!this.INIT || (!this.isThrowing && !this.isThrowAiming))
+			return;
+
+		this.isThrowing = false;
+		this.isThrowAiming = false;
+		LowerThrowArm();
+		RefreshThrowRestriction();
+	}
+
+	// Takes the arm away at once, even while it's going down, for something that needs it now. Idle takes its place, and Empty in first person
+	private void CutThrow(){
+		int state;
+
+		if(!this.INIT)
+			return;
+
+		this.isThrowing = false;
+		this.isThrowAiming = false;
+		RemoveThrowStates();
+		RefreshThrowRestriction();
+
+		state = this.animationHandler.GetTargetStateHash(0);
+
+		if(state == THROW_AIM_HASH || state == THROW_HASH || state == THROW_END_HASH)
+			this.animationHandler.Play(IDLE_STATE, overrideState:true);
+	}
+
+	// Throw End takes the place of Throw Aim and Throw, and leads to Idle (Empty in first person) by itself
+	// Played at once and not queued, so what is queued for this frame plays over it
+	private void LowerThrowArm(){
+		float seconds;
+		int state;
+
+		RemoveThrowStates();
+
+		// Death plays over the body by itself, but the hidden first-person arm must be down when the player respawns
+		if(this.isDead){
+			if(this.animationHandler.TryGetBaseState(true, out state, out seconds) && (state == THROW_AIM_HASH || state == THROW_HASH))
+				this.animationHandler.PlayFirstPerson(THROW_END_STATE);
+
+			return;
+		}
+
+		state = this.animationHandler.GetTargetStateHash(0);
+
+		if(state == THROW_AIM_HASH || state == THROW_HASH)
+			this.animationHandler.Play(THROW_END_STATE, overrideState:true);
+	}
+
+	private void RemoveThrowStates(){
+		for(int i = this.playlist.Count - 1; i >= 0; i--){
+			if(this.playlist[i] != THROW_AIM_STATE && this.playlist[i] != THROW_STATE)
+				continue;
+
+			this.playlist.RemoveAt(i);
+			this.overrideState.RemoveAt(i);
+			this.ignoreFP.RemoveAt(i);
+			this.ignoreTP.RemoveAt(i);
+		}
+	}
+
+	// Raises the arm once nothing else uses it: after a throw, after putting a weapon away and after a new style restarts the Animators
+	private void KeepThrowAim(){
+		if(!this.isThrowAiming || this.isThrowing || !CanPlayThrow())
+			return;
+
+		if(this.animationHandler.GetTargetStateHash(0) != THROW_AIM_HASH)
+			AddToPlaylist(THROW_AIM_STATE, over:true);
+	}
+
+	// Runs after the playlist, so a throw that was just asked for is already the target state
+	private void TrackThrow(){
+		if(!this.isThrowing || this.animationHandler.GetTargetStateHash(0) == THROW_HASH)
+			return;
+
+		this.isThrowing = false;
+		RefreshThrowRestriction();
+	}
+
+	// As with attacks, the player can walk and jump while aiming and throwing, but can't run
+	private void RefreshThrowRestriction(){
+		bool blocksRun = this.isThrowing || this.isThrowAiming;
+
+		if(blocksRun == this.throwBlocksRun)
+			return;
+
+		this.throwBlocksRun = blocksRun;
+
+		if(blocksRun)
+			this.restrictions.Add(PlayerActionRestriction.RUN);
+		else if(!IsAttacking())
+			RemoveRestriction(PlayerActionRestriction.RUN);
+	}
+
+	public AnimationHandler GetAnimationHandler(){return this.animationHandler;}
 	public bool IsDead(){return this.isDead;}
 	public bool HasRestriction(PlayerActionRestriction rest){return this.restrictions.Contains(rest);}
 

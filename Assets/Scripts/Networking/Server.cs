@@ -645,6 +645,9 @@ public class Server {
 			case NetCode.TAKEPRODIGY:
 				TakeProdigy(data, id);
 				break;
+			case NetCode.THROWITEM:
+				ThrowItem(data, id);
+				break;
 			default:
 				Debug.Log("UNKNOWN NETMESSAGE RECEIVED: " + (NetCode)data[0]);
 				break;
@@ -664,6 +667,7 @@ public class Server {
 			case NetCode.CONTAINEROP:
 			case NetCode.CRAFTREQUEST:
 			case NetCode.TAKEPRODIGY:
+			case NetCode.THROWITEM:
 				return true;
 			default:
 				return false;
@@ -1803,6 +1807,47 @@ public class Server {
 			aim = new AttackAim(yaw, pitch, new CastCoord(voxelChunk, voxelX, voxelY, voxelZ), serialMining);
 		else
 			aim = new AttackAim(yaw, pitch, null);
+
+		// Between ticks: chunks may have changed since the terrain cache was filled
+		this.entityHandler.terrain.Invalidate();
+		attack.Execute(player, in aim);
+	}
+
+	/*
+	A player throws an item of its inventory (EA_ThrowItemBehaviour)
+		The item must be throwable (Item.throwAttack) and be in that slot, and the cooldown of its attack must be over (with some tolerance)
+		One is taken from the slot here. The client already took it from its own inventory, so it gets it back when the throw is refused
+	*/
+	private void ThrowItem(byte[] data, ulong id){
+		float pitch = NetDecoder.ReadAngle(data, 1);
+		float yaw = NetDecoder.ReadAngle(data, 3);
+		ushort itemID = NetDecoder.ReadUshort(data, 5);
+		byte inventoryCode = data[7];
+		byte slot = data[8];
+		AttackDefinition attack;
+		AbstractAI player;
+		PlayerServerInventorySlot stored;
+		AttackAim aim;
+		NetMessage denied;
+
+		if(itemID == 0 || itemID >= ItemLoader.GetItemCount())
+			return;
+		if(!this.entityHandler.registry.TryGet(new EntityKey(EntityType.PLAYER, id), out player) || player.markedForDelete)
+			return;
+
+		attack = ItemLoader.GetItem(itemID).GetThrowAttack();
+		stored = this.cl.playerServerInventory.FindSlot(id, inventoryCode, slot);
+
+		if(attack == null || !(stored is ItemPlayerInventorySlot) || stored.GetItemID() != itemID || stored.GetQuantity() <= 0 || !player.IsAttackReady(attack)){
+			denied = new NetMessage(NetCode.THROWDENIED);
+			denied.ThrowDenied(itemID, inventoryCode, slot, data[9], NetDecoder.ReadUshort(data, 10));
+			this.Send(denied.GetMessage(), denied.size, id);
+			return;
+		}
+
+		player.StartAttackCooldown(attack, Mathf.CeilToInt(attack.cooldownTicks * PLAYER_ATTACK_COOLDOWN_TOLERANCE));
+		this.cl.playerServerInventory.ChangeQuantity(id, inventoryCode, slot, (byte)(stored.GetQuantity() - 1));
+		aim = new AttackAim(yaw, pitch, itemID);
 
 		// Between ticks: chunks may have changed since the terrain cache was filled
 		this.entityHandler.terrain.Invalidate();

@@ -260,6 +260,17 @@ Convert the sword attacks with `--end-pose "Idle - Sword"` (and the first also w
 
 Record the three sword attacks as **one continuous combo** (1, 2, 3, back to idle), repeated a few times. The pipeline cuts it into three clips, so each swing flows into the next.
 
+| Action | Type | Target | What to perform |
+|---|---|---|---|
+| `Action - StartingThrow` | one-shot | 0.8 s | Raise the right arm from the plain standing idle, as if about to throw a small stone, and hold it there. The game stays on the last frame while the player aims. |
+| `Action - Throw` | one-shot | 1.4 s | An overhand throw of a small stone with the right hand, at chest height ahead of you. Start with the arm raised, as `Action - StartingThrow` ends, and end in the plain standing idle, with empty hands. At least 3 repetitions, standing still for a second between them. |
+
+Both are in `Characters.blend`, and play when a player aims and throws an item, like a pebble. `Action - StartingThrow` starts on the first frame of `Idle`, and `Action - Throw` starts on its last frame and ends on `Idle`, so they join exactly. If you replace `Action - Throw`, two things must follow it:
+- `releaseSeconds`, the moment the item leaves the hand (frame 11 now), in `BASE_PebbleThrow.json`. Its `cooldownSeconds` is the length of the clip.
+- The first-person clip, designed by hand in `FP_PATHS` of `make_fp.py`, which must let go at the same frame.
+
+`Action - EndingThrow`, which lowers the arm when the player stops aiming, isn't recorded: it's `Action - StartingThrow` backwards, made by `reverse_clip.py`. If you replace `Action - StartingThrow`, run that script again.
+
 ### Drawing and putting away
 
 The game moves the item between the hand and the hip at the moment listed under **Switch**. The pipeline finds the moment your hand reaches the hip and updates that value, so just perform naturally.

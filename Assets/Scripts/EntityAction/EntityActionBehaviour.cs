@@ -39,6 +39,8 @@ public abstract class EntityActionBehaviour {
 	public virtual void OnPrimaryPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){ return; }
 	public virtual void OnPrimaryClient(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){ return; }
 	public virtual void OnPrimaryServer(ChunkLoader_Server cl, EntityAction ea, ItemStack its, ulong code){ return; }
+	// The attack that the action throws its item with. null when it throws nothing. Asked to the onPrimaryPlayer behaviours
+	public virtual AttackDefinition GetThrowAttack(ItemStack its){ return null; }
 
 	// Primary Hold
 	public virtual void OnPrimaryHoldPlayer(ChunkLoader cl, EntityAction ea, ItemStack its, ulong code){ return; }

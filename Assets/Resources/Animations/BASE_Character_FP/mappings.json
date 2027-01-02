@@ -94,6 +94,21 @@
 			"state": "Carry Run",
 			"layers": ["Left Arm"],
 			"priority": 1
+		},
+		{
+			"state": "Throw Aim",					// Aiming a throw
+			"layers": [""],							// Plays on the base layer
+			"priority": 0							// Beats everything but attacks, which need a drawn weapon (lower wins)
+		},
+		{
+			"state": "Throw",					// Throwing an item
+			"layers": [""],							// Plays on the base layer
+			"priority": 0							// Beats everything but attacks, which need a drawn weapon (lower wins)
+		},
+		{
+			"state": "Throw End",				// Lowering the arm after aiming
+			"layers": [""],							// Plays on the base layer
+			"priority": 0							// Beats everything but attacks, which need a drawn weapon (lower wins)
 		}
 	]
 }

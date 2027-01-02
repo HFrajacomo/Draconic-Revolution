@@ -89,6 +89,15 @@ Give it exactly one way to be drawn:
 
 On flat ground it reaches at most speed² / gravity blocks: the monster's `TargetInRange` distance should stay below that. Its damage is taken from the thrower's stats when it's thrown.
 
+**Items thrown by players:** the attack in the `throwAttack` of an item (see `add_new_item.md`). Copy `BASE_PebbleThrow.json`. It uses these fields:
+- `throwRange`, instead of `speed`: blocks away it lands on flat ground. Aiming up makes a higher arc, never a farther one. It needs `gravity`, and can't be used with `aimArc`.
+- `rangeAttribute`, `rangeStep` and `rangePerStep` (optional): every full `rangeStep` points of that attribute add `rangePerStep` blocks.
+- `thrownItem`: true, instead of `texture`, `item` or `prefab`. It's drawn as the item that was thrown. Monsters can't use it.
+- `maxDistance` counts the whole path, so leave room for high arcs (128 for the pebbles).
+- `"wearsWeapon": false`, outside `delivery`: the weapon in the player's hand loses no durability.
+- `releaseSeconds`, outside `delivery`: from the click until the item leaves the hand, in the throw animation (0.46). It can't be longer than `cooldownSeconds`.
+- `cooldownSeconds`: 1.4 or more, or the next throw cuts the end of the animation.
+
 ## Step 3a: Give it to a monster
 
 In the monster's `Resources/Entities/<Name>.json`, do the following:
@@ -126,7 +135,7 @@ In the third-person battle style (`Resources/BattleStyles/<Style>.json`, not the
 
 ## Step 3c: Give it sounds (optional)
 
-Add an entry for the attack to `Resources/Audio/COMBAT_SOUNDS.json`: its `swingSounds`, `hitSounds` and their volumes. Without one it's silent. Hits are heard from then on; swings also need the moment they're heard:
+Add an entry for the attack to `Resources/Audio/COMBAT_SOUNDS.json`: its `swingSounds`, `hitSounds` and their volumes. A projectile can have `impactSounds` instead of `hitSounds`, heard when it stops on anything, even without damage. Without one it's silent. Hits are heard from then on; swings also need the moment they're heard:
 
 - **Weapon:** an `AN_SwingSoundBehaviour` event on each Attack state, in the battle style and its `-FP` copy.
 - **Monster:** an entry in `swingSounds` of the entity's `model` (`state`, `time`, `attack`).

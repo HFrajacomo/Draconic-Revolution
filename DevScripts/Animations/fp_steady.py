@@ -694,4 +694,5 @@ def main():
 		bpy.ops.wm.save_as_mainfile(filepath=args.out, copy=False)
 
 
-main()
+if __name__ == '__main__':
+	main()

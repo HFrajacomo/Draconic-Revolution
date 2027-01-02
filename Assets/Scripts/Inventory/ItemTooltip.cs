@@ -11,7 +11,7 @@ Tooltip shown next to the cursor while it hovers a slot of an inventory UI (bag,
 		so the tooltip follows clicks, container updates and equipment changes, but its text is only rebuilt when what it shows changes
 	Items: the item's name, its ItemTooltipType and, for WEAPON items that are weapons in code, their damage, impact and durability
 	Actions: what the action's onTooltip behaviour fills (ActionTooltip): a name (two joined with " & "), its ActionTooltipType and, for
-		NORMAL_ATTACK, the damage of the attack with the player's Strength bonus. Actions without onTooltip show nothing
+		NORMAL_ATTACK, the damage of the attack with the player's Strength bonus (THROW also shows its range, in blocks). Actions without onTooltip show nothing
 	Empty equipment slots: the name of the slot
 	Parts of the journal that aren't slots (JournalHoverText) show the text they give instead, wrapped when it's long
 	Each line has its own colour. Nothing in it is a raycast target, so it never blocks clicks
@@ -34,6 +34,7 @@ public class ItemTooltip : MonoBehaviour {
 	public static readonly string DESCRIPTION_COLOR = "#D8CFC4";
 	private static readonly string DAMAGE_COLOR = "#FF5A5A";
 	private static readonly string IMPACT_COLOR = "#FFA040";
+	private static readonly string RANGE_COLOR = "#7FC8FF";
 	private static readonly string DURABILITY_COLOR = "#8FD694";
 	private static readonly string LOW_DURABILITY_COLOR = "#FF3B3B"; // The alert color of some themes is too dark for the tooltip's background
 
@@ -49,11 +50,12 @@ public class ItemTooltip : MonoBehaviour {
 	};
 
 	// Text key and colour of each ActionTooltipType, in the enum's order
-	private static readonly string[] ACTION_TYPE_KEYS = new string[]{"tooltip.action.place", "tooltip.action.normal_attack", "tooltip.action.skill"};
+	private static readonly string[] ACTION_TYPE_KEYS = new string[]{"tooltip.action.place", "tooltip.action.normal_attack", "tooltip.action.skill", "tooltip.action.throw"};
 	private static readonly string[] ACTION_TYPE_COLORS = new string[]{
 		"#9ED36A", // PLACE: leafy green
 		"#FFB347", // NORMAL_ATTACK: amber
-		"#8FC7FF"  // SKILL: light blue
+		"#8FC7FF", // SKILL: light blue
+		"#E0C9A0"  // THROW: sandy
 	};
 	// Joins the two names of an action (main hand & off-hand)
 	private static readonly string NAME_JOINER = " & ";
@@ -338,6 +340,8 @@ public class ItemTooltip : MonoBehaviour {
 
 		if(tooltip.hasDamage)
 			AppendStat(this.sb, "tooltip.damage", DAMAGE_COLOR, tooltip.damage);
+		if(tooltip.hasRange)
+			AppendStat(this.sb, "tooltip.range", RANGE_COLOR, tooltip.range.ToString("0.#", Localization.CurrentCulture()));
 
 		ApplyText(this.sb.ToString());
 	}

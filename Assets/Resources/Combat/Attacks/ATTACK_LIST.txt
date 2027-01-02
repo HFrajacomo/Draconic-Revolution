@@ -5,3 +5,4 @@ BASE_Punch
 BASE_TorchSwing
 BASE_GoblinRockThrow
 BASE_DamageOnTouch
+BASE_PebbleThrow

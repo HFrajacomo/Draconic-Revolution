@@ -138,6 +138,21 @@
 			"state": "Crafting",					// Crafting an order
 			"layers": [""],							// Plays on the base layer
 			"priority": 10							// Beats idles and walking (which then plays in Bottom), but not attacks, sheathing nor death (lower wins)
+		},
+		{
+			"state": "Throw Aim",					// Aiming a throw
+			"layers": [""],							// Plays on the base layer
+			"priority": 8							// Beats idles, walking (which then plays in Bottom) and crafting, but not sheathing, attacks nor death (lower wins)
+		},
+		{
+			"state": "Throw",					// Throwing an item
+			"layers": [""],							// Plays on the base layer
+			"priority": 8							// Beats idles, walking (which then plays in Bottom) and crafting, but not sheathing, attacks nor death (lower wins)
+		},
+		{
+			"state": "Throw End",				// Lowering the arm after aiming
+			"layers": [""],							// Plays on the base layer
+			"priority": 8							// Beats idles, walking (which then plays in Bottom) and crafting, but not sheathing, attacks nor death (lower wins)
 		}
 	]
 }

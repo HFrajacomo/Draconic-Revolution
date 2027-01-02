@@ -60,7 +60,8 @@ public class ProjectileSystem{
 	public int Count(){return this.projectiles.Count;}
 
 	// Starts a projectile at origin (absolute), with its launch velocity in blocks/s. snapshot: the effects' amounts at launch
-	public void Launch(AttackDefinition attack, AD_Projectile delivery, AbstractAI attacker, Vector3 origin, Vector3 velocity, float[] snapshot){
+	// thrownItem: the item it's drawn as, for attacks with thrownItem (0 for the others)
+	public void Launch(AttackDefinition attack, AD_Projectile delivery, AbstractAI attacker, Vector3 origin, Vector3 velocity, float[] snapshot, ushort thrownItem){
 		Projectile projectile = new Projectile();
 		ushort block;
 
@@ -82,7 +83,7 @@ public class ProjectileSystem{
 		if(this.nextID == 0)
 			this.nextID = 1;
 
-		SendSpawn(in projectile);
+		SendSpawn(in projectile, thrownItem);
 
 		// Launched inside a wall (the thrower faces it): it hits that wall at once
 		if(!this.handler.terrain.TryGetBlock(Round(origin.x), Round(origin.y), Round(origin.z), out block)){
@@ -371,7 +372,7 @@ public class ProjectileSystem{
 
 	// Network ----------------------------------------------
 
-	private void SendSpawn(in Projectile projectile){
+	private void SendSpawn(in Projectile projectile, ushort thrownItem){
 		ChunkLoader_Server cl = this.handler.GetChunkLoader();
 		NetMessage message;
 
@@ -379,7 +380,7 @@ public class ProjectileSystem{
 			return;
 
 		message = new NetMessage(NetCode.PROJSPAWN);
-		message.ProjSpawn(projectile.id, (ushort)projectile.attack.code, projectile.position, projectile.velocity, NetMessage.GetTimestamp());
+		message.ProjSpawn(projectile.id, (ushort)projectile.attack.code, projectile.position, projectile.velocity, NetMessage.GetTimestamp(), thrownItem);
 		cl.server.SendToClients(projectile.launchChunk, message);
 	}
 

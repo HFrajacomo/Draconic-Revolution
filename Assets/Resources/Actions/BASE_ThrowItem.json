@@ -1,0 +1,17 @@
+{
+	"name": "BASE_ThrowItem",
+    "notConnectedToSpecificStack": true
+}
+--->Behaviours
+{
+    "onIconDraw": "EA_ItemUIBehaviour",
+    "onStackDraw": "EA_ItemUIBehaviour",
+    "onTooltip": "EA_ThrowItemBehaviour",
+    "onPrimaryPlayer": "EA_ThrowItemBehaviour"
+}
+--->EA_ItemUIBehaviour
+{
+    "symbol": "Inventory/throw_action"          // Square behind the item, a picture of Resources: red, so it isn't taken for an action that places blocks
+}
+--->EA_ThrowItemBehaviour
+{}

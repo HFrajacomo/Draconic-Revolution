@@ -131,6 +131,8 @@ The game puts the FP armature 3.8 below the camera, looking along the character'
 5. **Runs.** `Run Forward - * -FP` and `Carry Run - Torch -FP` have no third-person counterpart. The arms hold the style's FP idle pose, placed so that at a full run's wider view (`BaseMovePreset` adds 15° to the 60°: `RUN_FOV`) they show where the idle shows at 60°, instead of drifting to the middle. The hands bob with the steps of `Run Forward`'s hips (`RUN_BOB`: sway across, bob up, and the weapon tip lagging two frames so the weapon rocks). Unarmed fists rise in turn with each arm's run swing (`RUN_PUMP`). `Run Forward` doesn't close exactly, so its gap is spread over the cycle and the FP loops are seamless.
 6. **Extra joins.** Clips in `JOIN_END` (`Attack 1 - Torch -FP`) also end blended onto the style's FP idle first frame.
 
+7. **Designed clips (`path`).** In a throw, the third-person hand goes behind the head, where the camera can't see it. So the right arm of `Action - StartingThrow -FP` and `Action - Throw -FP` isn't taken from it: it follows the keys in `FP_PATHS` (place in the view, direction of the fingers and the palm, how closed the hand is), with the timing of the third-person clip. The turn of the hand around the forearm is spread over the whole arm (`TWIST_SPREAD`), and the fingers must stay close to the direction of the forearm, or the wrist looks wrung. While aiming, the hand stays at the right edge of the view, out of the way of the throw's path, which `ThrowAimLine.cs` draws from the item in it (`HAND_RIGHT`, `HAND_DOWN`): change both together. Everything else holds `PATH_BODY`, the pose with no arm in view. These clips don't need an older FP clip: the script creates them.
+
 Each FP clip keeps its third-person clip's length, so the two animators stay in step. Every FP clip is rewritten whole, so hand edits to an FP clip are lost on the next run. Edit the third-person clip (or the constants above) instead, and run the script again. The exception is `HAND_MADE`: FP clips now animated by hand (the three sword attacks), which a run without `--only` leaves alone. Naming one in `--only` remakes it from its third-person clip, losing the hand animation.
 
 The report line per clip gives:
@@ -241,5 +243,11 @@ python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder>
 python -I DevScripts\Animations\check_clip_reduction.py --before <backup folder> --only "Sword" --bones
 ```
 For every clip it samples both versions on each frame of the original, the way Unity evaluates keys (Hermite from the key slopes, quaternions normalized), runs the bones' forward kinematics and reports how far every end effector moved: hands, held items (`Item.L/R`), feet, the neck and the anchors items are put away on (belt and back). A held item must meet its anchor at the grab and put-away events, or it pops. Errors are given as a percent of the skeleton height (from the A-Pose clip) and in mm on a 1.8 m character. Clips with an end effector over `--limit` (default 0.5%, about 9 mm) are flagged and the script exits with 1. A curve the reduction removed although it changed over time is reported too. If clips are flagged, lower `ROTATION_ERROR` (then `POSITION_ERROR`) in `CharacterImportSettings` and repeat.
+
+**Clips played backwards (`reverse_clip.py`).** `Action - EndingThrow` and its `-FP` version are the `StartingThrow` clips backwards. Run it after changing any clip it reverses (`REVERSED`), and after `make_fp.py`:
+
+```
+blender -b Assets\BlenderFiles\Characters.blend --python DevScripts\Animations\reverse_clip.py -- --in-place
+```
 
 `make_fp.py`, `fp_steady.py`, `retarget_mocap.py`, `tp_edit.py` and `lie_down.py` read poses by playing frames, so they switch the armature to Pose Position while they run and put back the file's setting (Pose or Rest Position) before saving.

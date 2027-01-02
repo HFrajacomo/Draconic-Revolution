@@ -108,6 +108,37 @@ public class EntityAction : ClickableSlot {
 	public byte GetConnectedStackSlot(){return this.connectedStackSlot;}
 	public byte GetConnectedStackInventory(){return this.connectedStackInventory;}
 
+	/*
+	Uses up one item of the connected stack, for the selected action of the action hotbar that placed or threw it (client only)
+		Redraws the hotbars and sends the inventory to the Server. The action leaves its slot when the player has no more of the item
+	*/
+	public void UseUpOne(ChunkLoader cl){
+		ItemStack connectedStack = GetItemStack(cl.playerInventoryManager);
+		ushort itemID;
+
+		if(connectedStack == null)
+			return;
+
+		itemID = connectedStack.GetID();
+		cl.playerInventoryManager.SubToCounter(itemID, 1);
+
+		if(connectedStack.Decrement()){
+			if(this.connectedStackInventory == 1)
+				cl.hotbarHandler.hotbar.SetNull(this.connectedStackSlot);
+
+			cl.playerInventoryManager.SetNull(this.connectedStackInventory, this.connectedStackSlot);
+
+			if(cl.playerInventoryManager.GetItemCount(itemID) <= 0)
+				cl.hotbarHandler.actionHotbar.SetNull(PlayerHotbarHandler.attackHotbarSlot);
+		}
+
+		if(this.connectedStackInventory == 1)
+			cl.hotbarHandler.DrawHotbarSlot(this.connectedStackSlot);
+
+		cl.hotbarHandler.DrawActionHotbar();
+		cl.playerInventoryManager.SendInventoryDataToServer();
+	}
+
 	public virtual EntityAction Copy(){
 		return new EntityAction {
 			name = this.name,
@@ -453,6 +484,23 @@ public class EntityAction : ClickableSlot {
 		for(int i=0; i < this.onPrimaryPlayerBehaviour.Count; i++){
 			this.onPrimaryPlayerBehaviour[i].OnPrimaryPlayer(cl, this, its, code);
 		}
+	}
+
+	// The attack that this action throws its item with (ThrowAimLine). null when it throws nothing
+	public AttackDefinition GetThrowAttack(ItemStack its){
+		AttackDefinition attack;
+
+		if(this.onPrimaryPlayerBehaviour == null)
+			return null;
+
+		for(int i=0; i < this.onPrimaryPlayerBehaviour.Count; i++){
+			attack = this.onPrimaryPlayerBehaviour[i].GetThrowAttack(its);
+
+			if(attack != null)
+				return attack;
+		}
+
+		return null;
 	}
 
 	public virtual void OnPrimaryClient(ChunkLoader cl, ItemStack its, ulong code){

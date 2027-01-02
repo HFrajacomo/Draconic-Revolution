@@ -62,12 +62,14 @@ The sounds of monsters taking damage are the hurtSounds of their model, in Entit
             "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
         },
         {
-            "attack": "BASE_GoblinRockThrow",                                                  // Attack of ATTACK_LIST.txt. The goblin's arm throwing. The rock landing is silent
+            "attack": "BASE_GoblinRockThrow",                                                  // Attack of ATTACK_LIST.txt. The goblin's arm throwing. The rock hitting something is its impactSounds
             "swingSounds": ["Goblin_Throw"],                                                   // Heard on every swing, even when it misses. One is picked at random. Empty: silent
             "hitSounds": [],                                                                   // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "impactSounds": ["Pebble_Hit"],                                                    // Heard when the projectile stops on a creature or a voxel, even without damage. One is picked at random. Only for attacks that throw something. Empty or left out: silent
             "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
-            "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+            "voxelHitVolume": 0.25,                                                            // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+            "impactVolume": 2.0                                                                // Loudness of impactSounds, from 0 to 5. The clip is quieter than the other hits, so it's raised. Left out: 1
         },
         {
             "attack": "BASE_DamageOnTouch",                                                    // Attack of ATTACK_LIST.txt. Slimes hurting by touch. They have no swing. Another monster that uses this attack sounds slimy too
@@ -76,6 +78,16 @@ The sounds of monsters taking damage are the hurtSounds of their model, in Entit
             "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
             "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
             "voxelHitVolume": 0.25                                                             // Loudness of hitSounds on voxels, from 0 to 5. The voxel's own hit or break sound plays too, so keep it lower
+        },
+        {
+            "attack": "BASE_PebbleThrow",                                                      // Attack of ATTACK_LIST.txt. Pebbles thrown by players, with the fists' swing until they get their own
+            "swingSounds": ["Unarmed_Swing_1", "Unarmed_Swing_2", "Unarmed_Swing_3"],          // Heard on every throw, even when it misses. One is picked at random. Empty: silent
+            "hitSounds": [],                                                                   // Heard when it damages a creature or a voxel. One is picked at random. Empty: silent
+            "impactSounds": ["Pebble_Hit"],                                                    // Heard when the projectile stops on a creature or a voxel, even without damage. One is picked at random. Only for attacks that throw something. Empty or left out: silent
+            "swingVolume": 1.0,                                                                // Loudness of swingSounds, from 0 to 5. 1 is the volume of any other 3D sound
+            "hitVolume": 1.0,                                                                  // Loudness of hitSounds on creatures, from 0 to 5
+            "voxelHitVolume": 0.25,                                                            // Loudness of hitSounds on voxels, from 0 to 5. Not used: thrown pebbles don't damage voxels
+            "impactVolume": 2.0                                                                // Loudness of impactSounds, from 0 to 5. The clip is quieter than the other hits, so it's raised. Left out: 1
         }
     ],
     "styles": [

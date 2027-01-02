@@ -46,6 +46,8 @@ public class AA_Attack : AIAction{
 
 		if(this.windupSeconds < 0f || this.recoverySeconds < 0f)
 			throw new DeserializationErrorException($"[AA_Attack] Entity {entity.name}: windupSeconds and recoverySeconds can't be negative");
+		if(this.definition.delivery is AD_Projectile projectile && projectile.thrownItem)
+			throw new DeserializationErrorException($"[AA_Attack] Entity {entity.name}: {this.attack} draws the item a player threw (thrownItem), so monsters can't use it");
 		if(entity.type == EntityType.PLAYER)
 			throw new DeserializationErrorException($"[AA_Attack] Entity {entity.name}: players attack through their battle style (AN_AttackHitBehaviour)");
 	}

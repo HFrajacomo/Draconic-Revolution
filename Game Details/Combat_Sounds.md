@@ -4,7 +4,7 @@ Attacks make a sound when they swing and another when they hit, and weapons make
 
 ## Data
 
-- **`Resources/Audio/COMBAT_SOUNDS.json`**: one entry per attack with its `swingSounds`, `hitSounds` and volumes, plus the settings they share (pitch, amount of sources). Every parameter is explained in the file. An attack without an entry is silent. Its `styles` have the sounds and volume of drawing and putting away each style.
+- **`Resources/Audio/COMBAT_SOUNDS.json`**: one entry per attack with its `swingSounds`, `hitSounds`, `impactSounds` and volumes, plus the settings they share (pitch, amount of sources). Every parameter is explained in the file. An attack without an entry is silent. Its `styles` have the sounds and volume of drawing and putting away each style.
 - **`Resources/Audio/SOUNDS_LIST.json`**: each sound is a normal `SFX_3D`. Swings, unsheathes and sheathes are heard up to 16 blocks away (`MIDLOW`) and hits up to 32 (`MID`).
 - **Files**: `StreamingAssets/Audio/sfx_3d/Combat/<Weapon>/`. They're synthesized, without recordings, except the goblin's idle, hurt and death sounds.
 
@@ -31,6 +31,7 @@ Every client already plays every swing's animation, so swings need no network me
 - **Local player**: heard from the First Person animation, without a direction, so it doesn't jump to one ear while moving. Its Third Person model stays silent.
 - **Other players**: heard from their Third Person animation, at their model. That controller can play an attack in two layers at once, which runs the event twice, so `CombatSoundPlayer` drops a repeated swing of the same player within 0.1 s.
 - **Monsters**: heard once per action, when the clip of `state` gets to `time`.
+- **Items thrown by players**: `ProjectileVisuals` plays the swing where the item leaves, when `PROJSPAWN` arrives. That is the moment the arm swings, so the throw's clip has no sound event.
 
 The event must be in the Third Person style **and** its `-FP` copy. A clip used by several states (the pickaxe's) only gets the events of the first one, so all of them must have the same events.
 
@@ -80,6 +81,12 @@ Heard together with the attack's hit sound, only when health was really lost (no
 Only the Server knows what an attack hit. `CombatSystem.Hit` and `HitVoxel` send `ATTACKHIT` to the clients that have the chunk loaded, once per target, when an effect of the attack does damage. Heals, and voxels protected from monsters by `mobVoxelDamage`, send nothing.
 
 The Server sends it for every attack, even the silent ones: it knows nothing about sounds. The hit is heard after a round trip to the Server, like health bars.
+
+## Impacts
+
+`impactSounds` and `impactVolume` of an attack are heard when its projectile stops on a creature or a voxel, **even when it does no damage**, like a pebble landing on the ground. Hits, instead, need damage. The Server's `PROJEND` already says where the projectile stopped and if it hit something, so nothing else is sent: `ProjectileVisuals.End` plays it with `CombatSoundPlayer.PlayImpact`. A projectile that flew too far or left the loaded chunks is silent.
+
+Pebbles and the goblin's rock use `Pebble_Hit` here and have no `hitSounds`, or both would be heard on creatures. A projectile that goes through several targets plays its impact only where it stops.
 
 ## Cost
 

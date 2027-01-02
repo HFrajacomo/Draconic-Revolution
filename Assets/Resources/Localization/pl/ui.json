@@ -384,6 +384,7 @@
 	// A weapon's stats; the value is written after them
 	"tooltip.damage": "Obrażenia",
 	"tooltip.impact": "Uderzenie",
+	"tooltip.range": "Zasięg",
 	"tooltip.durability": "Wytrzymałość",
 	"tooltip.broken": "Wyczerpana",
 
@@ -392,6 +393,7 @@
 	"tooltip.action.place": "Postaw",
 	"tooltip.action.normal_attack": "Zwykły atak",
 	"tooltip.action.skill": "Umiejętność",
+	"tooltip.action.throw": "Rzuć",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Bez broni",
 

@@ -5,6 +5,7 @@ using UnityEngine;
 Client only. Plays the swings and hits of attacks, and weapons being drawn and put away (Resources/Audio/COMBAT_SOUNDS.json, see Game Details/Combat_Sounds.md)
 	Swings come from the animations every client plays: AN_SwingSoundBehaviour (players) and MobVisual (MOBs). Nothing is sent for them
 	Hits come from the Server (ATTACKHIT), since only it knows what an attack hit
+	Impacts are projectiles stopping on something, even when it takes no damage. They come from the Server's PROJEND (ProjectileVisuals)
 	Players being hurt or dying come from the Server too (PLAYERHURT). MOBs being hurt are played by MobSoundPlayer
 	Weapons breaking come from the Server as well (WEAPONBREAK)
 	Unsheathes and sheathes come from the animations too: AN_SheatheSoundBehaviour
@@ -56,6 +57,7 @@ public class CombatSoundPlayer{
 			this.sounds[attack.code] = sound;
 			Preload(cl, sound.swings);
 			Preload(cl, sound.hits);
+			Preload(cl, sound.impacts);
 		}
 
 		Preload(cl, this.settings.playerHurts);
@@ -123,6 +125,20 @@ public class CombatSoundPlayer{
 
 		if(sound != null && this.pool.Play(sound, position, isVoxel ? entry.voxelHitVolume : entry.hitVolume, GetPitch(), HIT_PRIORITY))
 			entry.lastHit = sound;
+	}
+
+	// The projectile of an attack stopped on a creature or a voxel, in a Unity position
+	public void PlayImpact(int attack, Vector3 position){
+		CombatSound entry = GetEntry(attack);
+		Sound sound;
+
+		if(entry == null)
+			return;
+
+		sound = SoundPicker.Pick(entry.impacts, entry.lastImpact);
+
+		if(sound != null && this.pool.Play(sound, position, entry.impactVolume, GetPitch(), HIT_PRIORITY))
+			entry.lastImpact = sound;
 	}
 
 	// A player lost health, in a Unity position. died: it was the last of it, which has its own sounds (without them, a hurt sound is heard)

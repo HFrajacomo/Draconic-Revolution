@@ -80,6 +80,30 @@ At least one of the two fields must be set. Two SubWeapons can never be equipped
 
 Each hit takes the damage of the attack from the weapon, before the target's defenses. With 100 damage, 30000 lasts up to 300 hits. At 0 the weapon stays, but adds no damage and isn't a tool. Use `"hasDurability": false` for what never wears out, like the Torch and anything else that stacks: a stack has a single durability. Saves keep what was lost, so `maxDurability` can change at any time. See [Combat.md](../Game%20Details/Combat.md#weapon-durability).
 
+### Throwable Items
+
+A regular item (`memoryType` 1, not Weapons or SubWeapons) can be thrown by the player from the action hotbar: Left Click throws it and holding Right Click raises the arm and shows where it lands. The item is seen in the hand, with its icon, until it flies. It needs two things in its JSON:
+
+```json
+    "throwAttack": "BASE_PebbleThrow"           // Attack of Combat/Attacks/ATTACK_LIST.txt made by throwing it, with the action BASE_ThrowItem
+```
+```json
+--->Behaviours
+{
+    "onCreateAction": "IT_GetItemActionBehaviour"
+}
+--->IT_GetItemActionBehaviour
+{
+    "name": "BASE_ThrowItem"
+}
+```
+
+The attack has the damage, the range and the time between throws. Several items can share one, like the four pebbles. To make a new one, see "Items thrown by players" in `add_new_attack.md`. The game refuses to load an item whose `throwAttack` isn't in the list, or doesn't have a `Projectile` delivery with `thrownItem`.
+
+Actions that throw have a red square behind their item, and the ones that place blocks a blue one: the `symbol` of `EA_ItemUIBehaviour`, in the action's JSON.
+
+An item has one action, so a block that can be thrown is only placed from the normal hotbar (`onUseClient`).
+
 ## Held Model (Weapons and SubWeapons)
 
 The model shown in the hand and on the belt comes from the item's BattleStyle or Carry Style (`fbxName`, see the Battle Style SOP). The item chooses its texture and metal colour, so several items can share one model.

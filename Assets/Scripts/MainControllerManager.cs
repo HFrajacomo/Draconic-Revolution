@@ -21,6 +21,7 @@ public class MainControllerManager : MonoBehaviour {
     public static bool shifting = false;
     public static bool inventory = false;
     public static bool ctrl = false;
+    public static bool aiming = false; // The Use key is held. Shows where a throw lands (ThrowAimLine)
     public static bool serialMining = false; // Its key is held. The Server decides if the player can use it (SerialMining)
 
     // Player State
@@ -91,6 +92,7 @@ public class MainControllerManager : MonoBehaviour {
         this.mouseX = 0f;
         this.mouseY = 0f;
         MainControllerManager.ctrl = false;
+        MainControllerManager.aiming = false;
         MainControllerManager.serialMining = false;
         ApplyHeldInputs();
     }
@@ -172,6 +174,7 @@ public class MainControllerManager : MonoBehaviour {
         MainControllerManager.InUI = false;
         MainControllerManager.shifting = false;
         MainControllerManager.ctrl = false;
+        MainControllerManager.aiming = false;
         MainControllerManager.serialMining = false;
         MainControllerManager.inventory = false;
     }
@@ -179,6 +182,7 @@ public class MainControllerManager : MonoBehaviour {
 	/*
 	Actions that are held (Jump, Shifting, Ctrl and SerialMining) are Value actions in PlayerControls, which send a message when they're pressed and another when
 	they're released. With two keys, that is when the first one goes down and the last one goes up
+	Secondary Action (Use) is a Button that also sends both (Press with behavior=2), and only acts when it's pressed
 	*/
     public void OnJump(InputValue val){
         this.heldJump = val.isPressed;
@@ -200,11 +204,30 @@ public class MainControllerManager : MonoBehaviour {
     	if(!MainControllerManager.InUI && !LOCK_MOUSE1){
             // Swings mine: a swing that hits no entity damages the voxel of the crosshair (AN_AttackHitBehaviour)
             playerActionController.RegisterPrimaryAction();
+            RunSelectedAction();
             LOCK_MOUSE1 = true;
         }
     }
 
-    public void OnSecondaryAction(){
+    // What the selected action of the action hotbar does by itself, like throwing its item
+    private void RunSelectedAction(){
+        EntityAction action;
+
+        if(PlayerHotbarHandler.IS_NORMAL_HOTBAR || PlayerHotbarHandler.IS_SWITCHING)
+            return;
+
+        action = this.hotbarHandler.GetSlotStack() as EntityAction;
+
+        if(action != null)
+            action.OnPrimaryPlayer(this.cl, action.GetItemStack(this.playerInventoryManager), Configurations.accountID);
+    }
+
+    public void OnSecondaryAction(InputValue val){
+        MainControllerManager.aiming = val.isPressed;
+
+        if(!val.isPressed)
+            return;
+
     	if(!MainControllerManager.InUI && !LOCK_MOUSE2){
             raycast.UseItem();
             LOCK_MOUSE2 = true;

@@ -7,15 +7,19 @@ public class CombatSound{
 	public string attack;
 	public string[] swingSounds;
 	public string[] hitSounds;
+	public string[] impactSounds = new string[0];
 	public float swingVolume = 1f;
 	public float hitVolume = 1f;
 	public float voxelHitVolume = 0.4f;
+	public float impactVolume = 1f;
 
 	[NonSerialized] public Sound[] swings;
 	[NonSerialized] public Sound[] hits;
+	[NonSerialized] public Sound[] impacts;
 	// The last ones heard, so they aren't repeated
 	[NonSerialized] public Sound lastSwing;
 	[NonSerialized] public Sound lastHit;
+	[NonSerialized] public Sound lastImpact;
 
 
 	// Must run after the SOUNDS_LIST is loaded
@@ -24,9 +28,11 @@ public class CombatSound{
 
 		this.swings = SoundPicker.Find(this.swingSounds, context);
 		this.hits = SoundPicker.Find(this.hitSounds, context);
+		this.impacts = SoundPicker.Find(this.impactSounds, context);
 		this.swingVolume = SoundPicker.ClampVolume(this.swingVolume, context);
 		this.hitVolume = SoundPicker.ClampVolume(this.hitVolume, context);
 		this.voxelHitVolume = SoundPicker.ClampVolume(this.voxelHitVolume, context);
+		this.impactVolume = SoundPicker.ClampVolume(this.impactVolume, context);
 	}
 }
 

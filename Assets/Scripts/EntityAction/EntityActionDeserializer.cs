@@ -200,6 +200,8 @@ public static class EntityActionDeserializer {
 				return JsonUtility.FromJson<EA_SkillBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "EA_PlaceBlockBehaviour":
 				return JsonUtility.FromJson<EA_PlaceBlockBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
+			case "EA_ThrowItemBehaviour":
+				return JsonUtility.FromJson<EA_ThrowItemBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			case "EA_EquipmentBehaviour":
 				return JsonUtility.FromJson<EA_EquipmentBehaviour>(JsonFormatter.RemoveComments(jsonSerial));
 			default:

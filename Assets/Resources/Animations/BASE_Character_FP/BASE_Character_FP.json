@@ -34,6 +34,9 @@
 		{"name": "Carry Draw - Torch -FP", "loop": false},
 		{"name": "Carry Hold - Torch -FP", "loop": true},
 		{"name": "Carry Stow - Torch -FP", "loop": false},
-		{"name": "Carry Run - Torch -FP", "loop": true}
+		{"name": "Carry Run - Torch -FP", "loop": true},
+		{"name": "Action - StartingThrow -FP", "loop": false},	// Raises the arm to aim a throw and holds the last frame (state Throw Aim)
+		{"name": "Action - Throw -FP", "loop": false},			// Throws the item in the hand, played once (state Throw)
+		{"name": "Action - EndingThrow -FP", "loop": false}		// Lowers the arm after an aim without a throw: StartingThrow backwards (state Throw End)
 	]
 }

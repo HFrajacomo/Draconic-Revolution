@@ -38,6 +38,8 @@ The keys of the player's actions, picked in Options > Controls. Only the keyboar
 
 Jump, Shifting (Run), Ctrl (Whole Stack) and SerialMining are **Value** actions without interactions. `PlayerInput` sends their message when the first of their keys goes down and when the last one goes up, and the handler reads `InputValue.isPressed`. A Button action only sends the first message.
 
+Secondary Action (Use) acts when it's pressed but also shows the aim of throws while it's held, so it's a Button with `Press(behavior=2)`, which sends both messages.
+
 ## Showing a key in a text
 
 `KeyBinds.GetKeyText(name)` gives the names of the keys of an action, such as "Left Ctrl / F", or an empty text if it has none. The description of the Serial Mining Prodigy uses it.

@@ -346,6 +346,27 @@
 			"isBlendTree": false,					// A single clip
 			"isDefaultState": false,				// Not the starting state
 			"clip": "Action - Crafting"				// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Throw Aim",						// Held while the player aims a throw (PlayerActionController.SetThrowAiming)
+			"layer": "",							// Base layer: walking plays in the Bottom layer over its legs
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - StartingThrow"		// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Throw",						// Played once per throw (PlayerActionController.PlayThrow). The item leaves the hand at the releaseSeconds of its attack
+			"layer": "",							// Base layer: walking plays in the Bottom layer over its legs
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - Throw"		// Take of Characters.fbx played directly, never overridden by battle styles
+		},
+		{
+			"name": "Throw End",					// Lowers the arm when the player stops aiming without throwing, or a throw is cut (PlayerActionController.LowerThrowArm)
+			"layer": "",							// Base layer: walking plays in the Bottom layer over its legs
+			"isBlendTree": false,					// A single clip
+			"isDefaultState": false,				// Not the starting state
+			"clip": "Action - EndingThrow"		// Take of Characters.fbx played directly, never overridden by battle styles
 		}
 	]
 }

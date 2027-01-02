@@ -770,6 +770,8 @@ function checkAttack(a, report){
 		report("error", at + ".relations", "SELF isn't a relation: use hitSelf for the attacker itself");
 	if(number(a.cooldownSeconds) < 0)
 		report("error", at + ".cooldownSeconds", "cooldownSeconds can't be negative");
+	if(number(a.releaseSeconds) < 0 || number(a.releaseSeconds) > number(a.cooldownSeconds))
+		report("error", at + ".releaseSeconds", "releaseSeconds must be between 0 and cooldownSeconds");
 	if(a.voxelDamage !== undefined && a.voxelDamage !== "" && a.voxelDamage !== "FALLBACK" && a.voxelDamage !== "NEVER")
 		report("error", at + ".voxelDamage", "voxelDamage must be FALLBACK or NEVER");
 	if(!delivery)
@@ -786,8 +788,18 @@ function checkAttack(a, report){
 	}
 	else if(delivery.type === "Projectile"){
 		const dp = at + ".delivery";
-		if(number(delivery.speed) <= 0)
-			report("error", dp + ".speed", "speed must be bigger than 0");
+		const range = number(delivery.throwRange);
+		if(number(delivery.speed) < 0 || range < 0 || (number(delivery.speed) > 0) === (range > 0))
+			report("error", dp + ".speed", "A projectile needs either speed or throwRange, bigger than 0");
+		if(range > 0 && number(delivery.gravity) <= 0)
+			report("error", dp + ".gravity", "throwRange needs gravity, or it would never land");
+		// Left out, launchOffset is 0.5
+		if(range > 0 && range <= (delivery.launchOffset === undefined ? 0.5 : number(delivery.launchOffset)))
+			report("error", dp + ".throwRange", "throwRange must be bigger than launchOffset");
+		if(range > 0 && delivery.aimArc)
+			report("error", dp + ".aimArc", "aimArc needs a speed, not a throwRange");
+		if(delivery.rangeAttribute && (range <= 0 || number(delivery.rangeStep) <= 0 || number(delivery.rangePerStep) <= 0))
+			report("error", dp + ".rangeAttribute", "rangeAttribute needs throwRange, rangeStep and rangePerStep, all bigger than 0");
 		if(number(delivery.gravity) < 0)
 			report("error", dp + ".gravity", "gravity can't be negative (0: flies straight)");
 		if(number(delivery.radius) < 0)
@@ -798,8 +810,8 @@ function checkAttack(a, report){
 			report("error", dp + ".maxTargets", "maxTargets can't be negative (0: no limit)");
 		if(number(delivery.launchOffset) < 0)
 			report("error", dp + ".launchOffset", "launchOffset can't be negative");
-		if([delivery.item, delivery.texture, delivery.prefab].filter(v => !!v).length !== 1)
-			report("error", dp, "A projectile needs exactly one of item, texture or prefab: it's how clients draw it");
+		if([delivery.item, delivery.texture, delivery.prefab, delivery.thrownItem].filter(v => !!v).length !== 1)
+			report("error", dp, "A projectile needs exactly one of item, texture, prefab or thrownItem: it's how clients draw it");
 		if(number(delivery.gravity) > 0 && number(delivery.speed) > 0){
 			const reach = number(delivery.speed) * number(delivery.speed) / number(delivery.gravity);
 			if(reach < number(delivery.maxDistance) * 0.25)

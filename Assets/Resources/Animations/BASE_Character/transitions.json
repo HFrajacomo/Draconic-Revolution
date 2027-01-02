@@ -911,6 +911,98 @@
 					"parameterType": "bool"
 				}
 			]
+		},
+		{
+			"layer": "",
+			"sourceState": "Throw",
+			"destinationState": "Idle",			// The arm is back down. If Use is still held, Throw Aim follows (PlayerActionController)
+			"hasExitTime": true,
+			"exitTime": 1.0,						// Once the whole throw has played
+			"duration": 0,							// No mix: the clip already ends where the next one starts
+			"offset": 0,
+			"canTransitionToSelf": false,
+			"interruptionSource": "none",
+			"conditions": [
+				{
+					"mode": "if",
+					"parameter": "IsGrounded",
+					"parameterType": "bool"
+				},
+				{
+					"mode": "if",
+					"parameter": "ISPLAYER",
+					"parameterType": "bool"
+				}
+			]
+		},
+		{
+			"layer": "",
+			"sourceState": "Throw",
+			"destinationState": "On Air",			// The throw ended during a jump
+			"hasExitTime": true,
+			"exitTime": 1.0,						// Once the whole throw has played
+			"duration": 0,							// No mix: the clip already ends where the next one starts
+			"offset": 0,
+			"canTransitionToSelf": false,
+			"interruptionSource": "none",
+			"conditions": [
+				{
+					"mode": "if not",
+					"parameter": "IsGrounded",
+					"parameterType": "bool"
+				},
+				{
+					"mode": "if",
+					"parameter": "ISPLAYER",
+					"parameterType": "bool"
+				}
+			]
+		},
+		{
+			"layer": "",
+			"sourceState": "Throw End",
+			"destinationState": "Idle",			// The arm is back down. If Use is held again before this, Throw Aim takes its place (PlayerActionController)
+			"hasExitTime": true,
+			"exitTime": 1.0,						// Once the arm is down
+			"duration": 0,							// No mix: the clip already ends where the next one starts
+			"offset": 0,
+			"canTransitionToSelf": false,
+			"interruptionSource": "none",
+			"conditions": [
+				{
+					"mode": "if",
+					"parameter": "IsGrounded",
+					"parameterType": "bool"
+				},
+				{
+					"mode": "if",
+					"parameter": "ISPLAYER",
+					"parameterType": "bool"
+				}
+			]
+		},
+		{
+			"layer": "",
+			"sourceState": "Throw End",
+			"destinationState": "On Air",			// The arm came down during a jump
+			"hasExitTime": true,
+			"exitTime": 1.0,						// Once the arm is down
+			"duration": 0,							// No mix: the clip already ends where the next one starts
+			"offset": 0,
+			"canTransitionToSelf": false,
+			"interruptionSource": "none",
+			"conditions": [
+				{
+					"mode": "if not",
+					"parameter": "IsGrounded",
+					"parameterType": "bool"
+				},
+				{
+					"mode": "if",
+					"parameter": "ISPLAYER",
+					"parameterType": "bool"
+				}
+			]
 		}
 	]
 }

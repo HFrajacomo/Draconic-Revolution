@@ -328,6 +328,9 @@ public class Client
 			case NetCode.PLACEMENTDENIED:
 				PlacementDenied(data);
 				break;
+			case NetCode.THROWDENIED:
+				ThrowDenied(data);
+				break;
 			case NetCode.BLOCKDAMAGE:
 				BlockDamage(data);
 				break;
@@ -735,9 +738,10 @@ public class Client
 		ushort attack = NetDecoder.ReadUshort(data, 5);
 		float3 position = NetDecoder.ReadFloat3(data, 7);
 		float3 velocity = NetDecoder.ReadFloat3(data, 19);
+		ushort thrownItem = NetDecoder.ReadUshort(data, 35);
 
 		if(this.cl.projectileVisuals != null)
-			this.cl.projectileVisuals.Spawn(id, attack, new Vector3(position.x, position.y, position.z), new Vector3(velocity.x, velocity.y, velocity.z));
+			this.cl.projectileVisuals.Spawn(id, attack, new Vector3(position.x, position.y, position.z), new Vector3(velocity.x, velocity.y, velocity.z), thrownItem);
 	}
 
 	private void ProjEnd(byte[] data){
@@ -745,7 +749,7 @@ public class Client
 		float3 position = NetDecoder.ReadFloat3(data, 5);
 
 		if(this.cl.projectileVisuals != null)
-			this.cl.projectileVisuals.End(id, new Vector3(position.x, position.y, position.z));
+			this.cl.projectileVisuals.End(id, new Vector3(position.x, position.y, position.z), NetDecoder.ReadBool(data, 17));
 	}
 
 	private void PlayerBars(byte[] data){
@@ -1154,6 +1158,11 @@ public class Client
 
 		this.cl.playerInventoryManager.RestorePlacedItem(itemID, inventoryCode, slot, actionSlot, actionID);
 		this.cl.placementPredictor.Deny(pos, x, y, z);
+	}
+
+	// Gives back an item whose throw was denied to the slot it came from
+	private void ThrowDenied(byte[] data){
+		this.cl.playerInventoryManager.RestorePlacedItem(NetDecoder.ReadUshort(data, 1), data[3], data[4], data[5], NetDecoder.ReadUshort(data, 6));
 	}
 
 	// Receives block damage information from server

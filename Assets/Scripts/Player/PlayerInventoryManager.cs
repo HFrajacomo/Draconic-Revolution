@@ -2037,9 +2037,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 		SubToCounter(its.GetID(), its.GetAmount());
 	}
 
-	// Gives back a single item whose placement was denied by the server
+	// Gives back a single item whose placement or throw was denied by the server
 	// Tries its origin slot first, then the first empty slot of the non-equipment item inventories. Drops it if there's no room
-	// If it was placed through an action that got removed from the action hotbar, the action is recreated
+	// If it was placed or thrown through an action that got removed from the action hotbar, the action is recreated
 	public void RestorePlacedItem(ushort itemID, byte inventoryCode, byte slot, byte actionSlot, ushort actionID){
 		byte landedInventory;
 		ushort landedSlot;

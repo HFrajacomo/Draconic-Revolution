@@ -4,7 +4,8 @@
 	"tooltipType": "MATERIAL",                     // Tooltip type shown when hovering it in inventories: BLOCK, MATERIAL, ORE, WEAPON, CARRY or CONTAINER
 	"memoryType": 1,
 	"stacksize": 50,
-	"hasDurability": false
+	"hasDurability": false,
+	"throwAttack": "BASE_PebbleThrow"               // Attack of Combat/Attacks/ATTACK_LIST.txt made by throwing it, with the action BASE_ThrowItem
 }
 --->Behaviours
 {
@@ -13,7 +14,7 @@
 }
 --->IT_GetItemActionBehaviour
 {
-    "name": "BASE_BlockPlace"
+    "name": "BASE_ThrowItem"
 }
 --->IT_PlaceBlockBehaviour
 {

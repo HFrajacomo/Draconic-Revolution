@@ -31,6 +31,11 @@ public class Item {
 	public byte stacksize;
 	public bool hasDurability = false;
 
+	// Attack made by throwing it (ATTACK_LIST.txt), with the action BASE_ThrowItem. Empty: it can't be thrown
+	public string throwAttack;
+	[NonSerialized]
+	protected AttackDefinition throwAttackValue;
+
 	// Behaviours
 	protected List<ItemBehaviour> onCreateActionBehaviour;
 	protected List<ItemBehaviour> onHoldPlayerBehaviour;
@@ -69,6 +74,8 @@ public class Item {
 			memoryStorageType = this.memoryStorageType,
 			stacksize = this.stacksize,
 			hasDurability = this.hasDurability,
+			throwAttack = this.throwAttack,
+			throwAttackValue = this.throwAttackValue,
 			itemTags = this.itemTags,
 			tooltipType = this.tooltipType,
 			tooltipTypeValue = this.tooltipTypeValue,
@@ -116,6 +123,8 @@ public class Item {
 
 	public HashSet<string> GetTags(){return ItemLoader.GetItem(this.id).itemTags;}
 	public ItemTooltipType GetTooltipType(){return this.tooltipTypeValue;}
+	// What throwing it does. null when it can't be thrown
+	public AttackDefinition GetThrowAttack(){return this.throwAttackValue;}
 
 	public override string ToString(){
 		return $"{this.codename}:{this.id}";
@@ -211,6 +220,23 @@ public class Item {
 	public MemoryStorageType GetMemoryStorageType(){return (MemoryStorageType)this.memoryType;}
 	public AttachmentMaterialData GetAttachmentMaterials(){return this.attachmentMaterials;}
 	public void SetAttachmentMaterials(AttachmentMaterialData data){this.attachmentMaterials = data;}
+
+	// Attacks load after the items. Only regular items can be thrown: the Server takes them from an ItemPlayerInventorySlot
+	private void ResolveThrowAttack(){
+		AD_Projectile delivery;
+
+		if(string.IsNullOrEmpty(this.throwAttack))
+			return;
+
+		if(this.memoryStorageType != MemoryStorageType.ITEM)
+			throw new DeserializationErrorException($"[Item] {this.codename}: only items with memoryType 1 can have a throwAttack");
+
+		this.throwAttackValue = AttackLoader.Find(this.throwAttack, $"Item {this.codename}.throwAttack");
+		delivery = this.throwAttackValue.delivery as AD_Projectile;
+
+		if(delivery == null || !delivery.thrownItem)
+			throw new DeserializationErrorException($"[Item] {this.codename}: throwAttack {this.throwAttack} must have a Projectile delivery with thrownItem");
+	}
 
 	// Basic Operations
 	public virtual EntityAction OnCreateAction(ChunkLoader cl, ItemStack its){
@@ -333,6 +359,8 @@ public class Item {
 	}
 
 	public void SetupAfterSerialize(bool isClient){
+		ResolveThrowAttack();
+
 		if(this.onCreateActionBehaviour != null){
 			for(int i=0; i < onCreateActionBehaviour.Count; i++){
 				onCreateActionBehaviour[i].PostDeserializationSetup(isClient);

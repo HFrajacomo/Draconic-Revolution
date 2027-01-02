@@ -1,0 +1,50 @@
+/*
+A pebble thrown by a player with the action BASE_ThrowItem. Used by the throwAttack of the pebble items (Resources/Items/BASE_Stone_Pebble.json and
+the other kinds). The pebble is used up by the throw and nothing drops where it lands. It never damages blocks, so nobody mines from afar.
+The line shown while aiming reads the same values (ThrowAimLine).
+*/
+{
+    "name": "BASE_PebbleThrow",                     // Must match the file's name and its line in ATTACK_LIST.txt
+    "targets": ["MOB", "NPC", "PLAYER"],            // EntityTypes it can hit
+    "relations": ["HOSTILE"],                       // Only enemies (FACTIONS.json): pebbles fly through other players
+    "cooldownSeconds": 1.4,                         // Least time between two throws by the same player: the length of the Throw animation (1.42)
+    "releaseSeconds": 0.46,                         // From the click until the pebble leaves the hand: frame 11 of Action - Throw, at 24 per second
+    "voxelDamage": "NEVER",                         // NEVER: does nothing to the block it lands on. FALLBACK: damages it when it hit no entity
+    "wearsWeapon": false,                           // The weapon in the player's hand isn't used, so it loses no durability
+
+    "delivery": {
+        "type": "Projectile",                       // Flies through the world, stepped by the Server each tick
+        "throwRange": 10,                           // Blocks away it lands on flat ground. Aiming up makes a higher arc, never a farther one
+        "rangeAttribute": "STRENGTH",               // Attribute of the player that adds to throwRange
+        "rangeStep": 5,                             // Points of Strength needed for each rangePerStep. Only full steps count
+        "rangePerStep": 0.5,                        // Blocks added for every rangeStep points of Strength
+        "gravity": 20,                              // Downward pull, in blocks per second squared. Less gravity makes slower, rounder throws with the same range
+        "radius": 0.15,                             // Size of the pebble against hitboxes, in blocks
+        "maxDistance": 128,                         // Blocks it can fly before it disappears, measured along its path. High arcs of strong players are long
+        "maxTargets": 1,                            // Stops at the first target it hits
+        "launchOffset": 0.5,                        // Blocks ahead of the player's eyes it's thrown from
+        "thrownItem": true,                         // Drawn as the item that was thrown, always facing the camera
+        "spinDegrees": 720                          // Turns in place while flying, in degrees per second (looks only)
+    },
+
+    "effects": [
+        {
+            "type": "Damage",                       // Takes health from the target
+            "attackType": "BLUNT",                  // Reduced by the target's physical defense
+            "element": "NONE",                      // No elemental resistance applies
+            "poise": 5,                             // Poise taken from the target
+            "terms": [
+                {
+                    "type": "Attribute",            // A part of the damage that comes from an attribute of the attacker
+                    "attribute": "STRENGTH",        // The player's Strength, taken when the pebble is thrown
+                    "multiplier": 2                 // Strength x 2
+                }
+            ]
+        },
+        {
+            "type": "Knockback",                    // Pushes the target away from the attacker
+            "force": 2,                             // Push speed, in blocks per second
+            "up": 1                                 // Upward push, in blocks per second
+        }
+    ]
+}

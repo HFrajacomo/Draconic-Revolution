@@ -21,6 +21,9 @@ public class EntityHandler
 	private Dictionary<ulong, Dictionary<int, float>> pendingPlayerAnimatorParameters;
 	private Dictionary<ulong, ushort> playerItem;
 	private Dictionary<ulong, bool> playerItemOrActionInHand;
+	// Item connected to the selected action of each player (0 when they hold an item), and its picture in their hand while they throw it
+	private Dictionary<ulong, ushort> playerConnectedItem = new Dictionary<ulong, ushort>();
+	private Dictionary<ulong, HeldThrowItem> playerHeldThrows = new Dictionary<ulong, HeldThrowItem>();
 	private Dictionary<ulong, ItemEntity> dropObject;
 	private Dictionary<ulong, GameObject> mobObject;
 	// Animator and face of each MOB
@@ -221,6 +224,7 @@ public class EntityHandler
 		this.playerHead.Add(code, go.transform.Find("Camera"));
 		this.playerItem.Add(code, 0);
 		this.playerItemOrActionInHand.Add(code, true);
+		this.playerConnectedItem.Add(code, 0);
 		this.playerAnimations.Add(code, null);
 		this.pendingPlayerAnimations.Add(code, new Dictionary<int, AnimationData>());
 		this.pendingPlayerAnimatorParameters.Add(code, new Dictionary<int, float>());
@@ -587,6 +591,10 @@ public class EntityHandler
 			this.playerObject.Remove(code);
 			this.playerItem.Remove(code);
 			this.playerItemOrActionInHand.Remove(code);
+			this.playerConnectedItem.Remove(code);
+			if(this.playerHeldThrows.TryGetValue(code, out HeldThrowItem removedThrow))
+				removedThrow.Dispose();
+			this.playerHeldThrows.Remove(code);
 			this.playerSheet.Remove(code);
 			this.playerAnimations.Remove(code);
 			this.pendingPlayerAnimations.Remove(code);
@@ -877,6 +885,9 @@ public class EntityHandler
 			return;
 		}
 
+		// Two slots with the same action can use different items, like two kinds of pebbles
+		this.playerConnectedItem[playerCode] = isItem ? (ushort)0 : connectedItemId;
+
 		if(this.playerItem[playerCode] == id && this.playerItemOrActionInHand[playerCode] == isItem){
 			return;
 		}
@@ -907,6 +918,29 @@ public class EntityHandler
 		}
 		else{
 			ActionLoader.GetAction(id).OnHoldClient(this.cl, new ItemStack(connectedItemId, 1), playerCode);
+		}
+	}
+
+	// Runs every frame, after the Animators: shows what other players are about to throw in their hands (HeldThrowItem)
+	public void UpdateHeldThrowItems(){
+		HeldThrowItem held;
+
+		foreach(KeyValuePair<ulong, ushort> pair in this.playerConnectedItem){
+			if(pair.Key == Configurations.accountID)
+				continue;
+
+			if(!this.playerHeldThrows.TryGetValue(pair.Key, out held)){
+				if(pair.Value == 0 || ItemLoader.GetItem(pair.Value).GetThrowAttack() == null)
+					continue;
+
+				held = new HeldThrowItem(this.cl, false);
+				this.playerHeldThrows.Add(pair.Key, held);
+			}
+
+			if(CanProcessPlayerAnimations(pair.Key))
+				held.LateUpdate(this.playerAnimations[pair.Key], pair.Value);
+			else
+				held.Hide();
 		}
 	}
 

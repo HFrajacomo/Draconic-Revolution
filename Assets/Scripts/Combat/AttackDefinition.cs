@@ -5,10 +5,11 @@ using System.Collections.Generic;
 An attack (Resources/Combat/Attacks/<name>.json, listed in ATTACK_LIST.txt), shared by every entity that uses it
 	Monsters use attacks through the Attack action of their brain (AA_Attack), players through the AN_AttackHitBehaviour events of
 	their battle style's swings. Timing that depends on a rig (windup, the frame that hits) lives with the animation, not here,
-	so one attack serves every rig
+	so one attack serves every rig. releaseSeconds is the exception: only players throw items, and always with the same animation
 	delivery: how it reaches its targets. targets and relations: what it may hit (TargetResolver). effects: what it does to each one
 	voxelDamage: FALLBACK (default) damages the voxel it reaches when it hit no entity (its Damage effects, reduced by the voxel's
 	defenses). NEVER: voxels are never damaged. Players mine this way: there is no other way to break voxels
+	wearsWeapon: false for attacks of players that don't use the weapon they hold, like throwing a pebble, so it doesn't lose durability
 	Its code is its line in ATTACK_LIST.txt (client and Server load the same list, so PLAYERATTACK carries the code)
 	See Game Details/Combat.md and SOPs/add_new_attack.md
 */
@@ -28,6 +29,10 @@ public class AttackDefinition{
 	public float cooldownSeconds;
 	[AIDoc("FALLBACK: when it hits no entity, it damages the voxel it reaches (how players mine). NEVER: voxels are never damaged. Left out: FALLBACK"), AIEnum("FALLBACK", "NEVER"), AIOptional]
 	public string voxelDamage;
+	[AIDoc("What it damages wears out the weapon of the player who used it. False for attacks that don't use the weapon, like thrown items. Left out: true"), AIOptional]
+	public bool wearsWeapon = true;
+	[AIDoc("Only for the throwAttack of items: seconds from the click until the item leaves the player's hand, in their Throw animation. Can't be longer than cooldownSeconds. Left out: it leaves at once"), AIOptional]
+	public float releaseSeconds;
 
 	[AIDoc("How it reaches its targets"), AIChild("delivery")]
 	[NonSerialized] public AttackDelivery delivery;
@@ -103,6 +108,8 @@ public class AttackDefinition{
 
 		if(this.cooldownSeconds < 0f)
 			throw new DeserializationErrorException($"[AttackDefinition] {this.name}: cooldownSeconds can't be negative");
+		if(this.releaseSeconds < 0f || this.releaseSeconds > this.cooldownSeconds)
+			throw new DeserializationErrorException($"[AttackDefinition] {this.name}: releaseSeconds must be between 0 and cooldownSeconds");
 		if(this.effects.Length == 0)
 			throw new DeserializationErrorException($"[AttackDefinition] {this.name} has no effects: it would do nothing");
 

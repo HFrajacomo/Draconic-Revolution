@@ -298,11 +298,13 @@ public class CombatSystem{
 			SendBars();
 	}
 
-	// A hit of a player damaged something: its raw amount is taken from the weapon
+	// A hit of a player damaged something: its raw amount is taken from the weapon, unless the attack didn't use it (wearsWeapon)
 	private void AddWeaponWear(in DamagePacket packet){
 		uint wear;
 
 		if(packet.attackerType != EntityType.PLAYER || packet.amount <= 0f || !packet.IsAttackerValid())
+			return;
+		if(AttackLoader.IsValidCode(packet.attackCode) && !AttackLoader.Get(packet.attackCode).wearsWeapon)
 			return;
 
 		this.weaponWear.TryGetValue(packet.attacker.entityCode, out wear);

@@ -507,16 +507,18 @@ public struct NetMessage
 	}
 
 	// Server tells clients a projectile was launched. Attack is its code in ATTACK_LIST (its AD_Projectile says how it flies and looks)
+	// ThrownItem: the item it's drawn as, for attacks with thrownItem. 0 for the others
 	// Position is absolute, velocity in blocks/s
 	// {CODE}[ID 4][Attack 2][Position 12][Velocity 12][Timestamp 4]
-	public void ProjSpawn(uint id, ushort attack, Vector3 position, Vector3 velocity, uint timestamp){
+	public void ProjSpawn(uint id, ushort attack, Vector3 position, Vector3 velocity, uint timestamp, ushort thrownItem){
 		Reset();
 		NetDecoder.WriteUint(id, NetMessage.buffer, 1);
 		NetDecoder.WriteUshort(attack, NetMessage.buffer, 5);
 		NetDecoder.WriteFloat3(position, NetMessage.buffer, 7);
 		NetDecoder.WriteFloat3(velocity, NetMessage.buffer, 19);
 		NetDecoder.WriteUint(timestamp, NetMessage.buffer, 31);
-		this.size = 35;
+		NetDecoder.WriteUshort(thrownItem, NetMessage.buffer, 35);
+		this.size = 37;
 	}
 
 	// Server tells clients a projectile stopped at an absolute position. Hit: it hit an entity or a voxel there
@@ -556,6 +558,33 @@ public struct NetMessage
 		}
 
 		this.size = 24;
+	}
+
+	// Client throws an item of its inventory (EA_ThrowItemBehaviour). The Server checks it, takes the item and launches it
+	// The origin of the item and the action that threw it are sent so the Server can echo them back in a ThrowDenied
+	// {CODE}[Pitch 2][Yaw 2][ItemID 2][InventoryCode][Slot][ActionSlot][ActionID 2]
+	public void ThrowItem(float pitch, float yaw, ushort itemID, byte inventoryCode, byte slot, byte actionSlot, ushort actionID){
+		Reset();
+		NetDecoder.WriteAngle(pitch, NetMessage.buffer, 1);
+		NetDecoder.WriteAngle(yaw, NetMessage.buffer, 3);
+		NetDecoder.WriteUshort(itemID, NetMessage.buffer, 5);
+		NetDecoder.WriteByte(inventoryCode, NetMessage.buffer, 7);
+		NetDecoder.WriteByte(slot, NetMessage.buffer, 8);
+		NetDecoder.WriteByte(actionSlot, NetMessage.buffer, 9);
+		NetDecoder.WriteUshort(actionID, NetMessage.buffer, 10);
+		this.size = 12;
+	}
+
+	// Server tells a client that its throw was denied, echoing where the item came from so it's given back
+	// {CODE}[ItemID 2][InventoryCode][Slot][ActionSlot][ActionID 2]
+	public void ThrowDenied(ushort itemID, byte inventoryCode, byte slot, byte actionSlot, ushort actionID){
+		Reset();
+		NetDecoder.WriteUshort(itemID, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(inventoryCode, NetMessage.buffer, 3);
+		NetDecoder.WriteByte(slot, NetMessage.buffer, 4);
+		NetDecoder.WriteByte(actionSlot, NetMessage.buffer, 5);
+		NetDecoder.WriteUshort(actionID, NetMessage.buffer, 6);
+		this.size = 8;
 	}
 
 	// Server tells the Clients that see a MOB to play an animator state once (an attack), then go back to its stance
@@ -1207,7 +1236,9 @@ public enum NetCode : byte{
 	WEAPONWEAR, // A weapon of the player lost durability (Server to its client)
 	WEAPONBREAK, // The weapon of a player lost the last of its durability (Server to the clients that see the player): they play its sound
 	TAKEPRODIGY, // The player wants to take a Prodigy of a skill tree (client to Server)
-	PRODIGIES // The Prodigies the player has (Server to its client), which answers TAKEPRODIGY
+	PRODIGIES, // The Prodigies the player has (Server to its client), which answers TAKEPRODIGY
+	THROWITEM, // The player throws an item (client to Server)
+	THROWDENIED // The Server refused the throw (Server to its client): the item is given back
 }
 
 public enum NetBroadcast{

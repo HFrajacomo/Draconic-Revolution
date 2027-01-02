@@ -56,6 +56,7 @@ The current attacks:
 | `BASE_Punch` | `BASE_Unarmed` Attack 1–3 | Melee, reach 1.7, narrow (20°), 1 target | Strength × 2, BLUNT | 0.25 s |
 | `BASE_TorchSwing` | `BASE_Torch` Attack 1 | Melee, reach 1.8, 1 target | Strength × 2, BLUNT, FIRE | 0.5 s |
 | `BASE_GoblinRockThrow` | Goblin's `Throw` state (5–14 blocks) | Projectile, speed 18, gravity 20, lobbed, texture `Projectiles/Stone` | Strength × 1.5, BLUNT, poise 5 | 4 s |
+| `BASE_PebbleThrow` | `throwAttack` of the pebble items, with the action `BASE_ThrowItem` | Projectile, throwRange 10 (+0.5 per 5 Strength), gravity 20, drawn as the thrown item | Strength × 2, BLUNT, poise 5. Never damages voxels | 1.4 s |
 
 Every player swing lands at `normalizedTime` 0.4 of its clip. Tune each one with `SeeHitArea`. The slash trails of swings are client visuals driven by the same animations, not part of combat: see [Slash_Trails.md](Slash_Trails.md).
 
@@ -96,7 +97,7 @@ Players slash along their look direction (pitch and yaw, as sent in `PLAYERATTAC
 When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#voxel-damage)).
 
 **Projectile** (`AD_Projectile`) launches something that flies; `Execute` only launches it and the hits come later:
-- **Flight:** leaves `launchOffset` blocks ahead of the eyes at `speed` blocks/s and falls with `gravity` (blocks/s², 0 = straight) for at most `maxDistance` blocks.
+- **Flight:** leaves `launchOffset` blocks ahead of the eyes at `speed` blocks/s (or as fast as `throwRange` needs, see [Throwing items](#throwing-items)) and falls with `gravity` (blocks/s², 0 = straight) for at most `maxDistance` blocks.
 - **Aim:** players throw along their look direction. With `aimArc`, a monster lobs it on the lower ballistic arc that lands on the middle of its target, or at 45° when the target is out of reach. `GetRange` (used by `AA_Attack`) is the flat-ground reach, speed² / gravity, capped at `maxDistance`.
 - **Hitting:** `ProjectileSystem` (Server, owned by `EntityHandler_Server`) steps every projectile once per tick, after the entities ticked and before `CombatSystem.Resolve`:
   1. gravity, then a segment from the old position to the new one;
@@ -104,8 +105,20 @@ When a slash hits no entity, it can hit a voxel instead (see [Voxel damage](#vox
   3. hitboxes (grown by `radius`) the segment passes before that voxel are hit through `CombatSystem.Hit`, nearest first, up to `maxTargets` (0 = every one). The thrower is never hit.
   4. It stops on the voxel (which it damages if it hit no entity), when out of targets, after `maxDistance`, in an unloaded chunk or below the world.
 - **Stats at launch:** each effect's amount is taken when it's launched (`AttackEffect.Snapshot`, kept per projectile), and the thrower's faction is kept too, so a rock still lands as thrown after its goblin died.
-- **Look (clients only):** exactly one of `item` (drawn like a dropped item), `texture` (a picture of Resources, like `Projectiles/Stone`, on the same quad but always facing the camera) or `prefab` (a Resources path); `spinDegrees` spins it (pictures turn in place). Clients get `PROJSPAWN` and fly it themselves with the same gravity (`ProjectileVisuals`), stop it on their own solid voxels, and hide it at `PROJEND`.
+- **Look (clients only):** exactly one of `thrownItem` (the picture of the item a player threw, like `texture`), `item` (drawn like a dropped item), `texture` (a picture of Resources, like `Projectiles/Stone`, on the same quad but always facing the camera) or `prefab` (a Resources path); `spinDegrees` spins it (pictures turn in place). Clients get `PROJSPAWN` and fly it themselves with the same gravity (`ProjectileVisuals`), stop it on their own solid voxels, and hide it at `PROJEND`.
 - Projectiles are plain structs: never entities, never saved.
+
+### Throwing items
+
+Any item with a `throwAttack` in its JSON can be thrown from the action hotbar, with the action `BASE_ThrowItem` (`EA_ThrowItemBehaviour`). See `SOPs/add_new_item.md`.
+- **Keys:** Left Click (Attack) throws. Holding Right Click (Use) raises the arm and shows where it lands. Aiming isn't needed to throw.
+- **Client (`PlayerThrow`, `cl.playerThrow`):** a click plays the throw, and the item leaves the hand `releaseSeconds` later. Only then the item is used up and the Server is told, with the aim of that moment. Changing the slot, the hotbar or the item, dying or being stunned before it cancels the throw and nothing is lost. A click while a weapon is still being put away waits for it.
+- **Path:** the client uses up the item and sends `THROWITEM`. `Server.ThrowItem` checks that the item is in that slot, has a `throwAttack` and that its cooldown is over (with the same tolerance as `PLAYERATTACK`), takes one, and runs the attack. Otherwise it answers `THROWDENIED` and the client gets the item back. The item is always lost: nothing drops where it lands.
+- **Range:** `throwRange` is used instead of `speed`. `AD_Projectile.GetLaunchSpeed` finds the speed that lands that many blocks away on flat ground, with the steps of `ProjectileSystem` and from the height of the thrower's eyes, so every race reaches the same distance. Aiming up uses the speed that lands on the range with that arc, never more than the one of a level throw, so it goes higher but not farther. From a high place it lands farther, because it falls for longer. `rangeAttribute`, `rangeStep` and `rangePerStep` add to the range.
+- **Aim line:** `ThrowAimLine` (client) flies the same path with the same speed and steps, until the first solid voxel, where it draws a white cube. It only shows once `Throw Aim` has played to its end (`PlayerActionController.IsThrowAimReady`), so it's hidden while the arm goes up and during the throw. It doesn't stop on creatures. It's a dashed, bluish white band that starts at the item in the hand and is hidden by what is in front of it. Its dashes are measured in degrees of the player's view (`DASH_ANGLE`, `GAP_ANGLE`), so they look equally long near and far. Its color is in `Resources/Materials/ThrowAim.mat`.
+- **Weapon:** `"wearsWeapon": false` in the attack keeps the held weapon from losing durability.
+- **Animation:** the states `Throw Aim` (`Action - StartingThrow`, held on its last frame), `Throw` (`Action - Throw`) and `Throw End` (`Action - EndingThrow`, which is `StartingThrow` backwards) of `BASE_Character` and `BASE_Character_FP`, which no battle style overrides. `PlayerActionController.SetThrowAiming`, `PlayThrow` and `StopThrow` play them on the Base layer, so the legs walk and jump in `Bottom`. The player can't run meanwhile, as with attacks. `Throw End` lowers the arm when the player stops aiming without throwing, or a throw is cut, and starts at the height the arm had (`AnimationHandler.GetStartTime`). Drawing a weapon doesn't wait for it. They need the weapon put away. `releaseSeconds` must follow the clip: if `Action - Throw` changes, update it in every throw attack.
+- **Item in the hand:** `HeldThrowItem` draws the picture of the item in the right hand during `Throw Aim`, during `Throw` until `releaseSeconds`, and during `Throw End`. There is no message for it: other clients know the Animator states (`SENDANIMATIONLAYER`) and the item connected to the selected action (`SENDITEMINHAND`). The local player has it in the first-person hand, drawn by the `FirstPersonOverlay`.
 
 ### Voxel damage
 
@@ -139,7 +152,7 @@ Attacks wear out the weapon in the player's main hand. Every weapon has 30000 `m
 - **Broken:** the weapon stays equipped, but `WeaponDamage` terms give 0, and its VOXEL_BREAK becomes NONE against voxels, so only the Strength bonus is left. Nothing repairs weapons yet: a repair only has to lower the wear.
 - **No durability:** items without `hasDurability`, like the Torch.
 - **On the client:** `WEAPONWEAR` tells the owner (see [Networking.md](Networking.md)), who sees it in the slots and the tooltip (see [Journal_UI.md](Journal_UI.md)). When the weapon breaks, `WEAPONBREAK` tells everyone close, who hears it (see [Combat_Sounds.md](Combat_Sounds.md#breaking-weapons)).
-- **Projectiles of players** don't exist yet. When they do, they'll wear the weapon held when they hit, not the one that launched them.
+- **Projectiles of players** wear the weapon held when they hit, not the one that launched them. Attacks that don't use the weapon, like thrown items, have `"wearsWeapon": false` and wear nothing.
 
 **Mining is attacking.** There is no separate block break any more: a drawn tool mines with its swing, at the swing's reach and speed. While sheathed nothing swings, so nothing mines. The pickaxe deals VOXEL_BREAK and mines at full damage; every other swing deals 10% to voxels. The old Break All debug option is gone.
 
@@ -286,7 +299,7 @@ A player's health floor is 0 (1 while immortal; `God` makes the player unhittabl
    - the emptied inventory goes to the client (`SENDINVENTORY`), and other players see empty hands (`SENDITEMINHAND`);
    - `AbstractAI.BeginDeath` (LIE until now + `playerRespawnSeconds`): it can't be hit or targeted, and monsters chasing it lose it;
    - its client gets `PLAYERDEATH` (the respawn seconds).
-2. **While dead:** positions from its client are still taken (the body may still be falling), but `PLACEBLOCK`, `PLAYERATTACK`, `INTERACT`, `DROPITEM`, `SENDINVENTORY`, `SENDHOTBARPOSITION`, `EQUIPITEM` and `CONTAINEROP` are ignored (`Server.IsBlockedWhileDead`). It sleeps; `DEATH_TIMER` wakes it when the time is up.
+2. **While dead:** positions from its client are still taken (the body may still be falling), but `PLACEBLOCK`, `PLAYERATTACK`, `THROWITEM`, `INTERACT`, `DROPITEM`, `SENDINVENTORY`, `SENDHOTBARPOSITION`, `EQUIPITEM` and `CONTAINEROP` are ignored (`Server.IsBlockedWhileDead`). It sleeps; `DEATH_TIMER` wakes it when the time is up.
 3. **Respawning** (`Respawn`), when the time is up or the client sends `RESPAWNREQUEST` (Quick Respawn):
    - every bar of the sheet is filled, and `dead` is cleared (`AbstractAI.EndDeath`);
    - it moves to `SpawnFinder.GetNewPlayerSpawn()` (the world spawn new players start on), written to its `PlayerData` and moved out of voxels (`Server.ResolveSpawn`);
@@ -376,7 +389,9 @@ These commands run on the Server and need admin rights:
 | Message | Direction | Layout |
 |---|---|---|
 | `PLAYERATTACK` | C→S | Attack 2, ComboHit 1, Pitch 2, Yaw 2, Timestamp 4, HasVoxel 1, ChunkPos 9, Local 2 (crosshair voxel) |
-| `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4 (to clients with the launch chunk) |
+| `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4, ThrownItem 2 (to clients with the launch chunk) |
+| `THROWITEM` | C→S | Pitch 2, Yaw 2, ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2 |
+| `THROWDENIED` | S→owner | ItemID 2, InventoryCode 1, Slot 1, ActionSlot 1, ActionID 2 (the item is given back) |
 | `PROJEND` | S→C | ID 4, Position 12, Hit 1 |
 | `WEAPONWEAR` | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 (the weapon lost durability) |
 | `WEAPONBREAK` | S→C | AccountID 8 (the player's weapon broke, for its sound: [Combat_Sounds.md](Combat_Sounds.md)) |
