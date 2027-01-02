@@ -220,10 +220,10 @@ We focus on the implementation of the 21 skills, one by one.
 Below is a roadmap planned in no particular order, and that is still being added to:
 
 |**Concept**|**Type**|**Status**|
-|Base Crafting|Core|:yellow_circle:| 
-|Base Skills|Core|:white_circle:| 
-|Mining (Entire Skill)|Mining|:white_circle:| 
-|Combat v1|Skill|:white_circle:| 
+|Base Crafting|Core|:green_circle:| 
+|Base Skills|Core|:green_circle:| 
+|Mining (Entire Skill)|Mining|:green_circle:| 
+|Combat v1|Skill|:yellow_circle:| 
 |Combat v2|Skill|:white_circle:| 
 |Combat v3|Skill|:white_circle:| 
 |Combat v4|Skill|:white_circle:| 
