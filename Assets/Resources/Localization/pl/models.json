@@ -10,17 +10,25 @@
 	// Clothes
 	"model.clothes.no_top.name": "<Bez koszuli>",
 	"model.clothes.basic_with_gloves.name": "Prosta z rękawicami",
+	"model.clothes.miner_s_vest.name": "Kamizelka górnika",
+	"model.clothes.hauler_s_shirt.name": "Koszula tragarza",
 
 	// Legs
 	"model.legs.no_pants.name": "<Bez spodni>",
 	"model.legs.simple_pants.name": "Proste spodnie",
+	"model.legs.miner_s_pants.name": "Spodnie górnika",
+	"model.legs.hauler_s_pants.name": "Spodnie tragarza",
 
 	// Boots
 	"model.footgear.no_boots.name": "<Bez butów>",
 	"model.footgear.simple_boots.name": "Proste buty",
+	"model.footgear.miner_s_boots.name": "Buty górnika",
+	"model.footgear.hauler_s_shoes.name": "Trzewiki tragarza",
 
 	// Hats
 	"model.headgear.no_hat.name": "<Bez kapelusza>",
+	"model.headgear.miner_s_cap.name": "Czapka górnika",
+	"model.headgear.hauler_s_headband.name": "Opaska tragarza",
 
 	// Hair
 	"model.hair.no_hair.name": "<Bez włosów>",

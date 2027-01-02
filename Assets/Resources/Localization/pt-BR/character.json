@@ -42,6 +42,9 @@
 	"character.appearance.skin_color": "Cor da Pele",
 	// Title of the list of attributes the chosen race changes
 	"character.appearance.race_bonus": "O que esta raça adiciona",
+	// Clothes that only characters with a skill can wear. {0} is the name of the skill
+	"character.appearance.locked": "Precisa de {0} como habilidade Principal ou Secundária",
+	"character.status.clothes_removed": "Roupas de {0} retiradas. Escolha outras em Aparência",
 	// The colour picker. {0} is a colour, such as #928C46. The values before and after the change are shown side by side
 	"character.color.hue": "Matiz",
 	"character.color.saturation": "Saturação",

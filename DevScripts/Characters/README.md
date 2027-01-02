@@ -10,10 +10,12 @@ The modular character body and its tools: a connected low-poly surface made of b
 | `Assets/Resources/CharacterModels/Characters.fbx` | What the game loads (`Resources` path `CharacterModels/Characters`): the armature, every mesh and every action as a take named `CharacterArmature\|<action>`. Build Controllers copies the takes into `Resources/AnimationClips`. |
 | `Assets/Resources/CharacterModels/Textures/C3_Skin.png` | The skin mask. **Shared** by every unclothed part (head, torso with its hands, legs, feet, ears). |
 | `Textures/C3_Top_Gloves.png`, `C3_Pants_Simple.png`, `C3_Boots_Simple.png`, `C3_Hair_*.png`, `C3_Horns.png` | One mask for each other model. |
+| `Textures/C3_*_Mining_*.png` | The masks of the clothes of the Mining skill. |
 | `Textures/C3_Face_Gentle.png`, `C3_Face_Cheerful.png`, `C3_Face_Stern.png`, `C3_Face_Weary.png` | Face strips, one 128×128 frame per expression: eyes open and blink. Drawn by the Face shader with its own colour code. |
 | `paint_faces.py` | Paints the face strips from small drawings made of letters, one letter per pixel of the body's textures. To change a face, edit its drawing and run `python DevScripts/Characters/paint_faces.py --overwrite`, which also replaces changes made by hand to the PNGs. It doesn't need Blender. |
 | `build_characters.py` | The generator: rebuilds the `C3_` models and their masks inside `Characters.blend`. |
-| `check_characters.py` | Checks the models, the masks' colour code and the db files, and renders previews. Never saves anything in the project. |
+| `class_clothes/` | The clothes that only characters with a skill can wear, one file per skill (`mining.py`), read by `build_characters.py`. `_garments.py` has the cuts they share. They aren't scripts to run by themselves. See *Clothes of a skill* in `SOPs/add_new_character_model.md`. |
+| `check_characters.py` | Checks the models, the masks' colour code and the db files, and renders previews. It takes the clothes and hats to check from the db files. Never saves anything in the project. |
 | `export_characters.py` | Exports `Characters.fbx`. Never changes the `.blend`. Run it after any edit in Blender. |
 | `fill_unweighted.py` | After adding geometry by hand: gives every unweighted vertex the weights of the nearest weighted vertex it is connected to, in place. |
 
@@ -31,7 +33,7 @@ Every script is run from the repository root with the `.blend` **closed in Blend
 - **Edits are protected:** every generated mesh stores a fingerprint of its shape, UVs, weights and texture. If one was edited by hand since, the generator names it and stops. Port the edit into the script, or pass `--discard-edits` to lose it.
 - The previous `.blend` is copied to `%TEMP%\character_backups` first. The masks aren't, so commit them before regenerating.
 
-**Checking:** `check_characters.py` should end with `RESULT: OK`. Add `-- --renders <folder>` for pictures, and `-- --reference <file.blend>` to also check that the rig and the actions still match another file.
+**Checking:** `check_characters.py` should end with `RESULT: OK`. Add `-- --renders <folder>` for pictures, and `-- --reference <file.blend>` to also check that the rig and the actions still match another file. `-- --check <groups>` runs only some checks and `-- --only <groups>` only some pictures, so several Blenders can share the work (the groups are listed at the top of the script).
 
 ## Conventions
 - Metric units, Z up, the character **faces -Y**, and `.L` is +X.
@@ -68,11 +70,12 @@ Every script is run from the repository root with the `.blend` **closed in Blend
 | `C3_Top_Gloves` | Clothes | `Basic with Gloves`: replaces the torso. Shirt in the primary colour, gloves in the secondary. |
 | `C3_Pants_Simple` | Clothes | `Simple Pants`: replaces the legs. |
 | `C3_Boots_Simple` | Clothes | `Simple Boots`: replaces the feet. |
+| `C3_Top_Mining_*`, `C3_Legs_Mining_*`, `C3_Boots_Mining_*`, `C3_Hat_Mining_*` | Class_Clothes, inside Clothes | The two looks of the Mining skill, `Vest` and `Hauler`, each in a male (`_M`) and a female (`_F`) cut. Hats have a second material slot with the hairline plane, which is never drawn. |
 | `C3_Ears_Human`, `C3_Ears_Elven`, `C3_Ears_Orcish` | Addons | Race addons, coloured by the skin. |
 | `C3_Horns_Dragonling` | Addons | Race addon. Dragonlings have no ears. Its mask is green, and `addons_db.txt` fixes that colour to `111111`, so the horns are always very dark grey. |
 | `C3_Hair_Short_SidePart`, `C3_Hair_Long_Straight` | Hair | Solid hair, in the primary colour. |
 
-`Body_Unclothed`, `Hair_Long` and the other race addons start hidden. Click their eye in the Outliner to show them (`Alt+H` over the viewport shows hidden objects, but not hidden collections).
+`Body_Unclothed`, `Class_Clothes`, `Hair_Long` and the other race addons start hidden. Click their eye in the Outliner to show them (`Alt+H` over the viewport shows hidden objects, but not hidden collections).
 
 ## Rig
 `CharacterArmature` keeps the bone names, rest pose and rolls of the original character rig, so the animations made for it still play. The following bones were added to it.
@@ -103,4 +106,4 @@ The 62 animations are actions in `Characters.blend`, keyed on `CharacterArmature
 ## Open items
 - **Body shape at runtime:** every clip keys the `Shape_*` bones at rest, so the runtime body shape (and the shoulder offset) must be applied **after the Animator** (in `LateUpdate`). Male and female characters use the same meshes until then.
 - **Races:** each race has its own addon (human, elven and orcish ears, dragonling horns), coloured by the skin, except the horns, which are always `#111111` (a fixed colour in `addons_db.txt`). The Dragonling scales (skin) don't exist yet.
-- **Clothing and hats:** there is one top, one pair of pants, one pair of boots and two hairstyles. No hat exists yet.
+- **Clothing and hats:** everyone has one top, one pair of pants, one pair of boots and two hairstyles, and no hat. Only the Mining skill has clothes of its own.

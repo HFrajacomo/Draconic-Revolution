@@ -27,7 +27,7 @@ because the game reads masks as linear.
 
 Conventions: Z up, the character faces -Y, .L is +X.
 """
-import bpy, hashlib, math, os, shutil, sys, tempfile, time
+import bpy, glob, hashlib, math, os, shutil, sys, tempfile, time
 import numpy as np
 from mathutils import Vector
 
@@ -58,9 +58,6 @@ def file_hash(path):
 
 def tex_path(name): return os.path.join(TEX_DIR, name + '.png')
 
-GENERATED = ('C3_Head', 'C3_Face', 'C3_Torso', 'C3_Legs', 'C3_Feet', 'C3_Top_Gloves', 'C3_Pants_Simple', 'C3_Boots_Simple', 'C3_Ears_Human',
-	'C3_Ears_Elven', 'C3_Ears_Orcish', 'C3_Horns_Dragonling', 'C3_Hair_Short_SidePart', 'C3_Hair_Long_Straight')
-
 def guard():
 	if os.path.normcase(os.path.abspath(bpy.data.filepath or '')) != os.path.normcase(BLEND):
 		raise SystemExit('[C3] Open %s with this script (see its header)' % BLEND)
@@ -76,28 +73,13 @@ def guard():
 		raise SystemExit('[C3] Edited by hand since they were generated: %s. Port the edits into this script, or add '
 			'"--discard-edits" to lose them' % ', '.join(edited))
 
-guard()
-BACKUP = os.path.join(tempfile.gettempdir(), 'character_backups', time.strftime('Characters_%Y%m%d_%H%M%S.blend'))
-os.makedirs(os.path.dirname(BACKUP), exist_ok=True); shutil.copy2(BLEND, BACKUP)
-print('[C3] backup: %s' % BACKUP)
-
-# ============================================================ rig (kept) and the generated meshes (dropped)
+# ============================================================ rig (kept)
 scene = bpy.context.scene
 arm = bpy.data.objects['CharacterArmature']
 arm.data.pose_position = 'POSE'
 if arm.animation_data: arm.animation_data.action = None
 for pb in arm.pose.bones: pb.matrix_basis.identity()
 if 'BodyShape' in arm: arm['BodyShape'] = 0.5
-for name in GENERATED:
-	ob = bpy.data.objects.get(name)
-	if ob is None: continue
-	me, mats = ob.data, [m for m in ob.data.materials if m]
-	bpy.data.objects.remove(ob)
-	if me.users == 0: bpy.data.meshes.remove(me)
-	for m in mats:
-		if m.name.startswith('C3_') and m.users == (1 if m.use_fake_user else 0): bpy.data.materials.remove(m)
-for m in [m for m in bpy.data.materials if m.name.startswith('C3_Face_')]: bpy.data.materials.remove(m)
-for im in [i for i in bpy.data.images if i.name.startswith('C3_Face_') and i.users == 0]: bpy.data.images.remove(im)
 BONES = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones}
 
 # ============================================================ boxes
@@ -182,6 +164,8 @@ def on_bone(bone, t):
 class Part:
 	def __init__(s, name, texture, compact=False):
 		s.name, s.texture, s.compact, s.boxes, s.points = name, texture, compact, [], []
+		s.shade = None			# painting of its own, instead of shade(). See class_clothes/_garments.py
+		s.hairline = None		# hats only: the height of the plane that flattens the hair under them
 	def box(s, tag, corners, weights, ch, patch, skip, both, axes=WORLD):
 		b = Box(tag, corners, weights, PRIMARY if ch is None else ch, set(patch), set(skip), axes); s.boxes.append(b)
 		if both:
@@ -491,7 +475,30 @@ lock(hair_l, 'hair_side', 11.4, ((18.4, 2.8, 15, -0.9, -0.2, 'Neck'), (12, 4.0, 
 lock(hair_l, 'hair_lock', 10.2, ((19.0, 2.4, 3.6, -0.8, -8.2, 'Neck'), (10, 3.2, 3.8, 0, -8.3, 'Neck'), (3, 4.0, 3.8, 0.5, -8.3, 'Neck'), (-0.6, 3.8, 3.2, 1.2, -7.8, 'Neck')))
 fringe(hair_l, ((-8.6, 4.0, 15.9, 1.3), (-4.6, 3.6, 16.2, 1.7), (-1.0, 2.0, 16.4, 1.4), (1.0, 3.6, 16.2, 1.6), (4.6, 4.0, 15.9, 1.3)), 0.92)
 
-PARTS = [head, torso, legs, feet, top, pants, boots, ears, ears_elven, ears_orcish, horns, hair_s, hair_l]
+# ============================================================ class clothes
+# One file per skill in class_clothes/, which adds its parts to CLASS_CLOTHES as (part, preview colour). _garments.py is read first
+CLASS_CLOTHES = []
+for path in sorted(glob.glob(os.path.join(HERE, 'class_clothes', '*.py'))):
+	with open(path, encoding='utf-8') as f: exec(compile(f.read(), path, 'exec'), globals())
+
+PARTS = [head, torso, legs, feet, top, pants, boots, ears, ears_elven, ears_orcish, horns, hair_s, hair_l] + [p for p, _ in CLASS_CLOTHES]
+GENERATED = ['C3_Face'] + [p.name for p in PARTS]
+
+guard()
+BACKUP = os.path.join(tempfile.gettempdir(), 'character_backups', time.strftime('Characters_%Y%m%d_%H%M%S.blend'))
+os.makedirs(os.path.dirname(BACKUP), exist_ok=True); shutil.copy2(BLEND, BACKUP)
+print('[C3] backup: %s' % BACKUP)
+
+for name in GENERATED:
+	ob = bpy.data.objects.get(name)
+	if ob is None: continue
+	me, mats = ob.data, [m for m in ob.data.materials if m]
+	bpy.data.objects.remove(ob)
+	if me.users == 0: bpy.data.meshes.remove(me)
+	for m in mats:
+		if m.name.startswith('C3_') and m.users == (1 if m.use_fake_user else 0): bpy.data.materials.remove(m)
+for m in [m for m in bpy.data.materials if m.name.startswith('C3_Face_')]: bpy.data.materials.remove(m)
+for im in [i for i in bpy.data.images if i.name.startswith('C3_Face_') and i.users == 0]: bpy.data.images.remove(im)
 BY_TEXTURE = {}
 for p in PARTS: BY_TEXTURE.setdefault(p.texture, []).append(p)
 
@@ -716,17 +723,18 @@ def paint(texture, parts, islands):
 				for j in range(H):
 					for i in range(W):
 						x, y = face_uv(b, f, i + 0.5, j + 0.5)
-						px.append((int(y), int(x), b, f, i, H - 1 - j, W, H)); pts.append(b.at(f, i + 0.5, j + 0.5)); nrm.append(n)
+						px.append((int(y), int(x), b, f, i, H - 1 - j, W, H, part.shade or shade)); pts.append(b.at(f, i + 0.5, j + 0.5)); nrm.append(n)
 	pts, nrm, tags = np.array(pts), np.array(nrm), np.array([q[2].tag for q in px])
 	open_, buried = np.ones(len(px)), np.zeros(len(px), dtype=bool)
 	for skip in {SLIDES_ON.get(t, ()) for t in tags}:
 		k = np.array([SLIDES_ON.get(t, ()) == skip for t in tags])
 		open_[k], buried[k] = occlusion(pts[k], nrm[k], [b for b in near if b.tag not in skip])
-	for (y, x, b, f, i, j, W, H), o, bur in zip(px, open_, buried):
-		s = shade(b, f, i, j, W, H)
+	for (y, x, b, f, i, j, W, H, painter), o, bur in zip(px, open_, buried):
+		s = painter(b, f, i, j, W, H); ch = b.ch
+		if isinstance(s, tuple): s, ch = s				# a patch of another colour, such as leather on a knee
 		if not bur and o < CREASE: s *= 1.0 - 0.30 * (CREASE - o) / CREASE						# buried pixels stay plain: they show when a joint bends
 		s = round(min(max(s, 0.25), 1.0) * STEPS) / STEPS
-		img[y, x, :3] = 0; img[y, x, b.ch] = s ** 2.2
+		img[y, x, :3] = 0; img[y, x, ch] = s ** 2.2
 	os.makedirs(TEX_DIR, exist_ok=True)
 	im = bpy.data.images.new(texture, width=TEX, height=TEX, alpha=True); im.colorspace_settings.name = 'Non-Color'
 	im.pixels.foreach_set(img.reshape(-1)); im.filepath_raw = tex_path(texture); im.file_format = 'PNG'; im.save()
@@ -829,8 +837,20 @@ def build(part, material, collection):
 		if b.mirror: loop.reverse(); fuv.reverse()
 		faces.append(loop); uvs.append(fuv); box.append(n)
 	ob = new_object(part.name, verts, faces, uvs, weights, part.texture, material, collection)
-	ob.data.attributes.new('c3_box', 'INT', 'FACE').data.foreach_set('value', box)		# which faces make a box, for check_characters.py
+	if part.hairline is not None: add_hairline(ob, part.hairline)
+	ob.data.attributes.new('c3_box', 'INT', 'FACE').data.foreach_set('value', box + ([-1] if part.hairline is not None else []))		# which faces make a box, for check_characters.py
 	return ob
+
+def add_hairline(ob, z):
+	"""A hat's last submesh: a level plane, with the last 4 vertices of the mesh. The game flattens the hair over it and drops it."""
+	import bmesh
+	me = ob.data; slot = bpy.data.materials.get('C3_Hairline') or bpy.data.materials.new('C3_Hairline'); me.materials.append(slot)
+	bm = bmesh.new(); bm.from_mesh(me); deform, uv = bm.verts.layers.deform.active, bm.loops.layers.uv.active
+	vs = [bm.verts.new((x * 9 * P, HEAD_Y + y * 9 * P, z)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+	for v in vs: v[deform][ob.vertex_groups['Neck'].index] = 1.0
+	f = bm.faces.new(vs); f.material_index = 1
+	for l, c in zip(f.loops, ((0, 0), (18, 0), (18, 18), (0, 18))): l[uv].uv = (c[0] / TEX, c[1] / TEX)
+	bm.to_mesh(me); bm.free(); me['c3_hash'] = geo_hash(me)
 
 def collection(name, parent=None):
 	c = bpy.data.collections.get(name)
@@ -853,6 +873,9 @@ for part, col, mat in ((head, C_BODY, skin), (torso, C_BARE, skin), (legs, C_BAR
 		(hair_l, C_LONG, mask_material('C3_Hair_Long_Straight', 'C3_Hair_Long_Straight', 'Hair'))):
 	build(part, mat, col)
 
+C_CLASS = collection('Class_Clothes', C_CLOTHES)
+for part, colour in CLASS_CLOTHES: build(part, mask_material(part.name, part.texture, colour), C_CLASS)
+
 # The face: a flat piece over the head's front, with the same outline. It shows the 100 x 100 px of a 128 px frame that hold the
 # features (from 14 px in, 2 px down), 5 of them per body pixel, and the skin under them down to the chin.
 FACE_LEVELS = HEAD[5:1:-1]		# from the chin up to the forehead
@@ -870,6 +893,7 @@ def hide_alternatives():
 	for n in ('C3_Ears_Elven', 'C3_Ears_Orcish', 'C3_Horns_Dragonling'): bpy.data.objects[n].hide_set(True)
 	layers['Body_Unclothed'].hide_viewport = True
 	layers['Hair'].children['Hair_Long'].hide_viewport = True
+	layers['Clothes'].children['Class_Clothes'].hide_viewport = True
 hide_alternatives()
 
 for im in bpy.data.images:

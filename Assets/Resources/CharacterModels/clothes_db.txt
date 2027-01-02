@@ -1,8 +1,15 @@
-# Name	Blender_obj_name	Sex	Texture	DoubleSided
+# Name	Blender_obj_name	Sex	Texture	DoubleSided	Skill
 # Line order is the model code saved in character files: append new models at the end, never reorder or remove lines
+# Skill is the one that gives the clothes (a SkillType, like MINING): they stay locked in character creation until it's the main or secondary skill. - is for everyone
 
-<No Top>	C3_Torso	M	C3_Skin	N
-Basic with Gloves	C3_Top_Gloves	M	C3_Top_Gloves	N
+<No Top>	C3_Torso	M	C3_Skin	N	-
+Basic with Gloves	C3_Top_Gloves	M	C3_Top_Gloves	N	-
 
-<No Top>	C3_Torso	F	C3_Skin	N
-Basic with Gloves	C3_Top_Gloves	F	C3_Top_Gloves	N
+<No Top>	C3_Torso	F	C3_Skin	N	-
+Basic with Gloves	C3_Top_Gloves	F	C3_Top_Gloves	N	-
+
+Miner's Vest	C3_Top_Mining_Vest_M	M	C3_Top_Mining_Vest_M	N	MINING
+Hauler's Shirt	C3_Top_Mining_Hauler_M	M	C3_Top_Mining_Hauler_M	N	MINING
+
+Miner's Vest	C3_Top_Mining_Vest_F	F	C3_Top_Mining_Vest_F	N	MINING
+Hauler's Shirt	C3_Top_Mining_Hauler_F	F	C3_Top_Mining_Hauler_F	N	MINING

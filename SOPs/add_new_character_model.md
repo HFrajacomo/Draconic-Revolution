@@ -59,7 +59,7 @@ Faces also have shape keys, which must be created in Blender.
 - **Never leave two faces on the same plane**, or they flicker. Make one of the boxes slightly bigger. `check_characters.py` finds these faces.
 - **Clothing replaces a body part.** A top replaces `C3_Torso`, pants replace `C3_Legs`, boots replace `C3_Feet`, so each clothing model must include any skin it leaves bare and end on the same rings as the part it replaces. Paint visible skin red in its texture.
 - **The hands are part of `C3_Torso`.** Every top must include both hands (start from a copy of `C3_Torso` or `C3_Top_Gloves`), and gloves are tops too. In first person the arms are the top, hands included.
-- **Male and female use the same mesh.** Each model has one db line per sex, and both can point at the same object. Body shape comes from the `Shape*` bones, not from separate meshes.
+- **Male and female use the same mesh.** Each model has one db line per sex, and both can point at the same object. Body shape comes from the `Shape*` bones, not from separate meshes. The exception is the [clothes of a skill](#clothes-of-a-skill), which have one cut for each.
 
 ### Hats
 A hat's last submesh is its **hairline**: a 4-vertex plane, and the last 4 vertices of the mesh. In Unity, every hair vertex on the plane's normal side gets pushed back onto the plane, so hair settles under the hat. The plane is removed after that.
@@ -97,10 +97,11 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 
 | File | Columns |
 |------|---------|
-| `clothes_db.txt`, `legs_db.txt`, `boots_db.txt`, `essentials_db.txt`, `faces_db.txt` | `Name	Blender_obj_name	Sex	Texture	DoubleSided` |
+| `clothes_db.txt`, `legs_db.txt`, `boots_db.txt` | `Name	Blender_obj_name	Sex	Texture	DoubleSided	Skill` |
+| `essentials_db.txt`, `faces_db.txt` | `Name	Blender_obj_name	Sex	Texture	DoubleSided` |
 | `addons_db.txt` | `Name	Blender_obj_name	Sex	Texture	Primary	Secondary	DoubleSided` |
 | `hair_db.txt` | `Name	Blender_obj_name	Sex	Texture	HasModel	DoubleSided` |
-| `hats_db.txt` | `Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided` |
+| `hats_db.txt` | `Name	Blender_obj_name	Sex	Texture	CoverHair	HasModel	DoubleSided	Skill` |
 
 - **Blender_obj_name**: the object's name in `Characters.fbx`, or `-` for an entry without a model.
 - **Sex**: `M` or `F`. Each model has one line per sex.
@@ -109,12 +110,29 @@ Every model must be registered in its db file in `Assets/Resources/CharacterMode
 - **CoverHair**: `N` doesn't hide the hair. `Y` hides it completely. `P` hides it partially, so the hair triggers its shape keys.
 - **Primary**, **Secondary** (addons only): addons have no colour pickers, so these fix the colour that the texture's G (Primary) and B (Secondary) take, as an sRGB hex colour such as `111111`. `-` uses the skin colour. For a part in one fixed colour, paint its mask green and set Primary: the Dragonling horns use `C3_Horns` with Primary `111111`. A fixed colour can't be painted into the mask itself, because the masks are linear textures.
 - **DoubleSided**: `Y` renders the model's back faces. Use it on thin, single-plane geometry such as skirts and capes. Models made of closed boxes, hair included, don't need it.
+- **Skill** (clothes, legs, boots and hats): `-` for everyone, or the `SkillType` that gives the model, such as `MINING`. See [Clothes of a skill](#clothes-of-a-skill).
 
 `essentials_db.txt` holds the parts every character always has (`Base_Head`; the hands are part of the torso), and `addons_db.txt` holds the race parts: the human, elven and orcish ears and the dragonling horns.
 
 Character creation needs nothing else: it takes the model's picture by itself, and shows a color button only for the channels (G and B) that the texture uses. See [Character_Creation.md](../Game%20Details/Character_Creation.md).
 
-A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, or `-` on a drawn model throws an error when loading. The error names the file and line.
+A line with the wrong number of columns, an invalid `Y`/`N` value, an invalid addon colour, a skill that doesn't exist, or `-` on a drawn model throws an error when loading. The error names the file and line.
+
+## Clothes of a skill
+A skill can give clothes that only its characters wear. Character creation always shows them, dimmed and with the skill's icon, and lets the player put them on once the skill is the Main or the Secondary one. Mining is the first, with two looks.
+
+- **Each skill has 2 looks, and each look has a top, legs, boots and a hat**, in a male and a female cut: 16 models. The parts are chosen one by one, so any of them can be mixed.
+- **Keep them plain**: cloth, leather, stitching, patches and belts. No metal trim, embroidery or ornaments.
+- **Both cuts have the same Name**, one on an `M` line and the other on an `F` line. Changing gender then changes the cut. `check_characters.py` reports clothes of a skill that only one gender has.
+- **The Server doesn't check them.** It stores the appearance that the Client sends.
+
+To add the clothes of another skill:
+1. Create `DevScripts/Characters/class_clothes/<skill>.py`, starting from a copy of `mining.py`. `build_characters.py` finds it by itself. `_garments.py` has the cuts every skill can use: shirts, sleeves, belts, straps, trousers, skirts and boots.
+2. Name the models `C3_<Top|Legs|Boots|Hat>_<Skill>_<Look>_<M|F>`, and their textures the same.
+3. Add their lines at the end of the four db files, with the skill in the last column, and their names in `models.json` (see below).
+4. Run `build_characters.py -- --overwrite`, `check_characters.py` and `export_characters.py`. `check_characters.py -- --only class --renders <folder>` takes pictures of every look standing, running and mining, mixed with the other clothes, and with its hat on every head.
+
+Nothing in the code changes.
 
 ## Translating the name (Optional)
 

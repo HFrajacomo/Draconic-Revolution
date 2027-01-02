@@ -197,12 +197,7 @@ public class CharacterCreationMenu : CharacterCreationStep{
 		DressCharacter();
 
 		// Undead can't have every religion
-		for(int i=0; i < GetStepCount(); i++){
-			CharacterCreationReligionMenu religion = GetStep(i) as CharacterCreationReligionMenu;
-
-			if(religion != null)
-				religion.OnRaceChanged(race);
-		}
+		FindStep<CharacterCreationReligionMenu>().OnRaceChanged(race);
 
 		Changed();
 	}
@@ -222,14 +217,49 @@ public class CharacterCreationMenu : CharacterCreationStep{
 		Changed();
 	}
 
-	public void SetModel(ModelType type, string model){
-		if(this.look.GetModel(type) == model)
+	// The clothes of a skill are only for characters who have it, as their Main or Secondary one
+	public bool IsLocked(ModelInfo model){
+		return model.skill != null && !FindStep<CharacterCreationStatusMenu>().HasSkill((SkillType)model.skill);
+	}
+
+	public void SetModel(ModelInfo model){
+		if(IsLocked(model)){
+			Changed();
+			this.shell.ShowMessage(Localization.Format("character.appearance.locked", SkillUI.GetName((SkillType)model.skill)));
+			return;
+		}
+
+		if(this.look.GetModel(model.type) == model.name)
 			return;
 
-		this.look.SetModel(type, model);
-		PutOn(type);
+		this.look.SetModel(model.type, model.name);
+		PutOn(model.type);
 		this.characterBuilder.StartIdleAnimation();
 		Changed();
+	}
+
+	/*
+	Called by the Skills step when its skills change: takes off the clothes of a skill the character doesn't have anymore, and returns that skill
+		null if nothing was taken off. The character itself is dressed again when this step is opened
+	*/
+	public SkillType? OnSkillsChanged(){
+		SkillType? lost = null;
+
+		foreach(ModelType type in CharacterLook.PARTS){
+			ModelInfo model = this.look.GetModelInfo(type);
+
+			if(!IsLocked(model))
+				continue;
+
+			lost = model.skill;
+			this.look.TakeOff(type);
+		}
+
+		// The look was given to CharacterCreationData when this step was left
+		if(lost != null)
+			Save();
+
+		return lost;
 	}
 
 	// Opens the picker of a color of the open part, or closes it if it's the open one
