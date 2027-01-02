@@ -18,6 +18,8 @@ The sounds of monsters taking damage are the hurtSounds of their model, in Entit
     "playerDeathVolume": 1.0,    // Loudness of playerDeathSounds, from 0 to 5. 1 is the volume of any other 3D sound
     "dodgeSounds": ["Dodge_1"],  // For when an entity dodges an attack. NOTHING PLAYS THEM YET: combat has no dodging. One is picked at random. Empty: silent
     "dodgeVolume": 1.0,          // Loudness of dodgeSounds, from 0 to 5. 1 is the volume of any other 3D sound
+    "weaponBreakSounds": ["Weapon_Break"],      // Heard when the weapon of any player loses the last of its durability, together with the attack's hit sound. One is picked at random. Empty: silent
+    "weaponBreakVolume": 1.0,    // Loudness of weaponBreakSounds, from 0 to 5. 1 is the volume of any other 3D sound
     "attacks": [
         {
             "attack": "BASE_Punch",                                                            // Attack of ATTACK_LIST.txt. Fists of the Unarmed battle style

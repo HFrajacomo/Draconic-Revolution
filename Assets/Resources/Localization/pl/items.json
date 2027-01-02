@@ -81,6 +81,7 @@
 	"item.BASE_Uranium_Ore_Block.name": "Blok rudy uranu",
 	"item.BASE_Vinteum_Ore_Block.name": "Blok rudy Vinteum",
 	"item.BASE_Mithril_Ore_Block.name": "Blok rudy Mithril",
+	"item.BASE_Diamond_Ore_Block.name": "Blok rudy diamentu",
 
 	// Ores
 	"item.BASE_Iron_Ore.name": "Ruda żelaza",
@@ -103,6 +104,7 @@
 	"item.BASE_Draconium_Ore.name": "Ruda Draconium",
 	"item.BASE_Iridium_Ore.name": "Ruda irydu",
 	"item.BASE_Mithril_Ore.name": "Ruda Mithril",
+	"item.BASE_Diamond.name": "Diament",
 
 	// Materials
 	"item.BASE_AquaCrystal.name": "Kryształ Aqua",

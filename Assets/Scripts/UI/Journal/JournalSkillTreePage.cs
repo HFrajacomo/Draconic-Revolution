@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 /*
 Client only. The skill tree of a skill, on both pages of the journal's Skills section. Opened by clicking the skill (PlayerInventoryManager.ShowSkillTree)
-	On the left page, the nodes are in a straight line, from the first level down to the last one, which scrolls. The line is also a bar: it's filled up to
-	the player's level and EXP. On the right page is the node the cursor was last over
+	On the left page, the nodes are grouped by the level that gives them. Each level has a marker on a straight line, from the first level down to the last one,
+	which scrolls, and its nodes are side by side next to it. The line is also a bar: it's filled up to the player's level and EXP
+	On the right page is the node the cursor was last over, with its name
 	Circles are PASSIVE nodes and squares are ACTIVE ones. Clicking an ACTIVE node the player has puts its action on the cursor, to be put in the action
 	hotbar, which is under the book when the tree has any of them (HasActiveNodes)
 	It's the same for every skill, whose tree comes from SkillTreeLoader
@@ -23,14 +25,19 @@ public class JournalSkillTreePage{
 	private static readonly float LIST_HEIGHT = 586f;
 	private static readonly float LIST_WIDTH = 664f; // The scroll bar is at its right
 
-	// Row of a node
-	private static readonly float ROW_HEIGHT = 108f;
-	private static readonly float NODE_X = 10f;
+	// Group of a level: its marker on the line, its title and its nodes
+	private static readonly float MARKER_X = 10f;
+	private static readonly float MARKER_SIZE = 44f;
+	private static readonly float TITLE_HEIGHT = 34f;
+	private static readonly int NODES_PER_ROW = 5;
+	private static readonly float NODES_X = 84f;
+	private static readonly float NODE_WIDTH = 108f; // With the space between two of them
+	private static readonly float NODE_HEIGHT = 98f;
 	private static readonly float NODE_SIZE = 88f; // 44x44 pixels at 2x
+	private static readonly float HIGHLIGHT_BORDER = 5f; // Around the selected node
 	private static readonly float ICON_INSET = 12f; // Leaves 64 units for the 32x32 icon
 	private static readonly float LINE_WIDTH = 16f;
 	private static readonly float LINE_BORDER = 4f;
-	private static readonly float TEXT_X = 118f;
 	private static readonly float NOT_REACHED_ALPHA = 0.45f; // Of the icon
 
 	// Right page
@@ -46,14 +53,15 @@ public class JournalSkillTreePage{
 	private readonly PlayerInventoryManager manager;
 	private readonly SkillType skill;
 	private readonly SkillNode[] nodes;
+	private readonly LevelGroup[] groups;
 
 	// Left page
 	private readonly TextMeshProUGUI level;
 	private readonly TextMeshProUGUI exp;
 	private readonly RectTransform bar;
 	private readonly RectTransform content;
-	private readonly RectTransform line; // The filled part of the line that connects the nodes
-	private readonly JournalSkillNodeRow[] rows;
+	private readonly RectTransform line; // The filled part of the line that connects the levels
+	private readonly JournalSkillNodeButton[] buttons; // One per node
 
 	// Right page
 	private readonly TextMeshProUGUI title;
@@ -79,6 +87,7 @@ public class JournalSkillTreePage{
 		this.manager = manager;
 		this.skill = skill;
 		this.nodes = SkillTreeLoader.GetTree(skill);
+		this.groups = GroupByLevel(this.nodes);
 
 		// Left page. Long names get smaller instead of going under the button
 		JournalArt.Place(JournalUI.CreateHeader(left, 0f, SkillUI.GetName(skill)).rectTransform, 0f, 0f, JournalUI.PAGE_WIDTH - BACK_WIDTH - 12f, 56f);
@@ -89,12 +98,12 @@ public class JournalSkillTreePage{
 		this.exp = JournalArt.CreateText(left, "Exp", JournalUI.PAGE_WIDTH - EXP_WIDTH + 10f, LEVEL_Y, EXP_WIDTH - 10f, LEVEL_HEIGHT, 28f, JournalArt.INK, TextAlignmentOptions.Right);
 
 		area = JournalArt.CreateRect(left, "Nodes", 0f, LIST_Y, JournalUI.PAGE_WIDTH, LIST_HEIGHT);
-		this.content = JournalArt.CreateRect(area, "Content", 0f, 0f, LIST_WIDTH, this.nodes.Length * ROW_HEIGHT);
+		this.content = JournalArt.CreateRect(area, "Content", 0f, 0f, LIST_WIDTH, GetListHeight());
 		this.line = CreateLine();
-		this.rows = new JournalSkillNodeRow[this.nodes.Length];
+		this.buttons = new JournalSkillNodeButton[this.nodes.Length];
 
-		for(int i=0; i < this.nodes.Length; i++)
-			this.rows[i] = CreateRow(i);
+		foreach(LevelGroup group in this.groups)
+			CreateGroup(group);
 
 		if(this.content.sizeDelta.y > LIST_HEIGHT)
 			CreationArt.AddScroll(area, this.content, JournalUI.PAGE_WIDTH, LIST_HEIGHT);
@@ -127,16 +136,16 @@ public class JournalSkillTreePage{
 		return false;
 	}
 
-	// The tree was opened: shows the next node the player gets, or the last one if it has them all
+	// The tree was opened: shows the next level that gives the player something, or the last one if it has them all, and its first node
 	public void Open(){
-		int next;
+		LevelGroup next;
 		float y;
 
 		Refresh();
-		next = Mathf.Min(CountReached(), this.nodes.Length - 1);
-		y = next * ROW_HEIGHT - (LIST_HEIGHT - ROW_HEIGHT) / 2f;
+		next = this.groups[Mathf.Min(CountReachedGroups(), this.groups.Length - 1)];
+		y = next.y - (LIST_HEIGHT - next.GetHeight()) / 2f;
 		this.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, Mathf.Max(0f, this.content.sizeDelta.y - LIST_HEIGHT)));
-		Select(next);
+		Select(next.first);
 	}
 
 	public void Refresh(){
@@ -159,8 +168,11 @@ public class JournalSkillTreePage{
 		if(!changedLevel)
 			return;
 
-		for(int i=0; i < this.rows.Length; i++)
-			this.rows[i].SetState(GetState(i));
+		for(int i=0; i < this.buttons.Length; i++)
+			this.buttons[i].SetState(GetState(i));
+
+		foreach(LevelGroup group in this.groups)
+			group.SetState(GetState(group.first));
 
 		if(this.selected >= 0)
 			ShowNode(this.selected);
@@ -176,6 +188,16 @@ public class JournalSkillTreePage{
 		return count;
 	}
 
+	// How many of the levels that give something the player has
+	private int CountReachedGroups(){
+		int count = 0;
+
+		while(count < this.groups.Length && this.groups[count].level <= this.shownLevel)
+			count++;
+
+		return count;
+	}
+
 	// Every node of the next level is a next one
 	private NodeState GetState(int index){
 		int reached = CountReached();
@@ -186,18 +208,24 @@ public class JournalSkillTreePage{
 		return this.nodes[index].level == this.nodes[reached].level ? NodeState.NEXT : NodeState.LOCKED;
 	}
 
-	// From the first node to the last one the player has, and then as much of the way to the next one as it has of its levels
+	// From the first marker to the last one the player has, and then as much of the way to the next one as it has of its levels
+	// That way is only what shows between both markers, so that a bit of EXP isn't hidden under them
 	private float GetLineLength(SkillExp current){
-		int last = CountReached() - 1;
-		float from;
+		int reached = CountReachedGroups();
+		LevelGroup last, next;
+		float progress;
 
-		if(last < 0)
+		if(reached == 0)
 			return 0f;
-		if(last == this.nodes.Length - 1)
-			return last * ROW_HEIGHT;
 
-		from = this.nodes[last].level;
-		return (last + (current.GetLevel() + current.GetProgress() - from) / (this.nodes[last + 1].level - from)) * ROW_HEIGHT;
+		last = this.groups[reached - 1];
+
+		if(reached == this.groups.Length)
+			return last.y;
+
+		next = this.groups[reached];
+		progress = (current.GetLevel() + current.GetProgress() - last.level) / (next.level - last.level);
+		return last.y + MARKER_SIZE / 2f + progress * (next.y - last.y - MARKER_SIZE);
 	}
 
 	private void Select(int index){
@@ -205,10 +233,10 @@ public class JournalSkillTreePage{
 			return;
 
 		if(this.selected >= 0)
-			this.rows[this.selected].SetSelected(false);
+			this.buttons[this.selected].SetSelected(false);
 
 		this.selected = index;
-		this.rows[index].SetSelected(true);
+		this.buttons[index].SetSelected(true);
 		ShowNode(index);
 	}
 
@@ -238,29 +266,71 @@ public class JournalSkillTreePage{
 			this.manager.HoldSkillAction(node);
 	}
 
-	// A frame behind the nodes, from the middle of the first one to the middle of the last one. Returns its filled part
+	// Nodes with the same level follow each other, since a tree is in the order of its levels (SkillTreeLoader)
+	private static LevelGroup[] GroupByLevel(SkillNode[] nodes){
+		List<LevelGroup> groups = new List<LevelGroup>();
+		LevelGroup group = null;
+		float y = 0f;
+
+		for(int i=0; i < nodes.Length; i++){
+			if(group == null || nodes[i].level != group.level){
+				if(group != null)
+					y += group.GetHeight();
+
+				group = new LevelGroup(nodes[i].level, i, y);
+				groups.Add(group);
+			}
+
+			group.count++;
+		}
+
+		return groups.ToArray();
+	}
+
+	private float GetListHeight(){
+		LevelGroup last = this.groups[this.groups.Length - 1];
+
+		return last.y + last.GetHeight();
+	}
+
+	// A frame behind the markers, from the middle of the first one to the middle of the last one. Returns its filled part
 	private RectTransform CreateLine(){
-		float length = (this.nodes.Length - 1) * ROW_HEIGHT;
+		float length = this.groups[this.groups.Length - 1].y;
 		float inside = LINE_WIDTH - 2f * LINE_BORDER;
-		Image frame = JournalArt.CreateBlock(this.content, "Line", JournalArt.BAR_FRAME, NODE_X + (NODE_SIZE - LINE_WIDTH) / 2f, ROW_HEIGHT / 2f, LINE_WIDTH, length);
+		Image frame = JournalArt.CreateBlock(this.content, "Line", JournalArt.BAR_FRAME, MARKER_X + (MARKER_SIZE - LINE_WIDTH) / 2f, MARKER_SIZE / 2f, LINE_WIDTH, length);
 
 		JournalArt.CreateBlock(frame.transform, "Background", JournalArt.BAR_BACKGROUND, LINE_BORDER, 0f, inside, length);
 		return JournalArt.CreateBlock(frame.transform, "Fill", JournalArt.PROGRESS, LINE_BORDER, 0f, inside, 0f).rectTransform;
 	}
 
-	private JournalSkillNodeRow CreateRow(int index){
-		SkillNode node = this.nodes[index];
-		RectTransform rect = JournalArt.CreateRect(this.content, node.id, 0f, index * ROW_HEIGHT, LIST_WIDTH, ROW_HEIGHT);
-		Image background = JournalArt.CreateBlock(rect, "Highlight", Color.clear, TEXT_X - 12f, 14f, LIST_WIDTH - TEXT_X, ROW_HEIGHT - 28f);
-		NodePicture nodePicture = new NodePicture(rect, NODE_X, (ROW_HEIGHT - NODE_SIZE) / 2f, 1f);
-		float width = LIST_WIDTH - TEXT_X - 24f;
-		TextMeshProUGUI name = JournalArt.CreateText(rect, "Name", TEXT_X, 18f, width, 40f, 34f, JournalArt.INK, TextAlignmentOptions.Left);
-		TextMeshProUGUI nodeLevel = JournalArt.CreateText(rect, "Level", TEXT_X, 56f, width, 34f, 28f, JournalArt.LABEL, TextAlignmentOptions.Left);
+	private void CreateGroup(LevelGroup group){
+		Image marker = JournalArt.CreateBlock(this.content, "Level" + group.level, JournalArt.BAR_FRAME, MARKER_X, group.y, MARKER_SIZE, MARKER_SIZE);
+		TextMeshProUGUI number;
 
-		name.text = SkillUI.GetNodeName(node);
-		nodeLevel.text = Localization.Format("journal.skills.level", node.level);
+		group.marker = JournalArt.CreateBlock(marker.transform, "Fill", JournalArt.BAR_BACKGROUND, LINE_BORDER, LINE_BORDER, MARKER_SIZE - 2f * LINE_BORDER, MARKER_SIZE - 2f * LINE_BORDER);
+		group.title = JournalArt.CreateText(this.content, "Title" + group.level, NODES_X, group.y, LIST_WIDTH - NODES_X - 12f, TITLE_HEIGHT, 30f, JournalArt.INK, TextAlignmentOptions.Left);
+		group.title.text = Localization.Format("journal.skills.level", group.level);
+
+		// White with an outline, to be read over the empty and the filled marker of any theme
+		number = JournalArt.CreateAmountText(marker.transform, "Number");
+		number.alignment = TextAlignmentOptions.Center;
+		number.text = group.level.ToString();
+		JournalArt.Fill(number.rectTransform);
+
+		for(int i=0; i < group.count; i++)
+			this.buttons[group.first + i] = CreateNode(group.first + i, NODES_X + (i % NODES_PER_ROW) * NODE_WIDTH, group.y + TITLE_HEIGHT + (i / NODES_PER_ROW) * NODE_HEIGHT);
+	}
+
+	// The highlight is under the picture, so it's seen around it
+	private JournalSkillNodeButton CreateNode(int index, float x, float y){
+		SkillNode node = this.nodes[index];
+		float size = NODE_SIZE + 2f * HIGHLIGHT_BORDER;
+		RectTransform rect = JournalArt.CreateRect(this.content, node.id, x, y, size, size);
+		Image background = JournalArt.CreateBlock(rect, "Highlight", Color.clear, 0f, 0f, size, size);
+		NodePicture nodePicture = new NodePicture(rect, HIGHLIGHT_BORDER, HIGHLIGHT_BORDER, 1f);
+
 		nodePicture.SetNode(node);
-		return JournalSkillNodeRow.Create(rect, background, nodePicture, name, nodeLevel, () => Select(index), () => ClickNode(index));
+		return JournalSkillNodeButton.Create(rect, background, nodePicture, () => Select(index), () => ClickNode(index));
 	}
 
 
@@ -268,6 +338,32 @@ public class JournalSkillTreePage{
 		REACHED,
 		NEXT,
 		LOCKED
+	}
+
+	// The nodes that a level gives, and what the left page shows of that level
+	private class LevelGroup{
+		public readonly int level;
+		public readonly int first; // Index of its first node
+		public readonly float y; // In the list
+		public int count = 0;
+		public Image marker;
+		public TextMeshProUGUI title;
+
+
+		public LevelGroup(int level, int first, float y){
+			this.level = level;
+			this.first = first;
+			this.y = y;
+		}
+
+		public float GetHeight(){
+			return TITLE_HEIGHT + ((this.count + NODES_PER_ROW - 1) / NODES_PER_ROW) * NODE_HEIGHT;
+		}
+
+		public void SetState(NodeState state){
+			this.marker.color = state == NodeState.REACHED ? JournalArt.PROGRESS : JournalArt.BAR_BACKGROUND;
+			this.title.color = state == NodeState.LOCKED ? JournalArt.FADED : JournalArt.INK;
+		}
 	}
 
 	// The circle or square of a node, with its icon. The icon is under the frame, which covers what doesn't fit in a circle

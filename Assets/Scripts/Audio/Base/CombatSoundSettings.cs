@@ -77,12 +77,15 @@ public class CombatSoundSettings{
 	public float playerDeathVolume = 1f;
 	public string[] dodgeSounds = new string[0];
 	public float dodgeVolume = 1f;
+	public string[] weaponBreakSounds = new string[0];
+	public float weaponBreakVolume = 1f;
 	public CombatSound[] attacks = new CombatSound[0];
 	public SheatheSound[] styles = new SheatheSound[0];
 
 	[NonSerialized] public Sound[] playerHurts;
 	[NonSerialized] public Sound[] playerDeaths;
 	[NonSerialized] public Sound[] dodges;
+	[NonSerialized] public Sound[] weaponBreaks;
 
 
 	// Finds every sound and keeps the values inside the range the sounds can work with
@@ -98,6 +101,8 @@ public class CombatSoundSettings{
 		this.playerDeathVolume = SoundPicker.ClampVolume(this.playerDeathVolume, "[CombatSoundSettings] playerDeathVolume");
 		this.dodges = SoundPicker.Find(this.dodgeSounds, "[CombatSoundSettings] dodgeSounds");
 		this.dodgeVolume = SoundPicker.ClampVolume(this.dodgeVolume, "[CombatSoundSettings] dodgeVolume");
+		this.weaponBreaks = SoundPicker.Find(this.weaponBreakSounds, "[CombatSoundSettings] weaponBreakSounds");
+		this.weaponBreakVolume = SoundPicker.ClampVolume(this.weaponBreakVolume, "[CombatSoundSettings] weaponBreakVolume");
 
 		foreach(CombatSound sound in this.attacks)
 			sound.PostDeserializationSetup();

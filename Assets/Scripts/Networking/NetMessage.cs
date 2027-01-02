@@ -695,6 +695,14 @@ public struct NetMessage
 		this.size = 15;
 	}
 
+	// Server tells clients that the weapon of a player broke, so they play its sound (CombatSoundPlayer)
+	// {CODE}[AccountID 8]
+	public void WeaponBreak(ulong accountID){
+		Reset();
+		NetDecoder.WriteLong(accountID, NetMessage.buffer, 1);
+		this.size = 9;
+	}
+
 	// Client asks for existance of Character ID. Used before World load
 	public void RequestCharacterExistence(ulong id){
 		Reset();
@@ -1174,7 +1182,8 @@ public enum NetCode : byte{
 	CRAFTANSWER, // If the player can craft it (Server to its client)
 	SKILLEXP, // The EXP or the level of a skill of the player changed (Server to its client)
 	EXTRACTDENIED, // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
-	WEAPONWEAR // A weapon of the player lost durability (Server to its client)
+	WEAPONWEAR, // A weapon of the player lost durability (Server to its client)
+	WEAPONBREAK // The weapon of a player lost the last of its durability (Server to the clients that see the player): they play its sound
 }
 
 public enum NetBroadcast{

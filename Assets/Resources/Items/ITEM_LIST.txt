@@ -125,3 +125,5 @@ BASE_Manilum_Pickaxe
 BASE_Wyvernium_Pickaxe
 BASE_Grandium_Pickaxe
 BASE_Draconium_Pickaxe
+BASE_Diamond_Ore_Block
+BASE_Diamond

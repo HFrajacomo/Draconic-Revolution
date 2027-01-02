@@ -134,7 +134,7 @@ Attacks wear out the weapon in the player's main hand. Every weapon has 30000 `m
 - **Stored as wear:** items, saves and messages keep what was *taken* (`BaseWeapon.wear`), so 0 is a new weapon and changing `maxDurability` needs no change in saves. Ask `GetDurability`, `IsLow` (below 20%) and `IsBroken`.
 - **Broken:** the weapon stays equipped, but `WeaponDamage` terms give 0, and its VOXEL_BREAK becomes NONE against voxels, so only the Strength bonus is left. Nothing repairs weapons yet: a repair only has to lower the wear.
 - **No durability:** items without `hasDurability`, like the Torch.
-- **On the client:** `WEAPONWEAR` tells the owner (see [Networking.md](Networking.md)), who sees it in the slots and the tooltip (see [Journal_UI.md](Journal_UI.md)).
+- **On the client:** `WEAPONWEAR` tells the owner (see [Networking.md](Networking.md)), who sees it in the slots and the tooltip (see [Journal_UI.md](Journal_UI.md)). When the weapon breaks, `WEAPONBREAK` tells everyone close, who hears it (see [Combat_Sounds.md](Combat_Sounds.md#breaking-weapons)).
 - **Projectiles of players** don't exist yet. When they do, they'll wear the weapon held when they hit, not the one that launched them.
 
 **Mining is attacking.** There is no separate block break any more: a drawn tool mines with its swing, at the swing's reach and speed. While sheathed nothing swings, so nothing mines. The pickaxe deals VOXEL_BREAK and mines at full damage; every other swing deals 10% to voxels. The old Break All debug option is gone.
@@ -375,6 +375,7 @@ These commands run on the Server and need admin rights:
 | `PROJSPAWN` | S→C | ID 4, Attack 2, Position 12, Velocity 12, Timestamp 4 (to clients with the launch chunk) |
 | `PROJEND` | S→C | ID 4, Position 12, Hit 1 |
 | `WEAPONWEAR` | S→owner | Counter 4, ItemID 2, WearBefore 4, WearAfter 4 (the weapon lost durability) |
+| `WEAPONBREAK` | S→C | AccountID 8 (the player's weapon broke, for its sound: [Combat_Sounds.md](Combat_Sounds.md)) |
 | `BLOCKDAMAGE` | S→C | ChunkPos 9, Local 2, HP 2, ShouldRedraw 1 (a voxel's new HP) |
 | `ATTACKHIT` | S→C | Attack 2, IsVoxel 1, Pos 12 (an attack did damage there, for its hit sound: [Combat_Sounds.md](Combat_Sounds.md)) |
 | `PLAYERHURT` | S→C | AccountID 8, Died 1 (a player lost health or died, for its hurt or death sound: [Combat_Sounds.md](Combat_Sounds.md)) |

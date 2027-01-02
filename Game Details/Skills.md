@@ -32,7 +32,7 @@ When a voxel breaks, `Server.TryExtract` looks for its node:
 
 The block still breaks in the end, so the player is warned before that: every hit that damages a voxel whose node they don't have sends them `EXTRACTDENIED` (`Server.WarnExtract`, called by `VoxelDamageApplier`), with any weapon. The Client shows which level is missing in a short line right above the inactive hotbar (`HUDMessage`).
 
-**Blocks placed by players give no EXP.** Stone, Sandstone, Hell Marble, Moonstone, Gabbro, Limestone, Sunstone and Obsidian drop themselves, so placing and breaking the same one would give EXP without end. They still need the node to drop.
+**Blocks placed by players give no EXP.** Stone, Sandstone, Hell Marble, Moonstone, Gabbro, Limestone, Basalt, Sunstone and Obsidian drop themselves, so placing and breaking the same one would give EXP without end. They still need the node to drop.
 
 - `Server.ApplyPlace` turns on the [PlacedFlag](../Assets/Scripts/Blocks/Util/PlacedFlag.cs), bit 0 of the state, of every block that is in a skill tree. It's the same bit that logs and leaves use to stay out of tree felling, and it's saved with the chunk.
 - Blocks placed before 2027-01-01 don't have it, so they give EXP once.
@@ -50,8 +50,8 @@ Earning EXP in any skill shows its panel in the top right corner ([SkillExpHUD.c
 
 Clicking a skill with a tree, in the Skills section, opens it in place of the list of skills ([JournalSkillTreePage.cs](../Assets/Scripts/UI/Journal/JournalSkillTreePage.cs)). Every skill looks the same, on the plain pages of the theme.
 
-- **Left page:** the skill's level and EXP, and its nodes on a line that scrolls. The line fills up to the player's level and EXP. Nodes the player has are gold, the ones of the next level are brighter, with a faded icon, and the others are gray. It opens at the next node.
-- **Right page:** the last node the cursor was over, with its description.
+- **Left page:** the skill's level and EXP, and its nodes, grouped by the level that gives them, in a list that scrolls. Each level has a marker on a straight line, and its nodes are side by side, 5 per row, without names. The groups come from the `level` of the nodes. The line fills up to the player's level and EXP, and the marker of a level fills when the player has it. Nodes the player has are gold, the ones of the next level are brighter, with a faded icon, and the others are gray. It opens at the next level, on its first node.
+- **Right page:** the last node the cursor was over, with its name and description.
 - **Back**, the Skills tab and opening the journal again show the list of skills.
 
 The frames of the nodes are in `Resources/UI/Skills/Nodes/`, the same in every theme, drawn by [skill_nodes.py](../DevScripts/Art/skill_nodes.py).

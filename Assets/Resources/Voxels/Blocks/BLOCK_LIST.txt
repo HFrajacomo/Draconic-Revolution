@@ -89,3 +89,4 @@ BASE_Basalt_Pebble
 BASE_Limestone_Pebble
 BASE_Gabbro_Pebble
 BASE_Mithril_Ore_Block
+BASE_Diamond_Ore_Block

@@ -88,7 +88,7 @@ The clips are balanced to the same loudness (-24 LUFS), so equal volumes sound e
             "BASE_Hell_Marble", "BASE_White_Marble", "BASE_Black_Marble", "BASE_Acaster", "BASE_Bone",
             "BASE_Iron_Ore_Block", "BASE_Coal_Ore_Block", "BASE_Magnetite_Ore_Block", "BASE_Aluminium_Ore_Block", "BASE_Copper_Ore_Block", "BASE_Tin_Ore_Block", "BASE_Gold_Ore_Block", "BASE_Emerium_Ore_Block",
             "BASE_Uranium_Ore_Block", "BASE_Emerald_Ore_Block", "BASE_Ruby_Ore_Block", "BASE_Cobalt_Ore_Block", "BASE_Ardite_Ore_Block", "BASE_Grandium_Ore_Block", "BASE_Steonyx_Ore_Block",
-            "BASE_Vinteum_Ore_Block", "BASE_Quartz_Ore_Block", "BASE_Mithril_Ore_Block"
+            "BASE_Vinteum_Ore_Block", "BASE_Quartz_Ore_Block", "BASE_Mithril_Ore_Block", "BASE_Diamond_Ore_Block"
         ]
     },
     "rainCover": {

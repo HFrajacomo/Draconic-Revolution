@@ -1327,7 +1327,7 @@ public class Server {
 		this.Send(message.GetMessage(), message.size, attacker.entityCode);
 	}
 
-	// Takes durability from the weapon in a player's main hand, and tells its client. Called by the CombatSystem for what the player's hits dealt
+	// Takes durability from the weapon in a player's main hand, and tells its client. If that broke it, everyone close hears it. Called by the CombatSystem for what the player's hits dealt
 	public void WearWeapon(ulong id, uint amount){
 		BaseWeaponPlayerInventorySlot slot = BattleStyleDeterminator.GetMainWeaponSlot(this.cl, id);
 		WeaponWearChange change;
@@ -1339,6 +1339,13 @@ public class Server {
 		message = new NetMessage(NetCode.WEAPONWEAR);
 		message.WeaponWear(change);
 		this.Send(message.GetMessage(), message.size, id);
+
+		// A broken weapon doesn't wear out any more (AddWear), so this happens once
+		if(slot.IsBroken()){
+			message = new NetMessage(NetCode.WEAPONBREAK);
+			message.WeaponBreak(id);
+			this.SendToClients(id, message);
+		}
 	}
 
 	// A skill of a player. Null for anything else, like a monster

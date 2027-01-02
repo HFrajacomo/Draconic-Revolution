@@ -12,7 +12,7 @@ Its look is the player's **UI theme**, picked in Options > Game. Behind the book
 | Crafting | The recipes that can be crafted anywhere | The picked recipe, how many to craft and the progress bar. See [Crafting.md](Crafting.md) | Nothing |
 | Character | Portrait, race, gender, religion, alignment and the five bars | Attributes and resistances. Hovering one explains it and lists what its value is made of | Nothing |
 | Skills | The first 11 skills, in alphabetical order | Which skills are the main and the secondary one, and the other 10 skills | Nothing |
-| Skills, with a skill tree open | The level of the skill and its nodes, on a line | The last node the cursor was over | Item and action hotbars, if the tree has active nodes |
+| Skills, with a skill tree open | The level of the skill and its nodes, grouped by level on a line | The last node the cursor was over | Item and action hotbars, if the tree has active nodes |
 
 Only finished systems get a tab. Map gets its own when it exists.
 
@@ -38,7 +38,7 @@ These are the default keys, which the player can change (see [Controls.md](Contr
 | [JournalCharacterPage.cs](../Assets/Scripts/UI/Journal/JournalCharacterPage.cs) | Both pages of the Character section, read from the player's `CharacterSheet` |
 | [JournalCraftingPage.cs](../Assets/Scripts/UI/Journal/JournalCraftingPage.cs) | Both pages of the Crafting section. `JournalItemSlot` is a slot that only shows an item |
 | [JournalSkillsPage.cs](../Assets/Scripts/UI/Journal/JournalSkillsPage.cs) | Both pages of the Skills section, read from the player's `CharacterSheet` |
-| [JournalSkillTreePage.cs](../Assets/Scripts/UI/Journal/JournalSkillTreePage.cs) | Both pages of a skill tree. `JournalSkillNodeRow` is the row of a node |
+| [JournalSkillTreePage.cs](../Assets/Scripts/UI/Journal/JournalSkillTreePage.cs) | Both pages of a skill tree. `JournalSkillNodeButton` is a node of the left page |
 | [SkillUI.cs](../Assets/Scripts/UI/SkillUI.cs) | Name, description, icon and star of a skill, the same for the nodes of its tree, and the skills in alphabetical order. Character Creation and Select World use it too |
 | [JournalArt.cs](../Assets/Scripts/UI/Journal/JournalArt.cs) | Names of the pictures, colors, and the functions that create pictures, texts, buttons and slot grids |
 | [UITheme.cs](../Assets/Scripts/UI/UITheme.cs) | The current theme: `GetSprite` and `GetColor`, for every UI of the game |

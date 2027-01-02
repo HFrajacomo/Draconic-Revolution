@@ -81,6 +81,7 @@
 	"item.BASE_Uranium_Ore_Block.name": "Uranerzblock",
 	"item.BASE_Vinteum_Ore_Block.name": "Vinteumerzblock",
 	"item.BASE_Mithril_Ore_Block.name": "Mithrilerzblock",
+	"item.BASE_Diamond_Ore_Block.name": "Diamanterzblock",
 
 	// Ores
 	"item.BASE_Iron_Ore.name": "Eisenerz",
@@ -103,6 +104,7 @@
 	"item.BASE_Draconium_Ore.name": "Draconiumerz",
 	"item.BASE_Iridium_Ore.name": "Iridiumerz",
 	"item.BASE_Mithril_Ore.name": "Mithrilerz",
+	"item.BASE_Diamond.name": "Diamant",
 
 	// Materials
 	"item.BASE_AquaCrystal.name": "Aquakristall",

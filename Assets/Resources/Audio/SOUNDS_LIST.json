@@ -1136,6 +1136,14 @@
             "serializedVolume": "MIDLOW"
         },
         {
+            "name": "Weapon_Break",
+            "description": "A weapon losing the last of its durability",
+            "filename": "broken_weapon.ogg",
+            "author": "",
+            "serializedType": "SFX_3D",
+            "serializedVolume": "MID"
+        },
+        {
             "name": "Item Pickup",
             "description": "Dropped item being picked up: tight, snappy pop of the lips",
             "filename": "Items/pickup_lips_6.ogg",

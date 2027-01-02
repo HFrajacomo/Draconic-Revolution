@@ -60,6 +60,15 @@ A block that's in no node always drops, and gives no EXP
 			"action": ""
 		},
 		{
+			"id": "basalt",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Basalt",
+			"blocks": ["BASE_Basalt"],
+			"exp": 8,
+			"action": ""
+		},
+		{
 			"id": "vinteum",
 			"level": 1,
 			"type": "PASSIVE",
@@ -192,6 +201,15 @@ A block that's in no node always drops, and gives no EXP
 			"icon": "BASE_Uranium_Ore",
 			"blocks": ["BASE_Uranium_Ore_Block"],
 			"exp": 600,
+			"action": ""
+		},
+		{
+			"id": "diamond",
+			"level": 60,
+			"type": "PASSIVE",
+			"icon": "BASE_Diamond",
+			"blocks": ["BASE_Diamond_Ore_Block"],
+			"exp": 1000,
 			"action": ""
 		},
 		{

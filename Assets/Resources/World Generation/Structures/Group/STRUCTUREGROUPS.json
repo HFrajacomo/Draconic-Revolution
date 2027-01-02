@@ -1136,6 +1136,24 @@
 					"hardSetDepth": 40,
 					"hasRange": true,
 					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
 				}
 			]
 		},
@@ -1351,6 +1369,24 @@
 				},
 				{
 					"structName": "BASE_RubyVeinB",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 1,
+					"chance": 0.5,
+					"depth": 0,
+					"hardSetDepth": 40,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
 					"quantity": 1,
 					"chance": 0.5,
 					"depth": 0,
@@ -1740,6 +1776,24 @@
 				},
 				{
 					"structName": "BASE_RubyVeinB",
+					"quantity": 2,
+					"chance": 0.9,
+					"depth": 0,
+					"hardSetDepth": 200,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinA",
+					"quantity": 2,
+					"chance": 0.9,
+					"depth": 0,
+					"hardSetDepth": 200,
+					"hasRange": true,
+					"minHeight": 0
+				},
+				{
+					"structName": "BASE_DiamondVeinB",
 					"quantity": 2,
 					"chance": 0.9,
 					"depth": 0,

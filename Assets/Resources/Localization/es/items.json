@@ -81,6 +81,7 @@
 	"item.BASE_Uranium_Ore_Block.name": "Bloque de Mineral de Uranio",
 	"item.BASE_Vinteum_Ore_Block.name": "Bloque de Mineral de Vinteum",
 	"item.BASE_Mithril_Ore_Block.name": "Bloque de Mineral de Mithril",
+	"item.BASE_Diamond_Ore_Block.name": "Bloque de Mineral de Diamante",
 
 	// Ores
 	"item.BASE_Iron_Ore.name": "Mineral de Hierro",
@@ -103,6 +104,7 @@
 	"item.BASE_Draconium_Ore.name": "Mineral de Draconium",
 	"item.BASE_Iridium_Ore.name": "Mineral de Iridio",
 	"item.BASE_Mithril_Ore.name": "Mineral de Mithril",
+	"item.BASE_Diamond.name": "Diamante",
 
 	// Materials
 	"item.BASE_AquaCrystal.name": "Cristal de Aqua",

@@ -274,6 +274,9 @@ public class Client
 			case NetCode.PLAYERHURT:
 				this.entityHandler.PlayerHurt(NetDecoder.ReadUlong(data, 1), NetDecoder.ReadBool(data, 9));
 				break;
+			case NetCode.WEAPONBREAK:
+				this.entityHandler.PlayerWeaponBreak(NetDecoder.ReadUlong(data, 1));
+				break;
 			case NetCode.ITEMPICKUP:
 				ItemPickup(data);
 				break;

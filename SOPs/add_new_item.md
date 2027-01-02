@@ -137,7 +137,7 @@ An ore has two items:
 
 The block drops the mineral, with the `droppedItem` of its `VX_BreakDropItemBehaviour`. Draconium and Iridium only have the mineral for now.
 
-The minerals of gems don't have "Ore" in their names: `BASE_Quartz`, `BASE_Ruby` and `BASE_Emerald`. Their blocks do, like `BASE_Ruby_Ore_Block`.
+The minerals of gems don't have "Ore" in their names: `BASE_Quartz`, `BASE_Ruby`, `BASE_Emerald` and `BASE_Diamond`. Their blocks do, like `BASE_Ruby_Ore_Block`.
 
 To spawn in the world, the ore needs veins: structures in `Assets/Resources/World Generation/Structures/Standalone/`, registered in `STRUCTURE_LIST.txt` and spawned by a group of `STRUCTUREGROUPS.json` that the biomes list. Their `blockdata_raw` has the voxels in the order height, X, Z, written with the code of each block: its position in `BLOCK_LIST.txt`, from 0, counting only the entries that have a JSON file. Blocks listed in `structureArray` (`Compression.cs`), like air, are followed by how many there are in a row. Any other block, like Mithril, is written once per voxel. If you change `structureArray`, change `STRUCTURE_PALETTE` (`DevScripts/Code Gen/patch_structure_generator.py`) too, and the structures that use the block.
 
