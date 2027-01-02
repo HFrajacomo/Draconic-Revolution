@@ -219,25 +219,26 @@ We focus on the implementation of the 21 skills, one by one.
 
 Below is a roadmap planned in no particular order, and that is still being added to:
 
-|**Concept**|**Type**|**Status**|
-|Base Crafting|Core|:green_circle:| 
-|Base Skills|Core|:green_circle:| 
-|Mining (Entire Skill)|Mining|:green_circle:| 
-|Combat v1|Skill|:yellow_circle:| 
+|**Concept**|**Type**|**Status**| 
+|--|--|--|
+|Base Crafting|Core|:white_check_mark:| 
+|Base Skills|Core|:white_check_mark:| 
+|Mining (Entire Skill)|Skill|:white_check_mark:| 
+|Combat v1|Skill|:hammer:| 
 |Combat v2|Skill|:white_circle:| 
 |Combat v3|Skill|:white_circle:| 
 |Combat v4|Skill|:white_circle:| 
 |Combat Final|Skill|:white_circle:| 
 |Party System|Core|:white_circle:| 
 |Blacksmithing v1|Skill|:white_circle:| 
-|Blacksmithing Final|Skill|:white_circle:|
-|Farming v1|Skill|:white_circle:|
-|Farming v2|Skill|:white_circle:|
-|Farming Final|Skill|:white_circle:|
-|Fishing v1|Skill|:white_circle:|
-|Fishing Final|Skill|:white_circle:|
-|Cooking v1|Skill|:white_circle:|
-|Cooking Final|Skill|:white_circle:|
+|Blacksmithing Final|Skill|:white_circle:| 
+|Farming v1|Skill|:white_circle:| 
+|Farming v2|Skill|:white_circle:| 
+|Farming Final|Skill|:white_circle:| 
+|Fishing v1|Skill|:white_circle:| 
+|Fishing Final|Skill|:white_circle:| 
+|Cooking v1|Skill|:white_circle:| 
+|Cooking Final|Skill|:white_circle:| 
 |(WIP List)|...||:yellow_circle:|
 
 ---
