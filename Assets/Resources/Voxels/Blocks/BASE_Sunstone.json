@@ -8,7 +8,7 @@
     "affectLight":  true,
     "liquid":  false,
     "seamless": false,
-    "luminosity":  15,
+    "luminosity":  31,
     "hasLoadEvent": false,
     "washable": false,
     "needsRotation": false,

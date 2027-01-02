@@ -286,6 +286,12 @@ public class Client
 			case NetCode.PLAYERBARS:
 				PlayerBars(data);
 				break;
+			case NetCode.SKILLEXP:
+				ReceiveSkillExp(data);
+				break;
+			case NetCode.EXTRACTDENIED:
+				ExtractDenied(data);
+				break;
 			case NetCode.PLAYERDEATH:
 				PlayerDeath(data);
 				break;
@@ -750,6 +756,36 @@ public class Client
 
 		if(this.cl.playerBarsHUD != null)
 			this.cl.playerBarsHUD.SetBars(health, maxHealth, poise, maxPoise, instant:false);
+	}
+
+	// The player gained EXP in a skill
+	private void ReceiveSkillExp(byte[] data){
+		SkillType skill = (SkillType)data[1];
+		SkillExp exp = NetDecoder.ReadSkillEXP(data, 2);
+		CharacterSheet sheet = this.cl.playerSheetController.GetSheet();
+		SkillExp before;
+
+		if(sheet == null)
+			return;
+
+		before = sheet.GetSkill(skill);
+		sheet.SetSkill(skill, exp);
+
+		if(before != null && this.cl.skillExpHUD != null)
+			this.cl.skillExpHUD.Show(skill, before, exp);
+
+		if(this.cl.playerInventoryManager != null)
+			this.cl.playerInventoryManager.RefreshJournal();
+	}
+
+	// The voxel the player hit won't drop anything: says which level of which skill it needs
+	private void ExtractDenied(byte[] data){
+		SkillNode node = SkillTreeLoader.GetNode(NetDecoder.ReadUshort(data, 1));
+
+		if(node == null || this.cl.hudMessage == null)
+			return;
+
+		this.cl.hudMessage.Show(Localization.Format("hud.extract_denied", SkillUI.GetName(node.skill), node.level, ItemLoader.GetItem(node.icon).GetDisplayName()));
 	}
 
 	// A MOB plays an animator state once (an attack), then goes back to its stance

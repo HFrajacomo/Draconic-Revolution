@@ -1043,6 +1043,24 @@ public struct NetMessage
 		this.size = 4;
 	}
 
+	// Server tells a player the new level and EXP of one of its skills
+	// {CODE}[Skill 1][Level 1][EXP 4]
+	public void SendSkillExp(SkillType skill, SkillExp exp){
+		Reset();
+		NetDecoder.WriteByte((byte)skill, NetMessage.buffer, 1);
+		NetDecoder.WriteByte(exp.GetLevel(), NetMessage.buffer, 2);
+		NetDecoder.WriteInt(exp.GetCurrentExp(), NetMessage.buffer, 3);
+		this.size = 7;
+	}
+
+	// Server tells a player that the voxel it hit won't drop anything, because its skill level is too low. Sent on every hit. The client has the same skill trees
+	// {CODE}[Voxel 2]
+	public void ExtractDenied(ushort voxel){
+		Reset();
+		NetDecoder.WriteUshort(voxel, NetMessage.buffer, 1);
+		this.size = 3;
+	}
+
 	// A UTF-16 char never takes more than 3 bytes in UTF-8
 	private static int GetMaxServerLogEntrySize(ConsoleLogEntry entry){
 		int messageLength = entry.message == null ? 0 : entry.message.Length;
@@ -1133,7 +1151,9 @@ public enum NetCode : byte{
 	PLAYERHURT, // A player lost health to a hit, or died (Server to the clients that see it): they play its hurt or death sound
 	ITEMPICKUP, // An entity took a dropped item (Server to the clients that see it): they play its sound
 	CRAFTREQUEST, // The player wants to craft (client to Server): asks if the Server has the recipe
-	CRAFTANSWER // If the player can craft it (Server to its client)
+	CRAFTANSWER, // If the player can craft it (Server to its client)
+	SKILLEXP, // The EXP or the level of a skill of the player changed (Server to its client)
+	EXTRACTDENIED // The player hit a voxel that needs a higher level of a skill, so it won't drop anything (Server to its client)
 }
 
 public enum NetBroadcast{

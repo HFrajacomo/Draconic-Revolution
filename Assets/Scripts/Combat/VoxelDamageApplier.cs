@@ -5,6 +5,7 @@ Server only. Applies a VOXEL packet to its voxel, at the end of the entity tick 
 	The damage comes from DamageResolver.ResolveVoxel. The voxel's HP lives in its chunk's metadata (0 or ushort.MaxValue: undamaged,
 	so it starts at the voxel's maxHP). At 0 HP the voxel breaks (Server.ApplyBreak: its OnBreak drops, block updates). Otherwise clients
 	get its new HP (BLOCKDAMAGE), and redraw its chunk when the crack decal changed
+	Voxels in a skill tree only drop for players with their node (Server.ApplyBreak), so it's told who broke them. Players without it are warned on every hit (Server.WarnExtract)
 	This is the only way voxels take damage: players mine by attacking (see Game Details/Combat.md)
 */
 public static class VoxelDamageApplier{
@@ -15,6 +16,7 @@ public static class VoxelDamageApplier{
 		ushort block;
 		int currentHP, damage, decalBefore, decalAfter;
 		NetMessage message;
+		AbstractAI attacker;
 
 		if(cl == null || !voxel.active)
 			return;
@@ -31,6 +33,9 @@ public static class VoxelDamageApplier{
 		if(damage == 0)
 			return;
 
+		attacker = packet.IsAttackerValid() ? packet.attacker : null;
+		cl.server.WarnExtract(block, attacker);
+
 		currentHP = chunk.metadata.GetHP(voxel.blockX, voxel.blockY, voxel.blockZ);
 
 		if(currentHP == 0 || currentHP == ushort.MaxValue)
@@ -40,7 +45,7 @@ public static class VoxelDamageApplier{
 		currentHP -= damage;
 
 		if(currentHP <= 0){
-			cl.server.ApplyBreak(pos, voxel.blockX, voxel.blockY, voxel.blockZ);
+			cl.server.ApplyBreak(pos, voxel.blockX, voxel.blockY, voxel.blockZ, attacker);
 			return;
 		}
 

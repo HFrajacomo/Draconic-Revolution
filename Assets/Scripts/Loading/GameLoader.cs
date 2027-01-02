@@ -29,6 +29,7 @@ public class GameLoader : MonoBehaviour {
 	private LocalizationLoader localizationLoader;
 	private MenuStageLoader menuStageLoader;
 	private RecipeLoader recipeLoader;
+	private SkillTreeLoader skillTreeLoader;
 
 	private static readonly string SERVER_SCENE = "Assets/Scenes/Server.unity";
 
@@ -61,6 +62,7 @@ public class GameLoader : MonoBehaviour {
 		this.localizationLoader = new LocalizationLoader(this.isClient);
 		this.menuStageLoader = new MenuStageLoader(this.isClient);
 		this.recipeLoader = new RecipeLoader();
+		this.skillTreeLoader = new SkillTreeLoader();
 		
 		// Texts in every language (client only): menus show them as soon as they open
 		this.localizationLoader.Load();
@@ -86,6 +88,8 @@ public class GameLoader : MonoBehaviour {
 		this.animationLoader.Load();
 		this.inventoryLoader.Load();
 		this.actionLoader.Load();
+		// Skill trees name items, voxels and actions
+		this.skillTreeLoader.Load();
 		this.attachmentLoader.Load();
 		// Entity definitions can name any other content, so they load last
 		this.entityLoader.Load();

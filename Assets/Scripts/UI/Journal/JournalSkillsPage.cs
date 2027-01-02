@@ -8,7 +8,7 @@ Client only. The journal's Skills section, on both pages: every skill with its i
 	Skills are in alphabetical order in the player's language, down the left page and then down the right one. The order is only made when the page is
 	built, and a new language builds the whole journal again
 	A gold star marks the main skill and a silver one the secondary skill. The top of the right page says which ones they are
-	Clicking a skill will open its skill tree. HasSkillTree says which skills have one: the others say they're unavailable, and clicking them does nothing
+	Clicking a skill opens its skill tree (JournalSkillTreePage). Skills without one (SkillTreeLoader) say they're unavailable, and clicking them does nothing
 */
 public class JournalSkillsPage{
 	// Layout of the pages
@@ -39,6 +39,7 @@ public class JournalSkillsPage{
 	private static readonly string EXP_LABEL_COLOR = "#9A9A9A";
 	private static readonly string EXP_COLOR = "#FFFFFF";
 	private static readonly string UNAVAILABLE_COLOR = "#FF5A5A";
+	private static readonly string OPEN_COLOR = "#9ED36A";
 
 	private readonly PlayerInventoryManager manager;
 	private readonly GameObject legend;
@@ -86,15 +87,9 @@ public class JournalSkillsPage{
 			this.rows[i].Refresh(sheet);
 	}
 
-	// Whether the skill has a skill tree to open. None of them has one yet
-	private static bool HasSkillTree(SkillType skill){
-		return false;
-	}
-
-	// Skill trees open from here
-	private static void ClickSkill(SkillType skill){
-		if(!HasSkillTree(skill))
-			return;
+	private void ClickSkill(SkillType skill){
+		if(SkillTreeLoader.HasTree(skill))
+			this.manager.ShowSkillTree(skill);
 	}
 
 	// A star and the skill it marks
@@ -118,7 +113,7 @@ public class JournalSkillsPage{
 		Image background = JournalArt.CreateBlock(page, skill.ToString(), Color.clear, 0f, y, JournalUI.PAGE_WIDTH, ROW_HEIGHT);
 		Image slot = JournalArt.CreatePicture(background.transform, "Slot", JournalArt.SLOT, SLOT_X, SLOT_Y, SLOT_SIZE, SLOT_SIZE);
 		Image icon = JournalArt.CreateBlock(slot.transform, "Icon", Color.white, 0f, 0f, 0f, 0f);
-		bool available = HasSkillTree(skill);
+		bool available = SkillTreeLoader.HasTree(skill);
 		Row row = new Row(skill);
 
 		icon.sprite = SkillUI.GetIcon(skill);
@@ -144,7 +139,7 @@ public class JournalSkillsPage{
 	}
 
 	// The row lights up by itself (JournalHoverText), so the button has no look of its own
-	private static void AddClick(Image background, SkillType skill){
+	private void AddClick(Image background, SkillType skill){
 		Button button = background.gameObject.AddComponent<Button>();
 		Navigation navigation = button.navigation;
 
@@ -181,10 +176,12 @@ public class JournalSkillsPage{
 			sb.Append("  <color=").Append(EXP_COLOR).Append(">").Append(exp.GetTotalExp()).Append("</color>");
 		}
 
-		if(!HasSkillTree(skill)){
-			sb.Append('\n');
+		sb.Append('\n');
+
+		if(SkillTreeLoader.HasTree(skill))
+			AppendLine(sb, Localization.Get("journal.skills.open"), OPEN_COLOR);
+		else
 			AppendLine(sb, Localization.Get("journal.skills.unavailable.description"), UNAVAILABLE_COLOR);
-		}
 
 		return sb.ToString();
 	}

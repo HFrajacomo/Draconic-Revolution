@@ -1081,6 +1081,10 @@ public class Server {
 				VoxelLoader.GetObject(blockCode).OnPlayerPlace(chunkPos, lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, facing, id, cl);
 			}
 
+			// Blocks of a skill tree only give EXP when they're natural (see TryExtract)
+			if(SkillTreeLoader.GetNode(blockCode) != null)
+				chunk.metadata.SetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, PlacedFlag.Set(chunk.metadata.GetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ)));
+
 			// Sends the updated voxel to loaded clients
 			SendBlockUpdate(BUDCode.PLACE, chunkPos, lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ, blockCode, chunk.metadata.GetState(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ), chunk.metadata.GetHP(lastCoord.blockX, lastCoord.blockY, lastCoord.blockZ));
 			this.cl.regionHandler.SaveChunk(chunk);
@@ -1219,17 +1223,22 @@ public class Server {
 		Debug.Log("Player " + id + " would spawn inside terrain at " + pos + " and was moved to " + pdat.GetPosition());
 	}
 
-	// Breaks the voxel in a position, running its break events
-	public void ApplyBreak(ChunkPos pos, int x, int y, int z){
+	/*
+	Breaks the voxel in a position, running its break events
+		breaker: who broke it, or null. A voxel in a skill tree only drops for a player with its node (TryExtract), but it always breaks
+	*/
+	public void ApplyBreak(ChunkPos pos, int x, int y, int z, AbstractAI breaker=null){
 		Chunk chunk;
 		ushort blockCode;
 		CastCoord lastCoord;
+		bool placed;
 
 		if(!this.cl.Contains(pos))
 			return;
 
 		chunk = this.cl.GetChunk(pos);
 		blockCode = chunk.data.GetCell(x, y, z);
+		placed = PlacedFlag.IsPlaced(chunk.metadata.GetState(x, y, z)); // Before the metadata is reset
 		lastCoord = new CastCoord(pos, x, y, z);
 
 		// If doesn't has special break handling
@@ -1239,10 +1248,12 @@ public class Server {
 			chunk.metadata.Reset(x, y, z);
 
 			// Triggers OnBreak
-			if(blockCode <= ushort.MaxValue/2)
-				VoxelLoader.GetBlock(blockCode).OnBreak(pos, x, y, z, this.cl);
-			else
-				VoxelLoader.GetObject(blockCode).OnBreak(pos, x, y, z, this.cl);
+			if(TryExtract(blockCode, placed, breaker)){
+				if(blockCode <= ushort.MaxValue/2)
+					VoxelLoader.GetBlock(blockCode).OnBreak(pos, x, y, z, this.cl);
+				else
+					VoxelLoader.GetObject(blockCode).OnBreak(pos, x, y, z, this.cl);
+			}
 
 			EmitBlockUpdate(BUDCode.BREAK, lastCoord.GetWorldX(), lastCoord.GetWorldY(), lastCoord.GetWorldZ(), 0, this.cl);
 		}
@@ -1258,6 +1269,65 @@ public class Server {
 		this.entityHandler.SetRefreshVision(pos);
 		SendBlockUpdate(BUDCode.BREAK, pos, x, y, z, 0, ushort.MaxValue, ushort.MaxValue);
 		this.cl.regionHandler.SaveChunk(chunk);
+	}
+
+	/*
+	Whether a broken voxel gives its items to who broke it, going by the node it has in a skill tree (SkillTreeLoader). Players with the node get its EXP
+		Anything that isn't a player counts as level 1. Players without the node were already told which one they need (WarnExtract)
+		placed: a player placed the voxel (PlacedFlag). It needs the node too, but gives no EXP
+	*/
+	private bool TryExtract(ushort blockCode, bool placed, AbstractAI breaker){
+		SkillNode node = SkillTreeLoader.GetNode(blockCode);
+		NetMessage message;
+		SkillExp skill;
+
+		if(node == null)
+			return true;
+
+		skill = GetPlayerSkill(node.skill, breaker);
+
+		if(skill == null)
+			return node.IsReached(1);
+		if(!node.IsReached(skill.GetLevel()))
+			return false;
+
+		if(!placed && node.exp > 0 && !skill.IsMaxLevel()){
+			skill.Add(node.exp);
+			this.entityHandler.MarkSheetDirty(breaker.entityCode);
+
+			message = new NetMessage(NetCode.SKILLEXP);
+			message.SendSkillExp(node.skill, skill);
+			this.Send(message.GetMessage(), message.size, breaker.entityCode);
+		}
+
+		return true;
+	}
+
+	// Tells a player who damaged a voxel that it will drop nothing, because they don't have its node. Called on every hit (VoxelDamageApplier), so they can stop before it breaks
+	public void WarnExtract(ushort blockCode, AbstractAI attacker){
+		SkillNode node = SkillTreeLoader.GetNode(blockCode);
+		NetMessage message;
+		SkillExp skill;
+
+		if(node == null)
+			return;
+
+		skill = GetPlayerSkill(node.skill, attacker);
+
+		if(skill == null || node.IsReached(skill.GetLevel()))
+			return;
+
+		message = new NetMessage(NetCode.EXTRACTDENIED);
+		message.ExtractDenied(blockCode);
+		this.Send(message.GetMessage(), message.size, attacker.entityCode);
+	}
+
+	// A skill of a player. Null for anything else, like a monster
+	private SkillExp GetPlayerSkill(SkillType skill, AbstractAI entity){
+		if(entity == null || entity.type != EntityType.PLAYER || !this.entityHandler.ContainsSheet(entity.entityCode))
+			return null;
+
+		return this.entityHandler.GetSheet(entity.entityCode).GetSkill(skill);
 	}
 
 	// Tells a client its placement was denied, echoing the origin of the placed item so it can be given back to the same slot,

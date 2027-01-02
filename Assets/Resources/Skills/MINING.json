@@ -1,0 +1,263 @@
+/*
+SKILL TREE of Mining: what each level of the skill gives. It's a single line of nodes, without choices: the player has every node up to its level.
+The nodes must be in the order of their levels. Both the Client and the Server read this file, so a change needs both builds
+A block that's in no node always drops, and gives no EXP
+*/
+{
+	"nodes": [
+		{
+			"id": "stone",					// Name of the node in the code and in its texts. Never repeated
+			"level": 1,						// Level of the skill that gives the node, from 1 to 100
+			"type": "PASSIVE",				// PASSIVE: always works, shown as a circle. ACTIVE: an action to use from the action hotbar, shown as a square
+			"icon": "BASE_Stone",			// Item whose picture the node shows (ITEM_LIST.txt)
+			"blocks": ["BASE_Stone"],		// Blocks that only drop their items for players with this node (BLOCK_LIST.txt). Empty: none
+			"exp": 5,						// EXP of the skill that a player with the node gets for breaking one of those blocks
+			"action": ""					// ACTIVE only: the action that goes to the action hotbar (ACTION_LIST.txt). Empty in PASSIVE nodes
+		},
+		{
+			"id": "sandstone",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Sandstone",
+			"blocks": ["BASE_Sandstone"],
+			"exp": 6,
+			"action": ""
+		},
+		{
+			"id": "hell_marble",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Hell_Marble",
+			"blocks": ["BASE_Hell_Marble"],
+			"exp": 4,
+			"action": ""
+		},
+		{
+			"id": "moonstone",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Moonstone",
+			"blocks": ["BASE_Moonstone"],
+			"exp": 8,
+			"action": ""
+		},
+		{
+			"id": "gabbro",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Gabbro",
+			"blocks": ["BASE_Gabbro"],
+			"exp": 8,
+			"action": ""
+		},
+		{
+			"id": "limestone",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Limestone",
+			"blocks": ["BASE_Limestone"],
+			"exp": 8,
+			"action": ""
+		},
+		{
+			"id": "vinteum",
+			"level": 1,
+			"type": "PASSIVE",
+			"icon": "BASE_Vinteum_Ore",
+			"blocks": ["BASE_Vinteum_Ore_Block"],
+			"exp": 10,
+			"action": ""
+		},
+		{
+			"id": "coal",
+			"level": 5,
+			"type": "PASSIVE",
+			"icon": "BASE_Coal_Ore",
+			"blocks": ["BASE_Coal_Ore_Block"],
+			"exp": 20,
+			"action": ""
+		},
+		{
+			"id": "sunstone",
+			"level": 5,
+			"type": "PASSIVE",
+			"icon": "BASE_Sunstone",
+			"blocks": ["BASE_Sunstone"],
+			"exp": 50,
+			"action": ""
+		},
+		{
+			"id": "tin",
+			"level": 5,
+			"type": "PASSIVE",
+			"icon": "BASE_Tin_Ore",
+			"blocks": ["BASE_Tin_Ore_Block"],
+			"exp": 30,
+			"action": ""
+		},
+		{
+			"id": "copper",
+			"level": 8,
+			"type": "PASSIVE",
+			"icon": "BASE_Copper_Ore",
+			"blocks": ["BASE_Copper_Ore_Block"],
+			"exp": 35,
+			"action": ""
+		},
+		{
+			"id": "iron",
+			"level": 10,
+			"type": "PASSIVE",
+			"icon": "BASE_Iron_Ore",
+			"blocks": ["BASE_Iron_Ore_Block"],
+			"exp": 50,
+			"action": ""
+		},
+		{
+			"id": "aluminium",
+			"level": 13,
+			"type": "PASSIVE",
+			"icon": "BASE_Aluminium_Ore",
+			"blocks": ["BASE_Aluminium_Ore_Block"],
+			"exp": 60,
+			"action": ""
+		},
+		{
+			"id": "quartz",
+			"level": 15,
+			"type": "PASSIVE",
+			"icon": "BASE_Quartz",
+			"blocks": ["BASE_Quartz_Ore_Block"],
+			"exp": 75,
+			"action": ""
+		},
+		{
+			"id": "gold",
+			"level": 30,
+			"type": "PASSIVE",
+			"icon": "BASE_Gold_Ore",
+			"blocks": ["BASE_Gold_Ore_Block"],
+			"exp": 100,
+			"action": ""
+		},
+		{
+			"id": "emerald",
+			"level": 35,
+			"type": "PASSIVE",
+			"icon": "BASE_Emerald",
+			"blocks": ["BASE_Emerald_Ore_Block"],
+			"exp": 200,
+			"action": ""
+		},
+		{
+			"id": "ruby",
+			"level": 35,
+			"type": "PASSIVE",
+			"icon": "BASE_Ruby",
+			"blocks": ["BASE_Ruby_Ore_Block"],
+			"exp": 200,
+			"action": ""
+		},
+		{
+			"id": "mithril",
+			"level": 40,
+			"type": "PASSIVE",
+			"icon": "BASE_Mithril_Ore",
+			"blocks": ["BASE_Mithril_Ore_Block"],
+			"exp": 300,
+			"action": ""
+		},
+		{
+			"id": "magnetite",
+			"level": 45,
+			"type": "PASSIVE",
+			"icon": "BASE_Magnetite_Ore",
+			"blocks": ["BASE_Magnetite_Ore_Block"],
+			"exp": 400,
+			"action": ""
+		},
+		{
+			"id": "emerium",
+			"level": 50,
+			"type": "PASSIVE",
+			"icon": "BASE_Emerium_Ore",
+			"blocks": ["BASE_Emerium_Ore_Block"],
+			"exp": 450,
+			"action": ""
+		},
+		{
+			"id": "uranium",
+			"level": 55,
+			"type": "PASSIVE",
+			"icon": "BASE_Uranium_Ore",
+			"blocks": ["BASE_Uranium_Ore_Block"],
+			"exp": 600,
+			"action": ""
+		},
+		{
+			"id": "obsidian",
+			"level": 70,
+			"type": "PASSIVE",
+			"icon": "BASE_Obsidian",
+			"blocks": ["BASE_Obsidian"],
+			"exp": 400,
+			"action": ""
+		},
+		{
+			"id": "cobalt",
+			"level": 80,
+			"type": "PASSIVE",
+			"icon": "BASE_Cobalt_Ore",
+			"blocks": ["BASE_Cobalt_Ore_Block"],
+			"exp": 1000,
+			"action": ""
+		},
+		{
+			"id": "ardite",
+			"level": 82,
+			"type": "PASSIVE",
+			"icon": "BASE_Ardite_Ore",
+			"blocks": ["BASE_Ardite_Ore_Block"],
+			"exp": 1000,
+			"action": ""
+		},
+		{
+			"id": "steonyx",
+			"level": 90,
+			"type": "PASSIVE",
+			"icon": "BASE_Steonyx_Ore",
+			"blocks": ["BASE_Steonyx_Ore_Block"],
+			"exp": 2000,
+			"action": ""
+		},
+		{
+			// No block of this ore exists yet
+			"id": "draconium",
+			"level": 95,
+			"type": "PASSIVE",
+			"icon": "BASE_Draconium_Ore",
+			"blocks": [],
+			"exp": 2500,
+			"action": ""
+		},
+		{
+			"id": "grandium",
+			"level": 100,
+			"type": "PASSIVE",
+			"icon": "BASE_Grandium_Ore",
+			"blocks": ["BASE_Grandium_Ore_Block"],
+			"exp": 3000,
+			"action": ""
+		},
+		{
+			// No block of this ore exists yet
+			"id": "iridium",
+			"level": 100,
+			"type": "PASSIVE",
+			"icon": "BASE_Iridium_Ore",
+			"blocks": [],
+			"exp": 3000,
+			"action": ""
+		}
+	]
+}

@@ -47,10 +47,11 @@ public class ItemTooltip : MonoBehaviour {
 	};
 
 	// Text key and colour of each ActionTooltipType, in the enum's order
-	private static readonly string[] ACTION_TYPE_KEYS = new string[]{"tooltip.action.place", "tooltip.action.normal_attack"};
+	private static readonly string[] ACTION_TYPE_KEYS = new string[]{"tooltip.action.place", "tooltip.action.normal_attack", "tooltip.action.skill"};
 	private static readonly string[] ACTION_TYPE_COLORS = new string[]{
 		"#9ED36A", // PLACE: leafy green
-		"#FFB347"  // NORMAL_ATTACK: amber
+		"#FFB347", // NORMAL_ATTACK: amber
+		"#8FC7FF"  // SKILL: light blue
 	};
 	// Joins the two names of an action (main hand & off-hand)
 	private static readonly string NAME_JOINER = " & ";

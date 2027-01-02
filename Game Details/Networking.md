@@ -97,6 +97,8 @@ Since attachment switches and weapon effects come from the events of the owner's
 
 **Crafting.** Before an order starts, the client sends `CRAFTREQUEST` with the whole recipe as a text, and the Server answers `CRAFTANSWER`: allowed only if it has exactly the same one. The request ID lets the client ignore answers to orders it gave up on. See [Crafting.md](Crafting.md#the-server).
 
+**Skills.** Two messages go only to the player who mines a voxel that is in a node of a skill tree (`Resources/Skills/`). `SKILLEXP` has the new level and EXP of the skill, sent when the voxel breaks and gives EXP (`Server.TryExtract`). `EXTRACTDENIED` is sent on every hit when the player's level is too low for the voxel to drop anything (`Server.WarnExtract`). The client has the same trees, so the voxel is enough for it to write which skill and level are missing. See [Skills.md](Skills.md).
+
 **Positions** in every message and save file are absolute world coordinates. The client uses a Floating Origin (see Chunk_Renderer.md, Far from the World Origin), so it converts at the boundary: received positions go through `WorldOrigin.ToUnity` in `Client.cs` before reaching `EntityHandler` and `SmoothMovement`, and sent positions (`CLIENTPLAYERPOSITION`, `DROPITEM`) go through `WorldOrigin.ToAbsolute`. Chunk and block coordinates are always absolute.
 
 ## Chunk synchronization
@@ -184,6 +186,8 @@ Animation states and animator parameters are identified by `Animator.StringToHas
 | ATTACKHIT | S→C | Attack 2, IsVoxel 1, Pos 12 (absolute point that was hit) |
 | PLAYERHURT | S→C | AccountID 8, Died 1 |
 | ITEMPICKUP | S→C | TakerType 1, TakerCode 8, Pos 12 (absolute, of the item) |
+| SKILLEXP | S→owner | Skill 1, Level 1, Exp 4 |
+| EXTRACTDENIED | S→owner | Voxel 2 |
 | HITBOXVIEW | S→admin | Mode 1 (`HitboxViewMode`: 0 off, 1 client, 2 both). Answer to `SeeHitboxes` |
 | HITBOXES | S→admin | Count 2, Count × (DefinitionID 2 (line in `ENTITY_LIST`, gives the hitbox size), Pos 12 (absolute, middle of the feet)), at most 1024. Every 2 ticks to admins with `SeeHitboxes both`: the MOBs, other players and dropped items within 48 blocks. Sent even when empty |
 | ENTITYUPDATES | S→C | PlayerCount 2, PlayerCount × (NetID 4, Pos 12, Pitch 2, Yaw 2, Timestamp 4), DropCount 2, DropCount × (ID 4, Pos 12, Standing 1, Timestamp 4), MobCount 2, MobCount × (ID 4, Pos 12, Yaw 2, Flags 1, Timestamp 4) |

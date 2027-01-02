@@ -366,6 +366,9 @@
 	// {0} = seconds left
 	"death.respawn_in": "Reapareciendo en {0}",
 
+	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
+	"hud.extract_denied": "Necesitas {0} de nivel {1} para extraer {2}",
+
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
 	"tooltip.type.block": "Bloque",
@@ -382,6 +385,7 @@
 	// The action's type, shown under its name
 	"tooltip.action.place": "Colocar",
 	"tooltip.action.normal_attack": "Ataque normal",
+	"tooltip.action.skill": "Habilidad",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Desarmado",
 
@@ -433,6 +437,19 @@
 	"journal.skills.main": "Habilidad principal",
 	"journal.skills.secondary": "Habilidad secundaria",
 	"journal.skills.unavailable.description": "Esta habilidad no está disponible por ahora",
+	"journal.skills.open": "Haz clic para abrir su árbol de habilidades",
+
+	// Skill tree of a skill, in the Skills section. The texts of a single node are "skill_tree.<skill>.<node>.name" and ".description": only the nodes that do more than letting the player extract something have them
+	"skill_tree.passive": "Habilidad pasiva",
+	"skill_tree.active": "Habilidad activa",
+	"skill_tree.requires": "Requiere nivel {0}",
+	"skill_tree.unlocked": "Desbloqueada",
+	"skill_tree.locked": "Bloqueada",
+	// Followed by an amount
+	"skill_tree.block_exp": "EXP por bloque",
+	// {0} is an item, like Iron Ore
+	"skill_tree.extract": "Puedes extraer {0}. Por debajo de este nivel, sus bloques se rompen sin soltar nada.",
+	"skill_tree.hold_hint": "Haz clic en esta habilidad en la página izquierda para cogerla y luego en una casilla de la barra de acciones.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
 	"crafting.station.free_crafting": "Fabricación",

@@ -12,10 +12,11 @@ Its look is the player's **UI theme**, picked in Options > Game. Behind the book
 | Crafting | The recipes that can be crafted anywhere | The picked recipe, how many to craft and the progress bar. See [Crafting.md](Crafting.md) | Nothing |
 | Character | Portrait, race, gender, religion, alignment and the five bars | Attributes and resistances. Hovering one explains it and lists what its value is made of | Nothing |
 | Skills | The first 11 skills, in alphabetical order | Which skills are the main and the secondary one, and the other 10 skills | Nothing |
+| Skills, with a skill tree open | The level of the skill and its nodes, on a line | The last node the cursor was over | Item and action hotbars, if the tree has active nodes |
 
 Only finished systems get a tab. Map gets its own when it exists.
 
-**Skills:** each line has the icon, name, level and a bar with the EXP gained in the current level. The order follows the names in the game's language. A gold star marks the main skill and a silver star the secondary one. EXP goes back to 0 at every level up. Hovering a skill shows its description, the exact EXP of the level and the total gained since level 1 (`SkillExp`). No skill has a skill tree yet, so every line says "Unavailable" and clicking does nothing.
+**Skills:** each line has the icon, name, level and a bar with the EXP gained in the current level. The order follows the names in the game's language. A gold star marks the main skill and a silver star the secondary one. EXP goes back to 0 at every level up. Hovering a skill shows its description, the exact EXP of the level and the total gained since level 1 (`SkillExp`). Clicking a skill opens its skill tree (see [Skills.md](Skills.md)). Skills without one say "Unavailable", and clicking them does nothing.
 
 ## Keys
 
@@ -37,7 +38,8 @@ These are the default keys, which the player can change (see [Controls.md](Contr
 | [JournalCharacterPage.cs](../Assets/Scripts/UI/Journal/JournalCharacterPage.cs) | Both pages of the Character section, read from the player's `CharacterSheet` |
 | [JournalCraftingPage.cs](../Assets/Scripts/UI/Journal/JournalCraftingPage.cs) | Both pages of the Crafting section. `JournalItemSlot` is a slot that only shows an item |
 | [JournalSkillsPage.cs](../Assets/Scripts/UI/Journal/JournalSkillsPage.cs) | Both pages of the Skills section, read from the player's `CharacterSheet` |
-| [SkillUI.cs](../Assets/Scripts/UI/SkillUI.cs) | Name, description, icon and star of a skill, and the skills in alphabetical order. Character Creation and Select World use it too |
+| [JournalSkillTreePage.cs](../Assets/Scripts/UI/Journal/JournalSkillTreePage.cs) | Both pages of a skill tree. `JournalSkillNodeRow` is the row of a node |
+| [SkillUI.cs](../Assets/Scripts/UI/SkillUI.cs) | Name, description, icon and star of a skill, the same for the nodes of its tree, and the skills in alphabetical order. Character Creation and Select World use it too |
 | [JournalArt.cs](../Assets/Scripts/UI/Journal/JournalArt.cs) | Names of the pictures, colors, and the functions that create pictures, texts, buttons and slot grids |
 | [UITheme.cs](../Assets/Scripts/UI/UITheme.cs) | The current theme: `GetSprite` and `GetColor`, for every UI of the game |
 | [JournalHoverText.cs](../Assets/Scripts/UI/Journal/JournalHoverText.cs) | Shows a text in the tooltip for things that aren't item slots |
@@ -112,10 +114,11 @@ The pictures of the empty hands are `Resources/Inventory/right_hand_slot.png` an
 
 ## Skill logos
 
-Every skill has two pictures in `Resources/UI/Skills/`, named like its `SkillType`. The Skills section shows the icons. **Nothing shows the logos yet**: they're for the skill tree of each skill.
+Every skill has two pictures in `Resources/UI/Skills/`, named like its `SkillType`. The Skills section shows the icons. **Nothing shows the logos**: skill trees have the same plain pages for every skill.
 
-- `Logos/<SKILL>` (320x320) goes faded behind the whole open book, with the texts over it.
+- `Logos/<SKILL>` (320x320) was made to go faded behind the whole open book, with the texts over it.
 - `Icons/<SKILL>` (32x32) is the skill's icon. It's drawn on its own, with fewer details.
+- `Nodes/` (44x44) has the frames of the nodes of skill trees, drawn by [skill_nodes.py](../DevScripts/Art/skill_nodes.py).
 - `Marks/main` and `Marks/secondary` (11x11) are the stars of the main and secondary skills. They're drawn by hand, not by the script.
 
 They're the same in every theme, so they don't go through `UITheme`. They have the same import settings as the rest of the journal's art.
@@ -156,7 +159,7 @@ Over a logo, only the theme's `text` color stays easy to read: `label` and `valu
 
 - **An equipment slot that works**: add it to the `EQUIPMENT` inventory ([SOP](../SOPs/add_new_inventory.md)), its name to `EQUIPMENT_SLOT_KEYS` in `PlayerInventoryManager`, its place to `JournalEquipmentPage`, and remove its locked picture there.
 - **A section**: add it to `JournalSection`, then its tab and pages in `JournalUI` (`Build`, `BuildTabs`, `LateUpdate` and `SetSection`). For a key, see [Controls.md](Controls.md).
-- **A skill tree**: in `JournalSkillsPage`, make `HasSkillTree` return true for the skill, which removes its warnings, and open the tree in `ClickSkill`.
+- **A skill tree**: it only needs its file, see the [SOP](../SOPs/add_new_skill_tree.md).
 - **A text**: every text is a `journal.*` key in `ui.json`, needed in every language. Tabs grow with their word, and other texts shrink to 60% before they're cut.
 
 ## Screen sizes

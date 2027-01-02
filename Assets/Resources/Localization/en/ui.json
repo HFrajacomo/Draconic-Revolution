@@ -366,6 +366,9 @@
 	// {0} = seconds left
 	"death.respawn_in": "Respawning in {0}",
 
+	// Shown for a moment when a broken block drops nothing. {0} = name of the skill, {1} = level it needs, {2} = name of the item
+	"hud.extract_denied": "You need {0} level {1} to extract {2}",
+
 	// Inventory: item tooltip (shown when hovering an item)
 	// The item's type, shown under its name
 	"tooltip.type.block": "Block",
@@ -382,6 +385,7 @@
 	// The action's type, shown under its name
 	"tooltip.action.place": "Place",
 	"tooltip.action.normal_attack": "Normal Attack",
+	"tooltip.action.skill": "Skill",
 	// Name of the Normal Attack when no weapon is equipped
 	"tooltip.action.unarmed": "Unarmed",
 
@@ -433,6 +437,19 @@
 	"journal.skills.main": "Main skill",
 	"journal.skills.secondary": "Secondary skill",
 	"journal.skills.unavailable.description": "This skill is currently unavailable",
+	"journal.skills.open": "Click to open its skill tree",
+
+	// Skill tree of a skill, in the Skills section. The texts of a single node are "skill_tree.<skill>.<node>.name" and ".description": only the nodes that do more than letting the player extract something have them
+	"skill_tree.passive": "Passive skill",
+	"skill_tree.active": "Active skill",
+	"skill_tree.requires": "Requires level {0}",
+	"skill_tree.unlocked": "Unlocked",
+	"skill_tree.locked": "Locked",
+	// Followed by an amount
+	"skill_tree.block_exp": "EXP per block",
+	// {0} is an item, like Iron Ore
+	"skill_tree.extract": "You can extract {0}. Below this level, its blocks break without dropping anything.",
+	"skill_tree.hold_hint": "Click this skill on the left page to pick it up, then click a slot of the action hotbar.",
 
 	// Crafting, on both pages of the journal. The title of the list is the name of the place where its recipes are crafted (STATION_LIST.txt)
 	"crafting.station.free_crafting": "Crafting",

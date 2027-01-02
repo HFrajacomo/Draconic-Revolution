@@ -72,6 +72,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 	private Material draggedActionMaterial;
 	private byte draggedStackOriginInventory;
 	private ushort draggedStackOriginSlot;
+	private bool draggedFromSkillTree = false; // What is held started as an action of a skill tree, which has no slot to go back to
 
 	// Constants
 	private readonly Item NULL_ITEM = ItemLoader.GetItem(0);
@@ -910,6 +911,9 @@ public class PlayerInventoryManager : MonoBehaviour {
     			}
     			// And clicked an action inventory
     			else{
+    				if(!CanSwapHeldAction(inventoryCode, slot))
+    					return;
+
     				EntityAction clickedSlot = this.inventory[inventoryCode].AddStack((EntityAction)this.draggedStack, slot);
 
     				if(clickedSlot != null){
@@ -1110,6 +1114,9 @@ public class PlayerInventoryManager : MonoBehaviour {
 				}
 				// while draggin an action
 				else{
+    				if(!CanSwapHeldAction(inventoryCode, slot))
+    					return;
+
     				this.draggedStack = this.inventory[inventoryCode].AddStack((EntityAction)this.draggedStack, slot);
 
     				if(this.draggedStack == null)
@@ -1284,6 +1291,29 @@ public class PlayerInventoryManager : MonoBehaviour {
     public void ResetSelection(){
     	this.ToggleHighlight(false, null);
     	this.draggedStack = null;
+    	this.draggedFromSkillTree = false;
+	}
+
+	/*
+	Puts the action of an ACTIVE node on the cursor, from its skill tree. It's then put in the action hotbar like any other action
+		It isn't connected to an item (connectedToStack is false in its JSON). Whatever was held is put away first
+	*/
+	public void HoldSkillAction(SkillNode node){
+		if(!StowHeld())
+			return;
+
+		this.draggedStack = ActionLoader.GetCopy(node.action);
+		this.draggedStackOriginInventory = ACTION_HOTBAR_CODE;
+		this.draggedStackOriginSlot = byte.MaxValue; // No slot
+		this.draggedFromSkillTree = true;
+		ToggleHighlight(true, this.draggedStack);
+	}
+
+	// An action that must always be in the hotbar goes back to the slot the held one came from, so it can't be swapped with one that came from no slot
+	private bool CanSwapHeldAction(byte inventoryCode, ushort slot){
+		EntityAction current = this.inventory[inventoryCode].GetPos(slot);
+
+		return !this.draggedFromSkillTree || current == null || !current.keepInHotbar;
 	}
 
 	// The held action goes back to its slot if it must always be in the hotbar. Any other one is removed
@@ -1311,7 +1341,7 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 	/*
 	Shows a section of the journal, from its tab or its key. An open container is closed
-		Only the Inventory section has slots, so the held stack is put away before the other ones. If nothing has room for it, the section doesn't change
+		Only the Inventory section has slots for items, so the held stack is put away before the other ones. If nothing has room for it, the section doesn't change
 	*/
 	public void ShowSection(JournalSection section){
 		if(section != JournalSection.INVENTORY && !StowHeld())
@@ -1319,6 +1349,12 @@ public class PlayerInventoryManager : MonoBehaviour {
 
 		this.containerManager.Close(notifyServer:true);
 		this.journal.SetSection(section);
+	}
+
+	// Opens the skill tree of a skill, from the Skills section. ShowSection(SKILLS) goes back to the list of skills
+	public void ShowSkillTree(SkillType skill){
+		if(StowHeld())
+			this.journal.ShowSkillTree(skill);
 	}
 
 	// Values shown by the journal changed: a new sheet or new bars came from the Server
