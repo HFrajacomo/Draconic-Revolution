@@ -126,7 +126,7 @@ Attacks damage a voxel when they hit no entity, and players mine through their s
 - `magicalDefense`: lowers MAGIC damage the same way. TRUE damage ignores both.
 - `fireResistance`, `coldResistance`, `lightningResistance`, `poisonResistance`, `curseResistance`, `voxelBreakResistance`: percentages taken off the damage of that element (negative values make it take more).
 
-Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.
+Damage that isn't `VOXEL_BREAK` (the pickaxe's element) is already cut to 10% before these apply (`voxelNonBreakMultiplier` in `COMBAT.json`), and so is the damage of players without the skill level the block needs (`voxelMissingLevelMultiplier`). Indestructible blocks, air and liquids never take damage. See `Game Details/Combat.md`, Voxel damage.
 
 ## Sounds
 

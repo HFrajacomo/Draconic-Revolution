@@ -1303,21 +1303,22 @@ public class Server {
 		return true;
 	}
 
-	// Tells a player who damaged a voxel that it will drop nothing, because they don't have its node. Called on every hit (VoxelDamageApplier), so they can stop before it breaks
-	public void WarnExtract(ushort blockCode, AbstractAI attacker){
+	// Whether an attacker is a player without the node of a voxel, so they damage it less (DamageResolver.ResolveVoxel) and it drops nothing for them
+	public bool IsMissingNode(ushort blockCode, AbstractAI attacker){
 		SkillNode node = SkillTreeLoader.GetNode(blockCode);
-		NetMessage message;
 		SkillExp skill;
 
 		if(node == null)
-			return;
+			return false;
 
 		skill = GetPlayerSkill(node.skill, attacker);
+		return skill != null && !node.IsReached(skill.GetLevel());
+	}
 
-		if(skill == null || node.IsReached(skill.GetLevel()))
-			return;
+	// Tells a player who damaged a voxel without having its node (IsMissingNode) that it will drop nothing. Sent on every hit (VoxelDamageApplier), so they can stop before it breaks
+	public void WarnExtract(ushort blockCode, AbstractAI attacker){
+		NetMessage message = new NetMessage(NetCode.EXTRACTDENIED);
 
-		message = new NetMessage(NetCode.EXTRACTDENIED);
 		message.ExtractDenied(blockCode);
 		this.Send(message.GetMessage(), message.size, attacker.entityCode);
 	}

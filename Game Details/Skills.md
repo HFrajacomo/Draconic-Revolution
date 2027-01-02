@@ -28,7 +28,9 @@ When a voxel breaks, `Server.TryExtract` looks for its node:
 | Anything else, like a monster | Drop only if the node is level 1 | None |
 | Anyone, when the voxel is in no node | Drop | None |
 
-The block always breaks, so the player is warned before that: every hit that damages a voxel whose node they don't have sends them `EXTRACTDENIED` (`Server.WarnExtract`, called by `VoxelDamageApplier`), with any weapon. The Client shows which level is missing in a short line right above the inactive hotbar (`HUDMessage`).
+**Players without the node deal 10% of their damage to the block** (`voxelMissingLevelMultiplier` in `COMBAT.json`), at least 1 per hit. With a weapon that isn't a pickaxe, it's 10% of the 10% that those already deal.
+
+The block still breaks in the end, so the player is warned before that: every hit that damages a voxel whose node they don't have sends them `EXTRACTDENIED` (`Server.WarnExtract`, called by `VoxelDamageApplier`), with any weapon. The Client shows which level is missing in a short line right above the inactive hotbar (`HUDMessage`).
 
 **Blocks placed by players give no EXP.** Stone, Sandstone, Hell Marble, Moonstone, Gabbro, Limestone, Sunstone and Obsidian drop themselves, so placing and breaking the same one would give EXP without end. They still need the node to drop.
 

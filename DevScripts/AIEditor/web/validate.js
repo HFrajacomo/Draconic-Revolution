@@ -864,6 +864,8 @@ function checkCombatConfig(c, report){
 		report("error", at + ".lowHealthFraction", "lowHealthFraction must be between 0 and 1");
 	if(number(c.voxelNonBreakMultiplier) < 0 || number(c.voxelNonBreakMultiplier) > 1)
 		report("error", at + ".voxelNonBreakMultiplier", "voxelNonBreakMultiplier must be between 0 and 1");
+	if(number(c.voxelMissingLevelMultiplier) < 0 || number(c.voxelMissingLevelMultiplier) > 1)
+		report("error", at + ".voxelMissingLevelMultiplier", "voxelMissingLevelMultiplier must be between 0 and 1");
 
 	for(const field of ["deathFallSeconds", "corpseSeconds", "sinkSeconds", "sinkExtraDepth"]){
 		if(number(c[field]) < 0)

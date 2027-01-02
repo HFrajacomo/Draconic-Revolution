@@ -1,11 +1,11 @@
 {
   "fingerprint": {
-    "hash": "b8878294378d86545be5474c957a9cb2caa82961",
-    "newestTicks": 639344448431941369,
+    "hash": "30586f4fd814ee3f646f90fea08f3aa7c6bb1d0a",
+    "newestTicks": 639344461137002421,
     "count": 162
   },
   "version": 1,
-  "generated": "2027-01-02T00:04:30Z",
+  "generated": "2027-01-02T00:28:04Z",
   "documents": [
     {
       "title": "Entities",
@@ -813,6 +813,14 @@
         {
           "key": "voxelNonBreakMultiplier",
           "doc": "Fraction of damage that isn't VOXEL_BREAK that voxels take, rounded up (0 to 1). VOXEL_BREAK (pickaxes) is never reduced by it",
+          "optional": false,
+          "array": false,
+          "type": "float",
+          "default": 0
+        },
+        {
+          "key": "voxelMissingLevelMultiplier",
+          "doc": "Fraction of damage that voxels take from players without the skill level they need to drop (the skill trees), rounded up (0 to 1). It's on top of voxelNonBreakMultiplier",
           "optional": false,
           "array": false,
           "type": "float",

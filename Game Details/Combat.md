@@ -117,12 +117,13 @@ Attacks damage voxels only when they hit **no entity** (`voxelDamage` FALLBACK, 
 - **Packets:** only `Damage` effects reach voxels (`BuildVoxel`). They become VOXEL packets, resolved after every entity packet of the tick, so the order stays deterministic.
 - **Amount** (`DamageResolver.ResolveVoxel`, a placeholder like `Mitigate`):
   - × `voxelNonBreakMultiplier` (`COMBAT.json`, 0.1) unless the element is VOXEL_BREAK, which isn't reduced;
+  - × `voxelMissingLevelMultiplier` (`COMBAT.json`, 0.1) when a player doesn't have the skill level the voxel needs (`Server.IsMissingNode`), also with VOXEL_BREAK;
   - × 100 / (100 + defense): physical for SLASH, PIERCE and BLUNT, magical for MAGIC, none for TRUE;
   - × (1 − resistance / 100) for the element (VOXEL_BREAK has its own resistance);
   - rounded up, at least 1. Air, liquids and indestructible voxels take nothing.
 - **Voxel defenses:** optional fields in each block and object JSON (`physicalDefense`, `magicalDefense`, `fireResistance`, `coldResistance`, `lightningResistance`, `poisonResistance`, `curseResistance`, `voxelBreakResistance`), all 0 by default. `VoxelLoader` copies them into a flat `VoxelDefense` array by voxel code.
 - **Applying:** `VoxelDamageApplier` does what mining used to: HP in the chunk's metadata, crack decals, `BLOCKDAMAGE` to clients, `Server.ApplyBreak` (drops, block updates) and saving the chunk.
-- **Skill levels:** `VoxelDamageApplier` passes the attacker to `Server.ApplyBreak`. If the voxel is in a node of a skill tree (`Resources/Skills/MINING.json`, read by `SkillTreeLoader`), it only drops its items when the player has the level of that node, and breaking it gives the node's EXP. It always breaks, and players without the level are warned on every hit (`Server.WarnExtract`). Whatever isn't a player counts as level 1. Voxels in no node always drop and give no EXP. See [Skills.md](Skills.md).
+- **Skill levels:** `VoxelDamageApplier` passes the attacker to `Server.ApplyBreak`. If the voxel is in a node of a skill tree (`Resources/Skills/MINING.json`, read by `SkillTreeLoader`), it only drops its items when the player has the level of that node, and breaking it gives the node's EXP. It always breaks, but players without the level deal less damage to it and are warned on every hit (`Server.WarnExtract`). Whatever isn't a player counts as level 1. Voxels in no node always drop and give no EXP. See [Skills.md](Skills.md).
 - **World rule:** with `mobVoxelDamage=false` in the world's `rules.cfg` (see [World_Save.md](World_Save.md#world-rules)), voxel hits whose attacker isn't a player are dropped.
 
 **Mining is attacking.** There is no separate block break any more: a drawn tool mines with its swing, at the swing's reach and speed. While sheathed nothing swings, so nothing mines. The pickaxe deals VOXEL_BREAK and mines at full damage; every other swing deals 10% to voxels. The old Break All debug option is gone.
